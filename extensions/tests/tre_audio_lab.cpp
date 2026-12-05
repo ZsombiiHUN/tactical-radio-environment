@@ -676,6 +676,40 @@ void testSpatial() {
     }
     check(difference < 0.0002f, "near ear is not delayed", fmt("max difference %.5f", difference));
 
+    // Head shadow: at the side, high frequencies are attenuated more than low frequencies
+    // at the far ear, while the near ear remains effectively unchanged.
+    auto headShadowAttenuation = [](const float frequency) {
+        const Signal input = sine(frequency, 0.3f, 1.0f);
+        std::vector<short> stereo(input.size() * 2);
+        for (size_t i = 0; i < input.size(); ++i) {
+            const short sample = static_cast<short>(std::lround(input[i] * 32767.0f));
+            stereo[i * 2] = stereo[i * 2 + 1] = sample;
+        }
+        tre::dsp::SpatialPost spatial;
+        for (size_t start = 0; start < input.size(); start += 960) {
+            spatial.process(stereo.data() + start * 2,
+                static_cast<int>(std::min<size_t>(960, input.size() - start)), 2, 20000.0f, 1.0f);
+        }
+        Signal far(input.size()), near(input.size());
+        for (size_t i = 0; i < input.size(); ++i) {
+            far[i] = static_cast<float>(stereo[i * 2]) / 32768.0f;
+            near[i] = static_cast<float>(stereo[i * 2 + 1]) / 32768.0f;
+        }
+        const size_t settleShadow = static_cast<size_t>(0.2f * kSampleRate);
+        return std::pair<float, float>{
+            db(rms(far, settleShadow) / rms(input, settleShadow)),
+            db(rms(near, settleShadow) / rms(input, settleShadow))
+        };
+    };
+    const auto lowShadow = headShadowAttenuation(300.0f);
+    const auto highShadow = headShadowAttenuation(8000.0f);
+    check(lowShadow.first > -5.0f && highShadow.first < lowShadow.first - 2.5f,
+        "head shadow attenuates far-ear highs more than lows",
+        fmt("far ear: 300 Hz %.1f dB, 8 kHz %.1f dB", lowShadow.first, highShadow.first));
+    check(std::fabs(highShadow.second) < 0.5f,
+        "head shadow leaves the near ear unchanged",
+        fmt("near-ear 8 kHz change %.2f dB", highShadow.second));
+
     // Moving source: the delay glides without clicks
     std::vector<short> pcm(static_cast<size_t>(2.0f * kSampleRate) * 2);
     const Signal tone = sine(300.0f, 0.4f, 2.0f);
