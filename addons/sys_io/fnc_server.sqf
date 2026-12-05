@@ -23,7 +23,7 @@ DFUNC(connectionFnc) = {
             LOG("ATEEEMPTING TO OPEN PIPE!");
             // acre_player sideChat "OPEN PIPE";
             GVAR(pongTime) = diag_tickTime;
-            GVAR(pipeCode) = "ACRE2Arma" callExtension "0ts"; // Connect String
+            GVAR(pipeCode) = ("ACRE2Arma" callExtension ["connect", []]) select 0; // "1" or error text
             // acre_player sideChat format["RESULT: %1", GVAR(pipeCode)];
             if (GVAR(pipeCode) != "1") then {
                 if (time > 15) then {

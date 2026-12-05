@@ -23,7 +23,7 @@ GVAR(connectCount) = 15;
 GVAR(runserver) = true;
 [] call FUNC(server);
 LOG("server started");
-[DFUNC(serverReadLoop), 0, []] call CBA_fnc_addPerFrameHandler;
+[DFUNC(flushMessages), 0, []] call CBA_fnc_addPerFrameHandler;
 [] call FUNC(ping);
 
 

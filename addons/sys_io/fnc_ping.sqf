@@ -19,11 +19,13 @@ DFUNC(pingFunc) = {
     if (GVAR(serverStarted)) then {
         LOG("ARMA2 TO TS3: PING!");
         // diag_log text format["%1 ACRE: ping!", diag_tickTime];
-        private _ret = "ACRE2Arma" callExtension "2ping:";
+        "ping:" call FUNC(sendMessage);
         if (diag_tickTime - GVAR(pongTime) > 10) then {
             [[localize LSTRING(noPingReturn)]] call CBA_fnc_notify;
 
-            _ret = "ACRE2Arma" callExtension "4";
+            "ACRE2Arma" callExtension ["reset", []];
+            GVAR(pipeCode) = "0";
+            GVAR(outbox) = [];
             GVAR(runServer) = false;
             [] spawn {
                 INFO("Pipe error. No ping return, attempting to reattach named pipe.");

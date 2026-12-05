@@ -15,3 +15,10 @@
 #endif
 
 #include "\idi\acre\addons\main\script_macros.hpp"
+
+// Messages per "send" extension call
+#define MAX_SEND_BATCH 100
+// Messages kept while the extension queue is full
+#define MAX_OUTBOX 4096
+// "send" return code: extension queue full
+#define SEND_QUEUE_FULL -2

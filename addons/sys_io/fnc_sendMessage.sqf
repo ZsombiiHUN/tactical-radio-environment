@@ -1,13 +1,14 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Sends a message to the TeamSpeak plugin via the ACRE2Arma extension.
+ * Queues a message for the TeamSpeak plugin. Queued messages are handed to the ACRE2Arma extension
+ * in one batch per frame by acre_sys_io_fnc_flushMessages, keeping their order.
  *
  * Arguments:
  * 0: Message <STRING>
  *
  * Return Value:
- * Successful Sending <BOOL>
+ * Successful Queueing <BOOL>
  *
  * Example:
  * ["getPluginVersion:,"] call acre_sys_io_fnc_sendMessage
@@ -15,9 +16,8 @@
  * Public: No
  */
 
-if (GVAR(pipeCode) == "1") exitWith {
-    private _ret = "ACRE2Arma" callExtension ("2" + _this);
-    true
-};
+if (GVAR(pipeCode) != "1") exitWith { false };
 
-false
+GVAR(outbox) pushBack _this;
+
+true
