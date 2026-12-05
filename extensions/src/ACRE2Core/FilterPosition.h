@@ -5,7 +5,12 @@
 #include "Macros.h"
 #include "SoundMixdownEffect.h"
 
+#include "AudioDsp.h"
+
 #include <x3daudio.h>
+
+// Most output channels handled (TeamSpeak speaker setups use far fewer)
+#define MAX_OUTPUT_CHANNELS 32
 
 class CFilterPosition
 {
@@ -13,7 +18,8 @@ public:
     CFilterPosition(void);
     ~CFilterPosition(void);
 
-    acre::Result process(short* samples, int sampleCount, int channels, const unsigned int speakerMask, CSoundMixdownEffect *params);
+    // post: per-voice state for TRE's spatial filtering (may be null)
+    acre::Result process(short* samples, int sampleCount, int channels, const unsigned int speakerMask, CSoundMixdownEffect *params, tre::dsp::SpatialPost *post);
 
     X3DAUDIO_VECTOR getUpVector(X3DAUDIO_VECTOR inVector);
 

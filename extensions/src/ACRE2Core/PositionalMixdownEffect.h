@@ -11,6 +11,7 @@
 class CPositionalMixdownEffect : public CSoundMixdownEffect {
 private:
     static CFilterPosition positionFilter;
+    tre::dsp::SpatialPost spatialPost; // per voice: delay lines and filters keep their state between calls
 public:
     CPositionalMixdownEffect() {
         this->setParam("isWorld", POSITIONAL_EFFECT_ISWORLD);
@@ -25,6 +26,6 @@ public:
         this->setParam("speakingType", static_cast<float32_t>(acre::Speaking::direct));
     };
     void process(short* samples, int sampleCount, int channels, const unsigned int speakerMask) {
-        this->positionFilter.process(samples, sampleCount, channels, speakerMask, this);
+        this->positionFilter.process(samples, sampleCount, channels, speakerMask, this, &this->spatialPost);
     };
 };

@@ -101,7 +101,8 @@ if (_okRadios isNotEqualTo []) then {
             };
             // FULL DUPLEX radios, shouldn't be able to hear themselves.
 
-            _params = [_transmittingRadioId, _receivingRadioid, [_signalQuality, _signalDb], [_radioVolume, _signalQuality, _signalModel, _isLoudspeaker, _spatialArray]];
+            // Plugin values per radio: volume, signal quality, signal model (0 analog, 1 digital), loudspeaker, position, occlusion
+            _params = [_transmittingRadioId, _receivingRadioid, [_signalQuality, _signalDb], [_radioVolume, _signalQuality, _signalModel, _isLoudspeaker, _spatialArray, 1]];
             _unit setVariable [format ["ACRE_%1CachedSampleParams", _x], _params];
         } else {
             _params = _cachedParams;

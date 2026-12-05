@@ -364,6 +364,12 @@
             <Chinesesimp>关闭装备不同步提示</Chinesesimp>
             <Turkish>Ekipman Desenkronize Uyarısını Gösterme</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_core_enhancedAudio_description">
+            <English>Realistic radio voice (analog and encrypted digital channels sound different, weak signals fade and crackle), walls muffle voices, and distance and direction change how voices sound. Turn off for the ACRE2 sound.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_enhancedAudio_displayName">
+            <English>Enhanced Audio</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_fullDuplex_displayName">
             <English>Full Duplex radios</English>
             <Czech>Režim plného duplexu vysílaček</Czech>

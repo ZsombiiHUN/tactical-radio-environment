@@ -72,28 +72,21 @@ acre::Result CTextMessage::parse(char *const value, const size_t len) {
     std::string t( this->m_Data->substr(this->m_Data->find_first_of(":")+1 , (this->m_Data->length() - this->m_Data->find_first_of(":")+1) ).c_str() );
     int32_t pParamCount = 0;
     for (int32_t x = 0; x < TEXTMESSAGE_MAX_PARAMETER_COUNT; x++) {
-        if (t.length() < 1) {
+        if (t.empty()) {
             break;
         }
-
-        if ((t.length() > 1) && (t.find("<null>") == std::string::npos) && (t.find(",") != std::string::npos)) {
-            this->m_Parameters[x] = new std::string(t.substr(0, t.find(",")).c_str());
-            pParamCount += 1;
-        }  else if (t.find(",") == std::string::npos) {
-            this->m_IsValid = true;    
-            this->m_Parameters[x] = new std::string(t.substr(0, t.length()));
-            pParamCount += 1;
+        // One parameter per comma-separated token; a "<null>" token is an empty parameter.
+        const size_t comma = t.find(",");
+        std::string token = (comma == std::string::npos) ? t : t.substr(0, comma);
+        if (token.find("<null>") != std::string::npos) {
+            token.clear();
+        }
+        this->m_Parameters[x] = new std::string(token);
+        pParamCount += 1;
+        if (comma == std::string::npos) {
             break;
         }
-        if (this->m_Parameters[x] == nullptr) {
-            this->m_Parameters[x] = new std::string("");
-        } else {
-            if (this->m_Parameters[x]->length() < 1) {
-                delete this->m_Parameters[x];
-                this->m_Parameters[x] = new std::string("");
-            }
-        }
-        t = t.substr(t.find(",")+1, t.length()-1);
+        t = t.substr(comma + 1);
     }
 
     this->m_ParameterCount = pParamCount;
@@ -134,7 +127,7 @@ float32_t CTextMessage::getParameterAsFloat(const uint32_t index) const {
 }
 
 const unsigned char *const CTextMessage::getParameter(uint32_t index) const {
-    if (index > this->m_ParameterCount) {
+    if (index >= this->m_ParameterCount) {
         return nullptr;
     } else {
         if (this->m_Parameters[index] == nullptr) {

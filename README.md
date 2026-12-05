@@ -29,6 +29,13 @@ Things that do not carry over:
 - **Audio fixes:** the lowered-headset volume no longer compounds per speaker, the radio sample cache is keyed correctly, and stale occlusion values no longer cause volume flicker near buildings.
 - **Plugin safety:** the number of radio channels sent from the game is bounds-checked, and buffer overflows, leaks and mismatched frees found by MSVC `/analyze` are fixed.
 - **VIC-3 intercom panel:** new artwork, and the intercom knob now shows its real position.
+- **More realistic sound** (CBA setting *Enhanced Audio*, on by default; turn it off for the ACRE2 sound):
+  - Radio voice goes through a microphone AGC and limiter and a 300-3000 Hz voice band, so quiet and loud talkers come through at a similar level without harsh clipping.
+  - Plain (unencrypted) channels sound like analog FM: clean on a strong signal, then hiss, fading and threshold crackle as the signal weakens, and a short squelch tail when a transmission ends. ACRE2 added hiss even at full signal.
+  - Encrypted channels sound like digital voice: clean until the signal gets weak, then robotic repeated frames and dropouts, then silence.
+  - Walls and objects muffle voices and radio loudspeakers (high frequencies are cut), instead of only turning them down. ACRE2 contained a muffling filter that was never used.
+  - Voices in the world get duller with distance, when the talker faces away, and slightly when they are behind you; on stereo output the far ear hears them up to 0.66 ms later, which helps tell direction.
+- **More fixes:** a memory leak in positional audio when 3D positioning is turned off, a `<null>` value in a message shifting all later values, and the radio loudspeaker setting being read only for the first radio.
 
 ### Features
 
@@ -56,7 +63,8 @@ Things that do not carry over:
 
 - Addons: [HEMTT](https://github.com/BrettMayson/HEMTT) `hemtt check` and `hemtt build`.
 - Extensions and TeamSpeak plugin: CMake with Visual Studio 2022 in `extensions/`, for example `cmake -S extensions -B build -A x64` then `cmake --build build --config RelWithDebInfo`. Use `-A Win32` for the 32-bit DLLs. The old DirectX SDK is no longer needed; positional audio uses XAudio2 2.9 from Windows 10 and later.
-- Extension tests: configure a separate build folder with `-DTRE_TEST_BUILD=ON`, build `Arma2TS ACRE2TS ts_host`, then run `python extensions/tests/run_tests.py <build folder>`. Test builds use their own pipe names, so they can run next to a real game and TeamSpeak.
+- Extension tests: configure a separate build folder with `-DTRE_TEST_BUILD=ON`, build `Arma2TS ACRE2TS ts_host tre_audio_lab`, then run `python extensions/tests/run_tests.py <build folder>`. Test builds use their own pipe names, so they can run next to a real game and TeamSpeak.
+- Audio: `tre_audio_lab test` checks the audio processing (radio voice, walls, direction); `tre_audio_lab render <voice.wav> <folder>` renders before/after WAV files from a 48 kHz 16-bit mono recording for listening.
 - Every push and pull request runs these on GitHub Actions (`.github/workflows/ci.yml`): addon validators, HEMTT check, 64-bit and 32-bit extension builds with tests, and a full mod build.
 - `python tools/check_paths.py` checks that every `\z\tre\addons\` file path in the addons exists.
 

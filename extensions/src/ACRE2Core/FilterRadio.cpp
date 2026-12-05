@@ -1,68 +1,72 @@
-#include "AcreSettings.h"
 #include "FilterRadio.h"
-
 
 #include "Log.h"
 
+#include <algorithm>
+#include <cmath>
 #include <ctime>
 
 #define BASE_DISTORTION_LEVEL 0.43f
+#define RADIO_BLOCK_SIZE 4096
 
-acre::Result CFilterRadio::process(short* samples, int sampleCount, int channels, acre::volume_t value, bool noise, const bool isLoudSpeaker) {
-    float buffer[4096], *floatPointer[1];
-    short *shortPointer[1];
-
-    if (value > 0.0f) {
-        floatPointer[0] = buffer;
-        shortPointer[0] = samples;
-        memset(floatPointer[0], 0x00, 4096 * sizeof(float));
-        float mul = 1.0f / 32768.0f;
-        for (int i = 0; i < sampleCount; ++i) {
-            floatPointer[0][i] = static_cast<float>(samples[i]) * mul;
-        }
-
-        // Boost it
-        for (int i = 0; i < sampleCount*channels; i++) {
-            floatPointer[0][i] = floatPointer[0][i] * 3.0f;
-        }
-
-        // Add noise unless setting disabled
-        if (noise && (CAcreSettings::getInstance()->getDisableRadioNoise() != 1)) {
-            this->mixPinkNoise(floatPointer[0], sampleCount*channels, value);
-            this->mixWhiteNoise(floatPointer[0], sampleCount*channels, value);
-        }
-
-        // Mix noise
-        this->m_RingModulate.mix(floatPointer[0], sampleCount*channels, value);
-
-        // Fold back
-        Dsp::foldback(floatPointer[0], sampleCount*channels, value);
-
-        // shelf it
-        this->m_LowPass.process(sampleCount*channels, floatPointer);
-        this->m_HighPass.process(sampleCount*channels, floatPointer);
-
-        // Drop low-end if on speakerphone
-        if (isLoudSpeaker) {
-            this->m_lowShelf.process(sampleCount * channels, floatPointer);
-        }
-
-        // Convert it back to shorts
-        for (int i = 0; i < sampleCount; ++i) {
-            if (floatPointer[0][i] > 1.0f) {
-                floatPointer[0][i] = 1.0f;
-            }
-            if (floatPointer[0][i] < -1.0f) {
-                floatPointer[0][i] = -1.0f;
-            }
-            shortPointer[0][i] = static_cast<short>(std::floor(floatPointer[0][i] * 32767.0f));
-        }
-
-    } else {
-        memset(samples, 0x00, (sampleCount*channels)*sizeof(short) );
+acre::Result CFilterRadio::process(short* samples, int sampleCount, int channels, acre::volume_t value, bool noise, const bool isLoudSpeaker,
+    const bool enhanced, const int profile) {
+    const int total = sampleCount * channels;
+    if (value <= 0.0f) {
+        memset(samples, 0x00, total * sizeof(short));
+        return acre::Result::ok;
     }
 
+    float buffer[RADIO_BLOCK_SIZE];
+    for (int start = 0; start < total; start += RADIO_BLOCK_SIZE) {
+        const int count = std::min(RADIO_BLOCK_SIZE, total - start);
+        for (int i = 0; i < count; ++i) {
+            buffer[i] = static_cast<float>(samples[start + i]) * (1.0f / 32768.0f);
+        }
+
+        if (enhanced) {
+            const tre::dsp::RadioProfile radioProfile = (profile == 1) ? tre::dsp::RadioProfile::digital : tre::dsp::RadioProfile::analog;
+            this->m_voice.process(buffer, count, value, radioProfile, noise, isLoudSpeaker);
+        } else {
+            this->processLegacy(buffer, count, value, noise, isLoudSpeaker);
+        }
+
+        for (int i = 0; i < count; ++i) {
+            const float clamped = std::min(1.0f, std::max(-1.0f, buffer[i]));
+            samples[start + i] = static_cast<short>(std::floor(clamped * 32767.0f));
+        }
+    }
     return acre::Result::ok;
+}
+
+// The ACRE2 radio sound, kept for players who turn TRE's enhanced audio off.
+void CFilterRadio::processLegacy(float *buffer, int count, acre::volume_t value, bool noise, const bool isLoudSpeaker) {
+    float *floatPointer[1] = { buffer };
+
+    // Boost it
+    for (int i = 0; i < count; i++) {
+        buffer[i] = buffer[i] * 3.0f;
+    }
+
+    if (noise) {
+        this->mixPinkNoise(buffer, count, value);
+        this->mixWhiteNoise(buffer, count, value);
+    }
+
+    // Mix noise
+    this->m_RingModulate.mix(buffer, count, value);
+
+    // Fold back
+    Dsp::foldback(buffer, count, value);
+
+    // shelf it
+    this->m_LowPass.process(count, floatPointer);
+    this->m_HighPass.process(count, floatPointer);
+
+    // Drop low-end if on speakerphone
+    if (isLoudSpeaker) {
+        this->m_lowShelf.process(count, floatPointer);
+    }
 }
 
 acre::Result CFilterRadio::mixPinkNoise(float *buffer, int numSamples, acre::volume_t value) {

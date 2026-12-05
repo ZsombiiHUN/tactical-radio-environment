@@ -144,6 +144,7 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                 private _radioPos = [0,0,0];
                 private _attenuate = 1;
                 private _occlusion = 1;
+                private _muffle = 1; // occlusion before the volume curve, muffles the loudspeaker in the plugin
                 if ([_recRadio, "isExternalAudio"] call EFUNC(sys_data,dataEvent)) then {
                     _radioPos = [_recRadio, "getExternalAudioPosition"] call EFUNC(sys_data,physicalEvent);
                     // there needs to be handling of vehicle attenuation too
@@ -151,6 +152,7 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                     _attenuate = [_recRadioObject] call EFUNC(sys_attenuate,getUnitAttenuate);
                     _attenuate = (1 - _attenuate)^3;
                     _occlusion = [_radioPos, ACRE_LISTENER_POS, _recRadioObject] call FUNC(findOcclusion);
+                    _muffle = _occlusion;
                     _occlusion = _occlusion^3;
                 };
 
@@ -172,6 +174,7 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                             // on external speaker to make it 'distant' like a speaker.
                             // This should be moved to plugin probably.
                             _params set [4, _radioPos];
+                            _params set [5, _muffle];
                             _params set [0, _radioVolume * _volumeModifier * _attenuate * _occlusion];
                             TRACE_5("volume (loudspeaker)",_params select 0,_radioVolume,_volumeModifier,_attenuate,_occlusion);
                         } else {
@@ -180,6 +183,7 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                                 _ear = 0;
                             };
                             _params set [4, [_ear*2, 0, 0]];
+                            _params set [5, 1];
 
                             // Scale radio volume for a lowered headset (local copy, so it does not compound per transmitter)
                             private _headsetVolume = _radioVolume;

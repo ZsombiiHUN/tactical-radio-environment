@@ -2,7 +2,7 @@
 """Runs the extension tests against a TRE_TEST_BUILD build.
 
   cmake -S extensions -B <build dir> -A x64 -DTRE_TEST_BUILD=ON
-  cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ts_host
+  cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ts_host tre_audio_lab
   python -I extensions/tests/run_tests.py <build dir>
 
 The test DLLs use pipe names ending in _tretest, so this can run next to a real game and TeamSpeak.
@@ -31,8 +31,12 @@ def main():
     arma_dll = find(build_dir, "Arma2TS.dll")
     plugin_dll = find(build_dir, "ACRE2TS.dll")
     host = find(build_dir, "ts_host.exe")
+    audio_lab = find(build_dir, "tre_audio_lab.exe")
 
     results = {}
+    print("== Audio processing checks")
+    results["tre_audio_lab"] = subprocess.call([audio_lab, "test"])
+    print()
     print("== Arma extension against a fake TeamSpeak plugin")
     results["test_arma_dll"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_arma_dll.py"), arma_dll])
     with tempfile.TemporaryDirectory(prefix="tre_tests_") as config_dir:

@@ -14,6 +14,11 @@
 
 #include <algorithm>
 
+// Effect slot of the wall muffling (between the radio effect in slot 2 and the volume in slot 7)
+#define OCCLUSION_INSERT 5
+// Values per radio in a radio ("r") speaking update
+#define RADIO_PARAMS 8
+
 RPC_FUNCTION(updateSpeakingData) {
 
     CPlayer *speaker = nullptr;
@@ -57,11 +62,20 @@ RPC_FUNCTION(updateSpeakingData) {
                     speaker->channels[0]->getEffectInsert(2)->setParam("signalQuality", 1.0f);
                     speaker->channels[0]->getMixdownEffectInsert(0)->setParam("speakingType", static_cast<float32_t>(acre::Speaking::intercom));
                     speaker->setSpeakingType(acre::Speaking::intercom);
+                } else {
+                    // Walls and objects between talker and listener muffle the voice
+                    speaker->channels[0]->setEffectInsert(OCCLUSION_INSERT, "acre_occlusion");
                 }
                 speaker->channels[0]->setEffectInsert(7, "acre_volume");
             }
             if (speaker->channels[0]) {
                 speaker->channels[0]->getEffectInsert(7)->setParam("volume", vMessage->getParameterAsFloat(3));
+
+                // Parameter 10: occlusion (1 clear .. 0 blocked), sent by TRE; absent means clear
+                CSoundMonoEffect *occlusionEffect = speaker->channels[0]->getEffectInsert(OCCLUSION_INSERT);
+                if (occlusionEffect) {
+                    occlusionEffect->setParam("occlusion", vMessage->getParameterCount() > 10 ? vMessage->getParameterAsFloat(10) : 1.0f);
+                }
 
                 speaker->channels[0]->getMixdownEffectInsert(0)->setParam("speakerPosX", vMessage->getParameterAsFloat(4));
                 speaker->channels[0]->getMixdownEffectInsert(0)->setParam("speakerPosZ", vMessage->getParameterAsFloat(5));
@@ -79,48 +93,59 @@ RPC_FUNCTION(updateSpeakingData) {
             // radios or transfer radio ownerships around. Speakers just use whatever radio ID they
             // want.
             // Channel 0 is direct speech, radio channels start at 1. Ignore radios beyond the channel array
-            // and beyond the parameters actually sent (7 per radio after the 4 header values).
+            // and beyond the parameters actually sent (RADIO_PARAMS per radio after the 4 header values):
+            // volume, signal quality, signal model (0 analog, 1 digital), loudspeaker, position x/y/z, occlusion.
             const int32_t maxRadioChannels = static_cast<int32_t>(speaker->channels.size()) - 1;
-            const int32_t sentRadios = (static_cast<int32_t>(vMessage->getParameterCount()) - 4) / 7;
+            const int32_t sentRadios = (static_cast<int32_t>(vMessage->getParameterCount()) - 4) / RADIO_PARAMS;
             const int32_t count = (std::max)(0, (std::min)({vMessage->getParameterAsInt(3), maxRadioChannels, sentRadios}));
             speaker->setSpeakingType(acre::Speaking::radio);
             unmute = true;
             for (int32_t i = 0; i < count; ++i) {
                 const int32_t channelId = i + 1;
+                const int32_t base = 4 + (i * RADIO_PARAMS);
                 if (!speaker->channels[channelId]) {
                     CEngine::getInstance()->getSoundEngine()->getSoundMixer()->acquireChannel(&speaker->channels[channelId], 4800, false);
                     if (speaksBabbel)
                         speaker->channels[channelId]->setEffectInsert(0, "acre_babbel");
                     speaker->channels[channelId]->setEffectInsert(7, "acre_volume");
-                    speaker->channels[channelId]->getEffectInsert(7)->setParam("volume", vMessage->getParameterAsFloat(4));
+                    speaker->channels[channelId]->getEffectInsert(7)->setParam("volume", vMessage->getParameterAsFloat(base));
 
                     speaker->channels[channelId]->setEffectInsert(2, "acre_radio");
                     speaker->channels[channelId]->getEffectInsert(2)->setParam("disableNoise", false);
-                    speaker->channels[channelId]->getEffectInsert(2)->setParam("signalQuality", vMessage->getParameterAsFloat(5));
-                    speaker->channels[channelId]->getEffectInsert(2)->setParam("isLoudSpeaker", vMessage->getParameterAsFloat(7));
+                    speaker->channels[channelId]->getEffectInsert(2)->setParam("signalQuality", vMessage->getParameterAsFloat(base + 1));
+
+                    // A radio's loudspeaker behind a wall sounds muffled too
+                    speaker->channels[channelId]->setEffectInsert(OCCLUSION_INSERT, "acre_occlusion");
 
                     speaker->channels[channelId]->setMixdownEffectInsert(0, "acre_positional");
                 }
 
                 if (speaker->channels[channelId]) {
+                    const float isLoudSpeaker = vMessage->getParameterAsFloat(base + 3);
                     speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("speakingType", static_cast<float32_t>(acre::Speaking::radio));
 
-                    speaker->channels[channelId]->getEffectInsert(7)->setParam("volume", vMessage->getParameterAsFloat(4 + (i * 7)));
+                    speaker->channels[channelId]->getEffectInsert(7)->setParam("volume", vMessage->getParameterAsFloat(base));
 
                     speaker->channels[channelId]->getEffectInsert(2)->setParam("disableNoise", FALSE);
-                    speaker->channels[channelId]->getEffectInsert(2)->setParam("signalQuality", vMessage->getParameterAsFloat(5 + (i * 7)));
-                    speaker->channels[channelId]->getEffectInsert(2)->setParam("signalModel", vMessage->getParameterAsFloat(6 + (i * 7)));
+                    speaker->channels[channelId]->getEffectInsert(2)->setParam("signalQuality", vMessage->getParameterAsFloat(base + 1));
+                    speaker->channels[channelId]->getEffectInsert(2)->setParam("signalModel", vMessage->getParameterAsFloat(base + 2));
+                    speaker->channels[channelId]->getEffectInsert(2)->setParam("isLoudSpeaker", isLoudSpeaker);
 
-                    speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("isLoudSpeaker", vMessage->getParameterAsFloat(7 + (i * 7)));
-                    if (vMessage->getParameterAsFloat(7 + (i * 7))) {
+                    CSoundMonoEffect *occlusionEffect = speaker->channels[channelId]->getEffectInsert(OCCLUSION_INSERT);
+                    if (occlusionEffect) {
+                        occlusionEffect->setParam("occlusion", isLoudSpeaker ? vMessage->getParameterAsFloat(base + 7) : 1.0f);
+                    }
+
+                    speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("isLoudSpeaker", isLoudSpeaker);
+                    if (isLoudSpeaker) {
                         speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("isWorld", 0x00000001);
                     } else {
                         speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("isWorld", 0x00000000);
                     }
 
-                    speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("speakerPosX", vMessage->getParameterAsFloat(8 + (i * 7)));
-                    speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("speakerPosZ", vMessage->getParameterAsFloat(9 + (i * 7)));
-                    speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("speakerPosY", vMessage->getParameterAsFloat(10 + (i * 7)));
+                    speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("speakerPosX", vMessage->getParameterAsFloat(base + 4));
+                    speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("speakerPosZ", vMessage->getParameterAsFloat(base + 5));
+                    speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("speakerPosY", vMessage->getParameterAsFloat(base + 6));
 
                     speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("headVectorX", 0.0f);
                     speaker->channels[channelId]->getMixdownEffectInsert(0)->setParam("headVectorZ", 1.0f);

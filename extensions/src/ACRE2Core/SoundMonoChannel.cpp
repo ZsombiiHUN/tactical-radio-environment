@@ -3,6 +3,7 @@
 #include "RadioEffect.h"
 #include "VolumeEffect.h"
 #include "BabbelEffect.h"
+#include "OcclusionEffect.h"
 #include "PositionalMixdownEffect.h"
 #include "Log.h"
 
@@ -87,7 +88,12 @@ CSoundMonoEffect * CSoundChannelMono::setEffectInsert(int index, std::string typ
         return this->effects[index];
     } else if (type == "acre_babbel") {
         this->effects[index] = new CBabbelEffect();
+        return this->effects[index];
+    } else if (type == "acre_occlusion") {
+        this->effects[index] = new COcclusionEffect();
+        return this->effects[index];
     }
+    this->effects[index] = NULL;
     return NULL;
 }
 
@@ -100,8 +106,10 @@ CSoundMonoEffect * CSoundChannelMono::getEffectInsert(int index) {
 void CSoundChannelMono::clearEffectInsert(int index) {
     if (index > 7)
         return;
-    if (this->effects[index])
+    if (this->effects[index]) {
         delete this->effects[index];
+        this->effects[index] = NULL;
+    }
 }
 
 CSoundMixdownEffect * CSoundChannelMono::setMixdownEffectInsert(int index, std::string type) {
@@ -113,6 +121,7 @@ CSoundMixdownEffect * CSoundChannelMono::setMixdownEffectInsert(int index, std::
         this->mixdownEffects[index] = new CPositionalMixdownEffect();
         return this->mixdownEffects[index];
     }
+    this->mixdownEffects[index] = NULL;
     return NULL;
 }
 

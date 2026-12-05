@@ -23,6 +23,7 @@ private _id = GET_TS3ID(_unit);
 private _bothSpectating = false;
 private _isIntercomAttenuate = false;
 private _directVolume = 1;
+private _occlusion = 1; // 1 clear line of sight .. 0 fully blocked, also muffles the voice in the plugin
 private _speakingType = "d";
 
 if (_id in ACRE_SPECTATORS_LIST && {ACRE_IS_SPECTATOR}) then {
@@ -75,6 +76,7 @@ if (ACRE_TEST_OCCLUSION && {!_bothSpectating} && {!_isIntercomAttenuate}) then {
     private _result = _args call FUNC(findOcclusion);
     _unit setVariable ["ACRE_OCCLUSION_VAL", _result];
     _directVolume = _directVolume * _result;
+    _occlusion = _result;
 };
 
 private _emitterHeight = _emitterPos param [2, 1];
@@ -91,6 +93,6 @@ if (GVAR(isDeaf) || {_unit getVariable [QGVAR(isDisabled), false]} || {_underwat
 };
 
 private _canUnderstand = [_unit] call FUNC(canUnderstand);
-private _params = [_speakingType, _id, !_canUnderstand, (_directVolume * GVAR(globalVolume))^3, _emitterPos, _emitterDir];
+private _params = [_speakingType, _id, !_canUnderstand, (_directVolume * GVAR(globalVolume))^3, _emitterPos, _emitterDir, _occlusion];
 TRACE_1("SPEAKING UPDATE",_params);
 _params

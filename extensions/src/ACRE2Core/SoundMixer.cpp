@@ -6,6 +6,8 @@
 
 #include "AcreSettings.h"
 
+#include <vector>
+
 bool CSoundMixer::acquireChannel(CSoundChannelMono **returnChannel) { 
     return this->acquireChannel(returnChannel, 4800); 
 }
@@ -24,8 +26,16 @@ bool CSoundMixer::acquireChannel(CSoundChannelMono **returnChannel, int bufferSi
 
 
 void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const unsigned int speakerMask) {
-    short *monoSamples = new short[sampleCount];
-    short *mixSamples = new short[sampleCount*channels];
+    // Reused buffers: no allocation per audio callback
+    thread_local std::vector<short> monoBuffer;
+    thread_local std::vector<short> mixBuffer;
+    if (sampleCount <= 0 || channels <= 0) {
+        return;
+    }
+    monoBuffer.resize(static_cast<size_t>(sampleCount));
+    mixBuffer.resize(static_cast<size_t>(sampleCount) * static_cast<size_t>(channels));
+    short *monoSamples = monoBuffer.data();
+    short *mixSamples = mixBuffer.data();
     CSoundChannelMono *channel;
     CSoundMonoEffect *monoEffect;
     CSoundMixdownEffect *mixdownEffect;
@@ -90,8 +100,6 @@ void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const u
             this->releaseChannel((CSoundChannelMono *)*it);
         }
     }
-    delete[] monoSamples;
-    delete[] mixSamples;
     this->unlock();
 }
 

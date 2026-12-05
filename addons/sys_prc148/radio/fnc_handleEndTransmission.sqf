@@ -28,7 +28,7 @@ if (_currentTransmissions isEqualTo []) then {
     if (!_pttDown) then {
         if (!isNil "_beeped" && {_beeped}) then {
             private _volume = [_radioId, "getVolume"] call EFUNC(sys_data,dataEvent);
-            [_radioId, "Acre_GenericClickOff", [0, 0, 0], [0, 1, 0], _volume] call EFUNC(sys_radio,playRadioSound);
+            [_radioId, _volume] call EFUNC(sys_radio,playReceiveEndSound);
         };
     };
     SCRATCH_SET(_radioId,"hasBeeped",false);

@@ -34,6 +34,11 @@ if (_rxRadioId != _txRadioId) then {
     };
 };
 
-private _return = [_txRadioId, _rxRadioId, _maxSignal select 0, _maxSignal select 1, 0];
+// Signal model for the plugin's radio sound: encrypted channels use digital voice (clean until the signal
+// is weak, then robotic and muted), plain channels are analog FM (hiss and fading as the signal weakens)
+private _encryption = HASH_GET(_txData,"encryption");
+private _signalModel = parseNumber (!isNil "_encryption" && {_encryption isEqualTo 1});
+
+private _return = [_txRadioId, _rxRadioId, _maxSignal select 0, _maxSignal select 1, _signalModel];
 
 _return

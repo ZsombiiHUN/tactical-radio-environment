@@ -18,6 +18,7 @@ PREP(isBaseClassRadio);
 
 PREP(setRadioOpenState);
 PREP(setRadioSpatial);
+PREP(playReceiveEndSound);
 PREP(getRadioSpatial);
 
 PREP(getRadioBaseClassname);

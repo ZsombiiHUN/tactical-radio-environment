@@ -57,6 +57,16 @@
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(enhancedAudio),
+    "CHECKBOX",
+    [localize LSTRING(enhancedAudio_displayName), localize LSTRING(enhancedAudio_description)],
+    "TRE",
+    true,
+    false,
+    {["disableEnhancedAudio", _this] call FUNC(setPluginSetting)}
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(unmuteClients),
     "CHECKBOX",
     localize LSTRING(unmuteClients_displayName),

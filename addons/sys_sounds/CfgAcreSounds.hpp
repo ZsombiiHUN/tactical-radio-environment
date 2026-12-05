@@ -7,6 +7,10 @@ class CfgAcreSounds {
     class Acre_GenericClickOff {
         sound = QPATHTOF(sounds\mic_click_new_off.b64);
     };
+    // Analog FM squelch tail at the end of a received transmission (tools/squelch_tail.py)
+    class TRE_SquelchTail {
+        sound = QPATHTOF(sounds\squelch_tail.b64);
+    };
 
     class Acre_GenericBeep {
         sound = QPATHTOF(sounds\beep.b64);
