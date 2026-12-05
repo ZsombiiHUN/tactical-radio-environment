@@ -41,6 +41,10 @@ acre::Result CTextMessage::parse(char *const value, const size_t len) {
     }
     
     this->m_DataPtr = (char *)LocalAlloc(0, length);
+    if (this->m_DataPtr == nullptr) {
+        this->m_IsValid = false;
+        return acre::Result::error;
+    }
     memcpy(this->m_DataPtr, value, length);
     this->m_DataPtr[length-1] = 0x00;
 
@@ -178,7 +182,7 @@ IMessage *CTextMessage::formatNewMessage(const char * const procedureName, const
     }
     
     char *finalBuffer = (char *)LocalAlloc(LPTR, TEXTMESSAGE_BUFSIZE);
-    if (buffer == nullptr) {
+    if (finalBuffer == nullptr) {
         LOG("LocalAlloc() failed: %d", GetLastError());
         return nullptr;
     }
@@ -186,11 +190,12 @@ IMessage *CTextMessage::formatNewMessage(const char * const procedureName, const
     buffer[0] = 0x00;
     _snprintf_s(finalBuffer, TEXTMESSAGE_BUFSIZE, TEXTMESSAGE_BUFSIZE-1, "%s:", procedureName); 
     
+    // vsprintf_s/strcat_s would terminate the process on overflow; truncate instead
     va_start(va, format);
-    vsprintf_s(buffer, sizeof(buffer), format, va);
+    vsnprintf(buffer, sizeof(buffer), format, va);
     va_end(va);
 
-    strcat_s(finalBuffer, TEXTMESSAGE_BUFSIZE, buffer);
+    strncat_s(finalBuffer, TEXTMESSAGE_BUFSIZE, buffer, _TRUNCATE);
 
     CTextMessage *msg = new CTextMessage(finalBuffer, strlen(finalBuffer) + 1);
 
@@ -225,13 +230,17 @@ IMessage *CTextMessage::createNewMessage(char *procedureName, ... ) {
     va_start(va, procedureName);
     char *ptr = va_arg( va, char * );
     while (ptr != nullptr) {
-        strcat_s(buffer, TEXTMESSAGE_BUFSIZE, ptr);
-        strcat_s(buffer, TEXTMESSAGE_BUFSIZE, ",");
+        // strcat_s would terminate the process on overflow; truncate instead
+        strncat_s(buffer, TEXTMESSAGE_BUFSIZE, ptr, _TRUNCATE);
+        strncat_s(buffer, TEXTMESSAGE_BUFSIZE, ",", _TRUNCATE);
         ptr = va_arg( va, char * );    
     }
     va_end(va);
 
-    buffer = (char *)LocalReAlloc(buffer, strlen(buffer) + 1, LMEM_MOVEABLE);
+    char *const shrunk = (char *)LocalReAlloc(buffer, strlen(buffer) + 1, LMEM_MOVEABLE);
+    if (shrunk != nullptr) {
+        buffer = shrunk;
+    }
     CTextMessage *msg = new CTextMessage(buffer, strlen(buffer) + 1);
     
     if (!msg->isValid()) {

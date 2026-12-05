@@ -83,7 +83,7 @@ public:
         //    samples[i] = samples[i]*difference;
         //}
 
-        delete tempSamples;
-        delete buffer;
+        delete[] tempSamples;
+        delete[] buffer;
     };
 };

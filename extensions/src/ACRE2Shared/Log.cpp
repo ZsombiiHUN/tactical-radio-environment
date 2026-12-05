@@ -45,23 +45,24 @@ size_t Log::Write(const acre::LogLevel msgType, char *function, const uint32_t l
     const std::chrono::duration<double> timeSinceEpoch = systemClock.time_since_epoch();
     std::chrono::seconds::rep milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(timeSinceEpoch).count() % 1000;
 
-    snprintf(buffer, sizeof(buffer) - 1, "[%d:%d:%d.%d] ", localTime->tm_hour, localTime->tm_min, localTime->tm_sec, milliseconds);
+    // Every append below is bounded by the space left in buffer; output that does not fit is truncated.
+    snprintf(buffer, sizeof(buffer), "[%d:%d:%d.%lld] ", localTime->tm_hour, localTime->tm_min, localTime->tm_sec, static_cast<long long>(milliseconds));
 
 #ifdef _TRACE
     tbuffer[0] = 0x00;
-    snprintf(tbuffer, sizeof(tbuffer) - 1, "(%s():%d) - ", function, line);
-    strncat(buffer, tbuffer, sizeof(tbuffer));
+    snprintf(tbuffer, sizeof(tbuffer), "(%s():%u) - ", function, line);
+    strncat_s(buffer, sizeof(buffer), tbuffer, _TRUNCATE);
     tbuffer[0] = 0x00;
 #endif
 
     va_start(va, format);
-    size_t ret = vsnprintf(tbuffer, sizeof(tbuffer), format, va);
+    vsnprintf(tbuffer, sizeof(tbuffer), format, va);
     va_end(va);
 
-    strncat(buffer, tbuffer, sizeof(buffer));
-
-    ret = strlen(buffer) + 2;
-    strncat(buffer, "\r\n", sizeof(buffer));
+    // Keep room for the line ending
+    strncat_s(buffer, sizeof(buffer) - 2, tbuffer, _TRUNCATE);
+    strncat_s(buffer, sizeof(buffer), "\r\n", _TRUNCATE);
+    const size_t ret = strlen(buffer);
 
     std::unique_lock<std::mutex> lock(m_criticalMutex, std::defer_lock);
     lock.lock();

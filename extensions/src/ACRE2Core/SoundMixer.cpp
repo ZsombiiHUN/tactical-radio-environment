@@ -90,8 +90,8 @@ void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const u
             this->releaseChannel((CSoundChannelMono *)*it);
         }
     }
-    delete monoSamples;
-    delete mixSamples;
+    delete[] monoSamples;
+    delete[] mixSamples;
     this->unlock();
 }
 

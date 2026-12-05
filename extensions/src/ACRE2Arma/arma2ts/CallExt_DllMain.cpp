@@ -102,6 +102,12 @@ namespace {
                 return "1";
             }
             closeLocked();
+            if (m_stopEvent == nullptr) {
+                m_stopEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+                if (m_stopEvent == nullptr) {
+                    return winError("CreateEvent", GetLastError());
+                }
+            }
 
             HANDLE readHandle = INVALID_HANDLE_VALUE;
             HANDLE writeHandle = INVALID_HANDLE_VALUE;
@@ -297,6 +303,10 @@ namespace {
         void writeLoop() {
             OVERLAPPED overlapped = {};
             overlapped.hEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+            if (overlapped.hEvent == nullptr) {
+                fail(winError("CreateEvent", GetLastError()));
+                return;
+            }
 
             while (true) {
                 std::string message;
@@ -332,6 +342,10 @@ namespace {
         void readLoop() {
             OVERLAPPED overlapped = {};
             overlapped.hEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+            if (overlapped.hEvent == nullptr) {
+                fail(winError("CreateEvent", GetLastError()));
+                return;
+            }
             std::vector<char> buffer(READ_CHUNK);
             std::string message;
 

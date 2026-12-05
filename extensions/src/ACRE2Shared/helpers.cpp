@@ -1,37 +1,38 @@
 #include "helpers.h"
 
+#include <vector>
+
 #pragma comment (lib, "version.lib")
 bool getModuleVersion(int16_t *const major, int16_t *const minor, int16_t *const patch) {
 #ifdef _WIN32
     // Module version info code originally donated by dedmen on 2019-06-14
     char fileName[_MAX_PATH];
-    if (fileName == nullptr) {
+    const DWORD sizeFileName = GetModuleFileNameA(nullptr, fileName, _MAX_PATH);
+    if (sizeFileName == 0 || sizeFileName >= _MAX_PATH) {
+        return false; // failed or the path was truncated
+    }
+
+    DWORD handle = 0;
+    const DWORD sizeVersionInfo = GetFileVersionInfoSizeA(fileName, &handle);
+    if (sizeVersionInfo == 0) {
         return false;
     }
-    const uint64_t sizeFileName = GetModuleFileName(nullptr, fileName, _MAX_PATH);
-    fileName[sizeFileName] = NULL;
 
-    unsigned long handle = 0;
-    const uint64_t sizeVersionInfo = GetFileVersionInfoSize(fileName, &handle);
-
-    uint8_t* versionInfo = new uint8_t[sizeVersionInfo];
-    if (versionInfo == nullptr) {
+    std::vector<uint8_t> versionInfo(sizeVersionInfo);
+    if (!GetFileVersionInfoA(fileName, 0, sizeVersionInfo, versionInfo.data())) {
         return false;
     }
-    const bool ret = GetFileVersionInfo(fileName, handle, sizeVersionInfo, versionInfo);
 
-    if (ret) {
-        uint32_t len = 0;
-        VS_FIXEDFILEINFO* vsfi = nullptr;
-        VerQueryValueW(versionInfo, L"\\", reinterpret_cast<void**>(&vsfi), &len);
-
-        *major = HIWORD(vsfi->dwFileVersionMS);
-        *minor = LOWORD(vsfi->dwFileVersionMS);
-        *patch = HIWORD(vsfi->dwFileVersionLS);
+    UINT len = 0;
+    VS_FIXEDFILEINFO *vsfi = nullptr;
+    if (!VerQueryValueA(versionInfo.data(), "\\", reinterpret_cast<void **>(&vsfi), &len) || vsfi == nullptr || len < sizeof(VS_FIXEDFILEINFO)) {
+        return false;
     }
 
-    delete[] versionInfo;
-    return ret;
+    *major = HIWORD(vsfi->dwFileVersionMS);
+    *minor = LOWORD(vsfi->dwFileVersionMS);
+    *patch = HIWORD(vsfi->dwFileVersionLS);
+    return true;
 
 #else
     // TODO Linux version reading if we ever release Linux extensions

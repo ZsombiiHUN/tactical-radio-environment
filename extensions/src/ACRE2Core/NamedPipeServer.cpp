@@ -82,6 +82,10 @@ HANDLE CNamedPipeServer::createPipe(const std::string &name, const char *label) 
 acre::Result CNamedPipeServer::initialize() {
     // this end LISTENS and CREATES the pipes, then two threads serve them
     LOG("Opening game pipe...");
+    if (this->m_shutdownEvent == nullptr || this->m_sendEvent == nullptr) {
+        LOG("Pipe events could not be created");
+        return acre::Result::error;
+    }
     ResetEvent(this->m_shutdownEvent);
 
     const HANDLE writeHandle = this->createPipe(this->getFromPipeName(), "write");
@@ -216,6 +220,10 @@ void CNamedPipeServer::clearSendQueue() {
 acre::Result CNamedPipeServer::sendLoop() {
     OVERLAPPED overlapped = {};
     overlapped.hEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    if (overlapped.hEvent == nullptr) {
+        LOG("sendLoop: CreateEvent failed: %d", GetLastError());
+        return acre::Result::error;
+    }
     const HANDLE pipe = this->getPipeHandleWrite();
 
     while (!this->getShuttingDown()) {
@@ -287,6 +295,10 @@ acre::Result CNamedPipeServer::sendLoop() {
 acre::Result CNamedPipeServer::readLoop() {
     OVERLAPPED overlapped = {};
     overlapped.hEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    if (overlapped.hEvent == nullptr) {
+        LOG("readLoop: CreateEvent failed: %d", GetLastError());
+        return acre::Result::error;
+    }
     const HANDLE pipe = this->getPipeHandleRead();
     std::vector<char> buffer(BUFSIZE);
     std::string message;

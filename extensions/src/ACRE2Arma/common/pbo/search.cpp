@@ -119,7 +119,11 @@ typedef struct _OBJECT_TYPE_INFORMATION
 
 PVOID GetLibraryProcAddress(LPCSTR LibraryName, LPCSTR ProcName)
 {
-    return GetProcAddress(GetModuleHandleA(LibraryName), ProcName);
+    const HMODULE module = GetModuleHandleA(LibraryName);
+    if (module == nullptr) {
+        return nullptr;
+    }
+    return GetProcAddress(module, ProcName);
 }
 
 namespace acre {
@@ -214,13 +218,23 @@ namespace acre {
             processHandle = (HANDLE)GetCurrentProcess();
 
             handleInfo = (PSYSTEM_HANDLE_INFORMATION_EX)malloc(handleInfoSize);
+            if (handleInfo == nullptr) {
+                return false;
+            }
             while ((status = NtQuerySystemInformation(
                 SystemHandleInformationEx,
                 handleInfo,
                 handleInfoSize,
                 NULL
-                )) == STATUS_INFO_LENGTH_MISMATCH)
-                handleInfo = (PSYSTEM_HANDLE_INFORMATION_EX)realloc(handleInfo, handleInfoSize *= 2);
+                )) == STATUS_INFO_LENGTH_MISMATCH) {
+                handleInfoSize *= 2;
+                const auto grown = (PSYSTEM_HANDLE_INFORMATION_EX)realloc(handleInfo, handleInfoSize);
+                if (grown == nullptr) {
+                    free(handleInfo);
+                    return false;
+                }
+                handleInfo = grown;
+            }
 
             /* NtQuerySystemInformation stopped giving us STATUS_INFO_LENGTH_MISMATCH. */
             if (!NT_SUCCESS(status))
@@ -271,6 +285,10 @@ namespace acre {
 
                 /* Query the object type. */
                 objectTypeInfo = (POBJECT_TYPE_INFORMATION)malloc(0x1000);
+                if (objectTypeInfo == nullptr) {
+                    CloseHandle(dupHandle);
+                    continue;
+                }
                 if (!NT_SUCCESS(NtQueryObject(
                     dupHandle,
                     ObjectTypeInformation,
@@ -279,7 +297,7 @@ namespace acre {
                     NULL
                     )))
                 {
-                    //LOG(INFO) << "FAILED TO QUERY OJBECT";
+                    free(objectTypeInfo);
                     CloseHandle(dupHandle);
                     continue;
                 }
@@ -295,6 +313,11 @@ namespace acre {
                 }
 
                 objectNameInfo = malloc(0x1000);
+                if (objectNameInfo == nullptr) {
+                    free(objectTypeInfo);
+                    CloseHandle(dupHandle);
+                    continue;
+                }
                 if (!NT_SUCCESS(NtQueryObject(
                     dupHandle,
                     ObjectNameInformation,
@@ -305,7 +328,14 @@ namespace acre {
                 {
                     //LOG(INFO) << "THE FUCK...";
                     /* Reallocate the buffer and try again. */
-                    objectNameInfo = realloc(objectNameInfo, returnLength);
+                    const PVOID grownName = realloc(objectNameInfo, returnLength);
+                    if (grownName == nullptr) {
+                        free(objectTypeInfo);
+                        free(objectNameInfo);
+                        CloseHandle(dupHandle);
+                        continue;
+                    }
+                    objectNameInfo = grownName;
                     if (!NT_SUCCESS(NtQueryObject(
                         dupHandle,
                         ObjectNameInformation,

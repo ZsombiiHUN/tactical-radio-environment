@@ -87,6 +87,10 @@ acre::Result CRpcEngine::runProcedure(IServer *const serverInstance, IMessage *m
                 this->startWorker();
             }
             ACRE_RPCDATA *const data = (ACRE_RPCDATA *)malloc(sizeof(ACRE_RPCDATA));
+            if (data == nullptr) {
+                delete msg;
+                return acre::Result::error;
+            }
             data->function = ptr;
             data->server = serverInstance;
             data->message = msg;

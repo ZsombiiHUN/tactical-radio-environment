@@ -12,7 +12,12 @@
 
 acre::signal::map::map(const std::string xyz_path_, const uint32_t map_size_, const float32_t cell_size_, MapClimate mapClimate_)
 : _mapClimate(mapClimate_) {
-    this->_map_elevations = new float32_t[_map_size * _map_size];
+    // The size arguments were ignored before, so the buffer was sized from uninitialized members
+    this->_map_size = map_size_;
+    this->_cell_size = cell_size_;
+    const uint32_t elevation_count = _map_size * _map_size;
+    this->_map_elevations = new float32_t[elevation_count];
+    std::fill(this->_map_elevations, this->_map_elevations + elevation_count, 0.0f);
     this->_inv_cell_size = 1.0f / _cell_size;
 
     std::string line;
@@ -20,7 +25,7 @@ acre::signal::map::map(const std::string xyz_path_, const uint32_t map_size_, co
     uint32_t elevation_index = 0;
 
     if (xyz_file.is_open()) {
-        while (std::getline(xyz_file, line)) {
+        while (elevation_index < elevation_count && std::getline(xyz_file, line)) {
             size_t idx = 0;
             const float32_t x = std::stof(line, &idx);
             size_t y_off = idx;
@@ -111,7 +116,9 @@ acre::signal::map::map(const std::string asc_path_, const bool use_degrees_) {
         this->_mapClimate = MapClimate::continentalTemperate;
         this->_cell_size = 10.0f;
         this->_inv_cell_size = 1.0f / _cell_size;
-        this->_map_elevations = new float32_t[this->_map_size * this->_map_size];
+        const uint32_t elevation_count = this->_map_size * this->_map_size;
+        this->_map_elevations = new float32_t[elevation_count];
+        std::fill(this->_map_elevations, this->_map_elevations + elevation_count, 0.0f);
         uint32_t elevation_index = 0;
 
         for (auto it = row_data.rbegin(); it != row_data.rend(); ++it) {
@@ -124,21 +131,20 @@ acre::signal::map::map(const std::string asc_path_, const bool use_degrees_) {
                 if (elev == asc_header["nodata_value"]){
                     elev = 0.0f;
                 }
-                _map_elevations[elevation_index] = elev;
+                if (elevation_index < elevation_count) {
+                    _map_elevations[elevation_index] = elev;
+                }
                 ++elevation_index;
             }
             if (pad_cols) {
-                for (int32_t i = 0; i < pad_length; ++i) {
-                    _map_elevations[elevation_index] = 0.0f;
-                    ++elevation_index;
-                }
+                // the buffer is zero-filled, so padding only advances the index
+                elevation_index += pad_length;
             }
         }
         if (asc_header["ncols"] > asc_header["nrows"]) {
             for (int32_t y = 0; y < asc_header["nrows"] - asc_header["ncols"]; ++y) {
                 for (int32_t x = 0; x < asc_header["ncols"]; ++x) {
-                    _map_elevations[elevation_index] = 0.0f;
-                    ++elevation_index;
+                    ++elevation_index; // the buffer is zero-filled
                 }
             }
         }

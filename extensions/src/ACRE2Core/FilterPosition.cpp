@@ -192,7 +192,7 @@ acre::Result CFilterPosition::process(short* samples, int sampleCount, int chann
     }
 
     if (Matrix)
-        delete Matrix;
+        delete[] Matrix;
 
     return acre::Result::ok;
 }
