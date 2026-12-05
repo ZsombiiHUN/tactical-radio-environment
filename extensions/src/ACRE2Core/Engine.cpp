@@ -38,7 +38,11 @@
 acre::Result CEngine::initialize(IClient *client, IServer *externalServer, std::string fromPipeName, std::string toPipeName) {
 
     if (!g_Log) {
+#ifdef ACRE_PIPE_SUFFIX
+        std::string acrePluginLog{"acre2_plugin" ACRE_PIPE_SUFFIX ".log"}; // test build, keep the real log untouched
+#else
         std::string acrePluginLog{"acre2_plugin.log"};
+#endif
         std::array<char, MAX_PATH> appDataPath{""};
         if (SUCCEEDED(SHGetFolderPath(NULL, CSIDL_LOCAL_APPDATA, NULL, 0, appDataPath.data()))) {
             acrePluginLog = std::string(appDataPath.data()) + "\\Arma 3\\" + acrePluginLog;

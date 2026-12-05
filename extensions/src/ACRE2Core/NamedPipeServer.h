@@ -1,3 +1,5 @@
+#pragma once
+
 #include "compat.h"
 #include "Macros.h"
 #include "Lockable.h"
@@ -6,11 +8,18 @@
 #include "IServer.h"
 
 #include <concurrent_queue.h>
+#include <atomic>
 #include <thread>
 #include <algorithm>
 #include <set>
 #include <string>
 
+/*
+ * TeamSpeak side of the Arma <-> TeamSpeak named pipe bridge.
+ *
+ * Both pipes use overlapped I/O: the threads sleep on events (data, new outgoing message or shutdown)
+ * instead of polling, so every queued message is handled as soon as it arrives.
+ */
 class CNamedPipeServer : public IServer, public CLockable {
 public:
     CNamedPipeServer(std::string fromPipeName, std::string toPipeName);
@@ -53,15 +62,25 @@ public:
     void setConnected(bool value) final { setConnectedRead(value); setConnectedWrite(value); };
 
 protected:
-    acre::id_t m_id;
-    bool       m_connectedWrite;
-    bool       m_connectedRead;
-    bool       m_shuttingDown;
+    acre::id_t        m_id;
+    std::atomic<bool> m_connectedWrite;
+    std::atomic<bool> m_connectedRead;
+    std::atomic<bool> m_shuttingDown;
 
 private:
+    enum class IoResult { ok, moreData, timeout, stopped, failed };
+
+    HANDLE createPipe(const std::string &name, const char *label);
+    bool waitForClient(HANDLE pipe, OVERLAPPED &overlapped);
+    IoResult waitIo(HANDLE pipe, OVERLAPPED &overlapped, DWORD &bytes, DWORD timeoutMs);
+    void dispatchMessage(std::string &message);
+    void clearSendQueue();
+
     Concurrency::concurrent_queue<IMessage *> m_sendQueue;
     std::thread m_readThread;
     std::thread m_sendThread;
+    HANDLE m_shutdownEvent;  // manual reset, wakes both threads on shutdown
+    HANDLE m_sendEvent;      // auto reset, set when a message is queued
     PSECURITY_ATTRIBUTES m_PipeSecurity;
     std::set<std::string> validTSServers;
 };

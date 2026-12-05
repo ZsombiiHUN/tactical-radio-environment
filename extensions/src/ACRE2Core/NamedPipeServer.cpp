@@ -4,8 +4,23 @@
 #include "Log.h"
 #include "Engine.h"
 
+#include <chrono>
+#include <vector>
 
-    
+namespace {
+    // Slice length for waits, so connection state and channel switches are checked regularly.
+    constexpr DWORD WAIT_SLICE_MS = 100U;
+    // Messages larger than this are discarded (normal messages are well below 1 KiB).
+    constexpr size_t MAX_MESSAGE_SIZE = 1024U * 1024U;
+    // Pipe buffer sizes (advisory), large enough to absorb bursts of speaking updates.
+    constexpr DWORD PIPE_BUFFER_SIZE = 65536U;
+
+    using clock_type = std::chrono::steady_clock;
+
+    bool timedOut(const clock_type::time_point &since) {
+        return (clock_type::now() - since) > std::chrono::milliseconds(PIPE_TIMEOUT);
+    }
+}
 
 CNamedPipeServer::CNamedPipeServer(std::string fromPipeName, std::string toPipeName) {
     this->setConnectedWrite(false);
@@ -16,83 +31,61 @@ CNamedPipeServer::CNamedPipeServer(std::string fromPipeName, std::string toPipeN
 
     this->setFromPipeName(fromPipeName);
     this->setToPipeName(toPipeName);
-    
+
+    this->m_shutdownEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    this->m_sendEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
 }
 
 CNamedPipeServer::~CNamedPipeServer( void ) {
     this->shutdown();
+    this->clearSendQueue();
+    if (this->m_shutdownEvent != nullptr) {
+        CloseHandle(this->m_shutdownEvent);
+    }
+    if (this->m_sendEvent != nullptr) {
+        CloseHandle(this->m_sendEvent);
+    }
 }
 
-acre::Result CNamedPipeServer::initialize() {
-    HANDLE writeHandle, readHandle;
-
+HANDLE CNamedPipeServer::createPipe(const std::string &name, const char *label) {
     SECURITY_DESCRIPTOR sd;
     if (!InitializeSecurityDescriptor(&sd, SECURITY_DESCRIPTOR_REVISION)) { LOG("InitializeSecurityDescriptor Error : %u", GetLastError()); }
     if (!SetSecurityDescriptorDacl(&sd, TRUE, nullptr, FALSE)) { LOG("SetSecurityDescriptorDacl Error : %u", GetLastError()); }
     if (!SetSecurityDescriptorControl(&sd, SE_DACL_PROTECTED, SE_DACL_PROTECTED)) { LOG("SetSecurityDescriptorControl Error : %u", GetLastError()); }
     SECURITY_ATTRIBUTES sa = { sizeof(SECURITY_ATTRIBUTES), &sd, true };
 
-    // open our pipe handle, then kick up a thread to monitor it and add shit to our queue
-    // this end LISTENS and CREATES the pipe
+    while (true) {
+        const HANDLE handle = CreateNamedPipeA(
+            name.c_str(),
+            PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED,
+            PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT,
+            PIPE_UNLIMITED_INSTANCES,
+            PIPE_BUFFER_SIZE,
+            PIPE_BUFFER_SIZE,
+            0,
+            &sa
+        );
+        if (handle != INVALID_HANDLE_VALUE) {
+            return handle;
+        }
+
+        char errstr[1024];
+        _snprintf_s(errstr, sizeof(errstr), "Conflicting game %s pipe detected, could not create pipe!\nERROR CODE: %d", label, GetLastError());
+        const int ret = MessageBoxA(NULL, errstr, "ACRE Error", MB_RETRYCANCEL | MB_ICONEXCLAMATION);
+        if (ret != IDRETRY) {
+            TerminateProcess(GetCurrentProcess(), 0);
+            return INVALID_HANDLE_VALUE;
+        }
+    }
+}
+
+acre::Result CNamedPipeServer::initialize() {
+    // this end LISTENS and CREATES the pipes, then two threads serve them
     LOG("Opening game pipe...");
-    bool tryAgain = true;
+    ResetEvent(this->m_shutdownEvent);
 
-    while (tryAgain) {
-        writeHandle = CreateNamedPipeA(
-                this->getFromPipeName().c_str(), // name of the pipe
-                PIPE_ACCESS_DUPLEX, 
-                PIPE_TYPE_MESSAGE |        // message-type pipe 
-                PIPE_READMODE_MESSAGE,    // send data as message
-                PIPE_UNLIMITED_INSTANCES,
-                4096, // no outbound buffer
-                4096, // no inbound buffer
-                0, // use default wait time
-                &sa
-            );
-        if (writeHandle == INVALID_HANDLE_VALUE) {
-            char errstr[1024];
-            
-            _snprintf_s(errstr, sizeof(errstr), "Conflicting game write pipe detected, could not create pipe!\nERROR CODE: %d", GetLastError());
-            int ret = MessageBoxA(NULL, errstr, "ACRE Error", MB_RETRYCANCEL | MB_ICONEXCLAMATION);
-            if (ret != IDRETRY) {
-                tryAgain = false;
-                TerminateProcess(GetCurrentProcess(), 0);
-            }
-        } else {
-            tryAgain = false;
-        }
-    }
-
-
-
-
-    tryAgain = true;
-    while (tryAgain) {
-        readHandle = CreateNamedPipeA(
-                this->getToPipeName().c_str(), // name of the pipe
-                PIPE_ACCESS_DUPLEX, 
-                PIPE_TYPE_MESSAGE |        // message-type pipe 
-                PIPE_NOWAIT |            // Depricated but fuck it, it is simpler.
-                PIPE_READMODE_MESSAGE,    // send data as message
-                PIPE_UNLIMITED_INSTANCES, 
-                4096, // no outbound buffer
-                4096, // no inbound buffer
-                0, // use default wait time
-                &sa // use default security attributes
-            );
-        if (readHandle == INVALID_HANDLE_VALUE) {
-            char errstr[1024];
-            
-            _snprintf_s(errstr, sizeof(errstr), "Conflicting game read pipe detected, could not create pipe!\nERROR CODE: %d", GetLastError());
-            int ret = MessageBoxA(NULL, errstr, "ACRE Error", MB_RETRYCANCEL | MB_ICONEXCLAMATION);
-            if (ret != IDRETRY) {
-                tryAgain = false;
-                TerminateProcess(GetCurrentProcess(), 0);
-            }
-        } else {
-            tryAgain = false;
-        }
-    }
+    const HANDLE writeHandle = this->createPipe(this->getFromPipeName(), "write");
+    const HANDLE readHandle = this->createPipe(this->getToPipeName(), "read");
 
     this->setPipeHandleRead(readHandle);
     this->setPipeHandleWrite(writeHandle);
@@ -105,35 +98,29 @@ acre::Result CNamedPipeServer::initialize() {
 }
 
 acre::Result CNamedPipeServer::shutdown(void) {
-    HANDLE hPipe;
-
     this->setShuttingDown(true);
 
     this->setConnectedWrite(false);
     this->setConnectedRead(false);
-    
-    //Wake the synchronous named pipe
-    //Called from the same process but from a different thread
-    hPipe = CreateFile(this->getToPipeName().c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
-    if (hPipe != INVALID_HANDLE_VALUE) {
-        DisconnectNamedPipe(hPipe);
-        CloseHandle(hPipe);
-    }
 
-    // Read should initiate the full shutdown, so we wait for him to die first and we only wake him.
+    // Wakes both threads from any wait (connect, read, write or idle)
+    SetEvent(this->m_shutdownEvent);
+
+    // Read initiates the full shutdown, so we wait for it first.
     if (this->m_readThread.joinable()) {
         this->m_readThread.join();
     }
-
-    // Now we wake the write pipe just in case.
-    hPipe = CreateFile(this->getFromPipeName().c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
-    if (hPipe != INVALID_HANDLE_VALUE) {
-        DisconnectNamedPipe(hPipe);
-        CloseHandle(hPipe);
-    }
-
     if (this->m_sendThread.joinable()) {
         this->m_sendThread.join();
+    }
+
+    if (this->getPipeHandleRead() != INVALID_HANDLE_VALUE) {
+        CloseHandle(this->getPipeHandleRead());
+        this->setPipeHandleRead(INVALID_HANDLE_VALUE);
+    }
+    if (this->getPipeHandleWrite() != INVALID_HANDLE_VALUE) {
+        CloseHandle(this->getPipeHandleWrite());
+        this->setPipeHandleWrite(INVALID_HANDLE_VALUE);
     }
 
     this->setShuttingDown(false);
@@ -141,177 +128,270 @@ acre::Result CNamedPipeServer::shutdown(void) {
     return acre::Result::ok;
 }
 
+// Waits until the game connects to the pipe. Returns false on shutdown or error.
+bool CNamedPipeServer::waitForClient(HANDLE pipe, OVERLAPPED &overlapped) {
+    ResetEvent(overlapped.hEvent);
+    if (ConnectNamedPipe(pipe, &overlapped)) {
+        return true;
+    }
+
+    const DWORD error = GetLastError();
+    if (error == ERROR_PIPE_CONNECTED) {
+        return true;
+    }
+    if (error != ERROR_IO_PENDING) {
+        // ERROR_NO_DATA: the client already closed its end. Reset the instance and listen again.
+        DisconnectNamedPipe(pipe);
+        WaitForSingleObject(this->m_shutdownEvent, WAIT_SLICE_MS);
+        return false;
+    }
+
+    HANDLE events[2] = { overlapped.hEvent, this->m_shutdownEvent };
+    if (WaitForMultipleObjects(2, events, FALSE, INFINITE) != WAIT_OBJECT_0) {
+        DWORD ignored = 0;
+        CancelIoEx(pipe, &overlapped);
+        GetOverlappedResult(pipe, &overlapped, &ignored, TRUE);
+        return false;
+    }
+
+    DWORD ignored = 0;
+    if (!GetOverlappedResult(pipe, &overlapped, &ignored, FALSE)) {
+        DisconnectNamedPipe(pipe);
+        return false;
+    }
+    return true;
+}
+
+// Waits up to timeoutMs for an overlapped operation. On timeout the operation stays pending.
+// On shutdown the operation is cancelled before returning.
+CNamedPipeServer::IoResult CNamedPipeServer::waitIo(HANDLE pipe, OVERLAPPED &overlapped, DWORD &bytes, const DWORD timeoutMs) {
+    HANDLE events[2] = { overlapped.hEvent, this->m_shutdownEvent };
+    const DWORD waited = WaitForMultipleObjects(2, events, FALSE, timeoutMs);
+    if (waited == WAIT_TIMEOUT) {
+        return IoResult::timeout;
+    }
+    if (waited != WAIT_OBJECT_0) {
+        CancelIoEx(pipe, &overlapped);
+        GetOverlappedResult(pipe, &overlapped, &bytes, TRUE);
+        return IoResult::stopped;
+    }
+    if (!GetOverlappedResult(pipe, &overlapped, &bytes, FALSE)) {
+        const DWORD error = GetLastError();
+        if (error == ERROR_MORE_DATA) {
+            return IoResult::moreData;
+        }
+        if ((error != ERROR_BROKEN_PIPE) && (error != ERROR_PIPE_NOT_CONNECTED)) {
+            LOG("Pipe I/O failed, [%d]", error);
+        }
+        return IoResult::failed;
+    }
+    return IoResult::ok;
+}
+
+void CNamedPipeServer::dispatchMessage(std::string &message) {
+    // The game does not send a terminating NUL, but tolerate one.
+    while (!message.empty() && message.back() == '\0') {
+        message.pop_back();
+    }
+    if (message.empty()) {
+        return;
+    }
+
+    IMessage *const msg = new CTextMessage(&message[0], message.size());
+    if (msg->getProcedureName()) {
+        // Do not free msg, this is deleted inside runProcedure()
+        CEngine::getInstance()->getRpcEngine()->runProcedure(this, msg);
+    } else {
+        delete msg;
+    }
+}
+
+void CNamedPipeServer::clearSendQueue() {
+    IMessage *msg = nullptr;
+    while (this->m_sendQueue.try_pop(msg)) {
+        delete msg;
+    }
+}
+
 acre::Result CNamedPipeServer::sendLoop() {
+    OVERLAPPED overlapped = {};
+    overlapped.hEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    const HANDLE pipe = this->getPipeHandleWrite();
+
     while (!this->getShuttingDown()) {
-        
-        do {
-            ConnectNamedPipe(this->m_PipeHandleWrite, NULL);
-            if (GetLastError() == ERROR_PIPE_CONNECTED) {    
-                LOG("Client write connected");
-                CEngine::getInstance()->getSoundEngine()->onClientGameConnected();
-                this->setConnectedWrite(true);
-                break;
-            } else {
-                this->setConnectedWrite(false);
-                Sleep(1);
-            }
-        } while (!this->getConnectedWrite() && !this->getShuttingDown());
+        if (!this->waitForClient(pipe, overlapped)) {
+            continue;
+        }
+        LOG("Client write connected");
+        CEngine::getInstance()->getSoundEngine()->onClientGameConnected();
+        this->setConnectedWrite(true);
 
-        clock_t lastTick = clock() / CLOCKS_PER_SEC;
-        while (this->getConnectedWrite()) {
-            if (this->getShuttingDown())
-                break;
-
-            clock_t tick = clock() / CLOCKS_PER_SEC;
-            if (tick - lastTick > (PIPE_TIMEOUT / 1000)) {
+        clock_type::time_point lastSend = clock_type::now();
+        while (this->getConnectedWrite() && !this->getShuttingDown()) {
+            if (timedOut(lastSend)) {
                 LOG("No send message for %d seconds, disconnecting", (PIPE_TIMEOUT / 1000));
                 this->setConnectedWrite(false);
                 break;
             }
 
             IMessage *msg = nullptr;
-            if (this->m_sendQueue.try_pop(msg)) {
-                if (msg != nullptr) {
-                    lastTick = clock() / CLOCKS_PER_SEC;
-                    const DWORD size = (DWORD)strlen((char *)msg->getData()) + 1;
-                    if (size > 3) {
-                        DWORD cbWritten = 0;
-                        // send it and free it
-                        //LOCK(this);
-                        this->lock();
-                        const bool ret = WriteFile( 
-                            this->m_PipeHandleWrite,     // pipe handle 
-                            msg->getData(),                    // message 
-                            size,                    // message length 
-                            &cbWritten,             // bytes written 
-                            NULL);                  // not overlapped 
-                        this->unlock();
+            if (!this->m_sendQueue.try_pop(msg)) {
+                HANDLE events[2] = { this->m_sendEvent, this->m_shutdownEvent };
+                WaitForMultipleObjects(2, events, FALSE, WAIT_SLICE_MS);
+                continue;
+            }
+            if (msg == nullptr) {
+                continue;
+            }
+            lastSend = clock_type::now();
 
-                        if (!ret) {
-                            LOG("WriteFile failed, [%d]", GetLastError());
-                            if (GetLastError() == ERROR_BROKEN_PIPE) {
-                                this->setConnectedWrite(false);
-                            }
-                        }
+            const DWORD size = (DWORD)strlen((char *)msg->getData()) + 1;
+            if (size > 3) {
+                ResetEvent(overlapped.hEvent);
+                bool pending = true;
+                if (!WriteFile(pipe, msg->getData(), size, nullptr, &overlapped)) {
+                    const DWORD error = GetLastError();
+                    if (error != ERROR_IO_PENDING) {
+                        LOG("WriteFile failed, [%d]", error);
+                        this->setConnectedWrite(false);
+                        pending = false;
                     }
-                    delete msg;
+                }
+                // The game reads continuously; wait in slices so a disconnect or shutdown is noticed.
+                while (pending) {
+                    DWORD written = 0;
+                    const IoResult result = this->waitIo(pipe, overlapped, written, WAIT_SLICE_MS);
+                    if (result == IoResult::timeout) {
+                        if (this->getConnectedWrite() && !this->getShuttingDown()) {
+                            continue;
+                        }
+                        CancelIoEx(pipe, &overlapped);
+                        GetOverlappedResult(pipe, &overlapped, &written, TRUE);
+                    } else if (result != IoResult::ok) {
+                        this->setConnectedWrite(false);
+                    }
+                    pending = false;
                 }
             }
-            Sleep(1);
+            delete msg;
         }
         LOG("Write loop disconnected");
-        FlushFileBuffers(this->m_PipeHandleWrite);
-        const bool ret = DisconnectNamedPipe(this->m_PipeHandleWrite);
-        Sleep(1);
+        DisconnectNamedPipe(pipe);
     }
+    CloseHandle(overlapped.hEvent);
     TRACE("Sending thread terminating");
 
     return acre::Result::ok;
 }
 
 acre::Result CNamedPipeServer::readLoop() {
-    DWORD cbRead;
+    OVERLAPPED overlapped = {};
+    overlapped.hEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    const HANDLE pipe = this->getPipeHandleRead();
+    std::vector<char> buffer(BUFSIZE);
+    std::string message;
 
-    char *mBuffer = (char *)LocalAlloc(LMEM_FIXED, BUFSIZE);
-    if (mBuffer == nullptr) {
-        LOG("LocalAlloc() failed: %d", GetLastError());
-    }
-    /*
-    this->validTSServers.insert(std::string("enter a ts3 server id here")); 
-    */
     while (!this->getShuttingDown()) {
-        //this->checkServer();
-        bool ret = ConnectNamedPipe(this->m_PipeHandleRead, NULL);
-        if (GetLastError() == ERROR_PIPE_CONNECTED) {    
-            LOG("Client read connected");
-            CEngine::getInstance()->getClient()->updateShouldSwitchTS3Channel(false);
-            CEngine::getInstance()->getClient()->unMuteAll();
-            CEngine::getInstance()->getSoundEngine()->onClientGameConnected();
-            this->setConnectedRead(true);
-        } else {
-            this->setConnectedRead(false);
-            Sleep(1);
-
+        if (!this->waitForClient(pipe, overlapped)) {
             continue;
         }
-        clock_t lastTick = clock() / CLOCKS_PER_SEC;
-        while (this->getConnectedRead()) {
-            //this->checkServer();
-            if (this->getShuttingDown()) {
-                break;
-            }
+        LOG("Client read connected");
+        CEngine::getInstance()->getClient()->updateShouldSwitchTS3Channel(false);
+        CEngine::getInstance()->getClient()->unMuteAll();
+        CEngine::getInstance()->getSoundEngine()->onClientGameConnected();
+        this->setConnectedRead(true);
 
-            const clock_t tick = clock() / CLOCKS_PER_SEC;
-            //LOG("[%d] - [%d] = [%d] vs. [%d]", tick, lastTick, (tick - lastTick),(PIPE_TIMEOUT / 1000));
-            if (tick - lastTick > (PIPE_TIMEOUT / 1000)) {
-                LOG("No read message for %d seconds, disconnecting", (PIPE_TIMEOUT / 1000));
-                this->setConnectedWrite(false);
-                this->setConnectedRead(false);
-                break;
-            }
+        clock_type::time_point lastMessage = clock_type::now();
+        bool readPending = false;
+        bool discarding = false;
+        message.clear();
 
+        while (this->getConnectedRead() && !this->getShuttingDown()) {
             //Run channel switch to server channel
             if (CEngine::getInstance()->getClient()->shouldSwitchTS3Channel()) {
                 CEngine::getInstance()->getClient()->moveToServerTS3Channel();
             }
 
-            ret = false;
-            do {
-                ret = ReadFile(this->m_PipeHandleRead, mBuffer, BUFSIZE - 1, &cbRead, NULL); // -1 for null-byte below
-                if (!ret && GetLastError() != ERROR_MORE_DATA) {
-                    break;
-                } else if (!ret && GetLastError() == ERROR_BROKEN_PIPE) {
-                    this->setConnectedRead(false);
+            if (!readPending) {
+                ResetEvent(overlapped.hEvent);
+                if (!ReadFile(pipe, buffer.data(), (DWORD)buffer.size(), nullptr, &overlapped)) {
+                    const DWORD error = GetLastError();
+                    if ((error != ERROR_IO_PENDING) && (error != ERROR_MORE_DATA)) {
+                        if ((error != ERROR_BROKEN_PIPE) && (error != ERROR_PIPE_NOT_CONNECTED)) {
+                            LOG("ReadFile failed, [%d]", error);
+                        }
+                        break;
+                    }
+                }
+                readPending = true;
+            }
+
+            DWORD bytes = 0;
+            const IoResult result = this->waitIo(pipe, overlapped, bytes, WAIT_SLICE_MS);
+            if (result == IoResult::timeout) {
+                if (timedOut(lastMessage)) {
+                    LOG("No read message for %d seconds, disconnecting", (PIPE_TIMEOUT / 1000));
                     break;
                 }
-                // handle the packet and run it
-                mBuffer[cbRead] = 0x00;
-                //LOG("READ: %s", (char *)mBuffer);
-                IMessage *const msg = new CTextMessage((char *)mBuffer, cbRead);
-                //TRACE("got and parsed message [%s]", msg->getData());
-                if (msg != nullptr && msg->getProcedureName()) {
+                continue;
+            }
+            readPending = false;
+            if ((result == IoResult::stopped) || (result == IoResult::failed)) {
+                break;
+            }
 
-                    // Do not free msg, this is deleted inside runProcedure()
-                    CEngine::getInstance()->getRpcEngine()->runProcedure(this, msg);
-
-                    lastTick = clock() / CLOCKS_PER_SEC;
-                    //TRACE("tick [%d], [%s]",lastTick, msg->getData());
+            if (!discarding) {
+                message.append(buffer.data(), bytes);
+                if (message.size() > MAX_MESSAGE_SIZE) {
+                    LOG("Discarding oversized message (%d bytes)", (int32_t)message.size());
+                    message.clear();
+                    discarding = true;
                 }
-                // wait 1ms for new msg so we dont hog cpu cycles
-            } while (!ret);
-            //ret = ConnectNamedPipe(this->getPipeHandle(), NULL);    
-            Sleep(1);
+            }
+            if (result == IoResult::moreData) {
+                continue; // rest of the same pipe message follows
+            }
+
+            if (!discarding) {
+                this->dispatchMessage(message);
+            }
+            message.clear();
+            discarding = false;
+            lastMessage = clock_type::now();
         }
+
+        if (readPending) {
+            DWORD ignored = 0;
+            CancelIoEx(pipe, &overlapped);
+            GetOverlappedResult(pipe, &overlapped, &ignored, TRUE);
+        }
+
         // Kill the write pipe along with ourselves, because we master shutdown/startup
         this->setConnectedWrite(false);
         this->setConnectedRead(false);
-        FlushFileBuffers(this->m_PipeHandleRead);
-        ret = DisconnectNamedPipe(this->m_PipeHandleRead);
+        DisconnectNamedPipe(pipe);
 
         //Run channel switch to original channel
         CEngine::getInstance()->getClient()->moveToPreviousTS3Channel();
         CEngine::getInstance()->getSoundEngine()->onClientGameDisconnected();
         LOG("Client disconnected");
         CEngine::getInstance()->getClient()->unMuteAll();
-        
+
         // Clear the send queue since client disconnected
-        this->m_sendQueue.clear();
-        
-        // send an event that we have disconnected 
+        this->clearSendQueue();
+
+        // send an event that we have disconnected
         if (CEngine::getInstance()->getExternalServer()->getConnected()) {
             CEngine::getInstance()->getExternalServer()->sendMessage(
-                CTextMessage::formatNewMessage("ext_reset", 
+                CTextMessage::formatNewMessage("ext_reset",
                     "%d,",
                     CEngine::getInstance()->getSelf()->getId()
-                ) 
+                )
             );
-        } 
-        Sleep(1);
+        }
     }
-    
-    if (mBuffer)
-        LocalFree(mBuffer);
 
+    CloseHandle(overlapped.hEvent);
     TRACE("Receiving thread terminating");
 
     return acre::Result::ok;
@@ -321,6 +401,7 @@ acre::Result CNamedPipeServer::sendMessage( IMessage *message ) {
     if (message) {
         TRACE("sending [%s]", message->getData());
         this->m_sendQueue.push(message);
+        SetEvent(this->m_sendEvent);
         return acre::Result::ok;
     } else {
         return acre::Result::error;

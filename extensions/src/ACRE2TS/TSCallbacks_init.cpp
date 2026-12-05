@@ -9,8 +9,13 @@
 
 #include "TsFunctions.h"
 
-#define FROM_PIPENAME   "\\\\.\\pipe\\acre_comm_pipe_fromTS"
-#define TO_PIPENAME     "\\\\.\\pipe\\acre_comm_pipe_toTS"
+// Test builds can set ACRE_PIPE_SUFFIX so they never meet a real game or TeamSpeak instance.
+#ifndef ACRE_PIPE_SUFFIX
+#define ACRE_PIPE_SUFFIX ""
+#endif
+
+#define FROM_PIPENAME   "\\\\.\\pipe\\acre_comm_pipe_fromTS" ACRE_PIPE_SUFFIX
+#define TO_PIPENAME     "\\\\.\\pipe\\acre_comm_pipe_toTS" ACRE_PIPE_SUFFIX
 
 extern TS3Functions ts3Functions;
 
