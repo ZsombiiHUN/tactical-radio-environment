@@ -4,7 +4,7 @@
  * Function called when radio transmission is finished (see sys_data/CfgAcreInterface.hpp).
  *
  * Arguments:
- * 0: Receiving radio ID <STRING> (Unused)
+ * 0: Receiving radio ID <STRING>
  * 1: Event (-> "handleEndTransmission") <STRING> (Unused)
  * 2: Radio ID with transmitting radio Id <ARRAY>
  *
@@ -12,16 +12,18 @@
  * None
  *
  * Example:
- * ["ACRE_PRC152_ID_1", "handleEndTransmission", "ACRE_PRC152_ID_2"] call acre_sys_signal_fnc_handleEndTransmission
+ * ["ACRE_PRC152_ID_1", "handleEndTransmission", ["ACRE_PRC152_ID_2"]] call acre_sys_signal_fnc_handleEndTransmission
  *
  * Public: No
  */
 
-params ["", "", "_data"];
+params ["_receiverClass", "", "_data"];
 _data params ["_transmitterClass"];
 
-missionNamespace setVariable [_transmitterClass + "_running_count", 0];
-missionNamespace setVariable [_transmitterClass + "_best_signal", -992];
-missionNamespace setVariable [_transmitterClass + "_best_ant", ""];
+// Forget the cached signal of this transmitter/receiver pair
+private _txCache = GVAR(signalCache) get _transmitterClass;
+if (!isNil "_txCache") then {
+    _txCache deleteAt _receiverClass;
+};
 
 nil

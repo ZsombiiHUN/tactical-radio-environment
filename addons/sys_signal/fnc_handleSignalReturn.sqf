@@ -2,6 +2,8 @@
 /*
  * Author: ACRE2Team
  * Return function for signal calculation. Will be called after signal has been calculated in the extension.
+ * Every transmitter/receiver radio pair is cached separately. A round computes one signal per antenna pair;
+ * when the last result of a round arrives, the best antenna pair of that round becomes the cached signal.
  *
  * Arguments:
  * 0: Radio IDs (TX and RX) <ARRAY>
@@ -17,39 +19,40 @@
 params ["_args", "_result"];
 _args params ["_transmitterClass", "_receiverClass"];
 
+private _entry = [_transmitterClass, _receiverClass] call FUNC(getSignalCacheEntry);
+
 if (_result isNotEqualTo []) then {
     _result params ["_id", "_signal"];
     TRACE_2("",_id,_signal);
 
-    private _bestSignalStr = format ["%1_best_signal", _transmitterClass];
-    private _bestAntStr = format ["%1_best_ant", _transmitterClass];
+    if (_signal > (_entry select 4)) then {
+        _entry set [4, _signal];
+        _entry set [5, _id];
+    };
 
-    private _maxSignal = missionNamespace getVariable [_bestSignalStr , -992];
-    private _currentAntenna = missionNamespace getVariable [_bestAntStr, ""];
-
-    TRACE_4("",_bestSignalStr,_maxSignal,_bestAntStr,_currentAntenna);
-
-    if ((_id == _currentAntenna) || {(_id != _currentAntenna) && {_signal > _maxSignal}}) then {
-        missionNamespace setVariable [_bestSignalStr, _signal];
-        missionNamespace setVariable [_bestAntStr, _id];
-
-        private _bestPxStr = format ["%1_best_px", _transmitterClass];
-        if (_maxSignal >= -500) then {
-            private _realRadioRx = [_receiverClass] call EFUNC(sys_radio,getRadioBaseClassname);
-            private _min = getNumber (configFile >> "CfgAcreComponents" >> _realRadioRx >> "sensitivityMin");
-            private _max = getNumber (configFile >> "CfgAcreComponents" >> _realRadioRx >> "sensitivityMax");
-
-            private _Px = (((_maxSignal - _min) / (_max - _min)) max 0.0) min 1.0;
-            missionNamespace setVariable [_bestPxStr, _Px];
-        } else {
-            missionNamespace setVariable [_bestPxStr, 0];
-        };
-        if (count _result > 3) then {
-            ACRE_DEBUG_SIGNAL_FILE = _result select 3;
-        };
+    if (count _result > 3) then {
+        ACRE_DEBUG_SIGNAL_FILE = _result select 3;
     };
 };
 
-private _runningCountStr = format ["%1_running_count", _transmitterClass];
-private _count = missionNamespace getVariable [_runningCountStr, 0];
-missionNamespace setVariable [_runningCountStr, _count - 1];
+private _running = (_entry select 0) - 1;
+_entry set [0, _running];
+
+if (_running <= 0) then {
+    // Round complete: publish its best antenna pair
+    _entry params ["", "", "", "", "_roundSignal", "_roundAntenna"];
+    private _Px = 0;
+    if (_roundSignal >= -500) then {
+        private _realRadioRx = [_receiverClass] call EFUNC(sys_radio,getRadioBaseClassname);
+        private _min = getNumber (configFile >> "CfgAcreComponents" >> _realRadioRx >> "sensitivityMin");
+        private _max = getNumber (configFile >> "CfgAcreComponents" >> _realRadioRx >> "sensitivityMax");
+        _Px = (((_roundSignal - _min) / (_max - _min)) max 0.0) min 1.0;
+    };
+    TRACE_4("round complete",_transmitterClass,_receiverClass,_roundSignal,_Px);
+
+    _entry set [1, _roundSignal];
+    _entry set [2, _roundAntenna];
+    _entry set [3, _Px];
+    _entry set [4, -992];
+    _entry set [5, ""];
+};

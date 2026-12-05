@@ -20,7 +20,9 @@
 
 params ["_f", "_mW", "_receiverClass", "_transmitterClass"];
 
-private _count = (missionNamespace getVariable [_transmitterClass + "_running_count", 0]) max 0;
+// Cached per transmitter/receiver pair: two local radios hearing the same transmitter have their own antennas and sensitivity
+private _entry = [_transmitterClass, _receiverClass] call FUNC(getSignalCacheEntry);
+private _count = (_entry select 0) max 0;
 if (_count == 0) then {
     private _rxAntennas = [_receiverClass] call EFUNC(sys_components,findAntenna);
     private _txAntennas = [_transmitterClass] call EFUNC(sys_components,findAntenna);
@@ -63,10 +65,9 @@ if (_count == 0) then {
             ] call EFUNC(sys_core,callExt);
         } forEach _rxAntennas;
     } forEach _txAntennas;
-    missionNamespace setVariable [_transmitterClass + "_running_count", _count];
+    _entry set [0, _count];
 };
-private _maxSignal = missionNamespace getVariable [_transmitterClass + "_best_signal", -992];
-private _Px = missionNamespace getVariable [_transmitterClass + "_best_px", 0];
+_entry params ["", "_maxSignal", "", "_Px"];
 
 if (ACRE_SIGNAL_DEBUGGING > 0) then {
     private _signalTrace = missionNamespace getVariable [_transmitterClass + "_signal_trace", []];
