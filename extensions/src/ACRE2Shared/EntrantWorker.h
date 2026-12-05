@@ -4,52 +4,88 @@
 #include "Lockable.h"
 #include "Macros.h"
 
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
 #include <queue>
 #include <thread>
 
+/*
+ * Runs queued items on a worker thread, in order.
+ *
+ * The worker sleeps until an item is queued and then processes everything that is waiting.
+ * (It used to take one item per Sleep(1), about 15.6 ms with the default Windows timer resolution,
+ * which capped all game -> TeamSpeak messages at roughly 64 per second.)
+ * Each item is processed while holding the CLockable lock, as before, so non-entrant callers that
+ * take the same lock stay mutually exclusive with the worker.
+ */
 template<typename T> class TEntrantWorker : public CLockable {
 public:
     TEntrantWorker() {
         this->setRunning(false);
+        this->setShuttingDown(false);
     }
     ~TEntrantWorker() {
 
     }
 
     acre::Result startWorker(void) {
-        LOCK(this);
-        setShuttingDown(false);
-        std::queue<T>().swap(m_processQueue); // Clear the queue
+        {
+            std::lock_guard<std::mutex> lock(m_queueMutex);
+            setShuttingDown(false);
+            std::queue<T>().swap(m_processQueue); // Clear the queue
+        }
         m_workerThread = std::thread(&TEntrantWorker::exWorkerThread, this);
         setRunning(true);
-        UNLOCK(this);
         return acre::Result::ok;
     }
 
     acre::Result stopWorker(void) {
-        setShuttingDown(true);
+        {
+            std::lock_guard<std::mutex> lock(m_queueMutex);
+            setShuttingDown(true);
+        }
+        m_queueCondition.notify_all();
         setRunning(false);
         if (m_workerThread.joinable()) {
             m_workerThread.join();
         }
-        LOCK(this)
-        std::queue<T>().swap(m_processQueue); // Clear the queue
-        UNLOCK(this);
-        setShuttingDown(false);
+        {
+            std::lock_guard<std::mutex> lock(m_queueMutex);
+            std::queue<T>().swap(m_processQueue); // Clear the queue
+            setShuttingDown(false);
+        }
 
         return acre::Result::ok;
     }
 
+    // Queues an item and wakes the worker.
+    void enqueue(T item) {
+        {
+            std::lock_guard<std::mutex> lock(m_queueMutex);
+            m_processQueue.push(item);
+        }
+        m_queueCondition.notify_one();
+    }
+
     acre::Result exWorkerThread() {
-        while (!getShuttingDown()) {
-            LOCK(this);
-            if (!m_processQueue.empty()) {
-                const T item = m_processQueue.front();
-                m_processQueue.pop();
-                exProcessItem(item);
+        while (true) {
+            std::queue<T> batch;
+            {
+                std::unique_lock<std::mutex> lock(m_queueMutex);
+                m_queueCondition.wait(lock, [this] { return getShuttingDown() || !m_processQueue.empty(); });
+                if (getShuttingDown()) {
+                    break;
+                }
+                batch.swap(m_processQueue);
             }
-            UNLOCK(this);
-            Sleep(1);
+            while (!batch.empty()) {
+                const T item = batch.front();
+                batch.pop();
+                LOCK(this);
+                exProcessItem(item);
+                UNLOCK(this);
+            }
         }
         return acre::Result::ok;
     }
@@ -64,7 +100,9 @@ public:
 protected:
     std::thread m_workerThread;
     std::queue<T> m_processQueue;
+    std::mutex m_queueMutex;
+    std::condition_variable m_queueCondition;
 
-    bool m_shuttingDown;
-    bool m_running;
+    std::atomic<bool> m_shuttingDown;
+    std::atomic<bool> m_running;
 };

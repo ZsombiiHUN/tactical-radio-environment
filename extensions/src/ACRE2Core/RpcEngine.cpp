@@ -91,9 +91,7 @@ acre::Result CRpcEngine::runProcedure(IServer *const serverInstance, IMessage *m
             data->server = serverInstance;
             data->message = msg;
 
-            LOCK(this);
-            this->m_processQueue.push(data);
-            UNLOCK(this);
+            this->enqueue(data);
         }
     } else {
         // No procedure, delete the message to stop memory leak
