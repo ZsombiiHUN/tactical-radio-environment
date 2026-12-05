@@ -1,6 +1,6 @@
 #include "script_component.hpp"
 /*
- * Author: TRE Team
+ * Author: ACRE2 Team
  * Initializes vehicle adds the ACE interact options on vehicles
  *
  * Arguments:

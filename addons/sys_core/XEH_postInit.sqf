@@ -128,7 +128,11 @@ if ([findDisplay 0] isNotEqualTo allDisplays) then {
                 if (_result == -1) then {
                     WARNING_1("Map Load [%1] (WRP) parsing error - TRE will now assume the terrain is flat and all at elevation 0m.",_wrpLocation);
                 } else {
-                    ERROR_MSG_2("ACRE was unable to parse the map [%1]\nACRE will now use Arcade signal propagation model.\nPlease file a ticket on our tracker: %2",_wrpLocation,LELSTRING(Main,URL));
+                    // Encrypted terrains (many DLCs) cannot be read; the Arcade model ignores terrain
+                    WARNING_1("Map Load [%1] (WRP) not readable - TRE will use the Arcade signal propagation model, which ignores terrain.",_wrpLocation);
+                    if (hasInterface) then {
+                        systemChat localize LSTRING(noTerrainData);
+                    };
                 };
             } else {
                 INFO_2("Map Load Complete: %1 with radio signal code %2",_wrpLocation,[worldName] call EFUNC(sys_signal,getRadioClimateCode));

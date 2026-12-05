@@ -454,6 +454,9 @@
             <Chinesesimp>干扰模型</Chinesesimp>
             <Turkish>Parazit Modeli</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_core_noTerrainData">
+            <English>TRE: no terrain data for this map, so radio range ignores hills and valleys.</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_postmixGlobalVolume_displayName">
             <English>Post-Mix Global Volume</English>
             <Czech>Hlasitost Post-Mixu</Czech>

@@ -23,5 +23,5 @@ _params set[2, _this select 1];
 if ((count _this) == 3) then {
     _params set[3, _this select 2];
 };*/
-// diag_log text format["ACRE STATE EVENT: %1", _params];
+// diag_log text format["TRE STATE EVENT: %1", _params];
 _params call FUNC(acreEvent)

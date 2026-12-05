@@ -18,12 +18,12 @@ class CfgWeapons {
     };
 
     class ACRE_BaseRadio: ACRE_BaseComponent {
-        displayName = "ACRE Radio";
-        useActionTitle = "ACRE: Pickup Radio";
+        displayName = "TRE Radio";
+        useActionTitle = "TRE: Pickup Radio";
         acre_isRadio = 1;
 
         class Library {
-            libTextDesc = "ACRE Radio";
+            libTextDesc = "TRE Radio";
         };
     };
 

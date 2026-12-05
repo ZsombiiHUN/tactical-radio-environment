@@ -2,36 +2,36 @@
 <Project name="TRE">
     <Package name="Main">
         <Key ID="STR_TRE_Main_Author">
-            <English>ACRE2Team</English>
-            <Czech>ACRE2Team</Czech>
-            <French>ACRE2Team</French>
-            <Spanish>ACRE2Team</Spanish>
-            <Italian>ACRE2Team</Italian>
-            <Polish>ACRE2Team</Polish>
-            <Portuguese>ACRE2Team</Portuguese>
-            <Russian>ACRE2Team</Russian>
-            <German>ACRE2Team</German>
-            <Korean>ACRE2Team</Korean>
+            <English>ACRE2Team, TRE contributors</English>
+            <Czech>ACRE2Team, TRE contributors</Czech>
+            <French>ACRE2Team, TRE contributors</French>
+            <Spanish>ACRE2Team, TRE contributors</Spanish>
+            <Italian>ACRE2Team, TRE contributors</Italian>
+            <Polish>ACRE2Team, TRE contributors</Polish>
+            <Portuguese>ACRE2Team, TRE contributors</Portuguese>
+            <Russian>ACRE2Team, TRE contributors</Russian>
+            <German>ACRE2Team, TRE contributors</German>
+            <Korean>ACRE2Team, TRE contributors</Korean>
             <Japanese>TREチーム</Japanese>
             <Chinese>TRE製作組</Chinese>
             <Chinesesimp>TRE制作组</Chinesesimp>
-            <Turkish>ACRE2Team</Turkish>
+            <Turkish>ACRE2Team, TRE contributors</Turkish>
         </Key>
         <Key ID="STR_TRE_Main_URL">
-            <English>https://github.com/IDI-Systems/acre2</English>
-            <Czech>https://github.com/IDI-Systems/acre2</Czech>
-            <French>https://github.com/IDI-Systems/acre2</French>
-            <Spanish>https://github.com/IDI-Systems/acre2</Spanish>
-            <Italian>https://github.com/IDI-Systems/acre2</Italian>
-            <Polish>https://github.com/IDI-Systems/acre2</Polish>
-            <Portuguese>https://github.com/IDI-Systems/acre2</Portuguese>
-            <Russian>https://github.com/IDI-Systems/acre2</Russian>
-            <German>https://github.com/IDI-Systems/acre2</German>
-            <Korean>https://github.com/IDI-Systems/acre2</Korean>
-            <Japanese>https://github.com/IDI-Systems/acre2</Japanese>
-            <Chinese>https://github.com/IDI-Systems/acre2</Chinese>
-            <Chinesesimp>https://github.com/IDI-Systems/acre2</Chinesesimp>
-            <Turkish>https://github.com/IDI-Systems/acre2</Turkish>
+            <English>https://github.com/ZsombiiHUN/tactical-radio-environment</English>
+            <Czech>https://github.com/ZsombiiHUN/tactical-radio-environment</Czech>
+            <French>https://github.com/ZsombiiHUN/tactical-radio-environment</French>
+            <Spanish>https://github.com/ZsombiiHUN/tactical-radio-environment</Spanish>
+            <Italian>https://github.com/ZsombiiHUN/tactical-radio-environment</Italian>
+            <Polish>https://github.com/ZsombiiHUN/tactical-radio-environment</Polish>
+            <Portuguese>https://github.com/ZsombiiHUN/tactical-radio-environment</Portuguese>
+            <Russian>https://github.com/ZsombiiHUN/tactical-radio-environment</Russian>
+            <German>https://github.com/ZsombiiHUN/tactical-radio-environment</German>
+            <Korean>https://github.com/ZsombiiHUN/tactical-radio-environment</Korean>
+            <Japanese>https://github.com/ZsombiiHUN/tactical-radio-environment</Japanese>
+            <Chinese>https://github.com/ZsombiiHUN/tactical-radio-environment</Chinese>
+            <Chinesesimp>https://github.com/ZsombiiHUN/tactical-radio-environment</Chinesesimp>
+            <Turkish>https://github.com/ZsombiiHUN/tactical-radio-environment</Turkish>
         </Key>
     </Package>
 </Project>

@@ -28,7 +28,7 @@ if (isNil "ACRE_PFH") then {
     } forEach ACRE_PFH;
 };
 
-diag_log text format ["ACRE COUNTER RESULTS (%1)", count ACRE_COUNTERS];
+diag_log text format ["TRE COUNTER RESULTS (%1)", count ACRE_COUNTERS];
 diag_log text format ["-------------------------------------------"];
 if (isNil "ACRE_COUNTERS") then {
     diag_log text "- ACRE_COUNTERS is nil";
