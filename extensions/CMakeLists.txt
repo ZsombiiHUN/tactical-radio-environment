@@ -6,6 +6,9 @@ include(${PROJECT_SOURCE_DIR}/CMakeModules/cxx_compiler_functions.cmake)
 
 option(USE_64BIT_BUILD "USE_64BIT_BUILD" OFF)
 option(USE_STATIC_LINKING "USE_STATIC_LINKING" ON)
+# Test build: separate pipe names (never meets a real game or TeamSpeak), outputs stay in the build folder
+# instead of being copied into the mod, and the test tools in tests/ are built.
+option(TRE_TEST_BUILD "Build for the automated tests" OFF)
 
 set(CMAKE_BUILD_TYPE "RelWithDebInfo")
 
@@ -36,12 +39,23 @@ if(USE_64BIT_BUILD)
     message("INFO: Building 64-bit projects")
     set(ACRE_ARCH "x64")
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/build/win64/")
+    if(TRE_TEST_BUILD)
+        set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/")
+    endif()
     link_directories("${DirectX_ROOT_DIR}/lib/x64")
 else()
     message("INFO: Building 32-bit projects")
     set(ACRE_ARCH "x86")
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/build/win32/")
+    if(TRE_TEST_BUILD)
+        set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/")
+    endif()
     link_directories("${DirectX_ROOT_DIR}/lib/x86")
+endif()
+
+if(TRE_TEST_BUILD)
+    message("INFO: Test build, pipe names end in _tretest")
+    add_compile_definitions(ACRE_PIPE_SUFFIX="_tretest")
 endif()
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
@@ -72,4 +86,7 @@ add_subdirectory(src/ACRE2TS)
 
 #Extras
 add_subdirectory(src/Wav2B64)
+if(TRE_TEST_BUILD)
+    add_subdirectory(tests)
+endif()
 #add_subdirectory(src/ACRE2DistortionTestPlugin)

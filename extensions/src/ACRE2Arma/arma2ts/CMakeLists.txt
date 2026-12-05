@@ -18,9 +18,11 @@ else()
     set(FINAL_DLL_NAME tre_arma.dll)
 endif()
 
-add_custom_command(TARGET ${ACRE_NAME} POST_BUILD
-    # Copy DLL to root
-    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${ACRE_NAME}> ${PROJECT_SOURCE_DIR}/../${FINAL_DLL_NAME}
-    # Copy PDB to symbols
-    COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE_DIR:${ACRE_NAME}>/${ACRE_NAME}.pdb ${PROJECT_SOURCE_DIR}/../symbols/${ACRE_ARCH}/${ACRE_NAME}.pdb
-)
+if(NOT TRE_TEST_BUILD)
+    add_custom_command(TARGET ${ACRE_NAME} POST_BUILD
+        # Copy DLL to root
+        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:${ACRE_NAME}> ${PROJECT_SOURCE_DIR}/../${FINAL_DLL_NAME}
+        # Copy PDB to symbols
+        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE_DIR:${ACRE_NAME}>/${ACRE_NAME}.pdb ${PROJECT_SOURCE_DIR}/../symbols/${ACRE_ARCH}/${ACRE_NAME}.pdb
+    )
+endif()

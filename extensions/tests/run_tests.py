@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Runs the extension tests against a TRE_TEST_BUILD build.
+
+  cmake -S extensions -B <build dir> -A x64 -DTRE_TEST_BUILD=ON
+  cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ts_host
+  python -I extensions/tests/run_tests.py <build dir>
+
+The test DLLs use pipe names ending in _tretest, so this can run next to a real game and TeamSpeak.
+"""
+import glob
+import os
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def find(build_dir, name):
+    matches = glob.glob(os.path.join(build_dir, "bin", "**", name), recursive=True)
+    if not matches:
+        sys.exit(f"{name} not found under {build_dir}\\bin - is this a TRE_TEST_BUILD build?")
+    return max(matches, key=os.path.getmtime)
+
+
+def main():
+    if len(sys.argv) != 2:
+        print(__doc__)
+        return 2
+    build_dir = os.path.abspath(sys.argv[1])
+    arma_dll = find(build_dir, "Arma2TS.dll")
+    plugin_dll = find(build_dir, "ACRE2TS.dll")
+    host = find(build_dir, "ts_host.exe")
+
+    results = {}
+    print("== Arma extension against a fake TeamSpeak plugin")
+    results["test_arma_dll"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_arma_dll.py"), arma_dll])
+    with tempfile.TemporaryDirectory(prefix="tre_tests_") as config_dir:
+        print("\n== Arma extension against the TeamSpeak plugin")
+        results["test_e2e"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_e2e.py"),
+                                               arma_dll, plugin_dll, host, config_dir])
+    print()
+    for name, code in results.items():
+        print(f"{name}: {'passed' if code == 0 else 'FAILED'}")
+    return 0 if all(code == 0 for code in results.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
