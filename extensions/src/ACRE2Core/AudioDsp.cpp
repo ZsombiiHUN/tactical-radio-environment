@@ -402,6 +402,11 @@ void SpatialPost::reset() {
         filter.setCutoff(kSampleRate);
         filter.reset();
     }
+    for (auto &filter : m_headShadow) {
+        filter.setCutoff(kSampleRate);
+        filter.reset();
+    }
+    m_shadowGain.fill(1.0f);
     m_writePos = 0;
     m_cutoff = 20000.0f;
 }
@@ -418,12 +423,22 @@ void SpatialPost::process(short *samples, const int frames, const int channels, 
         targetDelay[lateral > 0.0f ? 0 : 1] = delay;
     }
     const float targetCutoff = std::min(20000.0f, std::max(200.0f, cutoff));
+    const float sideAmount = channels == 2 ? std::fabs(std::min(1.0f, std::max(-1.0f, lateral))) : 0.0f;
+    // Head shadow is deliberately subtle: at 90 degrees the far ear loses about 2 dB
+    // overall and upper frequencies are softened, while the near ear remains untouched.
+    const int farEar = lateral > 0.0f ? 0 : 1;
+    const float shadowGainTarget = 1.0f - 0.20f * sideAmount;
+    const float shadowCutoff = 20000.0f - 12500.0f * sideAmount;
+    constexpr float shadowGainSmooth = 1.0f - std::exp(-1.0f / (0.020f * kSampleRate));
 
     for (int start = 0; start < frames; start += kSmoothBlock) {
         m_cutoff *= std::pow(targetCutoff / m_cutoff, kCutoffSmooth);
         const bool bypass = m_cutoff >= 15500.0f && targetCutoff >= 15500.0f;
         for (int c = 0; c < channels; ++c) {
             m_lowPass[c].setCutoff(m_cutoff);
+        }
+        if (channels == 2) {
+            m_headShadow[farEar].setCutoff(shadowCutoff);
         }
         const int end = std::min(frames, start + kSmoothBlock);
         for (int f = start; f < end; ++f) {
@@ -443,7 +458,14 @@ void SpatialPost::process(short *samples, const int frames, const int channels, 
                 const float delayed = line[i0] + (line[i1] - line[i0]) * fraction;
 
                 const float filtered = m_lowPass[c].process(delayed);
-                const float out = bypass ? delayed : filtered;
+                float out = bypass ? delayed : filtered;
+                if (channels == 2 && c == farEar) {
+                    const float shadowed = m_headShadow[c].process(out);
+                    // Keep the filter state warm at the frontal position to avoid a stale-state
+                    // transient when a source moves from directly ahead to the side.
+                    out = shadowed * m_shadowGain[c];
+                    m_shadowGain[c] += (shadowGainTarget - m_shadowGain[c]) * shadowGainSmooth;
+                }
                 samples[index] = static_cast<short>(std::lround(std::min(1.0f, std::max(-1.0f, out)) * 32767.0f));
             }
             m_writePos = (m_writePos + 1) % kDelayLength;
