@@ -438,7 +438,9 @@ void SpatialPost::process(short *samples, const int frames, const int channels, 
             m_lowPass[c].setCutoff(m_cutoff);
         }
         if (channels == 2) {
-            m_headShadow[farEar].setCutoff(shadowCutoff);
+            for (auto &filter : m_headShadow) {
+                filter.setCutoff(shadowCutoff);
+            }
         }
         const int end = std::min(frames, start + kSmoothBlock);
         for (int f = start; f < end; ++f) {
@@ -459,12 +461,15 @@ void SpatialPost::process(short *samples, const int frames, const int channels, 
 
                 const float filtered = m_lowPass[c].process(delayed);
                 float out = bypass ? delayed : filtered;
-                if (channels == 2 && c == farEar) {
+                if (channels == 2) {
+                    // Run both filters continuously so crossing the listener's centre line does
+                    // not expose stale filter state on the newly shadowed ear.
                     const float shadowed = m_headShadow[c].process(out);
-                    // Keep the filter state warm at the frontal position to avoid a stale-state
-                    // transient when a source moves from directly ahead to the side.
-                    out = shadowed * m_shadowGain[c];
-                    m_shadowGain[c] += (shadowGainTarget - m_shadowGain[c]) * shadowGainSmooth;
+                    const float gainTarget = c == farEar ? shadowGainTarget : 1.0f;
+                    if (c == farEar && sideAmount > 0.001f) {
+                        out = shadowed * m_shadowGain[c];
+                    }
+                    m_shadowGain[c] += (gainTarget - m_shadowGain[c]) * shadowGainSmooth;
                 }
                 samples[index] = static_cast<short>(std::lround(std::min(1.0f, std::max(-1.0f, out)) * 32767.0f));
             }
