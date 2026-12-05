@@ -7,6 +7,12 @@
 */
 #include "shared.hpp"
 namespace acre {
+    float acos(float n);
+    double acos(double n);
+    float cos(float n);
+    double cos(double n);
+    float sin(float n);
+    double sin(double n);
 
     template<typename T>
     class vector3 {
