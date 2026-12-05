@@ -1,348 +1,507 @@
+/*
+ * ACRE2Arma - game side of the Arma <-> TeamSpeak named pipe bridge.
+ *
+ * All pipe I/O runs on two background threads, so the game thread never blocks on the pipe:
+ *  - the writer thread drains a queue that "send" fills,
+ *  - the reader thread reads whole pipe messages (any length) and hands them to the game.
+ *
+ * Interfaces:
+ *  - RVExtensionArgs (current): "connect", "send", "close", "reset", "status", "version".
+ *    Incoming messages are delivered through the extension callback as
+ *    ("ACRE2Arma", "msg", <message>); a lost connection is reported as ("ACRE2Arma", "disconnected", <reason>).
+ *  - RVExtension (legacy): "0" connect, "1" close, "2<msg>" send, "3" read, "4" reset.
+ *    Kept so older script versions keep working; incoming messages are queued and polled with "3".
+ *
+ * The wire format to the TeamSpeak plugin is unchanged: one "procedure:param,param," text per pipe message.
+ */
 #include "compat.h"
-//#include "Log.h"
 #include "Macros.h"
-#include <string>
-#include <iostream>
-#include <fstream>
-#include <sstream>
-#include <vector>
-#include <algorithm>
-#include "shlobj.h"
-#include "Shlwapi.h"
-#include <algorithm> 
-#include <functional> 
+
+#include <atomic>
 #include <cctype>
-#include <locale>
+#include <condition_variable>
+#include <cstdint>
+#include <deque>
+#include <mutex>
+#include <sstream>
+#include <string>
+#include <thread>
+#include <vector>
 
-#pragma comment(lib, "shlwapi.lib")
+// Test builds can set ACRE_PIPE_SUFFIX to talk to a test server instead of the real TeamSpeak plugin.
+#ifndef ACRE_PIPE_SUFFIX
+#define ACRE_PIPE_SUFFIX ""
+#endif
 
-#define PIPE_COMMAND_OPEN    0
-#define PIPE_COMMAND_CLOSE    1
-#define PIPE_COMMAND_WRITE    2
-#define PIPE_COMMAND_READ    3
-#define PIPE_COMMAND_RESET    4
+#define FROM_PIPENAME_TS "\\\\.\\pipe\\acre_comm_pipe_fromTS" ACRE_PIPE_SUFFIX
+#define TO_PIPENAME_TS   "\\\\.\\pipe\\acre_comm_pipe_toTS" ACRE_PIPE_SUFFIX
 
-#define FROM_PIPENAME_TS    "\\\\.\\pipe\\acre_comm_pipe_fromTS"
-#define TO_PIPENAME_TS        "\\\\.\\pipe\\acre_comm_pipe_toTS"
-
-
-HANDLE    writeHandle = INVALID_HANDLE_VALUE;
-HANDLE    readHandle = INVALID_HANDLE_VALUE;
-
-BOOL writeConnected, readConnected;
-
-
-
-void ClosePipe();
+#define PIPE_COMMAND_OPEN  0
+#define PIPE_COMMAND_CLOSE 1
+#define PIPE_COMMAND_WRITE 2
+#define PIPE_COMMAND_READ  3
+#define PIPE_COMMAND_RESET 4
 
 extern "C" {
-    __declspec (dllexport) void __stdcall RVExtensionVersion(char *output, int outputSize);
-    __declspec(dllexport) void __stdcall RVExtension(char *output, int outputSize, const char *function); 
+    __declspec(dllexport) void __stdcall RVExtensionVersion(char *output, int outputSize);
+    __declspec(dllexport) void __stdcall RVExtension(char *output, int outputSize, const char *function);
+    __declspec(dllexport) int __stdcall RVExtensionArgs(char *output, int outputSize, const char *function, const char **argv, int argc);
+    __declspec(dllexport) void __stdcall RVExtensionRegisterCallback(int (*callbackProc)(char const *name, char const *function, char const *data));
 };
 
-void __stdcall RVExtensionVersion(char *output, int outputSize) {
-    sprintf_s(output, outputSize - 1, "%s", ACRE_VERSION);
-}
+namespace {
+    using callback_t = int (*)(char const *name, char const *function, char const *data);
 
-inline std::string get_path() {
-    char moduleName[MAX_PATH];
-    GetModuleFileNameA(NULL, moduleName, MAX_PATH);
-    return std::string(moduleName);
-}
+    constexpr char CALLBACK_NAME[] = "ACRE2Arma";
+    constexpr DWORD READ_CHUNK = 4096U;
+    constexpr size_t MAX_QUEUED_MESSAGES = 4096U;
 
-inline std::string get_cmdline() {
-    return std::string(GetCommandLineA());
-}
+    std::atomic<callback_t> g_callback{nullptr};
 
-inline std::string get_path(std::string filepath) {
-    char drive[_MAX_DRIVE];
-    char dir [_MAX_DIR];
-    
-    _splitpath(
-        filepath.c_str(),
-        drive,
-        dir,
-        NULL,
-        NULL
-        );
-    std::string path = std::string(drive) + std::string(dir);
+    enum class Delivery { poll, callback };
+    enum class IoResult { ok, moreData, stopped, failed };
 
-    return path;
-}
-
-inline std::string get_quoted(std::string text) {
-    std::string::size_type    start_position = 0;
-    std::string::size_type    end_position = 0;
-    std::string               found_text;
-
-    start_position = text.find("\"");
-    if (start_position != std::string::npos)
-    {
-        ++start_position; // start after the double quotes.
-                          // look for end position;
-        end_position = text.find("\"");
-        if (end_position != std::string::npos)
-        {
-            found_text = text.substr(start_position, end_position - start_position);
+    void writeOutput(char *output, const int outputSize, const std::string &text) {
+        if (output == nullptr || outputSize <= 0) {
+            return;
         }
+        strncpy_s(output, static_cast<size_t>(outputSize), text.c_str(), _TRUNCATE);
     }
-    return found_text;
-}
-EXTERN_C IMAGE_DOS_HEADER __ImageBase;
-inline std::string find_mod_file(std::string filename) {
-    char module_path[MAX_PATH];
-    GetModuleFileNameA((HINSTANCE)&__ImageBase, module_path, MAX_PATH);
 
-    char drive[_MAX_DRIVE];
-    char dir[_MAX_DIR];
+    // callExtension with an argument array passes strings quoted, with inner quotes doubled.
+    std::string unquote(const char *arg) {
+        std::string value(arg != nullptr ? arg : "");
+        if (value.size() >= 2U && value.front() == '"' && value.back() == '"') {
+            value = value.substr(1U, value.size() - 2U);
+            std::string::size_type pos = 0U;
+            while ((pos = value.find("\"\"", pos)) != std::string::npos) {
+                value.erase(pos, 1U);
+                ++pos;
+            }
+        }
+        return value;
+    }
 
-    _splitpath(
-        module_path,
-        drive,
-        dir,
-        NULL,
-        NULL
-        );
+    std::string winError(const char *what, const DWORD code) {
+        std::ostringstream text;
+        text << what << " WinErrCode: " << code;
+        return text.str();
+    }
 
-    std::string path = std::string(drive) + std::string(dir) + "\\" + filename;
-    if (!PathFileExistsA(path.c_str())) {
-        // No mod path was set, it means they used the mod config. It *DOES* mean it relative to a folder in our path at least. 
-        // So, we just search all the local folders
+    class PipeClient {
+    public:
+        PipeClient() {
+            m_stopEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+        }
 
-        WIN32_FIND_DATAA data;
-        std::string path("*");
-        HANDLE hFile = FindFirstFileA(path.c_str(), &data);
+        // Opens both pipes and starts the I/O threads. Returns "1" on success, otherwise an error text.
+        std::string connect(const Delivery delivery) {
+            std::lock_guard<std::mutex> control(m_controlMutex);
+            if (m_connected && !m_failed) {
+                m_delivery = delivery;
+                return "1";
+            }
+            closeLocked();
 
-        if (hFile == INVALID_HANDLE_VALUE)
+            HANDLE readHandle = INVALID_HANDLE_VALUE;
+            HANDLE writeHandle = INVALID_HANDLE_VALUE;
+            std::string error = openPipe(FROM_PIPENAME_TS, "Read", readHandle);
+            if (!error.empty()) {
+                return error;
+            }
+            error = openPipe(TO_PIPENAME_TS, "Write", writeHandle);
+            if (!error.empty()) {
+                CloseHandle(readHandle);
+                return error;
+            }
+
+            m_readHandle = readHandle;
+            m_writeHandle = writeHandle;
+            m_delivery = delivery;
+            m_failReported = false;
+            m_connected = true;
+            m_readThread = std::thread(&PipeClient::readLoop, this);
+            m_writeThread = std::thread(&PipeClient::writeLoop, this);
+            return "1";
+        }
+
+        void close() {
+            std::lock_guard<std::mutex> control(m_controlMutex);
+            closeLocked();
+        }
+
+        // Queues a message for the writer thread. Never blocks on the pipe.
+        // Returns 0 when queued, -1 when not connected, -2 when the queue is full (message dropped).
+        int send(std::string message) {
+            if (message.empty()) {
+                return 0;
+            }
+            {
+                std::lock_guard<std::mutex> lock(m_mutex);
+                if (!m_connected || m_failed || m_stopping) {
+                    return -1;
+                }
+                if (m_outbox.size() >= MAX_QUEUED_MESSAGES) {
+                    ++m_dropped;
+                    return -2;
+                }
+                m_outbox.push_back(std::move(message));
+            }
+            m_outCondition.notify_one();
+            return 0;
+        }
+
+        // Legacy polling read, same return values as the original implementation.
+        std::string poll() {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            if (!m_inbox.empty()) {
+                std::string message = std::move(m_inbox.front());
+                m_inbox.pop_front();
+                return message;
+            }
+            if (m_failed && !m_failReported) {
+                m_failReported = true;
+                return "_JERR_FALSE";
+            }
+            if (!m_connected || m_failed) {
+                return "_JERR_NOCONNECT";
+            }
+            return "_JERR_NULL";
+        }
+
+        bool isConnected() const {
+            return m_connected && !m_failed;
+        }
+
+        std::string status() {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            std::ostringstream text;
+            text << "[" << (isConnected() ? "true" : "false")
+                 << "," << m_outbox.size()
+                 << "," << m_sent.load()
+                 << "," << m_received.load()
+                 << "," << m_dropped.load()
+                 << ",\"" << m_failReason << "\"]";
+            return text.str();
+        }
+
+        // Called on DLL unload: no joining under the loader lock, only ask the threads to stop.
+        void signalStop() {
+            {
+                std::lock_guard<std::mutex> lock(m_mutex);
+                m_stopping = true;
+            }
+            SetEvent(m_stopEvent);
+            m_outCondition.notify_all();
+        }
+
+    private:
+        static std::string openPipe(const char *name, const char *label, HANDLE &handle) {
+            handle = CreateFileA(name, GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr);
+            if (handle == INVALID_HANDLE_VALUE) {
+                const std::string what = std::string(label) + " CreateFileA";
+                return winError(what.c_str(), GetLastError());
+            }
+            DWORD mode = PIPE_READMODE_MESSAGE;
+            if (!SetNamedPipeHandleState(handle, &mode, nullptr, nullptr)) {
+                const DWORD code = GetLastError();
+                CloseHandle(handle);
+                handle = INVALID_HANDLE_VALUE;
+                const std::string what = std::string(label) + " SetNamedPipeHandleState";
+                return winError(what.c_str(), code);
+            }
             return "";
+        }
 
-        while (FindNextFile(hFile, &data) != 0 || GetLastError() != ERROR_NO_MORE_FILES) {
-            if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-                std::string fullpath = std::string(data.cFileName) + "\\" + filename;
-                if (PathFileExistsA(fullpath.c_str())) {
-                    path = fullpath;
+        // Caller holds m_controlMutex.
+        void closeLocked() {
+            {
+                std::lock_guard<std::mutex> lock(m_mutex);
+                m_stopping = true;
+            }
+            SetEvent(m_stopEvent);
+            m_outCondition.notify_all();
+
+            if (m_readThread.joinable()) {
+                m_readThread.join();
+            }
+            if (m_writeThread.joinable()) {
+                m_writeThread.join();
+            }
+            if (m_readHandle != INVALID_HANDLE_VALUE) {
+                CloseHandle(m_readHandle);
+                m_readHandle = INVALID_HANDLE_VALUE;
+            }
+            if (m_writeHandle != INVALID_HANDLE_VALUE) {
+                CloseHandle(m_writeHandle);
+                m_writeHandle = INVALID_HANDLE_VALUE;
+            }
+
+            std::lock_guard<std::mutex> lock(m_mutex);
+            m_outbox.clear();
+            m_inbox.clear();
+            m_connected = false;
+            m_failed = false;
+            m_stopping = false;
+            ResetEvent(m_stopEvent);
+        }
+
+        // First failure wins: stops both threads and tells the game the connection is gone.
+        void fail(const std::string &reason) {
+            {
+                std::lock_guard<std::mutex> lock(m_mutex);
+                if (m_failed || m_stopping) {
+                    return;
+                }
+                m_failed = true;
+                m_stopping = true;
+                m_failReason = reason;
+            }
+            SetEvent(m_stopEvent);
+            m_outCondition.notify_all();
+
+            if (m_delivery == Delivery::callback) {
+                const callback_t callback = g_callback.load();
+                if (callback != nullptr) {
+                    // The callback buffer can be full for a frame; retry briefly.
+                    for (int tries = 0; tries < 200; ++tries) {
+                        if (callback(CALLBACK_NAME, "disconnected", reason.c_str()) >= 0) {
+                            break;
+                        }
+                        Sleep(5);
+                    }
+                }
+            }
+        }
+
+        // Waits for an overlapped operation; cancels it when asked to stop.
+        IoResult waitIo(HANDLE handle, OVERLAPPED &overlapped, DWORD &bytes, const char *what) {
+            HANDLE events[2] = {overlapped.hEvent, m_stopEvent};
+            const DWORD waited = WaitForMultipleObjects(2, events, FALSE, INFINITE);
+            if (waited != WAIT_OBJECT_0) {
+                CancelIoEx(handle, &overlapped);
+                GetOverlappedResult(handle, &overlapped, &bytes, TRUE);
+                return IoResult::stopped;
+            }
+            if (!GetOverlappedResult(handle, &overlapped, &bytes, FALSE)) {
+                const DWORD code = GetLastError();
+                if (code == ERROR_MORE_DATA) {
+                    return IoResult::moreData;
+                }
+                fail(winError(what, code));
+                return IoResult::failed;
+            }
+            return IoResult::ok;
+        }
+
+        void writeLoop() {
+            OVERLAPPED overlapped = {};
+            overlapped.hEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+
+            while (true) {
+                std::string message;
+                {
+                    std::unique_lock<std::mutex> lock(m_mutex);
+                    m_outCondition.wait(lock, [this] { return m_stopping || !m_outbox.empty(); });
+                    if (m_stopping) {
+                        break;
+                    }
+                    message = std::move(m_outbox.front());
+                    m_outbox.pop_front();
+                }
+
+                ResetEvent(overlapped.hEvent);
+                if (!WriteFile(m_writeHandle, message.data(), static_cast<DWORD>(message.size()), nullptr, &overlapped)) {
+                    const DWORD code = GetLastError();
+                    if (code != ERROR_IO_PENDING) {
+                        fail(winError("WriteFile", code));
+                        break;
+                    }
+                }
+                DWORD written = 0;
+                const IoResult result = waitIo(m_writeHandle, overlapped, written, "WriteFile");
+                if (result != IoResult::ok) {
                     break;
                 }
+                ++m_sent;
             }
+
+            CloseHandle(overlapped.hEvent);
         }
+
+        void readLoop() {
+            OVERLAPPED overlapped = {};
+            overlapped.hEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+            std::vector<char> buffer(READ_CHUNK);
+            std::string message;
+
+            while (true) {
+                ResetEvent(overlapped.hEvent);
+                if (!ReadFile(m_readHandle, buffer.data(), READ_CHUNK, nullptr, &overlapped)) {
+                    const DWORD code = GetLastError();
+                    if (code != ERROR_IO_PENDING && code != ERROR_MORE_DATA) {
+                        fail(winError("ReadFile", code));
+                        break;
+                    }
+                }
+                DWORD bytes = 0;
+                const IoResult result = waitIo(m_readHandle, overlapped, bytes, "ReadFile");
+                if (result == IoResult::stopped || result == IoResult::failed) {
+                    break;
+                }
+                message.append(buffer.data(), bytes);
+                if (result == IoResult::moreData) {
+                    continue; // rest of the same pipe message follows
+                }
+
+                // The TeamSpeak plugin sends the terminating NUL as part of the message.
+                while (!message.empty() && message.back() == '\0') {
+                    message.pop_back();
+                }
+                if (!message.empty()) {
+                    deliver(message);
+                }
+                message.clear();
+            }
+
+            CloseHandle(overlapped.hEvent);
+        }
+
+        void deliver(const std::string &message) {
+            ++m_received;
+            if (m_delivery == Delivery::callback) {
+                const callback_t callback = g_callback.load();
+                if (callback != nullptr) {
+                    // Arma accepts a limited number of callbacks per frame and returns -1 when full.
+                    while (callback(CALLBACK_NAME, "msg", message.c_str()) < 0) {
+                        if (WaitForSingleObject(m_stopEvent, 1) == WAIT_OBJECT_0) {
+                            return;
+                        }
+                    }
+                    return;
+                }
+            }
+
+            std::lock_guard<std::mutex> lock(m_mutex);
+            if (m_inbox.size() >= MAX_QUEUED_MESSAGES) {
+                m_inbox.pop_front();
+                ++m_dropped;
+            }
+            m_inbox.push_back(message);
+        }
+
+        std::mutex m_controlMutex; // serializes connect/close
+        std::mutex m_mutex;        // guards queues and state below
+        std::condition_variable m_outCondition;
+        std::deque<std::string> m_outbox;
+        std::deque<std::string> m_inbox;
+        std::string m_failReason;
+        bool m_stopping = false;
+        bool m_failReported = false;
+        std::atomic<bool> m_failed{false};
+        std::atomic<bool> m_connected{false};
+        std::atomic<Delivery> m_delivery{Delivery::poll};
+
+        std::atomic<std::uint64_t> m_sent{0};
+        std::atomic<std::uint64_t> m_received{0};
+        std::atomic<std::uint64_t> m_dropped{0};
+
+        HANDLE m_stopEvent = nullptr;
+        HANDLE m_readHandle = INVALID_HANDLE_VALUE;
+        HANDLE m_writeHandle = INVALID_HANDLE_VALUE;
+        std::thread m_readThread;
+        std::thread m_writeThread;
+    };
+
+    // Never destroyed: running threads must not meet a destructor during process shutdown.
+    PipeClient &pipe() {
+        static PipeClient *const instance = new PipeClient();
+        return *instance;
     }
-    return path;
 }
 
-void __stdcall RVExtension(char *output, int outputSize, const char *function)
-{
-    size_t id_length = 1;
-    std::string functionStr = std::string(function);
-    
-    if (functionStr.length() > 1) {
-        if (isdigit(functionStr.substr(1, 1).c_str()[0])) {
-            id_length = 2;
-        }
+void __stdcall RVExtensionVersion(char *output, int outputSize) {
+    writeOutput(output, outputSize, ACRE_VERSION);
+}
+
+void __stdcall RVExtensionRegisterCallback(int (*callbackProc)(char const *name, char const *function, char const *data)) {
+    g_callback = callbackProc;
+}
+
+int __stdcall RVExtensionArgs(char *output, int outputSize, const char *function, const char **argv, int argc) {
+    writeOutput(output, outputSize, "");
+    const std::string command(function != nullptr ? function : "");
+
+    if (command == "connect") {
+        const std::string result = pipe().connect(Delivery::callback);
+        writeOutput(output, outputSize, result);
+        return (result == "1") ? 0 : 1;
     }
-
-    std::string id = functionStr.substr(0, id_length);
-    std::string params;
-    if (functionStr.length() > 1) {
-        params = functionStr.substr(id_length, functionStr.length() - id_length);
-    }
-
-    int command = atoi(id.c_str());
-
-    switch(command) {
-        
-        case PIPE_COMMAND_WRITE: {
-            if (writeConnected) {
-                if (params.length() > 0) {
-                    DWORD cbWritten;
-                    BOOL ret;
-                    //DEBUG("Writing [%s] to pipe [%d]\n", params.c_str(), hPipe);
-            
-                    // Send a message to the pipe server. 
-                    ret = WriteFile( 
-                    writeHandle,                  // pipe handle 
-                    params.c_str(),                    // message 
-                    params.length(),            // message length 
-                    &cbWritten,             // bytes written 
-                    NULL);                  // not overlapped 
-                    if (cbWritten != params.length()) {
-                        FlushFileBuffers(writeHandle);
-                        //printf("FLUSHING!\n");
-                    }
-                    //printf("WriteFile: %d %d of %d\n", GetLastError(), cbWritten, params.length());
-                    //FlushFileBuffers(hPipe);
-                    if ( ! ret) {
-                        //DEBUG("WriteFile failed, [%d]\n", GetLastError());
-                        ClosePipe();
-                        strncpy(output,"0",outputSize);
-                        return;
-                    }
-                    strncpy(output,"1",outputSize);
-                }
-            } else {
-                ClosePipe();
-                strncpy(output,"-1",outputSize);
+    if (command == "send") {
+        // Stops at the first message that cannot be queued, so the accepted messages are always
+        // a prefix of the arguments and the caller can resend the rest without reordering.
+        int result = 0;
+        int queued = 0;
+        for (int i = 0; i < argc; ++i) {
+            result = pipe().send(unquote(argv[i]));
+            if (result != 0) {
+                break;
             }
+            ++queued;
+        }
+        writeOutput(output, outputSize, std::to_string(queued));
+        return result;
+    }
+    if (command == "close" || command == "reset") {
+        pipe().close();
+        writeOutput(output, outputSize, "1");
+        return 0;
+    }
+    if (command == "status") {
+        writeOutput(output, outputSize, pipe().status());
+        return 0;
+    }
+    if (command == "version") {
+        writeOutput(output, outputSize, ACRE_VERSION);
+        return 0;
+    }
+    return -1;
+}
+
+void __stdcall RVExtension(char *output, int outputSize, const char *function) {
+    writeOutput(output, outputSize, "");
+    const std::string functionStr(function != nullptr ? function : "");
+    if (functionStr.empty() || !isdigit(static_cast<unsigned char>(functionStr[0]))) {
+        return;
+    }
+
+    size_t idLength = 1U;
+    if (functionStr.length() > 1U && isdigit(static_cast<unsigned char>(functionStr[1]))) {
+        idLength = 2U;
+    }
+    const int command = atoi(functionStr.substr(0U, idLength).c_str());
+    const std::string params = functionStr.substr(idLength);
+
+    switch (command) {
+        case PIPE_COMMAND_OPEN: {
+            writeOutput(output, outputSize, pipe().connect(Delivery::poll));
+            return;
+        }
+        case PIPE_COMMAND_CLOSE:
+        case PIPE_COMMAND_RESET: {
+            pipe().close();
+            return;
+        }
+        case PIPE_COMMAND_WRITE: {
+            if (!pipe().isConnected()) {
+                writeOutput(output, outputSize, "-1");
+                return;
+            }
+            writeOutput(output, outputSize, (pipe().send(params) == 0) ? "1" : "0");
             return;
         }
         case PIPE_COMMAND_READ: {
-            if (readConnected) {
-                DWORD cbRead;
-                constexpr size_t read_length = 4097U;
-                char value[read_length]; // Allocate on stack to delegate memory management to compiler,
-                // allows up to 4096 char string (+1 to ensure NUL terminated), like initial version
-
-                //DEBUG("Read from pipe [%d]\n", hPipe);
-                const BOOL ret = ReadFile(readHandle, (LPVOID)value, sizeof(char) * (read_length - 1U), &cbRead, NULL);
-                if (!ret) {
-                    const DWORD err = GetLastError();
-                    //DEBUG("ReadFile failed, [%08x]\r\n", err);
-                    if (err == ERROR_NO_DATA) {
-                        strncpy(output, "_JERR_NULL", outputSize);
-                    } else {
-                        if (err == ERROR_BROKEN_PIPE) {
-                            ClosePipe();
-                        }
-                        strncpy(output, "_JERR_FALSE", outputSize);
-                    }
-                } else if (cbRead != 0) {
-                    //DEBUG("Read data: %s\n", value);
-
-                    if (cbRead >= (size_t)outputSize) {
-                        // Prevent buffer overflow
-                        cbRead = outputSize - 1U;
-                    }
-
-                    // Ensure NUL terminated string (required by strncpy)
-                    value[cbRead] = '\0';
-
-                    strncpy(output, value, cbRead);
-                } else {
-                    //DEBUG("No data read");
-                    strncpy(output, "_JERR_NULL", outputSize);
-                }
-            } else {
-                ClosePipe();
-                strncpy(output, "_JERR_NOCONNECT", outputSize);
-            }
-            return;
-        }
-        case PIPE_COMMAND_OPEN: {
-            BOOL ret;
-            int tries = 0;
-            if (readConnected || writeConnected) {
-                ClosePipe();
-                //Sleep(100);
-            }
-            std::string fromPipeName = FROM_PIPENAME_TS;
-            std::string toPipeName = TO_PIPENAME_TS;
-            
-            if (readHandle != INVALID_HANDLE_VALUE) {
-                CloseHandle(readHandle);
-                readConnected = false;
-            }
-            if (!readConnected) {
-                while (tries < 1) {
-                    readHandle = CreateFileA( 
-                        fromPipeName.c_str(),        // pipe name 
-                        GENERIC_READ | GENERIC_WRITE, 
-                        0,              // no sharing 
-                        NULL,           // default security attributes
-                        OPEN_EXISTING,  // opens existing pipe 
-                        0,              // default attributes 
-                        NULL);          // no template file 
-                    if (readHandle != INVALID_HANDLE_VALUE) {
-                        DWORD dwModeRead = PIPE_NOWAIT | PIPE_READMODE_MESSAGE;
-                        ret = SetNamedPipeHandleState( 
-                                readHandle,    // pipe handle 
-                                &dwModeRead,  // new pipe mode 
-                                NULL,     // don't set maximum bytes 
-                                NULL);    // don't set maximum time 
-                        if ( ! ret) {
-                            //printf("READ PIPE MODE ERROR: %d\n", GetLastError());
-                            sprintf(output, "Read SetNamedPipeHandleState WinErrCode: %d", GetLastError());
-                            return;
-                        }
-                        //printf("READ CONNECTED\n");
-                        readConnected = TRUE;
-                        break;
-                    } else {
-                        if (GetLastError() == ERROR_PIPE_BUSY) {
-                            //if (!WaitNamedPipeA(fromPipeName.c_str(), NMPWAIT_USE_DEFAULT_WAIT))
-                                 tries++;
-                        } else {
-                            //printf("READ CONNECT ERROR: %d\n", GetLastError());
-                            sprintf(output, "Read CreateFileA WinErrCode: %d", GetLastError());
-                            return;
-                        }
-                    }
-                }
-                if (!readConnected) {
-                    sprintf(output, "Read Loop CreateFileA WinErrCode: %d", GetLastError());
-                    return;
-                }
-            }
-            if (writeHandle != INVALID_HANDLE_VALUE) {
-                CloseHandle(writeHandle);
-                writeConnected = false;
-            }
-            if (!writeConnected) {
-                tries = 0;
-                while (tries < 1) {
-                    writeHandle = CreateFileA( 
-                        toPipeName.c_str(),        // pipe name 
-                        GENERIC_WRITE | GENERIC_READ,
-                        0,              // no sharing 
-                        NULL,           // default security attributes
-                        OPEN_EXISTING,  // opens existing pipe 
-                        0,              // default attributes 
-                        NULL);          // no template file 
-
-                    if (writeHandle != INVALID_HANDLE_VALUE) {
-                        DWORD dwModeWrite = PIPE_READMODE_MESSAGE;
-                        ret = SetNamedPipeHandleState( 
-                                writeHandle,    // pipe handle 
-                                &dwModeWrite,  // new pipe mode 
-                                NULL,     // don't set maximum bytes 
-                                NULL);    // don't set maximum time 
-                        if ( ! ret) {
-                            //printf("WRITE PIPE MODE ERROR: %d\n", GetLastError());
-                            sprintf(output, "Write SetNamedPipeHandleState WinErrCode: %d", GetLastError());
-                            return;
-                        }
-                        writeConnected = TRUE;
-                        break;
-                        //printf("WRITE CONNECTED\n");
-                    } else {
-                        if (GetLastError() == ERROR_PIPE_BUSY) {
-                            //if (!WaitNamedPipeA(fromPipeName.c_str(), NMPWAIT_USE_DEFAULT_WAIT))
-                                 tries++;
-                        } else {
-                            sprintf(output, "Write CreateFileA WinErrCode: %d", GetLastError());
-                            return;
-                        }
-                    }
-                }
-                if (!writeConnected) {
-                    sprintf(output, "Write Loop CreateFileA WinErrCode: %d", GetLastError());
-                    return;
-                }
-            }
-            if (writeConnected && readConnected) {
-                strncpy(output,"1",outputSize);
-            } else {
-                strncpy(output,"0",outputSize);
-            }
-            return;
-        }
-        case PIPE_COMMAND_CLOSE: {
-            //printf("CLOSING\n");
-            ClosePipe();
-            return;
-        }
-        case PIPE_COMMAND_RESET: {
-            ClosePipe();
-            writeHandle = INVALID_HANDLE_VALUE;
-            readHandle = INVALID_HANDLE_VALUE;
+            writeOutput(output, outputSize, pipe().poll());
             return;
         }
         default:
@@ -350,53 +509,11 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function)
     }
 }
 
-void ClosePipe() {
-
-    if (writeHandle != INVALID_HANDLE_VALUE) {
-        FlushFileBuffers(writeHandle);
-        DisconnectNamedPipe(writeHandle);
-        CloseHandle(writeHandle);
-        writeHandle = INVALID_HANDLE_VALUE;
-    }
-    if (readHandle != INVALID_HANDLE_VALUE) {
-        FlushFileBuffers(readHandle);
-        DisconnectNamedPipe(readHandle);
-        CloseHandle(readHandle);
-        readHandle = INVALID_HANDLE_VALUE;
-    }
-
-    writeConnected = FALSE;
-    readConnected = FALSE;
-}
-
-
-void Init(void) {
-    //g_Log = (Log *)new Log("ACRE2Arma.log");
-    //LOG("* Logging engine initialized.");
-    writeConnected = FALSE;
-    readConnected = FALSE;
-}
-
-void Cleanup(void) {
-
-}
-
-
-BOOL APIENTRY DllMain( HMODULE hModule,
-                       DWORD  ul_reason_for_call,
-                       LPVOID lpReserved
-                     )
-{
-    switch (ul_reason_for_call)
-    {
-    case DLL_PROCESS_ATTACH:
-        Init();
-        break;
-    case DLL_THREAD_ATTACH:
-    case DLL_THREAD_DETACH:
-    case DLL_PROCESS_DETACH:
-        Cleanup();
-        break;
+BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved) {
+    (void) hModule;
+    if (ul_reason_for_call == DLL_PROCESS_DETACH && lpReserved == nullptr) {
+        // FreeLibrary: ask the I/O threads to stop. On process exit (lpReserved != nullptr) they are already gone.
+        pipe().signalStop();
     }
     return TRUE;
 }
