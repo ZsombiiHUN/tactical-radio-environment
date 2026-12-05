@@ -94,6 +94,9 @@ thicknessHits = [];
 debugIntersectPoints = [];
 checks = 0;*/
 private _directAttenuate = 1;
+// Fresh cache entry. Without this, a line blocked only by ignored objects (own vehicles) refreshed the
+// expiry of the previous entry, and the next call returned that stale occlusion again (volume flicker).
+_cachedData = [nil, 1, 0];
 if (_intersectObjects isNotEqualTo []) then { // do occlusion
 
 // End Jaynus Additions
@@ -151,31 +154,15 @@ if (_intersectObjects isNotEqualTo []) then { // do occlusion
             };
         } forEach [0.5, 1, 0.125, 0.75, 0.25];
     } forEach ACRE_TESTANGLES;
-    if (isNil "_foundPos") then {
-        for "_i" from 1 to 10 do {
-            private _testPos = _startPos vectorAdd [0,0,_i*5];
-
-            //_cc = _cc + 1;
-            if (lineIntersects [_testPos, _startPos, _vehicleUnit, _vehiclePlayer]) exitWith { };
-            //_cc = _cc + 1;
-            if !(lineIntersects [_testPos, _endPos, _vehicleUnit, _vehiclePlayer]) exitWith {
-                _distance = (_testPos distance _startPos)+(_testPos distance _endPos);
-                if ((_distance*2) < _resultDis) then {
-                    _foundPos = _testPos;
-                };
-            };
-        };
-    };
     if (!isNil "_foundPos") then {
         _resultDis = (_startPos distance _foundPos)+(_endPos distance _foundPos);
     };
 
+    // Expiry is set below
     if (!isNil "_foundPos") then {
-        _cachedData = [_foundPos, _directAttenuate, diag_tickTime+0.5+(random 0.25)];
-        //_cachedData = [_foundPos, _totalThickness, diag_tickTime+0.5+(random 0.25)];
+        _cachedData = [_foundPos, _directAttenuate, 0];
     } else {
-        _cachedData = [nil, _directAttenuate, diag_tickTime+0.5+(random 0.25)];
-        //_cachedData = [nil, _totalThickness, diag_tickTime+0.5+(random 0.25)];
+        _cachedData = [nil, _directAttenuate, 0];
     };
     //_result = ((_distance/_resultDis) max 0) max (1-(_totalThickness/MAX_THICKNESS));
     _result = ((_distance/_resultDis) max 0) max _directAttenuate;

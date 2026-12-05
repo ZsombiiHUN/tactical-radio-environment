@@ -66,8 +66,10 @@ if (_okRadios isNotEqualTo []) then {
     #endif
     {
         private _cachedSampleTime = _unit getVariable [format["ACRE_%1CachedSampleTime", _x], -1];
+        private _cachedParams = _unit getVariable [format ["ACRE_%1CachedSampleParams", _x], []];
 
-        if (time > _cachedSampleTime || {!GVAR(speaking_cache_valid)}) then {
+        // Also recompute when the speaker switched to another transmitting radio since the sample was cached
+        if (time > _cachedSampleTime || {!GVAR(speaking_cache_valid)} || {(_cachedParams param [0, ""]) != _radioId}) then {
             #ifdef ENABLE_PERFORMANCE_COUNTERS
                 BEGIN_COUNTER(signal_mode_function);
             #endif
@@ -100,9 +102,9 @@ if (_okRadios isNotEqualTo []) then {
             // FULL DUPLEX radios, shouldn't be able to hear themselves.
 
             _params = [_transmittingRadioId, _receivingRadioid, [_signalQuality, _signalDb], [_radioVolume, _signalQuality, _signalModel, _isLoudspeaker, _spatialArray]];
-            _unit setVariable ["ACRE_%1CachedSampleParams"+_x, _params];
+            _unit setVariable [format ["ACRE_%1CachedSampleParams", _x], _params];
         } else {
-            _params = _unit getVariable ["ACRE_%1CachedSampleParams"+_x, []];
+            _params = _cachedParams;
         };
         if (!GVAR(fullDuplex) || {_x != _radioid}) then {
             _returns pushBack _params;

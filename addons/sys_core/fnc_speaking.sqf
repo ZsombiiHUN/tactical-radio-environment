@@ -181,13 +181,13 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                             };
                             _params set [4, [_ear*2, 0, 0]];
 
-                            // Scale radio volume for headset
-                            // I'm not sure if this is the best way or place to do it. But Fuck your Life (tm), i'm doing it here.
+                            // Scale radio volume for a lowered headset (local copy, so it does not compound per transmitter)
+                            private _headsetVolume = _radioVolume;
                             if (GVAR(lowered)) then {
-                                _radioVolume = _radioVolume * 0.15;
+                                _headsetVolume = _headsetVolume * 0.15;
                             };
-                            _params set [0, _radioVolume * _volumeModifier];
-                            TRACE_3("volume (normal)",_params select 0,_radioVolume,_volumeModifier);
+                            _params set [0, _headsetVolume * _volumeModifier];
+                            TRACE_3("volume (normal)",_params select 0,_headsetVolume,_volumeModifier);
                         };
                         _params set [1, _signalData select 0];
                         _speakingRadios pushBack _params;
