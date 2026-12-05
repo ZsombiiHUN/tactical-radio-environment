@@ -4,7 +4,20 @@
 
 Requires the latest version of [CBA A3](https://github.com/CBATeam/CBA_A3/releases).
 
-> **Status: work in progress.** TRE has not been released and has not been tested in-game yet. It still uses ACRE2's internal names (`acre_*` functions, PBOs, TeamSpeak plugin), so it cannot be loaded at the same time as ACRE2.
+> **Status: work in progress.** TRE has not been released and has not been tested in-game yet.
+
+### Moving from ACRE2
+
+TRE replaces ACRE2; do not load both (TRE shows an error if you do). Missions and mods made for ACRE2 keep working:
+
+- Radio, rack and antenna class names (`ACRE_PRC152`, ...), `CfgAcre*` configs and public events are unchanged.
+- The `acre_api_fnc_*` functions and the other `acre_*` functions are available under their old names, and the ACRE2 addon names (`acre_main`, `acre_sys_radio`, ...) can still be listed as required addons (the `tre_compat_acre` addon provides these).
+
+Things that do not carry over:
+
+- CBA settings and keybinds are stored under new names (`tre_*`), so server settings files that force `acre_sys_*` settings and personal keybinds have to be set again.
+- The TeamSpeak plugin is `tre_win64.dll`; remove the old ACRE2 plugin from TeamSpeak.
+- Radio terrain data for some DLC/CDLC terrains is not included (see [NOTICE.md](NOTICE.md)); on those maps signal ignores terrain.
 
 ### What TRE changes compared to ACRE2
 
@@ -14,7 +27,8 @@ Requires the latest version of [CBA A3](https://github.com/CBATeam/CBA_A3/releas
   - Disconnects are detected immediately instead of after 5 seconds, and oversized messages are reassembled instead of being split.
 - **Signal fixes:** two of your radios receiving the same transmitter no longer share one signal result, and signal quality no longer lags one calculation behind (transmissions could start silent).
 - **Audio fixes:** the lowered-headset volume no longer compounds per speaker, the radio sample cache is keyed correctly, and stale occlusion values no longer cause volume flicker near buildings.
-- **Plugin safety:** the number of radio channels sent from the game is bounds-checked.
+- **Plugin safety:** the number of radio channels sent from the game is bounds-checked, and buffer overflows, leaks and mismatched frees found by MSVC `/analyze` are fixed.
+- **VIC-3 intercom panel:** new artwork, and the intercom knob now shows its real position.
 
 ### Features
 
@@ -38,10 +52,13 @@ Requires the latest version of [CBA A3](https://github.com/CBATeam/CBA_A3/releas
 - Enhanced and easily configurable vehicle sound occlusion.
 - Ground spike antenna for improved signal quality.
 
-### Building
+### Building and testing
 
-The build follows ACRE2's tooling: [HEMTT](https://github.com/BrettMayson/HEMTT) for the addons (`hemtt build`), and CMake with Visual Studio 2022 for the extensions and the TeamSpeak plugin in `extensions/`.
+- Addons: [HEMTT](https://github.com/BrettMayson/HEMTT) `hemtt check` and `hemtt build`.
+- Extensions and TeamSpeak plugin: CMake with Visual Studio 2022 in `extensions/` (needs the DirectX SDK June 2010, `DXSDK_DIR`).
+- Extension tests: configure a separate build folder with `-DTRE_TEST_BUILD=ON`, build `Arma2TS ACRE2TS ts_host`, then run `python extensions/tests/run_tests.py <build folder>`. Test builds use their own pipe names, so they can run next to a real game and TeamSpeak.
+- `python tools/check_paths.py` checks that every `\z\tre\addons\` file path in the addons exists.
 
 ### License and credits
 
-TRE is licensed under the GNU General Public License v3 ([LICENSE](LICENSE)), the same as ACRE2. All original work is by IDI-Systems and the ACRE2 Team and contributors; see the git history and [NOTICE.md](NOTICE.md). Some folders contain their own LICENSE file with different terms; see NOTICE.md before redistributing.
+TRE is licensed under the GNU General Public License v3 ([LICENSE](LICENSE)), the same as ACRE2. All original work is by IDI-Systems and the ACRE2 Team and contributors; see the git history and [NOTICE.md](NOTICE.md). See NOTICE.md for files that were removed or replaced.

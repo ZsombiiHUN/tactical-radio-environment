@@ -75,7 +75,7 @@ class Prc152_RadioDialog {
             y = QUOTE((((((0.415 +(0.02/2)-0.05)-0.5)*SCALE)+0.5) * safeZoneH)  + safeZoneY);
             w = QUOTE(SCALE*0.12*safeZoneH);
             h = QUOTE(SCALE*0.12*safeZoneH);
-            text = QPATHTOF(Data\icons\acre_logo.paa);
+            text = QPATHTOF(Data\icons\tre_logo.paa);
             colorText[] = {1,1,1,1};
         };
 
