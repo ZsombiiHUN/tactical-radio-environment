@@ -7,7 +7,6 @@
 #include "Log.h"
 
 #include <cmath>
-#pragma comment(lib, "x3daudio.lib")
 #pragma comment(lib, "xaudio2.lib")
 
 #define MAX_FALLOFF_DISTANCE    75

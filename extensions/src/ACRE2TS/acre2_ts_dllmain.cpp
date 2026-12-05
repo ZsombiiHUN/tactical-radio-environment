@@ -4,7 +4,7 @@
 
 TS3Functions ts3Functions;
 
-#pragma comment(lib, "x3daudio.lib")
+#pragma comment(lib, "xaudio2.lib")
 #pragma comment(lib, "shlwapi.lib")
 
 /*

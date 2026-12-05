@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches:
+    - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate addons
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout the source code
+      uses: actions/checkout@v4
+    - name: Validate config style
+      run: python3 tools/config_style_checker.py
+    - name: Validate stringtables
+      run: python3 tools/stringtable_validator.py
+    - name: Check that used strings are defined
+      run: python3 tools/stringtable_checkDefined.py
+    - name: Check file paths
+      run: python3 tools/check_paths.py
+    - name: Check for BOM
+      uses: arma-actions/bom-check@v1
+      with:
+        path: 'addons'
+    - name: Validate function headers
+      run: python3 docs/tools/document_functions.py . --debug
+    - name: Setup HEMTT
+      uses: arma-actions/hemtt@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        annotate: true
+    - name: HEMTT check
+      run: hemtt check
+
+  extensions:
+    name: Extensions (${{ matrix.arch }})
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - arch: x64
+          python: x64
+        - arch: Win32
+          python: x86
+    steps:
+    - name: Checkout the source code
+      uses: actions/checkout@v4
+    - name: Setup Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+        architecture: ${{ matrix.python }}
+    - name: Configure test build
+      run: cmake -S extensions -B build-test -A ${{ matrix.arch }} -DTRE_TEST_BUILD=ON
+    - name: Build test DLLs
+      run: cmake --build build-test --config RelWithDebInfo --parallel --target Arma2TS ACRE2TS ts_host
+    - name: Run extension tests
+      run: python -I extensions/tests/run_tests.py build-test
+    - name: Configure release build
+      run: cmake -S extensions -B build-release -A ${{ matrix.arch }}
+    - name: Build release DLLs
+      run: cmake --build build-release --config RelWithDebInfo --parallel --target ACRE2TS Arma2TS ACRE2Steam acre
+    - name: Upload DLLs
+      uses: actions/upload-artifact@v4
+      with:
+        name: extensions-${{ matrix.arch }}
+        path: |
+          tre*.dll
+          plugin/*.dll
+        if-no-files-found: error
+
+  build:
+    name: Build mod
+    needs: [validate, extensions]
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout the source code
+      uses: actions/checkout@v4
+    - name: Download DLLs
+      uses: actions/download-artifact@v4
+      with:
+        pattern: extensions-*
+        merge-multiple: true
+    - name: Check DLLs
+      run: |
+        for f in tre_arma.dll tre_arma_x64.dll tre_steam.dll tre_steam_x64.dll tre.dll tre_x64.dll plugin/tre_win32.dll plugin/tre_win64.dll; do
+          test -f "$f" || { echo "missing $f"; exit 1; }
+        done
+    - name: Setup HEMTT
+      uses: arma-actions/hemtt@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: HEMTT build
+      run: hemtt build
+    - name: Rename build folder
+      run: mv .hemttout/build .hemttout/@tre
+    - name: Upload mod
+      uses: actions/upload-artifact@v4
+      with:
+        name: tre-${{ github.sha }}
+        path: .hemttout/@tre
+        include-hidden-files: true

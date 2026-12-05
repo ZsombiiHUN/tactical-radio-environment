@@ -13,7 +13,8 @@ endif()
 
 option(DEVEL "DEVEL" ON)
 option(USE_BULLET "USE_BULLET" ON)
-option(USE_DIRECTX "USE_DIRECTX" ON)
+# Direct3D debug view of the signal model (common/directx), not used by the release DLLs
+option(USE_DIRECTX "USE_DIRECTX" OFF)
 option(USE_64BIT_BUILD "USE_64BIT_BUILD" OFF)
 option(USE_STATIC_LINKING "USE_STATIC_LINKING" ON)
 
@@ -38,10 +39,6 @@ include_directories("lib/lzo/include")
 
 if(USE_DIRECTX)
     add_definitions(-DUSE_DIRECTX)
-    set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake ${CMAKE_MODULE_PATH})
-    find_package (DirectX)
-    link_directories (BEFORE ${DirectX_D3DX11_LIBRARY})
-    include_directories (BEFORE ${DirectX_D3DX11_INCLUDE_DIR} )
 endif()
 if(DEVEL)
     add_definitions(-DDEVEL)

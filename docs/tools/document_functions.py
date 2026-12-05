@@ -268,7 +268,7 @@ class FunctionFile:
             return return_value
 
         path_match = re.match(r".*addons[\\/](.+)[\\/](fnc_[^\\/]+)\.sqf$", self.path)
-        expected_func = f"acre_{path_match.group(1)}_{path_match.group(2)}"
+        expected_func = f"tre_{path_match.group(1)}_{path_match.group(2)}"
         if (not expected_func.lower() in return_value.lower()) and ((not return_value.startswith("Handled by")) and (not return_value.startswith("Called By"))):
             self.feedback(f"Malformed example {return_value} should contain func {expected_func}", 2)
 

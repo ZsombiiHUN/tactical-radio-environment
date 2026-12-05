@@ -55,8 +55,9 @@ Things that do not carry over:
 ### Building and testing
 
 - Addons: [HEMTT](https://github.com/BrettMayson/HEMTT) `hemtt check` and `hemtt build`.
-- Extensions and TeamSpeak plugin: CMake with Visual Studio 2022 in `extensions/` (needs the DirectX SDK June 2010, `DXSDK_DIR`).
+- Extensions and TeamSpeak plugin: CMake with Visual Studio 2022 in `extensions/`, for example `cmake -S extensions -B build -A x64` then `cmake --build build --config RelWithDebInfo`. Use `-A Win32` for the 32-bit DLLs. The old DirectX SDK is no longer needed; positional audio uses XAudio2 2.9 from Windows 10 and later.
 - Extension tests: configure a separate build folder with `-DTRE_TEST_BUILD=ON`, build `Arma2TS ACRE2TS ts_host`, then run `python extensions/tests/run_tests.py <build folder>`. Test builds use their own pipe names, so they can run next to a real game and TeamSpeak.
+- Every push and pull request runs these on GitHub Actions (`.github/workflows/ci.yml`): addon validators, HEMTT check, 64-bit and 32-bit extension builds with tests, and a full mod build.
 - `python tools/check_paths.py` checks that every `\z\tre\addons\` file path in the addons exists.
 
 ### License and credits
