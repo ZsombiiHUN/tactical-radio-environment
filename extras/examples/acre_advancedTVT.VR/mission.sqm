@@ -40,7 +40,7 @@ class AddonsMetaData
 		{
 			className="tre_api";
 			name="tre_api";
-			author="TRE Team";
+			author="ACRE2 Team";
 		};
 	};
 };

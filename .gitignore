@@ -23,3 +23,7 @@ Thumbs.db
 *.out
 *.zip
 *.sqfc
+
+# written by the plugin and extensions when run from the repo
+tre.ini
+acre.ini
