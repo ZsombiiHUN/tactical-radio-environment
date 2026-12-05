@@ -10,7 +10,7 @@
  * Is Audio Source Speaker <BOOL>
  *
  * Example:
- * _isSpeaker = ["ACRE_PRC148_ID_123"] call acre_api_fnc_isRadioSpeaker
+ * _isSpeaker = ["ACRE_PRC148_ID_123"] call tre_api_fnc_isRadioSpeaker
  *
  * Public: Yes
  */

@@ -14,7 +14,7 @@
  * Hash with mode, transmitting and receiving frequencies and power <HASH>
  *
  * Example:
- * ["ACRE_PRC77_ID_1", "getCurrentChannelData", [], _radioData, false] call acre_sys_prc77_fnc_getCurrentChannelData
+ * ["ACRE_PRC77_ID_1", "getCurrentChannelData", [], _radioData, false] call tre_sys_prc77_fnc_getCurrentChannelData
  *
  * Public: No
  */

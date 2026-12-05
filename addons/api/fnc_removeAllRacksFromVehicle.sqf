@@ -10,7 +10,7 @@
  * Racks removed successfully <BOOL>
  *
  * Example:
- * [cursorTarget] call acre_api_fnc_removeAllRacksFromVehicle
+ * [cursorTarget] call tre_api_fnc_removeAllRacksFromVehicle
  *
  * Public: Yes
  */

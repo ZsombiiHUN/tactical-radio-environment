@@ -10,7 +10,7 @@
  * Radio climate code <NUMBER>
  *
  * Example:
- * ["Altis"] call acre_sys_signal_fnc_getRadioClimateCode
+ * ["Altis"] call tre_sys_signal_fnc_getRadioClimateCode
  *
  * Public: No
  */

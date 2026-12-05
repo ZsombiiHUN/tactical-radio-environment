@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_core_fnc_arsenalClose
+ * [] call tre_sys_core_fnc_arsenalClose
  *
  * Public: No
  */

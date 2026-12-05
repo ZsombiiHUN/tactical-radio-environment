@@ -1,6 +1,6 @@
 #define COMPONENT sys_signal
 #define COMPONENT_BEAUTIFIED Signal
-#include "\idi\acre\addons\main\script_mod.hpp"
+#include "\z\tre\addons\main\script_mod.hpp"
 
 // #define DEBUG_MODE_FULL
 // #define DISABLE_COMPILE_CACHE
@@ -14,7 +14,7 @@
     #define DEBUG_SETTINGS DEBUG_SETTINGS_SYS_SIGNAL
 #endif
 
-#include "\idi\acre\addons\main\script_macros.hpp"
+#include "\z\tre\addons\main\script_macros.hpp"
 
 #define SIGNAL_MODEL_CASUAL        0
 #define SIGNAL_MODEL_LOS_SIMPLE    1

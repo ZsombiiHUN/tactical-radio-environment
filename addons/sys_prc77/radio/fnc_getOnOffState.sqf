@@ -14,7 +14,7 @@
  * Returns 1 if the radio is on 0 otherwise <BOOL>
  *
  * Example:
- * ["ACRE_PRC77_ID_1", "getOnOffState", [], _radioData, false] call acre_sys_prc77_fnc_getOnOffState
+ * ["ACRE_PRC77_ID_1", "getOnOffState", [], _radioData, false] call tre_sys_prc77_fnc_getOnOffState
  *
  * Public: No
  */

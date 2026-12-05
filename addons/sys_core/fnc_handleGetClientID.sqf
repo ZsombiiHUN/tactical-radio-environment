@@ -11,7 +11,7 @@
  * Handled <BOOL>
  *
  * Example:
- * ["2","2:3"] call acre_sys_core_fnc_handleGetClientID
+ * ["2","2:3"] call tre_sys_core_fnc_handleGetClientID
  *
  * Public: No
  */

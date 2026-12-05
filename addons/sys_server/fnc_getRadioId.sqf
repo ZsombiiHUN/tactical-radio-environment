@@ -10,7 +10,7 @@
  * Unique id for classname (-1 is returned if no more unique Ids are left) <NUMBER>
  *
  * Example:
- * ["acre_prc343"] call acre_sys_server_fnc_getRadioId
+ * ["acre_prc343"] call tre_sys_server_fnc_getRadioId
  *
  * Public: No
  */

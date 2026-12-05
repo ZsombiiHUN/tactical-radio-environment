@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Checks whether the provided weapon/item is the specified ACRE radio type.
+ * Checks whether the provided weapon/item is the specified TRE radio type.
  *
  * Arguments:
  * 0: Radio ID/Item classname <STRING>
@@ -11,7 +11,7 @@
  * Whether the provided item is of the radio base type <BOOL>
  *
  * Example:
- * _ret = ["ACRE_PRC117F_ID_123", "ACRE_PRC117F"] call acre_api_fnc_isKindOf;
+ * _ret = ["ACRE_PRC117F_ID_123", "ACRE_PRC117F"] call tre_api_fnc_isKindOf;
  *
  * Public: Yes
  */

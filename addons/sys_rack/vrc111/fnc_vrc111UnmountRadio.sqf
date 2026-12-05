@@ -13,7 +13,7 @@
  * None
  *
  * Example:
- * [cursorTarget] call acre_sys_rack_fnc_vrc111UnmountRadio
+ * [cursorTarget] call tre_sys_rack_fnc_vrc111UnmountRadio
  *
  * Public: No
  */

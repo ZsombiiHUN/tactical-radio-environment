@@ -11,7 +11,7 @@
  * Success <BOOL>
  *
  * Example:
- * [0, 1] call acre_sys_intercom_fnc_vic3ffcsSetWork
+ * [0, 1] call tre_sys_intercom_fnc_vic3ffcsSetWork
  *
  * Public: No
  */

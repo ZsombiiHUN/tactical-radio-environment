@@ -1,17 +1,17 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Copies an array or an ACRE2 hash entry inside an ACRE 2 hash
+ * Copies an array or an TRE hash entry inside an TRE 2 hash
  *
  * Arguments:
- * 0: ACRE 2 Hash to be copied <HASH or ARRAY>
+ * 0: TRE 2 Hash to be copied <HASH or ARRAY>
  *
  * Return Value:
  * Extracted array of values to be copied <ARRAY>
  *
  * Example:
- * [["foo1", "foo2"]] call acre_main_fnc_fastHashCopyArray
- * [acreHash] call acre_sys_core_fnc_fastHashCopyArray
+ * [["foo1", "foo2"]] call tre_main_fnc_fastHashCopyArray
+ * [acreHash] call tre_sys_core_fnc_fastHashCopyArray
  *
  * Public: No
  */

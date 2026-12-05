@@ -10,7 +10,7 @@
  * Language Index <NUMBER>
  *
  * Example:
- * [] call acre_sys_core_fnc_getSpeakingLanguageId
+ * [] call tre_sys_core_fnc_getSpeakingLanguageId
  *
  * Public: No
  */

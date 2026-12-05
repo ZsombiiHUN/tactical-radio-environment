@@ -10,7 +10,7 @@
  * 0 for false, 1 for true <NUMBER>
  *
  * Example:
- * [player] call acre_sys_core_fnc_getAlive
+ * [player] call tre_sys_core_fnc_getAlive
  *
  * Public: No
  */

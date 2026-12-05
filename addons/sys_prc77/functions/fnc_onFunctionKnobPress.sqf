@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * [_this, 1] call acre_sys_prc77_fnc_onFunctionKnobPress
+ * [_this, 1] call tre_sys_prc77_fnc_onFunctionKnobPress
  *
  * Public: No
  */

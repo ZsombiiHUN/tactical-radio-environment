@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_prc117f_fnc_isExternalAudio
+ * [ARGUMENTS] call tre_sys_prc117f_fnc_isExternalAudio
  *
  * Public: No
  */

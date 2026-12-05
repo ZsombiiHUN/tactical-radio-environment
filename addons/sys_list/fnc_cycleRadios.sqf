@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_list_fnc_cycleRadios
+ * [ARGUMENTS] call tre_sys_list_fnc_cycleRadios
  *
  * Public: No
  */

@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_core_fnc_aliveMonitor
+ * [] call tre_sys_core_fnc_aliveMonitor
  *
  * Public: No
  */

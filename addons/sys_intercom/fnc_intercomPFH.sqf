@@ -14,7 +14,7 @@
  * None
  *
  * Example:
- * [[player, vehicle player], 12] call acre_sys_intercom_fnc_intercomPFH
+ * [[player, vehicle player], 12] call tre_sys_intercom_fnc_intercomPFH
  *
  * Public: No
  */

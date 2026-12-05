@@ -1,18 +1,18 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Handles the ACRE notification system.
+ * Handles the TRE notification system.
  *
  * Arguments:
  * 0: Notification display <DISPLAY>
  * 1: Buffer pointer (defines at which position the notification is shown) <NUMBER>
- * 2: Hint Configuration (see acre_sys_list_fnc_displayHint) <ARRAY>
+ * 2: Hint Configuration (see tre_sys_list_fnc_displayHint) <ARRAY>
  *
  * Return Value:
  * None
  *
  * Example:
- * [_display, 0, ["Title", "L1", "L2", [1, 1, 1, 1]]] call acre_sys_list_fnc_showHintBox
+ * [_display, 0, ["Title", "L1", "L2", [1, 1, 1, 1]]] call tre_sys_list_fnc_showHintBox
  *
  * Public: No
  */

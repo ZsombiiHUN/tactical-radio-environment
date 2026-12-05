@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * ["getPluginVersion", ","] call acre_sys_rpc_fnc_callRemoteProcedure
+ * ["getPluginVersion", ","] call tre_sys_rpc_fnc_callRemoteProcedure
  *
  * Public: No
  */

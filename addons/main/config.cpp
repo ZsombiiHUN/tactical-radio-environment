@@ -23,13 +23,13 @@ class CfgPatches {
 };
 
 class CfgMods {
-    class ACRE2 {
-        dir = "@ACRE2";
-        picture = "idi\acre\addons\main\acre2_large-logo.paa";
-        action = "https://github.com/IDI-Systems/acre2";
+    class TRE {
+        dir = "@TRE";
+        picture = "z\tre\addons\main\tre_large-logo.paa";
+        action = "https://github.com/ZsombiiHUN/tactical-radio-environment";
         hideName = 0;
         hidePicture = 0;
-        name = "ACRE2";
+        name = "TRE";
     };
 };
 

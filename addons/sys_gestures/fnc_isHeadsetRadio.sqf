@@ -10,7 +10,7 @@
  * True if headset, false if vest <BOOL>
  *
  * Example:
- * ["ACRE_PRC343"] call acre_sys_gesture_fnc_isHeadsetRadio
+ * ["ACRE_PRC343"] call tre_sys_gesture_fnc_isHeadsetRadio
  *
  * Public: No
  */

@@ -11,7 +11,7 @@
  * Success <BOOL>
  *
  * Example:
- * ["ACRE_PRC148"] call acre_api_fnc_setItemRadioReplacement;
+ * ["ACRE_PRC148"] call tre_api_fnc_setItemRadioReplacement;
  *
  * Public: Yes
  */

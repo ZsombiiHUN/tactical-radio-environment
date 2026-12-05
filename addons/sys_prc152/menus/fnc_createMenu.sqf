@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_prc152_fnc_createMenu
+ * [ARGUMENTS] call tre_sys_prc152_fnc_createMenu
  *
  * Public: No
  */

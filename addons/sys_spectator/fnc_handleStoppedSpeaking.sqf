@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [_unit] call acre_sys_spectator_fnc_handleStoppedSpeaking
+ * [_unit] call tre_sys_spectator_fnc_handleStoppedSpeaking
  *
  * Public: No
  */

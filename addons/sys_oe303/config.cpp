@@ -6,7 +6,7 @@ class CfgPatches {
         units[] = {"acre_oe_303"};
         weapons[] = {};
         requiredVersion = REQUIRED_VERSION;
-        requiredAddons[] = {"acre_sys_radio"};
+        requiredAddons[] = {"tre_sys_radio"};
         author = ECSTRING(main,Author);
         url = ECSTRING(main,URL);
         VERSION_CONFIG;

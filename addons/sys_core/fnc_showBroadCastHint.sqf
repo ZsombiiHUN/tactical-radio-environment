@@ -10,7 +10,7 @@
  * Handled <BOOL>
  *
  * Example:
- * [] call acre_sys_core_fnc_showBroadCastHint
+ * [] call tre_sys_core_fnc_showBroadCastHint
  *
  * Public: No
  */

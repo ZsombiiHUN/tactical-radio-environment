@@ -13,7 +13,7 @@
  * Any
  *
  * Example:
- * ["ACRE_VRC110_ID_1","getState","mountedRadio",(acre_sys_data_radioData getVariable "ACRE_VRC110_ID_1")] call acre_sys_rack_fnc_getState
+ * ["ACRE_VRC110_ID_1","getState","mountedRadio",(tre_sys_data_radioData getVariable "ACRE_VRC110_ID_1")] call tre_sys_rack_fnc_getState
  *
  * Public: No
  */

@@ -10,7 +10,7 @@
  * Display priority index <NUMBER>
  *
  * Example:
- * [3333] call acre_api_fnc_addNotificationDisplay
+ * [3333] call tre_api_fnc_addNotificationDisplay
  *
  * Public: Yes
  */

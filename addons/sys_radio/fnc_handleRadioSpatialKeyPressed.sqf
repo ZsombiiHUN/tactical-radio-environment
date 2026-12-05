@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * ["LEFT"] call acre_sys_radio_fnc_handleRadioSpatialKeyPressed
+ * ["LEFT"] call tre_sys_radio_fnc_handleRadioSpatialKeyPressed
  *
  * Public: No
  */

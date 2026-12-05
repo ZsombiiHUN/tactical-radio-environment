@@ -10,7 +10,7 @@
  * TRUE if radio is ON, False if the radio is OFF <BOOL>
  *
  * Example:
- * ["ACRE_PR77_ID_1"] call acre_sys_radio_fnc_getRadioOnOffState
+ * ["ACRE_PR77_ID_1"] call tre_sys_radio_fnc_getRadioOnOffState
  *
  * Public: No
  */

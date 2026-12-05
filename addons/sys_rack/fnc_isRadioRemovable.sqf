@@ -10,7 +10,7 @@
  * Removable, true if so <BOOL>
  *
  * Example:
- * ["acre_vrc110_id_1"] call acre_sys_rack_fnc_isRadioRemovable
+ * ["acre_vrc110_id_1"] call tre_sys_rack_fnc_isRadioRemovable
  *
  * Public: No
  */

@@ -13,7 +13,7 @@
  * None
  *
  * Example:
- * [vehicle acre_player, acre_player, 1] call acre_sys_intercom_fnc_setStationUnit
+ * [vehicle acre_player, acre_player, 1] call tre_sys_intercom_fnc_setStationUnit
  *
  * Public: No
  */

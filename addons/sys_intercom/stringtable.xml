@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project name="ACRE">
+<Project name="TRE">
     <Package name="sys_intercom">
-        <Key ID="STR_ACRE_sys_intercom_activateAccent">
+        <Key ID="STR_TRE_sys_intercom_activateAccent">
             <English>Activate Accent</English>
             <Czech>Spustit přízvuk</Czech>
             <French>Activer la priorité</French>
@@ -15,7 +15,7 @@
             <Chinesesimp>启用强调</Chinesesimp>
             <Turkish>İnterkom Mesajlarına Öncelik Ver</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_addNextIntercomKey">
+        <Key ID="STR_TRE_sys_intercom_addNextIntercomKey">
             <English>Connect Next Intercom Network</English>
             <Czech>Připojte další interkomovou síť</Czech>
             <French>Se connecter au réseau d'interphonie suivant</French>
@@ -30,7 +30,7 @@
             <Chinesesimp>连接至下一个内部通讯网路</Chinesesimp>
             <Turkish>Sonraki İnterkom Ağını Bağla</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_addNextIntercomKey_description">
+        <Key ID="STR_TRE_sys_intercom_addNextIntercomKey_description">
             <English>Connects to the next Intercom Network while keeping the already connected ones.</English>
             <Czech>Připojuje se k další síti interkomu a zároveň zachovává ty již připojené.</Czech>
             <French>Se connecte au réseau d'interphonie suivant, tout en conservant les réseaux déjà connectés.</French>
@@ -44,7 +44,7 @@
             <Chinesesimp>维持与其他通讯网路存在的连线。并连接至下一个网路。</Chinesesimp>
             <Turkish>Sonraki interkom ağına bağlanıp diğerlerine de bağlı kal</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_addPreviousIntercomKey">
+        <Key ID="STR_TRE_sys_intercom_addPreviousIntercomKey">
             <English>Connect Previous Intercom Network</English>
             <Czech>Připojení předchozí interkomové sítě</Czech>
             <French>Se connecter au réseau d'interphonie précédent</French>
@@ -59,7 +59,7 @@
             <Chinesesimp>连线上一个通讯网路</Chinesesimp>
             <Turkish>Önceki İnterkom Ağını Bağla</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_addPreviousIntercomKey_description">
+        <Key ID="STR_TRE_sys_intercom_addPreviousIntercomKey_description">
             <English>Connects to the previous Intercom Network while keeping the already connected ones.</English>
             <Czech>Připojuje se k předchozí síti interkomu a zároveň zachovává ty již připojené.</Czech>
             <French>Se connecte au réseau d'interphonie précédent, tout en conservant les réseaux déjà connectés.</French>
@@ -73,7 +73,7 @@
             <Chinesesimp>维持与其他通讯网路存在的连线。并连接至上一个网路。</Chinesesimp>
             <Turkish>Önceki interkom ağına bağlanıp diğerlerine de bağlı kal</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_connect">
+        <Key ID="STR_TRE_sys_intercom_connect">
             <English>Connect</English>
             <Czech>Připojit</Czech>
             <French>Connecter</French>
@@ -89,7 +89,7 @@
             <Chinesesimp>连接至</Chinesesimp>
             <Turkish>Bağlan</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_crewIntercom">
+        <Key ID="STR_TRE_sys_intercom_crewIntercom">
             <English>Crew Intercom</English>
             <Czech>Posádkový interkom</Czech>
             <French>Équipage d'interphone</French>
@@ -104,7 +104,7 @@
             <Chinesesimp>机组员对讲机</Chinesesimp>
             <Turkish>Mürettebat İnterkomu</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_deactivateAccent">
+        <Key ID="STR_TRE_sys_intercom_deactivateAccent">
             <English>Deactivate Accent</English>
             <Czech>Vypnout přízvuk</Czech>
             <French>Désactiver la priorité</French>
@@ -118,7 +118,7 @@
             <Chinesesimp>禁用强调</Chinesesimp>
             <Turkish>İnterkom Mesajlarına Öncelik Verme</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_disconnect">
+        <Key ID="STR_TRE_sys_intercom_disconnect">
             <English>Disconnect</English>
             <Czech>Odpojit</Czech>
             <French>Déconnecter</French>
@@ -134,7 +134,7 @@
             <Chinesesimp>断开联系</Chinesesimp>
             <Turkish>Kapat</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_forcedStatus">
+        <Key ID="STR_TRE_sys_intercom_forcedStatus">
             <English>Intercom status is being forced. Cannot change configuration.</English>
             <Czech>Vynucuje se stav interkomu. Nelze změnit konfiguraci.</Czech>
             <French>L'état de l'interphone est forcé. Impossible de modifier la configuration.</French>
@@ -148,7 +148,7 @@
             <Chinesesimp>对讲机状态已被强制。无法更改设置。</Chinesesimp>
             <Turkish>İnterkom ayarı zorla atanmış. Ayarlar değiştirilemiyor.</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_giveInfantryPhone">
+        <Key ID="STR_TRE_sys_intercom_giveInfantryPhone">
             <English>Pass Infantry Phone</English>
             <Czech>Podat pěchotní telefon</Czech>
             <French>Passer le téléphone d'infanterie</French>
@@ -164,7 +164,7 @@
             <Chinesesimp>转让车外对讲机</Chinesesimp>
             <Turkish>Piyade Telefonunu Ver</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_infantryPhone">
+        <Key ID="STR_TRE_sys_intercom_infantryPhone">
             <English>Infantry Phone</English>
             <Czech>Pěchotní telefon</Czech>
             <French>Téléphone d'infanterie</French>
@@ -180,7 +180,7 @@
             <Chinesesimp>车外对讲机</Chinesesimp>
             <Turkish>Piyade Telefonu</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_infantryPhoneConnected">
+        <Key ID="STR_TRE_sys_intercom_infantryPhoneConnected">
             <English>Infantry Phone Connected %1</English>
             <Czech>Pěchotní telefon je připojen %1</Czech>
             <French>Téléphone d'infanterie connecté %1</French>
@@ -196,7 +196,7 @@
             <Chinesesimp>车外对讲机已连接%1</Chinesesimp>
             <Turkish>Piyade Telefonu Bağlandı %1</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_infantryPhoneDisconnected">
+        <Key ID="STR_TRE_sys_intercom_infantryPhoneDisconnected">
             <English>Infantry Phone Disconnected</English>
             <Czech>Pěchotní telefon je odpojený</Czech>
             <French>Téléphone d'infanterie déconnecté</French>
@@ -212,7 +212,7 @@
             <Chinesesimp>车外对讲机已断开联系</Chinesesimp>
             <Turkish>Piyade Telefonunun Bağlantısı Kesildi</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_infantryPhoneReceived">
+        <Key ID="STR_TRE_sys_intercom_infantryPhoneReceived">
             <English>Infantry Phone Received %1</English>
             <Czech>Pěchotní telefon přijat %1</Czech>
             <French>Téléphone d'infanterie reçu %1</French>
@@ -228,7 +228,7 @@
             <Chinesesimp>车外对讲机已收到%1</Chinesesimp>
             <Turkish>Piyade Telefonu Alındı %1</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_infantryPhoneUnavailable">
+        <Key ID="STR_TRE_sys_intercom_infantryPhoneUnavailable">
             <English>Infantry Phone already in use</English>
             <Czech>Pěchotní telefon se právě používá</Czech>
             <French>Téléphone d'infanterie déjà utilisé</French>
@@ -238,7 +238,7 @@
             <Japanese>車外電話機は使用中です。</Japanese>
             <Chinesesimp>车外对讲机正在使用</Chinesesimp>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_infantryPhone_startCalling">
+        <Key ID="STR_TRE_sys_intercom_infantryPhone_startCalling">
             <English>Start Calling %1</English>
             <Czech>Začít telefonovat %1</Czech>
             <French>Commencer d'appeler %1</French>
@@ -254,7 +254,7 @@
             <Chinesesimp>开始呼叫 %1</Chinesesimp>
             <Turkish>Aramaya Başla %1</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_infantryPhone_stopCalling">
+        <Key ID="STR_TRE_sys_intercom_infantryPhone_stopCalling">
             <English>Stop Calling</English>
             <Czech>Přestat telefonovat</Czech>
             <French>Arrêter d'appeler %1</French>
@@ -270,7 +270,7 @@
             <Chinesesimp>停止呼叫</Chinesesimp>
             <Turkish>Aramayı Durdur</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_intercom">
+        <Key ID="STR_TRE_sys_intercom_intercom">
             <English>Intercom</English>
             <Czech>Interkom</Czech>
             <French>Interphone</French>
@@ -286,7 +286,7 @@
             <Chinesesimp>对讲机</Chinesesimp>
             <Turkish>İnterkom</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_intercomBroadcastKey">
+        <Key ID="STR_TRE_sys_intercom_intercomBroadcastKey">
             <English>Intercom Broadcast</English>
             <Czech>Vysílání interkomu</Czech>
             <French>Transmission inter-véhicules</French>
@@ -301,7 +301,7 @@
             <Chinesesimp>无线电广播按键</Chinesesimp>
             <Turkish>İnterkom Yayını</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_intercomBroadcastKey_description">
+        <Key ID="STR_TRE_sys_intercom_intercomBroadcastKey_description">
             <English>Transmit a priority message on intercom station.</English>
             <Czech>Odešlete prioritní zprávu na interkomovou stanici.</Czech>
             <French>Utilise le poste d'interphone pour diffuser un message prioritaire.</French>
@@ -316,7 +316,7 @@
             <Chinesesimp>使用内部对讲机广播优先讯息</Chinesesimp>
             <Turkish>İnterkom istasyonunda yüksek öncelikli mesaj ilet.</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_intercomPttKey">
+        <Key ID="STR_TRE_sys_intercom_intercomPttKey">
             <English>Intercom Transmit</English>
             <Czech>Přenos interkomu</Czech>
             <French>Transmission interphone</French>
@@ -331,7 +331,7 @@
             <Chinesesimp>对讲机键</Chinesesimp>
             <Turkish>İnterkomda İlet</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_intercomPttKey_description">
+        <Key ID="STR_TRE_sys_intercom_intercomPttKey_description">
             <English>Transmit on intercom station.</English>
             <Czech>Vysílejte na interkomové stanici.</Czech>
             <French>Permet de parler via l'interphone.</French>
@@ -345,7 +345,7 @@
             <Chinesesimp>使用通讯机台来讲话</Chinesesimp>
             <Turkish>İnterkom istasyonunda mesaj ilet</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_maxConnections">
+        <Key ID="STR_TRE_sys_intercom_maxConnections">
             <English>Cannot connect to intercom. Maximum connections reached</English>
             <Czech>Nelze se připojit k interkomu. Dosažen maximální počet připojení.</Czech>
             <French>Connexion impossible à l'interphone. Nombre maximal de connexions atteint.</French>
@@ -360,7 +360,7 @@
             <Chinesesimp>对讲机无法连线。已达到同时最大连线数量</Chinesesimp>
             <Turkish>İnterkom'a bağlanılamadı. Maksimum bağlantı sayısı geçildi</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_mute">
+        <Key ID="STR_TRE_sys_intercom_mute">
             <English>Mute</English>
             <Czech>Ztlumit</Czech>
             <French>Muet</French>
@@ -375,7 +375,7 @@
             <Chinesesimp>静音</Chinesesimp>
             <Turkish>Sustur</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_nextIntercomKey">
+        <Key ID="STR_TRE_sys_intercom_nextIntercomKey">
             <English>Another intercom network</English>
             <Czech>Další síť interkomu</Czech>
             <French>Réseau d'interphonie suivant</French>
@@ -390,7 +390,7 @@
             <Chinesesimp>下一个通讯网路</Chinesesimp>
             <Turkish>Sonraki İnterkom Ağı</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_nextIntercomKey_description">
+        <Key ID="STR_TRE_sys_intercom_nextIntercomKey_description">
             <English>Connects to the next Intercom Network. Disconnects from others.</English>
             <Czech>Připojuje se k další síti interkomu. Odpojuje se od ostatních.</Czech>
             <French>Se connecte au réseau suivant d'interphone. Se déconnecte des autres réseaux.</French>
@@ -404,19 +404,19 @@
             <Chinesesimp>从其他通讯网路断开。并连接至下一个网路。</Chinesesimp>
             <Turkish>Sonraki interkom ağına bağlanıp diğerlerinden ayrılır</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_nextWorkKnobKey">
+        <Key ID="STR_TRE_sys_intercom_nextWorkKnobKey">
             <English>Next Work Knob Position</English>
             <Spanish>Posición Siguiente del Mando de Trabajo</Spanish>
             <German>Nächste Work-Knopfposition</German>
             <Japanese>次の作業ノブの位置</Japanese>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_nextWorkKnobKey_description">
+        <Key ID="STR_TRE_sys_intercom_nextWorkKnobKey_description">
             <English>Switches to the next radio rack and sets it as the transmitting radio within the first connected intercom network.</English>
             <Spanish>Cambia al siguiente rack de radio y lo establece como la radio transmisora dentro de la primera red de intercomunicador conectada.</Spanish>
             <German>Setzt das nächste Fahrzeugfunkgerät als sendendes Funkgerät im ersten verbundenen Bordfunknetzwerk.</German>
             <Japanese>次の無線ラックに切り替え、最初に接続されたインターコム ネットワーク内の送信用無線機として設定します。</Japanese>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_open">
+        <Key ID="STR_TRE_sys_intercom_open">
             <English>Open</English>
             <Czech>Otevřít</Czech>
             <French>Ouvrir</French>
@@ -432,7 +432,7 @@
             <Chinesesimp>打开</Chinesesimp>
             <Turkish>Aç</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_openGui">
+        <Key ID="STR_TRE_sys_intercom_openGui">
             <English>Open Intercom GUI</English>
             <Czech>Otevřete GUI interkomu</Czech>
             <French>Ouvrir l'interface graphique de l'interphone</French>
@@ -446,7 +446,7 @@
             <Chinesesimp>开启对讲机界面。</Chinesesimp>
             <Turkish>İnterkom Arayüzünü Aç</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_passengerIntercom">
+        <Key ID="STR_TRE_sys_intercom_passengerIntercom">
             <English>Pax Intercom</English>
             <Czech>Pax interkom</Czech>
             <French>Interphone Pax</French>
@@ -461,7 +461,7 @@
             <Chinesesimp>乘客对讲机</Chinesesimp>
             <Turkish>Yolcu İnterkomu</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_previousIntercomKey">
+        <Key ID="STR_TRE_sys_intercom_previousIntercomKey">
             <English>Previous Intercom Network</English>
             <Czech>Předchozí síť interkomu</Czech>
             <French>Réseau d'interphonie précédent</French>
@@ -476,7 +476,7 @@
             <Chinesesimp>上一个通讯网路</Chinesesimp>
             <Turkish>Önceki İnterkom Ağı</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_previousIntercomKey_description">
+        <Key ID="STR_TRE_sys_intercom_previousIntercomKey_description">
             <English>Connects to the previous Intercom Network. Disconnects from others.</English>
             <Czech>Připojuje se k předchozí síti interkomu. Odpojuje se od ostatních.</Czech>
             <French>Se connecte au réseau précédent d'interphone. Se déconnecte des autres réseaux.</French>
@@ -490,19 +490,19 @@
             <Chinesesimp>从其他通讯网路断开。并链接至上一个网路。</Chinesesimp>
             <Turkish>Önceki interkom ağına bağlanıp diğerlerinden ayrılır</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_previousWorkKnobKey">
+        <Key ID="STR_TRE_sys_intercom_previousWorkKnobKey">
             <English>Previous Work Knob Position</English>
             <Spanish>Posición Anterior del Mando de Trabajo</Spanish>
             <German>Vorherige Work-Knopfposition</German>
             <Japanese>前の作業ノブの位置</Japanese>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_previousWorkKnobKey_description">
+        <Key ID="STR_TRE_sys_intercom_previousWorkKnobKey_description">
             <English>Switches to the previous radio rack and sets it as the transmitting radio within the first connected intercom network.</English>
             <Spanish>Cambia al rack de radio anterior y lo establece como la radio transmisora dentro de la primera red de intercomunicador conectada.</Spanish>
             <German>Setzt das vorherige Fahrzeugfunkgerät als sendendes Funkgerät im ersten verbundenen Bordfunknetzwerk.</German>
             <Japanese>前の無線ラックに切り替え、最初に接続されたインターコム ネットワーク内の送信用無線機として設定します。</Japanese>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_recAndTrans">
+        <Key ID="STR_TRE_sys_intercom_recAndTrans">
             <English>Receive and Transmit</English>
             <Czech>Přímat a odesílat</Czech>
             <French>Recevoir et transmettre</French>
@@ -518,7 +518,7 @@
             <Chinesesimp>接收和发送</Chinesesimp>
             <Turkish>İletme ve Alma</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_recOnly">
+        <Key ID="STR_TRE_sys_intercom_recOnly">
             <English>Receive Only</English>
             <Czech>Jenom přímat</Czech>
             <French>Seulement recevoir</French>
@@ -534,7 +534,7 @@
             <Chinesesimp>只接收</Chinesesimp>
             <Turkish>Sadece Alma</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_returnInfantryPhone">
+        <Key ID="STR_TRE_sys_intercom_returnInfantryPhone">
             <English>Return Infantry Phone</English>
             <Czech>Vrátit pěchotní telefon</Czech>
             <French>Raccrocher le téléphone d'infanterie</French>
@@ -550,7 +550,7 @@
             <Chinesesimp>放回车外对讲机</Chinesesimp>
             <Turkish>Piyade Telefonunu Geri Ver</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_shortCrewIntercom">
+        <Key ID="STR_TRE_sys_intercom_shortCrewIntercom">
             <English>Crew</English>
             <Czech>Posádka</Czech>
             <French>Équipage</French>
@@ -565,7 +565,7 @@
             <Chinesesimp>机组员</Chinesesimp>
             <Turkish>Mürettebat</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_shortPassengerIntercom">
+        <Key ID="STR_TRE_sys_intercom_shortPassengerIntercom">
             <English>Pax</English>
             <Czech>Pax</Czech>
             <French>Pax</French>
@@ -580,7 +580,7 @@
             <Chinesesimp>乘客</Chinesesimp>
             <Turkish>Yolcu</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_startBroadcast">
+        <Key ID="STR_TRE_sys_intercom_startBroadcast">
             <English>Start Broadcast</English>
             <Czech>Začít vysílat</Czech>
             <French>Commencer à diffuser</French>
@@ -595,7 +595,7 @@
             <Chinesesimp>开始播放</Chinesesimp>
             <Turkish>Yayına Başla</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_stopBroadcast">
+        <Key ID="STR_TRE_sys_intercom_stopBroadcast">
             <English>Stop Broadcast</English>
             <Czech>Přestat vysílat</Czech>
             <French>Arrêter de diffuser</French>
@@ -610,7 +610,7 @@
             <Chinesesimp>停止播放</Chinesesimp>
             <Turkish>Yayını Durdur</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_switchInfantryPhone">
+        <Key ID="STR_TRE_sys_intercom_switchInfantryPhone">
             <English>Switch Network %1</English>
             <Czech>Změnit síť %1</Czech>
             <French>Changer de réseau %1</French>
@@ -626,7 +626,7 @@
             <Chinesesimp>切换通讯网 %1</Chinesesimp>
             <Turkish>Ağ Değiştir %1</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_takeInfantryPhone">
+        <Key ID="STR_TRE_sys_intercom_takeInfantryPhone">
             <English>Take Infantry Phone %1</English>
             <Czech>Vzít pěchotní telefon</Czech>
             <French>Prendre le téléphone d'infanterie %1</French>
@@ -642,7 +642,7 @@
             <Chinesesimp>拿起车外对讲机 %1</Chinesesimp>
             <Turkish>Piyade Telefonunu Al %1</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_intercom_transOnly">
+        <Key ID="STR_TRE_sys_intercom_transOnly">
             <English>Transmit Only</English>
             <Czech>Jenom odesílat</Czech>
             <French>Seulement transmettre</French>

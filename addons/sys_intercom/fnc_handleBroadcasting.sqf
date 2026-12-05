@@ -13,7 +13,7 @@
  * None
  *
  * Example:
- * [(vehicle acre_player), acre_player, true] call acre_sys_intercom_fnc_handleBroadcasting
+ * [(vehicle acre_player), acre_player, true] call tre_sys_intercom_fnc_handleBroadcasting
  *
  * Public: No
  */

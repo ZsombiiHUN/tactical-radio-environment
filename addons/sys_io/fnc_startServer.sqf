@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Starts the SQF code to maintain connectivity to the TeamSpeak plugin via the ACRE2Arma extension.
+ * Starts the SQF code to maintain connectivity to the TeamSpeak plugin via the tre_arma extension.
  *
  * Arguments:
  * None
@@ -10,7 +10,7 @@
  * Successful Start <BOOL>
  *
  * Example:
- * [] call acre_sys_io_fnc_startServer
+ * [] call tre_sys_io_fnc_startServer
  *
  * Public: No
  */

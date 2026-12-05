@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * [(vehicle acre_player), "intercom1", true] call acre_sys_intercom_fnc_handleAccent
+ * [(vehicle acre_player), "intercom1", true] call tre_sys_intercom_fnc_handleAccent
  *
  * Public: No
  */

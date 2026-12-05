@@ -10,7 +10,7 @@
  * The base radio class <STRING>
  *
  * Example:
- * ["ACRE_PRC148_ID_15"] call acre_api_fnc_getBaseRadio;
+ * ["ACRE_PRC148_ID_15"] call tre_api_fnc_getBaseRadio;
  *
  * Public: Yes
  */

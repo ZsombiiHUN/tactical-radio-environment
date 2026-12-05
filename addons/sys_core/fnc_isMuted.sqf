@@ -10,7 +10,7 @@
  * should the unit be muted <BOOL>
  *
  * Example:
- * [acre_player] call acre_sys_core_fnc_isMuted
+ * [acre_player] call tre_sys_core_fnc_isMuted
  *
  * Public: No
  */

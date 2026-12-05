@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * ACRE2 garbage collector. Run as a per frame event handler.
+ * TRE garbage collector. Run as a per frame event handler.
  *
  * Arguments:
  * Mone
@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [] call acre_main_fnc_garbageCollector
+ * [] call tre_main_fnc_garbageCollector
  *
  * Public: No
  */

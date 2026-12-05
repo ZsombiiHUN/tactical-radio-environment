@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Checks whether the ACRE radios have initialized. This means that they have been replaced with ID specified radios.
+ * Checks whether the TRE radios have initialized. This means that they have been replaced with ID specified radios.
  *
  * Arguments:
  * None
@@ -10,7 +10,7 @@
  * All radios on unit are initialized <BOOL>
  *
  * Example:
- * _status = [] call acre_api_fnc_isInitialized;
+ * _status = [] call tre_api_fnc_isInitialized;
  *
  * Public: Yes
  */

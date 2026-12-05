@@ -11,11 +11,11 @@
  * None
  *
  * Example:
- * [acre_player,"acre_prc343_id_1"] call acre_sys_server_fnc_invalidGarbageCollect
+ * [acre_player,"acre_prc343_id_1"] call tre_sys_server_fnc_invalidGarbageCollect
  *
  * Public: No
  */
 
 params ["_playerName", "_radioId"];
 
-ERROR_2("Invalid garbage collection for radio '%1' from player %2! Please forward on the client and server RPTs to the ACRE2 bug tracker.",_radioId,_playerName);
+ERROR_2("Invalid garbage collection for radio '%1' from player %2! Please forward on the client and server RPTs to the TRE bug tracker.",_radioId,_playerName);

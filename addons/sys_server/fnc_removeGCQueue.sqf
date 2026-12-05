@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * ["acre_prc152_id_1"] call acre_sys_server_fnc_removeGCQueue
+ * ["acre_prc152_id_1"] call tre_sys_server_fnc_removeGCQueue
  *
  * Public: No
  */

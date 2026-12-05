@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Creates a PFH to monitor the ACRE2Arma extension's connection to the TeamSpeak plugin.
+ * Creates a PFH to monitor the tre_arma extension's connection to the TeamSpeak plugin.
  *
  * Arguments:
  * None
@@ -10,7 +10,7 @@
  * Successful <BOOL>
  *
  * Example:
- * [] call acre_sys_io_fnc_server
+ * [] call tre_sys_io_fnc_server
  *
  * Public: No
  */
@@ -23,7 +23,7 @@ DFUNC(connectionFnc) = {
             LOG("ATEEEMPTING TO OPEN PIPE!");
             // acre_player sideChat "OPEN PIPE";
             GVAR(pongTime) = diag_tickTime;
-            GVAR(pipeCode) = ("ACRE2Arma" callExtension ["connect", []]) select 0; // "1" or error text
+            GVAR(pipeCode) = ("tre_arma" callExtension ["connect", []]) select 0; // "1" or error text
             // acre_player sideChat format["RESULT: %1", GVAR(pipeCode)];
             if (GVAR(pipeCode) != "1") then {
                 if (time > 15) then {
@@ -46,7 +46,7 @@ DFUNC(connectionFnc) = {
                     LOG("Client not responding, trying again.");
                 };
                 GVAR(serverStarted) = false;
-                //diag_log text format["%1 ACRE: Pipe failed opening: %2", diag_tickTime, GVAR(pipeCode)];
+                //diag_log text format["%1 TRE: Pipe failed opening: %2", diag_tickTime, GVAR(pipeCode)];
             } else {
                 LOG("PIPE OPENED!");
                 if (GVAR(hasErrored)) then {

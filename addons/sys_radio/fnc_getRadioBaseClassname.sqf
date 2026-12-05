@@ -10,7 +10,7 @@
  * Base classname <STRING>
  *
  * Example:
- * ["acre_prc152_id_1"] call acre_sys_radio_fnc_getRadioBaseClassname
+ * ["acre_prc152_id_1"] call tre_sys_radio_fnc_getRadioBaseClassname
  *
  * Public: No
  */

@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * [_unit, 1, _radioId] call acre_sys_spectator_fnc_handleStartedSpeaking
+ * [_unit, 1, _radioId] call tre_sys_spectator_fnc_handleStartedSpeaking
  *
  * Public: No
  */

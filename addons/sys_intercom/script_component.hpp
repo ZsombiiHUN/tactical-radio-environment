@@ -1,6 +1,6 @@
 #define COMPONENT sys_intercom
 #define COMPONENT_BEAUTIFIED Vehicle Intercom
-#include "\idi\acre\addons\main\script_mod.hpp"
+#include "\z\tre\addons\main\script_mod.hpp"
 
 // #define DRAW_INFANTRYPHONE_INFO // Draws infantry phone position
 // #define DRAW_CURSORPOS_INFO // Draws cursor position and intersection with object
@@ -17,7 +17,7 @@
     #define DEBUG_SETTINGS DEBUG_SETTINGS_SYS_INTERCOM
 #endif
 
-#include "\idi\acre\addons\main\script_macros.hpp"
+#include "\z\tre\addons\main\script_macros.hpp"
 #include "script_acre_rackIntercom_defines.hpp"
 #include "script_acre_intercom_defines.hpp"
 

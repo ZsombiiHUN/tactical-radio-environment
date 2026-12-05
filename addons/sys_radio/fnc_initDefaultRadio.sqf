@@ -11,7 +11,7 @@
  * None <TYPE>
  *
  * Example:
- * ["ACRE_PRC343_ID_1", "default2"] call acre_sys_radio_fnc_initDefaultRadio
+ * ["ACRE_PRC343_ID_1", "default2"] call tre_sys_radio_fnc_initDefaultRadio
  *
  * Public: No
  */

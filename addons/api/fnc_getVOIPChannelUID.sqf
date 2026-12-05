@@ -10,7 +10,7 @@
  * VOIP Channel UID <STRING>
  *
  * Example:
- * [] call acre_api_fnc_getVOIPChannelUID
+ * [] call tre_api_fnc_getVOIPChannelUID
  *
  * Public: Yes
  */

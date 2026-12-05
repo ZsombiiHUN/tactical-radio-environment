@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [1.0] call acre_api_fnc_setCurveModelScale;
+ * [1.0] call tre_api_fnc_setCurveModelScale;
  *
  * Public: Yes
  */

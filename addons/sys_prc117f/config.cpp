@@ -6,7 +6,7 @@ class CfgPatches {
         units[] = {};
         weapons[] = {RADIO_WEAPON_LIST_STR(ACRE_PRC117F)};
         requiredVersion = REQUIRED_VERSION;
-        requiredAddons[] = {"acre_sys_radio", "acre_sys_fonts"};
+        requiredAddons[] = {"tre_sys_radio", "tre_sys_fonts"};
         author = ECSTRING(main,Author);
         authors[] = {"Jaynus", "Nou"};
         url = ECSTRING(main,URL);

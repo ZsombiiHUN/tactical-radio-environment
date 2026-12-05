@@ -10,7 +10,7 @@
  * Can open radio <BOOL>
  *
  * Example:
- * ["acre_prc152_id_1"] call acre_sys_radio_fnc_canOpenRadio
+ * ["acre_prc152_id_1"] call tre_sys_radio_fnc_canOpenRadio
  *
  * Public: No
  */
@@ -49,7 +49,7 @@ if (_radioId in ACRE_ACCESSIBLE_RACK_RADIOS || {_radioId in ACRE_ACTIVE_EXTERNAL
         [[ICON_RADIO_CALL], [localize LSTRING(alreadyOpenRadio)]] call CBA_fnc_notify;
     } else {
         /* Check if in the server, there is a radio registered as opened. This is done in order to prevent race conditions when two players try to
-         * simultaneously open a radio. We do not want fights because of ACRE2.
+         * simultaneously open a radio. We do not want fights because of TRE.
          */
          [QEGVAR(sys_server,openRadioCheck), [_radioId, acre_player]] call CBA_fnc_serverEvent;
     };

@@ -10,7 +10,7 @@
  * The string name of the current preset <STRING>
  *
  * Example:
- * _currentPreset = ["ACRE_PRC152"] call acre_api_fnc_getPreset;
+ * _currentPreset = ["ACRE_PRC152"] call tre_api_fnc_getPreset;
  *
  * Public: Yes
  */

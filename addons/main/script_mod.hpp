@@ -1,9 +1,9 @@
 // COMPONENT should be defined in the script_component.hpp and included BEFORE this hpp
 
-#define MAINPREFIX idi
-#define PREFIX acre
+#define MAINPREFIX z
+#define PREFIX tre
 
-#include "\idi\acre\addons\main\script_version.hpp"
+#include "\z\tre\addons\main\script_version.hpp"
 
 #define VERSION         MAJOR.MINOR
 #define VERSION_STR     MAJOR.MINOR.PATCHLVL.BUILD
@@ -15,7 +15,7 @@
 #define REQUIRED_CBA_VERSION {3,19,0}
 
 #ifdef COMPONENT_BEAUTIFIED
-    #define COMPONENT_NAME QUOTE(ACRE2 - COMPONENT_BEAUTIFIED)
+    #define COMPONENT_NAME QUOTE(TRE - COMPONENT_BEAUTIFIED)
 #else
-    #define COMPONENT_NAME QUOTE(ACRE2 - COMPONENT)
+    #define COMPONENT_NAME QUOTE(TRE - COMPONENT)
 #endif

@@ -326,9 +326,9 @@ class PRC148_RadioDialog {
             colorDisabled[] = {ClrGray, 0};
             colorBackgroundDisabled[] = {ClrGray,0};
 
-            onMouseEnter = "[_this, 'Volume'] call acre_sys_prc148_fnc_onKnobMouseEnter;";
-            onMouseExit = "[_this, 'Volume'] call acre_sys_prc148_fnc_onKnobMouseExit;";
-            onMouseButtonUp = "_this call acre_sys_prc148_fnc_onVolumeKnobPress;";
+            onMouseEnter = "[_this, 'Volume'] call tre_sys_prc148_fnc_onKnobMouseEnter;";
+            onMouseExit = "[_this, 'Volume'] call tre_sys_prc148_fnc_onKnobMouseExit;";
+            onMouseButtonUp = "_this call tre_sys_prc148_fnc_onVolumeKnobPress;";
             toolTip = QUOTE(Current volume: 100%);
         END_CONTROL
 
@@ -348,9 +348,9 @@ class PRC148_RadioDialog {
             colorDisabled[] = {ClrGray, 0};
             colorBackgroundDisabled[] = {ClrGray,9};
 
-            onMouseEnter = "[_this, 'Channel'] call acre_sys_prc148_fnc_onKnobMouseEnter;";
-            onMouseExit = "[_this, 'Channel'] call acre_sys_prc148_fnc_onKnobMouseExit;";
-            onMouseButtonUp = "_this call acre_sys_prc148_fnc_onChannelKnobPress;";
+            onMouseEnter = "[_this, 'Channel'] call tre_sys_prc148_fnc_onKnobMouseEnter;";
+            onMouseExit = "[_this, 'Channel'] call tre_sys_prc148_fnc_onKnobMouseExit;";
+            onMouseButtonUp = "_this call tre_sys_prc148_fnc_onChannelKnobPress;";
             toolTip = ECSTRING(sys_radio,ui_ChangeChannel);
         END_CONTROL
     };

@@ -11,7 +11,7 @@
  * Setup successful <BOOL>
  *
  * Example:
- * ["en", "English"] call acre_api_fnc_babelAddLanguageType;
+ * ["en", "English"] call tre_api_fnc_babelAddLanguageType;
  *
  * Public: Yes
  */

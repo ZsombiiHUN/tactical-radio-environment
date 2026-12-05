@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_intercom_fnc_infantryPhoneSoundCall
+ * [] call tre_sys_intercom_fnc_infantryPhoneSoundCall
  *
  * Public: No
  */

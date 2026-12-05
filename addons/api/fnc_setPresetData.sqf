@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Sets the full data set to be utilized for the specified preset name. Improper data will most likely break ACRE on all clients. This function must be called on all clients and the server to work properly.
+ * Sets the full data set to be utilized for the specified preset name. Improper data will most likely break TRE on all clients. This function must be called on all clients and the server to work properly.
  *
  * Arguments:
  * 0: Radio base type <STRING>
@@ -12,7 +12,7 @@
  * Successful <BOOL>
  *
  * Example:
- * _success = ["ACRE_PRC152", "new_preset", _presetData] call acre_api_fnc_setPresetData;
+ * _success = ["ACRE_PRC152", "new_preset", _presetData] call tre_api_fnc_setPresetData;
  *
  * Public: Yes
  */

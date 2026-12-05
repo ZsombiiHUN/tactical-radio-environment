@@ -12,7 +12,7 @@
  * Array of actions <ARRAY>
  *
  * Example:
- * [cursorTarget] call acre_sys_intercom_fnc_infantryPhoneChildrenActions
+ * [cursorTarget] call tre_sys_intercom_fnc_infantryPhoneChildrenActions
  *
  * Public: No
  */

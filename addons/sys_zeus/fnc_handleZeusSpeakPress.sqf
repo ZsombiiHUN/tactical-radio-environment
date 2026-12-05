@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * call acre_sys_zeus_fnc_handleZeusSpeakPress
+ * call tre_sys_zeus_fnc_handleZeusSpeakPress
  *
  * Public: No
  */

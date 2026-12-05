@@ -10,7 +10,7 @@
  * Voice curve scale <NUMBER>
  *
  * Example:
- * _ret = [] call acre_api_fnc_getSelectableVoiceCurve;
+ * _ret = [] call tre_api_fnc_getSelectableVoiceCurve;
  *
  * Public: Yes
  */

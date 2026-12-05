@@ -11,12 +11,12 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_data_fnc_guiDataEvent
+ * [ARGUMENTS] call tre_sys_data_fnc_guiDataEvent
  *
  * Public: No
  */
 
 private _params = ["CfgAcreDataInterface", EGVAR(sys_radio,currentRadioDialog)];
-//_params pushBack acre_sys_radio_currentRadioDialog;
+//_params pushBack tre_sys_radio_currentRadioDialog;
 _params append _this;
 _params call FUNC(acreEvent);

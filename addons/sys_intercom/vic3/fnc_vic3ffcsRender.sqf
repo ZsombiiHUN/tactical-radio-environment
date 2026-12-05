@@ -10,7 +10,7 @@
  * True <BOOL>
  *
  * Example:
- * [DisplayID] call acre_sys_intercom_fnc_vic3ffcsRender
+ * [DisplayID] call tre_sys_intercom_fnc_vic3ffcsRender
  *
  * Public: No
  */

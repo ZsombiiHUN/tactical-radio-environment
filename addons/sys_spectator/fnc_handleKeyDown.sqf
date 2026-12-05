@@ -14,14 +14,14 @@
  * Handled <BOOL>
  *
  * Example:
- * [DISPLAY, 0, false, false, false] call acre_sys_spectator_fnc_handleKeyDown
+ * [DISPLAY, 0, false, false, false] call tre_sys_spectator_fnc_handleKeyDown
  *
  * Public: No
  */
 
 params ["_display", "_keyCode", "_shift", "_ctrl", "_alt"];
 
-private _keybinds = ["ACRE2", QGVAR(clearRadios)] call CBA_fnc_getKeybind select 8;
+private _keybinds = ["TRE", QGVAR(clearRadios)] call CBA_fnc_getKeybind select 8;
 
 if ([_keyCode, [_shift, _ctrl, _alt]] in _keybinds) exitWith {
     // Clear spectator radios list

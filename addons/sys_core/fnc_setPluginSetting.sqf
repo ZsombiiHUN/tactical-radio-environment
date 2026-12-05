@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * ["globalVolume", "1.5"] call acre_sys_core_fnc_setPluginSetting
+ * ["globalVolume", "1.5"] call tre_sys_core_fnc_setPluginSetting
  *
  * Public: No
  */

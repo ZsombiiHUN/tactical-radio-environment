@@ -6,7 +6,7 @@ class CfgPatches {
         units[] = {};
         weapons[] = {};
         requiredVersion = REQUIRED_VERSION;
-        requiredAddons[] = {"acre_main", "acre_api", "rhs_main_loadorder"};
+        requiredAddons[] = {"tre_main", "tre_api", "rhs_main_loadorder"};
         skipWhenMissingDependencies = 1;
         author = ECSTRING(main,Author);
         authors[] = {"mrschick"};

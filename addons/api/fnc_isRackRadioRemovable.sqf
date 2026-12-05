@@ -10,7 +10,7 @@
  * Racked radio can be unmounted <BOOL>
  *
  * Example:
- * ["ACRE_VRC103_ID_1"] call acre_api_fnc_isRackRadioRemovable
+ * ["ACRE_VRC103_ID_1"] call tre_api_fnc_isRackRadioRemovable
  *
  * Public: Yes
  */

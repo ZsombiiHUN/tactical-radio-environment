@@ -11,7 +11,7 @@
  * Successful <BOOL>
  *
  * Example:
- * ["ACRE_PRC343_ID_1",0.5] call acre_api_fnc_setRadioVolume;
+ * ["ACRE_PRC343_ID_1",0.5] call tre_api_fnc_setRadioVolume;
  *
  * Public: Yes
  */

@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_attenuate_fnc_debugDraw;
+ * [] call tre_sys_attenuate_fnc_debugDraw;
  *
  * Public: No
  */
@@ -20,15 +20,15 @@ private _vehicleSpeakers = (_speakers) select {_x in (crew (vehicle acre_player)
 private _outsideSpeakers = (_speakers - _vehicleSpeakers);
 
 private _hintMsg = [];
-_hintMsg pushBack "<t align='left' size='1.15' color='#68bbff' font='PuristaMedium'>ACRE Attenuation</t><br/><br />";
+_hintMsg pushBack "<t align='left' size='1.15' color='#68bbff' font='PuristaMedium'>TRE Attenuation</t><br/><br />";
 
 // Print player's vehicle role and compartment
 if (!isNull objectParent acre_player) then {
     _hintMsg pushBack "<t align='left' size='1.15' color='#68bbff' font='PuristaMedium'>Vehicle</t><br/>";
     {
         _hintMsg pushBack (format ["<t align='left' font='PuristaMedium'>%1</t><t align='right' font='PuristaBold'>%2</t><br/>",
-            format ["%1 (%2, %3)", name _x select [0, 10], [_x] call CBA_fnc_vehicleRole, [_x] call acre_sys_core_fnc_getCompartment],
-            ([_x] call acre_sys_attenuate_fnc_getUnitAttenuate)
+            format ["%1 (%2, %3)", name _x select [0, 10], [_x] call CBA_fnc_vehicleRole, [_x] call tre_sys_core_fnc_getCompartment],
+            ([_x] call tre_sys_attenuate_fnc_getUnitAttenuate)
         ]);
     } forEach _vehicleSpeakers;
 };
@@ -44,7 +44,7 @@ private _fnc_getSpeakerText = {
 
     format ["<t align='left' font='PuristaMedium'>%1</t><t align='right' font='PuristaBold'>%2</t><br/>",
         _name,
-        ([_unit] call acre_sys_attenuate_fnc_getUnitAttenuate)
+        ([_unit] call tre_sys_attenuate_fnc_getUnitAttenuate)
     ]
 };
 
@@ -127,7 +127,7 @@ hintSilent parseText (_hintMsg joinString "");
 // Draw attenuation values for all speakers
 {
     private _dir = (getDir (missionNamespace getVariable ["BIS_DEBUG_CAM", acre_player])) - (getDir _x);
-    private _atten = [_x] call acre_sys_attenuate_fnc_getUnitAttenuate;
+    private _atten = [_x] call tre_sys_attenuate_fnc_getUnitAttenuate;
     private _color = [0, 1 - _atten, _atten, _atten + .6];
     private _text = format ["%1: %2", (name _x) select [0,10], _atten];
     drawIcon3D ["\a3\ui_f\data\GUI\Cfg\Hints\icon_text\group_1_ca.paa", _color, _x modelToWorldVisual [0,0,0], 1, 1, _dir, _text, 1, 0.04, "RobotoCondensed"];

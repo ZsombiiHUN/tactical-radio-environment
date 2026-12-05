@@ -10,7 +10,7 @@
  * Handled <BOOL>
  *
  * Example:
- * ["2.3.0.926"] call acre_sys_core_fnc_handleGetPluginVersion
+ * ["2.3.0.926"] call tre_sys_core_fnc_handleGetPluginVersion
  *
  * Public: No
  */

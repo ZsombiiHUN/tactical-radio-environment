@@ -11,7 +11,7 @@
  * Compartment where the unit finds itself <STRING>. (default: "" if the unit is not inside a vehicle, "Compartment1" otherwise)
  *
  * Example:
- * [player] call acre_sys_core_fnc_getCompartment
+ * [player] call tre_sys_core_fnc_getCompartment
  *
  * Public: No
  */

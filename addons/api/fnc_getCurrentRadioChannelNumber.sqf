@@ -10,7 +10,7 @@
  * Channel number (or array for PRC77). Returns -1 if no active radio or the channel can't be found. <NUMBER or ARRAY>
  *
  * Example:
- * [] call acre_api_fnc_getCurrentRadioChannelNumber;
+ * [] call tre_api_fnc_getCurrentRadioChannelNumber;
  *
  * Public: Yes
  */

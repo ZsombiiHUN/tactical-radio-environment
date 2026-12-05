@@ -15,7 +15,7 @@
  * ACE actions <ARRAY>
  *
  * Example:
- * _this call acre_ace_interact_fnc_radioPTTChildrenActions
+ * _this call tre_ace_interact_fnc_radioPTTChildrenActions
  *
  * Public: No
  */

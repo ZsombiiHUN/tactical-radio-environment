@@ -11,7 +11,7 @@
  * Hearable racks <ARRAY>
  *
  * Example:
- * [vehicle acre_player, acre_player] call acre_sys_rack_fnc_getHearableVehicleRacks
+ * [vehicle acre_player, acre_player] call tre_sys_rack_fnc_getHearableVehicleRacks
  *
  * Public: No
  */

@@ -15,7 +15,7 @@
  * None
  *
  * Example:
- * ["ACRE_PRC77_ID_1", "setSpatial", -1, [], false] call acre_sys_prc77_fnc_setSpatial
+ * ["ACRE_PRC77_ID_1", "setSpatial", -1, [], false] call tre_sys_prc77_fnc_setSpatial
  *
  * Public: No
  */

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project name="ACRE">
+<Project name="TRE">
     <Package name="sys_rack">
-        <Key ID="STR_ACRE_sys_rack_Racks">
+        <Key ID="STR_TRE_sys_rack_Racks">
             <English>Racks</English>
             <Czech>Regály</Czech>
             <French>Racks</French>
@@ -17,7 +17,7 @@
             <Chinesesimp>机架</Chinesesimp>
             <Turkish>Raflar</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_dash">
+        <Key ID="STR_TRE_sys_rack_dash">
             <English>Dash</English>
             <Czech>Znamení</Czech>
             <French>Panneau</French>
@@ -33,7 +33,7 @@
             <Chinesesimp>仪器版面</Chinesesimp>
             <Turkish>Panel</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_dash2">
+        <Key ID="STR_TRE_sys_rack_dash2">
             <English>Dash 2</English>
             <Czech>Znamení 2</Czech>
             <French>Panneau 2</French>
@@ -45,7 +45,7 @@
             <Chinesesimp>仪器版面2</Chinesesimp>
             <Turkish>Panel 2</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_dashLower">
+        <Key ID="STR_TRE_sys_rack_dashLower">
             <English>Dash Lower</English>
             <Czech>Spodní panel</Czech>
             <French>Panneau inférieur</French>
@@ -61,7 +61,7 @@
             <Chinesesimp>仪器版面下降</Chinesesimp>
             <Turkish>Alt Panel</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_dashLowerShort">
+        <Key ID="STR_TRE_sys_rack_dashLowerShort">
             <English>D.Low</English>
             <Czech>S. pnl</Czech>
             <French>P. inf</French>
@@ -75,7 +75,7 @@
             <Chinesesimp>仪器.下</Chinesesimp>
             <Turkish>A.Pan</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_dashShort">
+        <Key ID="STR_TRE_sys_rack_dashShort">
             <English>Dash</English>
             <Czech>Znamení</Czech>
             <French>Panneau</French>
@@ -89,7 +89,7 @@
             <Chinesesimp>仪器版面 下</Chinesesimp>
             <Turkish>Panel</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_dashUpper">
+        <Key ID="STR_TRE_sys_rack_dashUpper">
             <English>Dash Upper</English>
             <Czech>Horní panel</Czech>
             <French>Panneau supérieur</French>
@@ -105,7 +105,7 @@
             <Chinesesimp>仪器版面上升</Chinesesimp>
             <Turkish>Üst Panel</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_dashUpperShort">
+        <Key ID="STR_TRE_sys_rack_dashUpperShort">
             <English>D.Up</English>
             <Czech>H. pnl</Czech>
             <French>P. sup</French>
@@ -119,7 +119,7 @@
             <Chinesesimp>仪器.上</Chinesesimp>
             <Turkish>Ü.Pan</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_mountRadio">
+        <Key ID="STR_TRE_sys_rack_mountRadio">
             <English>Mount</English>
             <Czech>Namontovat</Czech>
             <French>Monter</French>
@@ -135,7 +135,7 @@
             <Chinesesimp>装载</Chinesesimp>
             <Turkish>Tak</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_mountedRadio">
+        <Key ID="STR_TRE_sys_rack_mountedRadio">
             <English>Mounted (%1)</English>
             <Czech>Namontovaný (%1)</Czech>
             <French>%1 montée</French>
@@ -151,7 +151,7 @@
             <Chinesesimp>装载 (%1)</Chinesesimp>
             <Turkish>Takıldı (%1)</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_stopUsingAllRacks">
+        <Key ID="STR_TRE_sys_rack_stopUsingAllRacks">
             <English>Stop Using All</English>
             <Czech>Přestat používat všechny</Czech>
             <French>Ne rien utiliser</French>
@@ -165,7 +165,7 @@
             <Chinesesimp>停止使用全部</Chinesesimp>
             <Turkish>Hepsini Kullanmayı Bırak</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_stopUsingRadio">
+        <Key ID="STR_TRE_sys_rack_stopUsingRadio">
             <English>Stop Using</English>
             <Czech>Přestat používat</Czech>
             <French>Ne plus utiliser</French>
@@ -181,7 +181,7 @@
             <Chinesesimp>停止使用</Chinesesimp>
             <Turkish>Kullanmayı Bırak</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_unableUnmount">
+        <Key ID="STR_TRE_sys_rack_unableUnmount">
             <English>Unable to unmount radio as you have no inventory space.</English>
             <Czech>Nelze odpojit rádio, protože nemáte dostatek místa v inventáři.</Czech>
             <French>Impossible de démonter la radio, car vous n'avez pas assez d'espace dans l'inventaire.</French>
@@ -197,7 +197,7 @@
             <Chinesesimp>无法卸载无线电，因为你的物品栏已经没有任何空间。</Chinesesimp>
             <Turkish>Envanterinizde yeriniz olmadığı için telsiz çıkarılamadı.</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_unmountRadio">
+        <Key ID="STR_TRE_sys_rack_unmountRadio">
             <English>Unmount</English>
             <Czech>Vymontovat</Czech>
             <French>Démonter</French>
@@ -213,7 +213,7 @@
             <Chinesesimp>卸载</Chinesesimp>
             <Turkish>Çıkar</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_unmountable">
+        <Key ID="STR_TRE_sys_rack_unmountable">
             <English>Unmountable</English>
             <Czech>Nemontovatelné</Czech>
             <French>Inamovible</French>
@@ -227,7 +227,7 @@
             <Chinesesimp>无法挂载</Chinesesimp>
             <Turkish>Takılamaz</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_useAllRacks">
+        <Key ID="STR_TRE_sys_rack_useAllRacks">
             <English>Use All</English>
             <Czech>Použít všechny</Czech>
             <French>Tout utiliser</French>
@@ -241,7 +241,7 @@
             <Chinesesimp>使用全部</Chinesesimp>
             <Turkish>Hepsini Kullan</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_useIntercomRadio">
+        <Key ID="STR_TRE_sys_rack_useIntercomRadio">
             <English>Use via Intercom (Work: %1)</English>
             <Czech>Use via Intercom (Work: %1)</Czech>
             <French>Utilisation de l'interphone (Travail : %1)</French>
@@ -251,7 +251,7 @@
             <Japanese>インターコムから使う (Work: %1)</Japanese>
             <Chinesesimp>通过对讲机使用(正在使用: %1)</Chinesesimp>
         </Key>
-        <Key ID="STR_ACRE_sys_rack_useRadio">
+        <Key ID="STR_TRE_sys_rack_useRadio">
             <English>Use</English>
             <Czech>použít</Czech>
             <French>Utiliser</French>

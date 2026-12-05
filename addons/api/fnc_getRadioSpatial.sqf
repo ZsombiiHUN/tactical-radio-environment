@@ -10,7 +10,7 @@
  * "LEFT", "RIGHT" or "CENTER" <STRING>
  *
  * Example:
- * ["ACRE_PRC148_ID_1"] call acre_api_fnc_getRadioSpatial;
+ * ["ACRE_PRC148_ID_1"] call tre_api_fnc_getRadioSpatial;
  *
  * Public: Yes
  */

@@ -11,7 +11,7 @@
  * <STRING>
  *
  * Example:
- * [["acre_arsenalStats_externalSpeaker"], configFile >> "CfgWeapons" >> "ACRE_PRC117F"] call acre_ace_interact_fnc_arsenalStats_externalSpeaker
+ * [["acre_arsenalStats_externalSpeaker"], configFile >> "CfgWeapons" >> "ACRE_PRC117F"] call tre_ace_interact_fnc_arsenalStats_externalSpeaker
  *
  * Public: No
  */

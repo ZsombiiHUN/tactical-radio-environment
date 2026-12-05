@@ -13,7 +13,7 @@
  * None
  *
  * Example:
- * [acre_player, "ACRE_VHF30108"] call acre_sys_gsa_fnc_deploy
+ * [acre_player, "ACRE_VHF30108"] call tre_sys_gsa_fnc_deploy
  *
  * Public: No
  */

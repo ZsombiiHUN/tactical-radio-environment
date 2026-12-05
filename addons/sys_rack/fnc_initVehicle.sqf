@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [cursorTaget] call acre_sys_rack_fnc_initVehicle
+ * [cursorTaget] call tre_sys_rack_fnc_initVehicle
  *
  * Public: No
  */
@@ -26,7 +26,7 @@ if (!_initialized) then {
         _vehicle setVariable [QGVAR(initialized), true, true];
     };
 
-    // Handle acre_api_fnc_replaceRacksOnVehicle having defined a Rack class to replace
+    // Handle tre_api_fnc_replaceRacksOnVehicle having defined a Rack class to replace
     private _replaceVar = _vehicle getVariable [QGVAR(replaceRacks), false];
     private ["_fromRack", "_toRack"];
     if (_replaceVar isEqualType []) then {

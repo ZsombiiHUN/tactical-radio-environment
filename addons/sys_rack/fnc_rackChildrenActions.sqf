@@ -12,7 +12,7 @@
  * Array of actions <ARRAY>
  *
  * Example:
- * [vehicle acre_player, "", ["acre_vrc103_id_1"]] call acre_sys_rack_fnc_rackChildrenActions
+ * [vehicle acre_player, "", ["acre_vrc103_id_1"]] call tre_sys_rack_fnc_rackChildrenActions
  *
  * Public: No
  */

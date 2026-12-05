@@ -13,7 +13,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [player, "ACRE_PRC343", 0, 2] call acre_sys_radio_fnc_onReturnRadioId
+ * [player, "ACRE_PRC343", 0, 2] call tre_sys_radio_fnc_onReturnRadioId
  *
  * Public: No
  */
@@ -24,7 +24,7 @@ params ["_player", "_class", "", "_replacementId"];
 
 private _dataHash = HASH_CREATE;
 
-// diag_log text format["acre_sys_data_radioData: %1", acre_sys_data_radioData];
+// diag_log text format["tre_sys_data_radioData: %1", tre_sys_data_radioData];
 
 HASH_SET(EGVAR(sys_data,radioData),_class,_dataHash);
 private _idRelation = [_player, _player];

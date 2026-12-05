@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_radio_fnc_onDialogClose
+ * [] call tre_sys_radio_fnc_onDialogClose
  *
  * Public: No
  */

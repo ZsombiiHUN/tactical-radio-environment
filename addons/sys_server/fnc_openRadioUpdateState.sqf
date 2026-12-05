@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * ["acre_prc152_id_1", false, acre_player] call acre_sys_server_fnc_openRadioUpdateState
+ * ["acre_prc152_id_1", false, acre_player] call tre_sys_server_fnc_openRadioUpdateState
  *
  * Public: No
  */

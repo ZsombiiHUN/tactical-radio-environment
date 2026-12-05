@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project name="ACRE">
+<Project name="TRE">
     <Package name="sys_gui">
-        <Key ID="STR_ACRE_sys_gui_BlueMagentaRed">
+        <Key ID="STR_TRE_sys_gui_BlueMagentaRed">
             <English>Blue, Magenta, Red</English>
             <Czech>Modrá , Magenta, Červená</Czech>
             <French>Bleu, Magenta, Rouge</French>
@@ -15,7 +15,7 @@
             <Chinesesimp>蓝，洋红，红</Chinesesimp>
             <Turkish>Mavi, Mor, Kırmızı</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gui_GreenOrangeRed">
+        <Key ID="STR_TRE_sys_gui_GreenOrangeRed">
             <English>Green, Orange, Red</English>
             <Czech>Zelená , Oranžová , Červená</Czech>
             <French>Vert, Orange, Rouge</French>
@@ -29,7 +29,7 @@
             <Chinesesimp>绿，橘，红</Chinesesimp>
             <Turkish>Yeşil, Turuncu, Kırmızı</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gui_Open">
+        <Key ID="STR_TRE_sys_gui_Open">
             <English>Open</English>
             <Czech>Otevřít</Czech>
             <French>Ouvrir</French>
@@ -45,7 +45,7 @@
             <Chinesesimp>打开</Chinesesimp>
             <Turkish>Açık</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gui_VehicleInfoGrid_Description">
+        <Key ID="STR_TRE_sys_gui_VehicleInfoGrid_Description">
             <English>Status on available Intercoms and Racks in the vehicle.</English>
             <Czech>Stav dostupných interkomů a nosičů ve vozidle.</Czech>
             <French>Statut des interphones et des racks disponibles dans le véhicule.</French>
@@ -60,22 +60,22 @@
             <Chinesesimp>车辆可使用的对讲机即机架状态</Chinesesimp>
             <Turkish>Araç içindeki interkomların ve raf telsizlerinin durum bilgisi</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gui_VehicleInfoGrid_DisplayName">
-            <English>ACRE2 - Vehicle Info</English>
-            <Czech>ACRE2 - Informace o vozidle</Czech>
-            <French>ACRE2 - Informations véhicule</French>
-            <Spanish>ACRE2 - Información del vehículo</Spanish>
-            <Italian>ACRE2 - Informazioni Veicolo</Italian>
-            <Polish>ACRE2 - Informacje o pojeździe</Polish>
-            <Portuguese>ACRE2 - Informação do veículo</Portuguese>
-            <Russian>ACRE2 - информация о технике</Russian>
-            <German>ACRE2 - Fahrzeuginformation</German>
-            <Japanese>ACRE2 - 車両情報</Japanese>
-            <Chinese>ACRE2 - 載具資訊</Chinese>
-            <Chinesesimp>ACRE2 - 载具资讯</Chinesesimp>
-            <Turkish>ACRE2 - Araç Bilgisi</Turkish>
+        <Key ID="STR_TRE_sys_gui_VehicleInfoGrid_DisplayName">
+            <English>TRE - Vehicle Info</English>
+            <Czech>TRE - Informace o vozidle</Czech>
+            <French>TRE - Informations véhicule</French>
+            <Spanish>TRE - Información del vehículo</Spanish>
+            <Italian>TRE - Informazioni Veicolo</Italian>
+            <Polish>TRE - Informacje o pojeździe</Polish>
+            <Portuguese>TRE - Informação do veículo</Portuguese>
+            <Russian>TRE - информация о технике</Russian>
+            <German>TRE - Fahrzeuginformation</German>
+            <Japanese>TRE - 車両情報</Japanese>
+            <Chinese>TRE - 載具資訊</Chinese>
+            <Chinesesimp>TRE - 载具资讯</Chinesesimp>
+            <Turkish>TRE - Araç Bilgisi</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gui_VolumeColorScale_Description">
+        <Key ID="STR_TRE_sys_gui_VolumeColorScale_Description">
             <English>Color scale used by the Volume Control UI.</English>
             <Czech>Barevná stupnice používaná uživatelským rozhraním pro ovládání hlasitosti.</Czech>
             <French>Gamme de couleurs utilisée pour l'interface de contrôle du volume.</French>
@@ -89,7 +89,7 @@
             <Chinesesimp>在音量控制界面以颜色作为音量等级区分</Chinesesimp>
             <Turkish>Ses kontrol arayüzü tarafından kullanılan renk ölçeği</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gui_VolumeColorScale_DisplayName">
+        <Key ID="STR_TRE_sys_gui_VolumeColorScale_DisplayName">
             <English>Volume Color Scale</English>
             <Czech>Zvuková barevná stupnice</Czech>
             <French>Volume - Gamme de couleurs</French>
@@ -103,7 +103,7 @@
             <Chinesesimp>音量界面颜色化</Chinesesimp>
             <Turkish>Ses Renk Ölçeği</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gui_VolumeControl">
+        <Key ID="STR_TRE_sys_gui_VolumeControl">
             <English>Direct Speech Volume Control</English>
             <Czech>Ovládání hlasitosti přímého mluvení</Czech>
             <French>Réglage volume de voix</French>
@@ -119,7 +119,7 @@
             <Chinesesimp>语音音量控制</Chinesesimp>
             <Turkish>Yakın Konuşma Ses Kontrolü</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gui_VolumeControlGrid_Description">
+        <Key ID="STR_TRE_sys_gui_VolumeControlGrid_Description">
             <English>Indicates the current direct speech volume level.</English>
             <Czech>Označuje aktuální úroveň hlasitosti přímé řeči.</Czech>
             <French>Indique le niveau actuel du volume de la voix.</French>
@@ -133,21 +133,21 @@
             <Chinesesimp>显示你目前说话的音量</Chinesesimp>
             <Turkish>Şu anki yakın konuşma ses seviyesini gösterir</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gui_VolumeControlGrid_DisplayName">
-            <English>ACRE2 - Volume Control</English>
-            <Czech>ACRE2 - Nastavení zvuku</Czech>
-            <French>ACRE2 - Réglage du volume</French>
-            <Spanish>ACRE2 - Control de volumen</Spanish>
-            <Italian>ACRE2 - Controllo del volume</Italian>
-            <Portuguese>ACRE2 - Controle de Volume</Portuguese>
-            <Russian>ACRE2 - громкость</Russian>
-            <German>ACRE2 - Lautstärke</German>
-            <Japanese>ACRE2 - 音量操作</Japanese>
-            <Chinese>ACRE2 - 音量控制</Chinese>
-            <Chinesesimp>ACRE2 - 音量控制</Chinesesimp>
-            <Turkish>ACRE2 - Ses Kontrolü</Turkish>
+        <Key ID="STR_TRE_sys_gui_VolumeControlGrid_DisplayName">
+            <English>TRE - Volume Control</English>
+            <Czech>TRE - Nastavení zvuku</Czech>
+            <French>TRE - Réglage du volume</French>
+            <Spanish>TRE - Control de volumen</Spanish>
+            <Italian>TRE - Controllo del volume</Italian>
+            <Portuguese>TRE - Controle de Volume</Portuguese>
+            <Russian>TRE - громкость</Russian>
+            <German>TRE - Lautstärke</German>
+            <Japanese>TRE - 音量操作</Japanese>
+            <Chinese>TRE - 音量控制</Chinese>
+            <Chinesesimp>TRE - 音量控制</Chinesesimp>
+            <Turkish>TRE - Ses Kontrolü</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gui_YellowOrangeRed">
+        <Key ID="STR_TRE_sys_gui_YellowOrangeRed">
             <English>Yellow, Orange, Red</English>
             <Czech>Žlutá , Oranžová , Červená</Czech>
             <French>Jaune, Orange, Rouge</French>

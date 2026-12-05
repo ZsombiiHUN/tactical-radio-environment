@@ -11,7 +11,7 @@
  * 2: Radio Display Names <ARRAY>
  *
  * Example:
- * [] call acre_api_fnc_getAllRadios;
+ * [] call tre_api_fnc_getAllRadios;
  *
  * Public: Yes
  */

@@ -11,7 +11,7 @@
  * Group name set successfully <BOOL>
  *
  * Example:
- * ["Admin", 0] call acre_api_fnc_godModeNameGroup
+ * ["Admin", 0] call tre_api_fnc_godModeNameGroup
  *
  * Public: Yes
  */

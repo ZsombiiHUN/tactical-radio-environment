@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Hands all queued messages to the ACRE2Arma extension, which writes them to the TeamSpeak plugin
+ * Hands all queued messages to the tre_arma extension, which writes them to the TeamSpeak plugin
  * on a background thread. Runs every frame. Never blocks: if the extension's queue is full,
  * the remaining messages are kept, in order, for the next frame.
  *
@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_io_fnc_flushMessages
+ * [] call tre_sys_io_fnc_flushMessages
  *
  * Public: No
  */
@@ -29,7 +29,7 @@ GVAR(outbox) = [];
 private _count = count _outbox;
 private _start = 0;
 while {_start < _count} do {
-    ("ACRE2Arma" callExtension ["send", _outbox select [_start, MAX_SEND_BATCH]]) params ["_queued", "_code"];
+    ("tre_arma" callExtension ["send", _outbox select [_start, MAX_SEND_BATCH]]) params ["_queued", "_code"];
     _start = _start + parseNumber _queued;
     if (_code != 0) exitWith {
         if (_code == SEND_QUEUE_FULL) then {

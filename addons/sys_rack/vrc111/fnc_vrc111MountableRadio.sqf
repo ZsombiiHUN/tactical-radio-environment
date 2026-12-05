@@ -13,7 +13,7 @@
  * Is radio mountable <BOOL>
  *
  * Example:
- * [cursorTarget] call acre_sys_rack_fnc_vrc111MountableRadio
+ * [cursorTarget] call tre_sys_rack_fnc_vrc111MountableRadio
  *
  * Public: No
  */

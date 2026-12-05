@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Returns true or false whether the provided classname is a ACRE radio or not.
+ * Returns true or false whether the provided classname is a TRE radio or not.
  * This function returns false on Radio Base Classes.
  *
  * Arguments:
@@ -11,7 +11,7 @@
  * Whether the provided object class name is a radio or not <BOOL>
  *
  * Example:
- * _isRadio = ["NVGoggles"] call acre_api_fnc_isRadio;
+ * _isRadio = ["NVGoggles"] call tre_api_fnc_isRadio;
  *
  * Public: Yes
  */

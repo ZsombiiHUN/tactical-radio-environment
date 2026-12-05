@@ -11,7 +11,7 @@
  * Radio spatial successfully updated <BOOL>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_radio_fnc_setRadioSpatial
+ * [ARGUMENTS] call tre_sys_radio_fnc_setRadioSpatial
  *
  * Public: No
  */

@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * [cursorTarget, player, 1] call acre_sys_intercom_fnc_noApiFunction
+ * [cursorTarget, player, 1] call tre_sys_intercom_fnc_noApiFunction
  *
  * Public: No
  */

@@ -169,7 +169,7 @@ class PRC77_RadioDialog {
             w = QUOTE(0.023*SafeZoneW);
             h = QUOTE(0.03*SafeZoneW);
             text = "";
-            onMouseButtonDown = "[_this,0] call acre_sys_prc77_fnc_onPresetKnobPress";
+            onMouseButtonDown = "[_this,0] call tre_sys_prc77_fnc_onPresetKnobPress";
             tooltip = QUOTE(Preset 1);
         END_CONTROL
 
@@ -179,7 +179,7 @@ class PRC77_RadioDialog {
             w = QUOTE(0.023*SafeZoneW);
             h = QUOTE(0.03*SafeZoneW);
             text = "";
-            onMouseButtonDown = "[_this,1] call acre_sys_prc77_fnc_onPresetKnobPress";
+            onMouseButtonDown = "[_this,1] call tre_sys_prc77_fnc_onPresetKnobPress";
             tooltip = QUOTE(Preset 2);
         END_CONTROL
 /*        BEGIN_CONTROL(DisplayDarken,Prc77_RscPicture,301)

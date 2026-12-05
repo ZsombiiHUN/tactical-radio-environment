@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [_ctrlList, 0] call acre_sys_spectator_fnc_handleListSelect
+ * [_ctrlList, 0] call tre_sys_spectator_fnc_handleListSelect
  *
  * Public: No
  */

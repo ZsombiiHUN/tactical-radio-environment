@@ -10,7 +10,7 @@
  * Antenna data <ARRAY>
  *
  * Example:
- * ["ACRE_PRC343_ID_1"] call acre_sys_components_fnc_findAntenna
+ * ["ACRE_PRC343_ID_1"] call tre_sys_components_fnc_findAntenna
  *
  * Public: No
  */

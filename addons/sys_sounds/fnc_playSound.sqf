@@ -15,8 +15,8 @@
  * None
  *
  * Example:
- * ["Acre_GenericClick", [0,0,0], [0,0,0], 1, false] call acre_sys_sounds_fnc_playSound
- * ["Acre_GodPingOn", [0,0,0], [0,0,0], 1, false, false] call acre_sys_sounds_fnc_playSound
+ * ["Acre_GenericClick", [0,0,0], [0,0,0], 1, false] call tre_sys_sounds_fnc_playSound
+ * ["Acre_GodPingOn", [0,0,0], [0,0,0], 1, false, false] call tre_sys_sounds_fnc_playSound
  *
  * Public: No
  */

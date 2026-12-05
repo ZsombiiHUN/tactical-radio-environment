@@ -15,7 +15,7 @@
  * None
  *
  * Example:
- * [vehicle player, _allowedPositions, _forbiddenPositions, _initialConfiguration, _masterStation] call acre_sys_intercom_fnc_configIntercomStations
+ * [vehicle player, _allowedPositions, _forbiddenPositions, _initialConfiguration, _masterStation] call tre_sys_intercom_fnc_configIntercomStations
  *
  * Public: No
  */

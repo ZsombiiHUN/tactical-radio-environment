@@ -6,7 +6,7 @@ class CfgPatches {
         units[] = {};
         weapons[] = {};
         requiredVersion = REQUIRED_VERSION;
-        requiredAddons[] = {"acre_main", "data_f_lxWS_Loadorder"};
+        requiredAddons[] = {"tre_main", "data_f_lxWS_Loadorder"};
         skipWhenMissingDependencies = 1;
         author = ECSTRING(main,Author);
         authors[] = {"Rotators Collective"};

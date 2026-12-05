@@ -16,7 +16,7 @@
  * True <BOOL>
  *
  * Example:
- * ["ACRE_BF888S_ID_1", "openGui", [], [], false] call acre_sys_BF888S_fnc_openGui
+ * ["ACRE_BF888S_ID_1", "openGui", [], [], false] call tre_sys_BF888S_fnc_openGui
  *
  * Public: No
  */

@@ -11,7 +11,7 @@
  * Handled <BOOL>
  *
  * Example:
- * [0] call acre_sys_core_fnc_switchRadioEar
+ * [0] call tre_sys_core_fnc_switchRadioEar
  *
  * Public: No
  */

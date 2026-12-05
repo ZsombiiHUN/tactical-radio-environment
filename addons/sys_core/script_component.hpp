@@ -1,6 +1,6 @@
 #define COMPONENT sys_core
 #define COMPONENT_BEAUTIFIED Core
-#include "\idi\acre\addons\main\script_mod.hpp"
+#include "\z\tre\addons\main\script_mod.hpp"
 
 // #define USE_DEBUG_EXTENSIONS
 // #define DEBUG_MODE_FULL
@@ -15,9 +15,9 @@
     #define DEBUG_SETTINGS DEBUG_SETTINGS_SYS_CORE
 #endif
 
-#include "\idi\acre\addons\main\script_macros.hpp"
+#include "\z\tre\addons\main\script_macros.hpp"
 
-#include "\idi\acre\addons\sys_components\script_acre_component_defines.hpp"
+#include "\z\tre\addons\sys_components\script_acre_component_defines.hpp"
 
 #define ACRE_REVEAL_AMOUNT 1.6
 

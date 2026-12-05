@@ -14,7 +14,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * ["ACRE_PRC343_ID_1","attachComponent",["ACRE_PRC343_ID_1",0,1,nil],acre_sys_data_radioData getVariable "ACRE_PRC343_ID_1"] call acre_sys_components_fnc_attachComponentHandler
+ * ["ACRE_PRC343_ID_1","attachComponent",["ACRE_PRC343_ID_1",0,1,nil],tre_sys_data_radioData getVariable "ACRE_PRC343_ID_1"] call tre_sys_components_fnc_attachComponentHandler
  *
  * Public: No
  */

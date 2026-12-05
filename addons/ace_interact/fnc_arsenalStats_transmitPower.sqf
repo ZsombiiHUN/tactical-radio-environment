@@ -11,7 +11,7 @@
  * <STRING>
  *
  * Example:
- * [["...power"], configFile >> "CfgWeapons" >> "ACRE_PRC117F"] call acre_ace_interact_fnc_arsenalStats_transmitPower
+ * [["...power"], configFile >> "CfgWeapons" >> "ACRE_PRC117F"] call tre_ace_interact_fnc_arsenalStats_transmitPower
  *
  * Public: No
  */

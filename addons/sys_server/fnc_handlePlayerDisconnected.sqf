@@ -14,7 +14,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_server_fnc_handlePlayerDisconnected
+ * [] call tre_sys_server_fnc_handlePlayerDisconnected
  *
  * Public: No
  */

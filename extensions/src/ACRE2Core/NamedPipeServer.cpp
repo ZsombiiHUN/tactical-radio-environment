@@ -71,7 +71,7 @@ HANDLE CNamedPipeServer::createPipe(const std::string &name, const char *label) 
 
         char errstr[1024];
         _snprintf_s(errstr, sizeof(errstr), "Conflicting game %s pipe detected, could not create pipe!\nERROR CODE: %d", label, GetLastError());
-        const int ret = MessageBoxA(NULL, errstr, "ACRE Error", MB_RETRYCANCEL | MB_ICONEXCLAMATION);
+        const int ret = MessageBoxA(NULL, errstr, "TRE Error", MB_RETRYCANCEL | MB_ICONEXCLAMATION);
         if (ret != IDRETRY) {
             TerminateProcess(GetCurrentProcess(), 0);
             return INVALID_HANDLE_VALUE;
@@ -423,7 +423,7 @@ acre::Result CNamedPipeServer::sendMessage( IMessage *message ) {
 acre::Result CNamedPipeServer::checkServer( void ) {
     std::string uniqueId = CEngine::getInstance()->getClient()->getUniqueId();
     if (uniqueId != "" && this->validTSServers.find(uniqueId) == this->validTSServers.end()) {
-        MessageBoxA(NULL, "This server is NOT registered for ACRE2 testing! Please remove the plugin! Teamspeak will now close.", "ACRE Error", MB_OK | MB_ICONEXCLAMATION);
+        MessageBoxA(NULL, "This server is NOT registered for TRE testing! Please remove the plugin! Teamspeak will now close.", "TRE Error", MB_OK | MB_ICONEXCLAMATION);
         TerminateProcess(GetCurrentProcess(), 0);
     }
     return acre::Result::ok;

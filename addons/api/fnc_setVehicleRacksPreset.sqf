@@ -11,7 +11,7 @@
  * Successfully set the vehicle preset <BOOL>
  *
  * Example:
- * [cursorTarget, "default4"] call acre_api_fnc_setVehicleRacksPreset
+ * [cursorTarget, "default4"] call tre_api_fnc_setVehicleRacksPreset
  *
  * Public: Yes
  */

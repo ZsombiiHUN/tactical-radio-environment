@@ -11,13 +11,13 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_sem52sl_fnc_handleMultipleTransmissions
+ * [ARGUMENTS] call tre_sys_sem52sl_fnc_handleMultipleTransmissions
  *
  * Public: No
  */
 
 /*
- *  One of the major functions in ACRE. It defines how
+ *  One of the major functions in TRE. It defines how
  *  transmissions (single or multiple) are handled by the
  *  radio. Transmissions are separated into usable and unusable
  *  ones with several radio dependend parameters as filters.

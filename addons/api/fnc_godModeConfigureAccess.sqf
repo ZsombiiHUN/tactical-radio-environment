@@ -11,7 +11,7 @@
  * Handled <BOOL>
  *
  * Example:
- * [true, false] call acre_api_fnc_godModeConfigureAccess
+ * [true, false] call tre_api_fnc_godModeConfigureAccess
  *
  * Public: Yes
  */

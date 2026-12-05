@@ -1,8 +1,8 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Queues a message for the TeamSpeak plugin. Queued messages are handed to the ACRE2Arma extension
- * in one batch per frame by acre_sys_io_fnc_flushMessages, keeping their order.
+ * Queues a message for the TeamSpeak plugin. Queued messages are handed to the tre_arma extension
+ * in one batch per frame by tre_sys_io_fnc_flushMessages, keeping their order.
  *
  * Arguments:
  * 0: Message <STRING>
@@ -11,7 +11,7 @@
  * Successful Queueing <BOOL>
  *
  * Example:
- * ["getPluginVersion:,"] call acre_sys_io_fnc_sendMessage
+ * ["getPluginVersion:,"] call tre_sys_io_fnc_sendMessage
  *
  * Public: No
  */

@@ -11,7 +11,7 @@
  * Setup successful <BOOL>
  *
  * Example:
- * ["ACRE_VRC103_ID_1", "ACRE_PRC117F"] call acre_api_fnc_mountRackRadio
+ * ["ACRE_VRC103_ID_1", "ACRE_PRC117F"] call tre_api_fnc_mountRackRadio
  *
  * Public: Yes
  */

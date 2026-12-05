@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [acre_player, cursorTarget] call acre_sys_gsa_fnc_pickUp
+ * [acre_player, cursorTarget] call tre_sys_gsa_fnc_pickUp
  *
  * Public: No
  */

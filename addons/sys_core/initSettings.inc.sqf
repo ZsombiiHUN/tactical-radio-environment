@@ -2,7 +2,7 @@
     QGVAR(postmixGlobalVolume),
     "SLIDER",
     localize LSTRING(postmixGlobalVolume_displayName),
-    "ACRE2",
+    "TRE",
     [0, 3, 1, 2],
     false,
     {["globalVolume", _this] call FUNC(setPluginSetting)}
@@ -12,7 +12,7 @@
     QGVAR(premixGlobalVolume),
     "SLIDER",
     localize LSTRING(premixGlobalVolume_displayName),
-    "ACRE2",
+    "TRE",
     [0, 3, 1, 2],
     false,
     {["premixGlobalVolume", _this] call FUNC(setPluginSetting)}
@@ -22,7 +22,7 @@
     QGVAR(defaultRadioVolume),
     "LIST",
     localize LSTRING(defaultRadioVolume_displayName),
-    "ACRE2",
+    "TRE",
     [[0.2, 0.4, 0.6, 0.8, 1], ["20%", "40%", "60%", "80%", "100%"], 3]
 ] call CBA_fnc_addSetting;
 
@@ -30,7 +30,7 @@
     QGVAR(spectatorVolume),
     "SLIDER",
     localize LSTRING(spectatorVolume_displayName),
-    "ACRE2",
+    "TRE",
     [0, 1, 1, 2],
     false,
     {}
@@ -40,7 +40,7 @@
     QGVAR(godVolume),
     "SLIDER",
     localize LSTRING(godVolume_displayName),
-    "ACRE2",
+    "TRE",
     [0.2, 1, 1, 2], // Minimal value so it always stays hearable
     false,
     {}
@@ -50,7 +50,7 @@
     QGVAR(radioNoise),
     "CHECKBOX",
     localize LSTRING(radioNoise_displayName),
-    "ACRE2",
+    "TRE",
     true,
     false,
     {["disableRadioNoise", _this] call FUNC(setPluginSetting)}
@@ -60,7 +60,7 @@
     QGVAR(unmuteClients),
     "CHECKBOX",
     localize LSTRING(unmuteClients_displayName),
-    "ACRE2",
+    "TRE",
     true,
     false,
     {["disableUnmuteClients", _this] call FUNC(setPluginSetting)}
@@ -72,7 +72,7 @@
     QGVAR(ts3ChannelSwitch),
     "CHECKBOX",
     localize LSTRING(ts3ChannelSwitch_displayName),
-    "ACRE2",
+    "TRE",
     true,
     false,
     {["disableTS3ChannelSwitch", _this] call FUNC(setPluginSetting)}
@@ -83,7 +83,7 @@
     QGVAR(ts3ChannelName),
     "EDITBOX",
     localize LSTRING(ts3ChannelName_displayName),
-    "ACRE2",
+    "TRE",
     "",
     true,
     {if (!isNull (findDisplay 46)) then {call EFUNC(sys_io,ts3ChannelMove)};}
@@ -94,7 +94,7 @@
     QGVAR(ts3ChannelPassword),
     "EDITBOX",
     localize LSTRING(ts3ChannelPassword_displayName),
-    "ACRE2",
+    "TRE",
     ["", true],
     true,
     {if (!isNull (findDisplay 46)) then {call EFUNC(sys_io,ts3ChannelMove)};}
@@ -106,7 +106,7 @@
     QGVAR(interference),
     "CHECKBOX",
     localize LSTRING(interference_displayName),
-    "ACRE2",
+    "TRE",
     true,
     true,
     {[_this] call FUNC(setInterference)}
@@ -117,7 +117,7 @@
     QGVAR(fullDuplex),
     "CHECKBOX",
     localize LSTRING(fullDuplex_displayName),
-    "ACRE2",
+    "TRE",
     false,
     true
 ] call CBA_fnc_addSetting;
@@ -127,7 +127,7 @@
     QGVAR(ignoreAntennaDirection),
     "CHECKBOX",
     localize LSTRING(antennaDirection_displayName),
-    "ACRE2",
+    "TRE",
     false,
     true,
     {[_this] call FUNC(ignoreAntennaDirection)}
@@ -138,7 +138,7 @@
     QGVAR(automaticAntennaDirection),
     "CHECKBOX",
     localize LSTRING(autoAntennaDirection_displayName),
-    "ACRE2",
+    "TRE",
     false
 ] call CBA_fnc_addSetting;
 
@@ -147,7 +147,7 @@
     QGVAR(terrainLoss),
     "SLIDER",
     localize LSTRING(terrainLoss_displayName),
-    "ACRE2",
+    "TRE",
     [0, 1, 1, 2],
     true,
     {[_this] call FUNC(setLossModelScale)}
@@ -158,7 +158,7 @@
     QGVAR(revealToAI),
     "SLIDER",
     localize LSTRING(revealToAI_displayName),
-    "ACRE2",
+    "TRE",
     [0, 2.50, 1, 2],
     true,
     {[_this] call FUNC(setRevealToAI)}
@@ -169,7 +169,7 @@
     QGVAR(incomingTransmissionNotification),
     "CHECKBOX",
     localize LSTRING(incomingTransmissionNotification),
-    "ACRE2",
+    "TRE",
     false,
     true,
     {}
@@ -179,7 +179,7 @@
     QGVAR(rackTransmissionNotification),
     "CHECKBOX",
     localize LSTRING(rackTransmissionNotification),
-    "ACRE2",
+    "TRE",
     false,
     true,
     {}

@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_data_fnc_getRadioState
+ * [ARGUMENTS] call tre_sys_data_fnc_getRadioState
  *
  * Public: No
  */
@@ -20,7 +20,7 @@ params ["_radio"];
 private _stateCopy = nil;
 
 if (isNil QEGVAR(sys_server,obelisk)) exitWith {
-    diag_log text "GET RADIO STATE acre_sys_data_radioLockObject OR acre_sys_server_obelisk IS NIL!";
+    diag_log text "GET RADIO STATE tre_sys_data_radioLockObject OR tre_sys_server_obelisk IS NIL!";
     nil
 };
 

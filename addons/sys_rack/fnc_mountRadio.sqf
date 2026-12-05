@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * ["ACRE_VRC103_ID_1","ACRE_PRC117F_ID_1"] call acre_sys_rack_fnc_mountRadio
+ * ["ACRE_VRC103_ID_1","ACRE_PRC117F_ID_1"] call tre_sys_rack_fnc_mountRadio
  *
  * Public: No
  */

@@ -15,8 +15,8 @@
  * None
  *
  * Example:
- * [cursorTarget, player, 1, 0] call acre_sys_intercom_fnc_updateInfantryPhoneStatus
- * [cursorTarget, infantryUnit, 1, 0, player] call acre_sys_intercom_fnc_updateInfantryPhoneStatus
+ * [cursorTarget, player, 1, 0] call tre_sys_intercom_fnc_updateInfantryPhoneStatus
+ * [cursorTarget, infantryUnit, 1, 0, player] call tre_sys_intercom_fnc_updateInfantryPhoneStatus
  *
  * Public: No
  */

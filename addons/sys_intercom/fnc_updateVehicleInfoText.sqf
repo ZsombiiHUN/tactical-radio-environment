@@ -11,7 +11,7 @@
  * NONE
  *
  * Example:
- * [vehicle player, player] call acre_sys_intercom_fnc_updateVehicleInfoText
+ * [vehicle player, player] call tre_sys_intercom_fnc_updateVehicleInfoText
  *
  * Public: No
  */

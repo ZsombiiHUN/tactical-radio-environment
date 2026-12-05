@@ -14,7 +14,7 @@
  * None
  *
  * Example:
- * ["ACRE_BF888S_ID_1", "setChannelData", [], [], false] call acre_sys_BF888S_fnc_setChannelData
+ * ["ACRE_BF888S_ID_1", "setChannelData", [], [], false] call tre_sys_BF888S_fnc_setChannelData
  *
  * Public: No
  */

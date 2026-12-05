@@ -10,7 +10,7 @@
  * Preset name ("" if undefined) <STRING>
  *
  * Example:
- * [cursorTarget] call acre_api_fnc_getVehicleRacksPreset
+ * [cursorTarget] call tre_api_fnc_getVehicleRacksPreset
  *
  * Public: Yes
  */

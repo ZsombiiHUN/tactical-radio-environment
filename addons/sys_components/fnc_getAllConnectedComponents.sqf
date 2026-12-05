@@ -10,7 +10,7 @@
  * Array of component data, nil if component ID does not exist <ARRAY>
  *
  * Example:
- * ["ACRE_PRC152_ID_1"] call acre_sys_components_fnc_getAllConnectedComponents
+ * ["ACRE_PRC152_ID_1"] call tre_sys_components_fnc_getAllConnectedComponents
  *
  * Public: No
  */

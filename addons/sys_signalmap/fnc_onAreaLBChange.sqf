@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_signalmap_fnc_onAreaLBChange;
+ * [ARGUMENTS] call tre_sys_signalmap_fnc_onAreaLBChange;
  *
  * Public: No
  */

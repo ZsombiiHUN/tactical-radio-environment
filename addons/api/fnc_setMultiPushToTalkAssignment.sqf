@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Sets the assignment order for the Multi-Push-To-Talk keys, also known as Alternate Push-to-Talk keys. These assign the keys 1-3, in order, to the ID’s provided in the array. All radios must be valid assigned ACRE radio id’s and must be present on the local player.
+ * Sets the assignment order for the Multi-Push-To-Talk keys, also known as Alternate Push-to-Talk keys. These assign the keys 1-3, in order, to the ID’s provided in the array. All radios must be valid assigned TRE radio id’s and must be present on the local player.
  *
  * Arguments:
  * 0: Array of radio IDs <ARRAY>
@@ -10,10 +10,10 @@
  * Successful <BOOL>
  *
  * Example:
- * _personalRadio = [“ACRE_PRC343”] call acre_api_fnc_getRadioByType;
- * _handheldRadio = [“ACRE_PRC152”] call acre_api_fnc_getRadioByType;
- * _manpackRadio = [“ACRE_PRC117F”] call acre_api_fnc_getRadioByType;
- * _success = [ [ _personalRadio, _handheldRadio, _manpackRadio ] ] call acre_api_fnc_setMultiPushToTalkAssignment;
+ * _personalRadio = [“ACRE_PRC343”] call tre_api_fnc_getRadioByType;
+ * _handheldRadio = [“ACRE_PRC152”] call tre_api_fnc_getRadioByType;
+ * _manpackRadio = [“ACRE_PRC117F”] call tre_api_fnc_getRadioByType;
+ * _success = [ [ _personalRadio, _handheldRadio, _manpackRadio ] ] call tre_api_fnc_setMultiPushToTalkAssignment;
  *
  * Public: Yes
  */

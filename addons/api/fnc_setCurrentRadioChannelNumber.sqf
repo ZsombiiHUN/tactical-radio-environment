@@ -10,7 +10,7 @@
  * Successful <BOOL>
  *
  * Example:
- * _success = [5] call acre_api_fnc_setCurrentRadioChannelNumber;
+ * _success = [5] call tre_api_fnc_setCurrentRadioChannelNumber;
  *
  * Public: Yes
  */

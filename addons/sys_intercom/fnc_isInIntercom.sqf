@@ -12,7 +12,7 @@
  * Unit is in the given intercom network <BOOL>
  *
  * Example:
- * [cursorTarget, acre_player, 0] call acre_sys_intercom_fnc_isInIntercom
+ * [cursorTarget, acre_player, 0] call tre_sys_intercom_fnc_isInIntercom
  *
  * Public: No
  */

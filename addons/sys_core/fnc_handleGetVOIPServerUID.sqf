@@ -10,7 +10,7 @@
  * Handled <BOOL>
  *
  * Example:
- * ["u24m5t67&"] call acre_sys_core_fnc_handleGetVOIPServerUID
+ * ["u24m5t67&"] call tre_sys_core_fnc_handleGetVOIPServerUID
  *
  * Public: No
  */

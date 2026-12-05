@@ -10,7 +10,7 @@
  * Handled <BOOL>
  *
  * Example:
- * [player] call acre_sys_external_fnc_onPlayerKilled
+ * [player] call tre_sys_external_fnc_onPlayerKilled
  *
  * Public: No
  */

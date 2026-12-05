@@ -10,7 +10,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_data_fnc_handleSetRadioStateEvent
+ * [ARGUMENTS] call tre_sys_data_fnc_handleSetRadioStateEvent
  *
  * Public: No
  */

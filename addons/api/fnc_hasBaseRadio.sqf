@@ -10,7 +10,7 @@
  * Has base radio <BOOL>
  *
  * Example:
- * _result = [player] call acre_api_fnc_hasBaseRadio;
+ * _result = [player] call tre_api_fnc_hasBaseRadio;
  *
  * Public: Yes
  */

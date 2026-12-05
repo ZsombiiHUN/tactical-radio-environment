@@ -10,7 +10,7 @@
  * VOIP Channel Name <STRING>
  *
  * Example:
- * [] call acre_api_fnc_getVOIPChannelName
+ * [] call tre_api_fnc_getVOIPChannelName
  *
  * Public: Yes
  */

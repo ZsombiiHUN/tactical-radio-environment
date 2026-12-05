@@ -1,16 +1,16 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Creates an ACRE2 hash. This function can also be accessed through the macro HASH_CREATE.
+ * Creates an TRE hash. This function can also be accessed through the macro HASH_CREATE.
  *
  * Arguments:
  * None
  *
  * Return Value:
- * ACRE2 Hash <HASH>
+ * TRE Hash <HASH>
  *
  * Example:
- * [] call acre_main_fnc_fastHashCreate
+ * [] call tre_main_fnc_fastHashCreate
  *
  * Public: No
  */

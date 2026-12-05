@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * ["", 1] call acre_sys_prc77_fnc_onBandSelectorKnobPress
+ * ["", 1] call tre_sys_prc77_fnc_onBandSelectorKnobPress
  *
  * Public: No
  */

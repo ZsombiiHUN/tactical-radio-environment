@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [true] call acre_sys_gui_fnc_showVehicleInfo
+ * [true] call tre_sys_gui_fnc_showVehicleInfo
  *
  * Public: No
  */

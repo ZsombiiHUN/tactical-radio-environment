@@ -10,7 +10,7 @@
  * Successfully added passthrough key handling <BOOL>
  *
  * Example:
- * [display] call acre_sys_core_fnc_addDisplayPassthroughKeys
+ * [display] call tre_sys_core_fnc_addDisplayPassthroughKeys
  *
  * Public: Yes
  */
@@ -23,7 +23,7 @@ if (isNull _display) exitWith {false};
 _display displayAddEventHandler ["KeyDown", {
     params ["", "_key", "_shift", "_ctrl", "_alt"];
 
-    if ([_key, [_shift, _ctrl, _alt]] in ((["ACRE2", "HeadSet"] call CBA_fnc_getKeybind) select 8)) then {
+    if ([_key, [_shift, _ctrl, _alt]] in ((["TRE", "HeadSet"] call CBA_fnc_getKeybind) select 8)) then {
         [] call FUNC(toggleHeadset);
     };
 
@@ -33,7 +33,7 @@ _display displayAddEventHandler ["KeyDown", {
 private _return = true;
 
 // God Mode
-if (isClass (configFile >> "CfgPatches" >> "acre_sys_godmode")) then {
+if (isClass (configFile >> "CfgPatches" >> "tre_sys_godmode")) then {
     _return = [_display] call EFUNC(sys_godmode,addDisplayPassthroughKeys);
 };
 

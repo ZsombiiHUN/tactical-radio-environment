@@ -6,13 +6,13 @@
  * Arguments:
  * 0: Vehicle with intercom <OBJECT>
  * 1: Unit to be checked <OBJECT>
- * 2: Component prefix for the variable name <STRING> (default: "acre_sys_intercom_station_%1")
+ * 2: Component prefix for the variable name <STRING> (default: "tre_sys_intercom_station_%1")
  *
  * Return Value:
  * Variable name, string of length 0 if not found <STRING>
  *
  * Example:
- * [vehicle acre_player, acre_player] call acre_sys_intercom_fnc_getStationVariableName
+ * [vehicle acre_player, acre_player] call tre_sys_intercom_fnc_getStationVariableName
  *
  * Public: No
  */

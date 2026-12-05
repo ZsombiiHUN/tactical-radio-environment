@@ -85,17 +85,17 @@ class CfgAcreComponents {
 
         class Interfaces {
             class CfgAcreDataInterface {
-                getState                    = "acre_sys_rack_fnc_getState";
-                setState                    = "acre_sys_rack_fnc_setState";
-                handleComponentMessage      = "acre_sys_data_fnc_noApiSystemFunction";
+                getState                    = "tre_sys_rack_fnc_getState";
+                setState                    = "tre_sys_rack_fnc_setState";
+                handleComponentMessage      = "tre_sys_data_fnc_noApiSystemFunction";
 
-                initializeComponent         = "acre_sys_data_fnc_noApiSystemFunction";
+                initializeComponent         = "tre_sys_data_fnc_noApiSystemFunction";
 
-                attachComponent             = "acre_sys_data_fnc_noApiSystemFunction";
-                detachComponent             = "acre_sys_data_fnc_noApiSystemFunction";
-                mountRadio                  = "acre_sys_data_fnc_noApiSystemFunction";
-                unmountRadio                = "acre_sys_data_fnc_noApiSystemFunction";
-                mountableRadio              = "acre_sys_data_fnc_noApiSystemFunction";
+                attachComponent             = "tre_sys_data_fnc_noApiSystemFunction";
+                detachComponent             = "tre_sys_data_fnc_noApiSystemFunction";
+                mountRadio                  = "tre_sys_data_fnc_noApiSystemFunction";
+                unmountRadio                = "tre_sys_data_fnc_noApiSystemFunction";
+                mountableRadio              = "tre_sys_data_fnc_noApiSystemFunction";
             };
         };
     };

@@ -14,7 +14,7 @@
  * None
  *
  * Example:
- * ["ACRE_PRC343_ID_1", "getStates", [], [], false] call acre_sys_prc343_fnc_getState] call acre_sys_prc343_fnc_getStates
+ * ["ACRE_PRC343_ID_1", "getStates", [], [], false] call tre_sys_prc343_fnc_getState] call tre_sys_prc343_fnc_getStates
  *
  * Public: No
  */

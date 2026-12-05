@@ -14,8 +14,8 @@
 #define ACRE_PIPE_SUFFIX ""
 #endif
 
-#define FROM_PIPENAME   "\\\\.\\pipe\\acre_comm_pipe_fromTS" ACRE_PIPE_SUFFIX
-#define TO_PIPENAME     "\\\\.\\pipe\\acre_comm_pipe_toTS" ACRE_PIPE_SUFFIX
+#define FROM_PIPENAME   "\\\\.\\pipe\\tre_comm_pipe_fromTS" ACRE_PIPE_SUFFIX
+#define TO_PIPENAME     "\\\\.\\pipe\\tre_comm_pipe_toTS" ACRE_PIPE_SUFFIX
 
 extern TS3Functions ts3Functions;
 

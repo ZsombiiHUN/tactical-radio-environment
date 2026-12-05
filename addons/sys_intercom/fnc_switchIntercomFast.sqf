@@ -11,7 +11,7 @@
  * Handled <BOOL>
  *
  * Example:
- * [1, true] call acre_sys_intercom_fnc_switchIntercomFast
+ * [1, true] call tre_sys_intercom_fnc_switchIntercomFast
  *
  * Public: No
  */

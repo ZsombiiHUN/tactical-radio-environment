@@ -10,7 +10,7 @@
  * Radio subobject <OBJECT>
  *
  * Example:
- * ["ACRE_PRC343_ID_1"] call acre_sys_radio_fnc_getRadioSubObject
+ * ["ACRE_PRC343_ID_1"] call tre_sys_radio_fnc_getRadioSubObject
  *
  * Public: No
  */

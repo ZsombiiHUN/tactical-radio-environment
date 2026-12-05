@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project name="ACRE">
+<Project name="TRE">
     <Package name="sys_signal">
-        <Key ID="STR_ACRE_sys_signal_signalModel_displayName">
+        <Key ID="STR_TRE_sys_signal_signalModel_displayName">
             <English>Signal Propagation Model</English>
             <Czech>Model šíření signálu</Czech>
             <French>Modèle de propagation des ondes</French>

@@ -13,7 +13,7 @@
  * None
  *
  * Example:
- * [ARGUMENTS] call acre_sys_rack_fnc_setState
+ * [ARGUMENTS] call tre_sys_rack_fnc_setState
  *
  * Public: No
  */

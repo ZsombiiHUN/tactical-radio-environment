@@ -10,7 +10,7 @@
  * Successfully added passthrough key handling <BOOL>
  *
  * Example:
- * [display] call acre_sys_godmode_fnc_addDisplayPassthroughKeys
+ * [display] call tre_sys_godmode_fnc_addDisplayPassthroughKeys
  *
  * Public: No
  */
@@ -21,7 +21,7 @@ _display displayAddEventHandler ["KeyDown", {
     params ["", "_key", "_shift", "_ctrl", "_alt"];
 
     if (!GVAR(speaking)) then {
-        private _category = format ["ACRE2 %1", localize LSTRING(godMode)];
+        private _category = format ["TRE %1", localize LSTRING(godMode)];
         if ([_key, [_shift, _ctrl, _alt]] in (([_category, "GodModePTTKeyCurrentChannel"] call CBA_fnc_getKeybind) select 8)) then {
             [GODMODE_CURRENTCHANNEL] call FUNC(handlePttKeyPress)
         };
@@ -42,7 +42,7 @@ _display displayAddEventHandler ["KeyDown", {
 _display displayAddEventHandler ["KeyUp", {
     params ["", "_key", "_shift", "_ctrl", "_alt"];
 
-    private _category = format ["ACRE2 %1", localize LSTRING(godMode)];
+    private _category = format ["TRE %1", localize LSTRING(godMode)];
     if ([_key, [_shift, _ctrl, _alt]] in (([_category, "GodModePTTKeyCurrentChannel"] call CBA_fnc_getKeybind) select 8)) then {
         [GODMODE_CURRENTCHANNEL] call FUNC(handlePttKeyPressUp)
     };

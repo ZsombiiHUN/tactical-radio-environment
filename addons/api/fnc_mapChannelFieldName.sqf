@@ -11,7 +11,7 @@
  * Field name <STRING>
  *
  * Example:
- * ["ACRE_PRC148_ID_1","description"] call acre_api_fnc_mapChannelFieldName;
+ * ["ACRE_PRC148_ID_1","description"] call tre_api_fnc_mapChannelFieldName;
  *
  * Public: No
  */

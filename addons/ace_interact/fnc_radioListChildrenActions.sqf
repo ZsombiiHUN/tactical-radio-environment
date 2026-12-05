@@ -10,7 +10,7 @@
  * ACE Child Actions <ARRAY>
  *
  * Example:
- * [player] call acre_ace_interact_fnc_radioListChildrenActions
+ * [player] call tre_ace_interact_fnc_radioListChildrenActions
  *
  * Public: No
  */

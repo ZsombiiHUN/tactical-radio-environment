@@ -28,7 +28,7 @@ class SPE_Tank_base: Tank_F {
         class Rack_1 {
             displayName = CSTRING(RadioSet);
             shortName = CSTRING(RadioSetShort);
-            mountedRadio = "ACRE_PRC77"; // This is the only analog radio currently in ACRE and is the best fit for the WW2 time perios.
+            mountedRadio = "ACRE_PRC77"; // This is the only analog radio currently in TRE and is the best fit for the WW2 time perios.
             componentname = "ACRE_VRC64"; // This is the rack that the radio attaches to, PRC 77 requires the VRC 64.
             defaultComponents[] = {}; // Not yet fully implemented in ACRE
             allowedPositions[] = {"crew"}; // which positions have full access to the radio, including listening (Rx), speaking (Tx), and configuration.

@@ -10,7 +10,7 @@
  * Radio ID <STRING>
  *
  * Example:
- * [] call acre_api_fnc_getCurrentRadio;
+ * [] call tre_api_fnc_getCurrentRadio;
  *
  * Public: Yes
  */

@@ -10,7 +10,7 @@
  * Can understand <BOOL>
  *
  * Example:
- * [unit] call acre_sys_core_fnc_canUnderstand
+ * [unit] call tre_sys_core_fnc_canUnderstand
  *
  * Public: No
  */

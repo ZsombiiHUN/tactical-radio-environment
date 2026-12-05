@@ -10,7 +10,7 @@
  * VOIP Server UID <STRING>
  *
  * Example:
- * [] call acre_api_fnc_getVOIPServerUID
+ * [] call tre_api_fnc_getVOIPServerUID
  *
  * Public: Yes
  */

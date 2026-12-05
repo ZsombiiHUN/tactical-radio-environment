@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_prc148_fnc_setVolume
+ * [ARGUMENTS] call tre_sys_prc148_fnc_setVolume
  *
  * Public: No
  */

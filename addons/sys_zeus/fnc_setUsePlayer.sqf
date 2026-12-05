@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [true] call acre_sys_zeus_fnc_setUsePlayer
+ * [true] call tre_sys_zeus_fnc_setUsePlayer
  *
  * Public: No
  */

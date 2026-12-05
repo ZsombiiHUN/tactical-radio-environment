@@ -11,7 +11,7 @@
  * Parameters to send to TeamSpeak  <ARRAY>
  *
  * Example:
- * [unit,["ACRE_PRC343_ID_1"]] call acre_sys_core_fnc_processRadioSpeaker
+ * [unit,["ACRE_PRC343_ID_1"]] call tre_sys_core_fnc_processRadioSpeaker
  *
  * Public: No
  */

@@ -39,9 +39,9 @@ acre::Result CEngine::initialize(IClient *client, IServer *externalServer, std::
 
     if (!g_Log) {
 #ifdef ACRE_PIPE_SUFFIX
-        std::string acrePluginLog{"acre2_plugin" ACRE_PIPE_SUFFIX ".log"}; // test build, keep the real log untouched
+        std::string acrePluginLog{"tre_plugin" ACRE_PIPE_SUFFIX ".log"}; // test build, keep the real log untouched
 #else
-        std::string acrePluginLog{"acre2_plugin.log"};
+        std::string acrePluginLog{"tre_plugin.log"};
 #endif
         std::array<char, MAX_PATH> appDataPath{""};
         if (SUCCEEDED(SHGetFolderPath(NULL, CSIDL_LOCAL_APPDATA, NULL, 0, appDataPath.data()))) {
@@ -50,8 +50,8 @@ acre::Result CEngine::initialize(IClient *client, IServer *externalServer, std::
         g_Log = (Log *) new Log(acrePluginLog.c_str());
         LOG("* Logging engine initialized.");
     }
-    LOG("Configuration Path: {%s\\acre2.ini}", client->getConfigFilePath().c_str());
-    CAcreSettings::getInstance()->load(client->getConfigFilePath() + "\\acre2.ini");
+    LOG("Configuration Path: {%s\\tre.ini}", client->getConfigFilePath().c_str());
+    CAcreSettings::getInstance()->load(client->getConfigFilePath() + "\\tre.ini");
 
     this->setClient(client);
     this->setExternalServer(externalServer);

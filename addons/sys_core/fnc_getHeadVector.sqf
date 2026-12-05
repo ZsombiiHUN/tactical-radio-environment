@@ -10,7 +10,7 @@
  * Vector <ARRAY>
  *
  * Example:
- * [] call acre_sys_core_fnc_getHeadVector
+ * [] call tre_sys_core_fnc_getHeadVector
  *
  * Public: No
  */

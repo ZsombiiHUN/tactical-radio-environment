@@ -10,7 +10,7 @@
  * The delay time in seconds to release PTT radio events. <NUMBER>
  *
  * Example:
- * _delay = [] call acre_api_fnc_getPTTDelay
+ * _delay = [] call tre_api_fnc_getPTTDelay
  *
  * Public: Yes
  */

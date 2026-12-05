@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * ["ACRE", 3] call acre_sys_gui_fnc_updateVehicleInfo
+ * ["ACRE", 3] call tre_sys_gui_fnc_updateVehicleInfo
  *
  * Public: No
  */

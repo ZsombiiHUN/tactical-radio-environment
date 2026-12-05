@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Handles ExtensionCallback events from the ACRE2Arma extension: messages from the TeamSpeak plugin
+ * Handles ExtensionCallback events from the tre_arma extension: messages from the TeamSpeak plugin
  * and loss of the pipe connection.
  *
  * Arguments:
@@ -13,14 +13,14 @@
  * None
  *
  * Example:
- * ["ACRE2Arma", "msg", "pong:"] call acre_sys_io_fnc_handleExtensionCallback
+ * ["tre_arma", "msg", "pong:"] call tre_sys_io_fnc_handleExtensionCallback
  *
  * Public: No
  */
 
 params ["_name", "_function", "_data"];
 
-if (_name != "ACRE2Arma") exitWith {};
+if (_name != "tre_arma") exitWith {};
 
 if (_function == "msg") exitWith {
     TRACE_1("got message",_data);
@@ -35,7 +35,7 @@ if (_function == "disconnected") exitWith {
     if (isMultiplayer) then {
         [_msg] call CBA_fnc_notify;
     };
-    "ACRE2Arma" callExtension ["close", []];
+    "tre_arma" callExtension ["close", []];
     GVAR(pipeCode) = "0";
     GVAR(outbox) = [];
 };

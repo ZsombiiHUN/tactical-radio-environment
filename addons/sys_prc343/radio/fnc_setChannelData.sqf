@@ -14,7 +14,7 @@
  * None
  *
  * Example:
- * ["ACRE_PRC343_ID_1", "setChannelData", [], [], false] call acre_sys_prc343_fnc_setChannelData
+ * ["ACRE_PRC343_ID_1", "setChannelData", [], [], false] call tre_sys_prc343_fnc_setChannelData
  *
  * Public: No
  */

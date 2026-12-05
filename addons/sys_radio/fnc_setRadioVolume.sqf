@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * ["ACRE_RPC343_ID_1", 0.8] call acre_sys_radio_fnc_setRadioVolume
+ * ["ACRE_RPC343_ID_1", 0.8] call tre_sys_radio_fnc_setRadioVolume
  *
  * Public: No
  */

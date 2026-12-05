@@ -1,17 +1,17 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Copies one hash to another or creates an ACRE2 hash with the object variables if the input is an object.
+ * Copies one hash to another or creates an TRE hash with the object variables if the input is an object.
  *
  * Arguments:
- * 0: ACRE 2 Hash <HASH or OBJECT>
+ * 0: TRE 2 Hash <HASH or OBJECT>
  *
  * Return Value:
- * ACRE 2 Hash <HASH>
+ * TRE 2 Hash <HASH>
  *
  * Example:
- * new_acreHash = [acreHash] call acre_main_fnc_fastHashCopy
- * new_acreHash = [player] call acre_main_fnc_fastHashCopy
+ * new_acreHash = [acreHash] call tre_main_fnc_fastHashCopy
+ * new_acreHash = [player] call tre_main_fnc_fastHashCopy
  *
  * Public: No
  */

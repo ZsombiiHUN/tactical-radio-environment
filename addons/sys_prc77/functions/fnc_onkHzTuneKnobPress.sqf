@@ -14,7 +14,7 @@
  * None
  *
  * Example:
- * ["", 1, "", "", true] call acre_sys_prc77_fnc_onkHzTuneKnobPress
+ * ["", 1, "", "", true] call tre_sys_prc77_fnc_onkHzTuneKnobPress
  *
  * Public: No
  */

@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * display ctrlAddEventHandler ["MouseButtonDown", {call acre_sys_gui_fnc_inventoryListMouseDown}];
+ * display ctrlAddEventHandler ["MouseButtonDown", {call tre_sys_gui_fnc_inventoryListMouseDown}];
  *
  * Public: No
  */

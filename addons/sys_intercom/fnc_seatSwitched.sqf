@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [cursorTarget, acre_player] call acre_sys_intercom_fnc_seatSwitched
+ * [cursorTarget, acre_player] call tre_sys_intercom_fnc_seatSwitched
  *
  * Public: No
  */

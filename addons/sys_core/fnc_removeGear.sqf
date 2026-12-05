@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [player, "ACRE_PRC343"] call acre_sys_core_fnc_removeGear
+ * [player, "ACRE_PRC343"] call tre_sys_core_fnc_removeGear
  *
  * Public: No
  */

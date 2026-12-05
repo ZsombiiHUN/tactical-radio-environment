@@ -6,6 +6,6 @@ ADDON = false;
 if (isNil "vn_ms_respawnLoadout_filters") then {
     vn_ms_respawnLoadout_filters = [];
 };
-vn_ms_respawnLoadout_filters pushBack {[_this] call acre_api_fnc_filterUnitLoadout};
+vn_ms_respawnLoadout_filters pushBack {[_this] call tre_api_fnc_filterUnitLoadout};
 
 ADDON = true;

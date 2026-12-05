@@ -10,7 +10,7 @@
  * Language ID (or false on bad input) <STRING or BOOL>
  *
  * Example:
- * ["English"] call acre_api_fnc_babelGetLanguageId;
+ * ["English"] call tre_api_fnc_babelGetLanguageId;
  *
  * Public: Yes
  */

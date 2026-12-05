@@ -16,7 +16,7 @@
  * None
  *
  * Example:
- * [[cursorTarget, "acre_prc152_id_1"]] call acre_sys_gsa_externalAntennaPFH
+ * [[cursorTarget, "acre_prc152_id_1"]] call tre_sys_gsa_externalAntennaPFH
  *
  * Public: No
  */

@@ -12,7 +12,7 @@
  * Array of actions <ARRAY>
  *
  * Example:
- * [vehicle acre_player, "", ["ACRE_VRC103_ID_1"]] call acre_sys_rack_fnc_generateMountableRadioActions
+ * [vehicle acre_player, "", ["ACRE_VRC103_ID_1"]] call tre_sys_rack_fnc_generateMountableRadioActions
  *
  * Public: No
  */

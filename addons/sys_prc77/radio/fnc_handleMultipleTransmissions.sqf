@@ -30,7 +30,7 @@
  * List of usable transmissions <ARRAY>
  *
  * Example:
- * ["ACRE_PRC77_ID_1", "handleMultipleTransmissions", ["ACRE_PRC77_ID_2", "ACRE_PRC77_ID_3"], [], false] call acre_sys_prc77_fnc_handleMultipleTransmissions
+ * ["ACRE_PRC77_ID_1", "handleMultipleTransmissions", ["ACRE_PRC77_ID_2", "ACRE_PRC77_ID_3"], [], false] call tre_sys_prc77_fnc_handleMultipleTransmissions
  *
  * Public: No
  */

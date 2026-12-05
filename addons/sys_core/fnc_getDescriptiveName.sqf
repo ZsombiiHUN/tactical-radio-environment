@@ -11,14 +11,14 @@
  * Descriptive Radio Name <STRING>
  *
  * Example:
- * ["ACRE_PRC343_ID_1"] call acre_sys_core_fnc_getDescriptiveName
+ * ["ACRE_PRC343_ID_1"] call tre_sys_core_fnc_getDescriptiveName
  *
  * Public: No
  */
 
 params [["_radioId", "", [""]]];
 
-// Convert to lower case since ACRE functions/variables use this instead of config case
+// Convert to lower case since TRE functions/variables use this instead of config case
 _radioId = toLower _radioId;
 
 // Get the radio's name

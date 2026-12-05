@@ -10,7 +10,7 @@
  * Attenuation <NUMBER>
  *
  * Example:
- * [unit] call acre_sys_attenuate_fnc_getVehicleAttenuation
+ * [unit] call tre_sys_attenuate_fnc_getVehicleAttenuation
  *
  * Public: No
  */

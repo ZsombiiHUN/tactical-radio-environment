@@ -13,7 +13,7 @@
  * Array of actions <ARRAY>
  *
  * Example:
- * [cursorTarget, "", ["ACRE_PRC343_ID_1"]] call acre_sys_external_fnc_childrenActions
+ * [cursorTarget, "", ["ACRE_PRC343_ID_1"]] call tre_sys_external_fnc_childrenActions
  *
  * Public: No
  */

@@ -12,7 +12,7 @@
  * Message sent <BOOL>
  *
  * Example:
- * ["ACRE_PRC343_ID_1",0,"hello"] call acre_sys_components_fnc_sendComponentMessage
+ * ["ACRE_PRC343_ID_1",0,"hello"] call tre_sys_components_fnc_sendComponentMessage
  *
  * Public: No
  */

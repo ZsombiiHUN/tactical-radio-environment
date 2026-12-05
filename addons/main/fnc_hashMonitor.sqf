@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Handles deletion and creation of ACRE2 hashes.
+ * Handles deletion and creation of TRE hashes.
  *
  * Arguments:
  * None
@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [] call acre_main_fnc_hashMonitor
+ * [] call tre_main_fnc_hashMonitor
  *
  * Public: No
  */

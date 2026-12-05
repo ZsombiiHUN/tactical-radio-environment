@@ -14,7 +14,7 @@
  * Current channel id <NUMBER>
  *
  * Example:
- * ["ACRE_PRC77_ID_1", "getCurrentChannel", [], _radioData, false] call acre_sys_prc77_fnc_getCurrentChannel
+ * ["ACRE_PRC77_ID_1", "getCurrentChannel", [], _radioData, false] call tre_sys_prc77_fnc_getCurrentChannel
  *
  * Public: No
  */

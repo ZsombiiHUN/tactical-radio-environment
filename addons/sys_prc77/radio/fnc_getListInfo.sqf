@@ -15,7 +15,7 @@
  * Description of the channel in the form "Block x - Channel y" <STRING>
  *
  * Example:
- * ["ACRE_PRC77_ID_1", "getListInfo", [], [], false] call acre_sys_prc77_fnc_getListInfo
+ * ["ACRE_PRC77_ID_1", "getListInfo", [], [], false] call tre_sys_prc77_fnc_getListInfo
  *
  * Public: No
  */

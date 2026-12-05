@@ -10,7 +10,7 @@
  * Connected GSA or objNull if none is connected <OBJECT>
  *
  * Example:
- * ["acre_prc_152_id_1"] call acre_sys_gsa_fnc_getConnectedGsa
+ * ["acre_prc_152_id_1"] call tre_sys_gsa_fnc_getConnectedGsa
  *
  * Public: No
  */

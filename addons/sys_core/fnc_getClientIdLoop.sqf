@@ -10,7 +10,7 @@
  * Handled <Boolean>
  *
  * Example:
- * [] call acre_sys_core_fnc_getClientIdLoop
+ * [] call tre_sys_core_fnc_getClientIdLoop
  *
  * Public: No
  */

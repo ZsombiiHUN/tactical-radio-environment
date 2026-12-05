@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Sets the global volume of the output from ACRE. 1 is normal, 0 is silent
+ * Sets the global volume of the output from TRE. 1 is normal, 0 is silent
  *
  * Arguments:
  * 0: Volume between 0 and 1 <NUMBER>
@@ -10,7 +10,7 @@
  * Volume <NUMBER>
  *
  * Example:
- * [0.05] call acre_api_fnc_setGlobalVolume;
+ * [0.05] call tre_api_fnc_setGlobalVolume;
  *
  * Public: Yes
  */

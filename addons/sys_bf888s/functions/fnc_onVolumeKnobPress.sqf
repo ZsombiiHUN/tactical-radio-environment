@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [["", 0], 0] call acre_sys_bf888s_fnc_onVolumeKnobPress
+ * [["", 0], 0] call tre_sys_bf888s_fnc_onVolumeKnobPress
  *
  * Public: No
  */

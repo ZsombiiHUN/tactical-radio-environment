@@ -12,8 +12,8 @@
  * None
  *
  * Example:
- * [vehicle acre_player, acre_player, INTERCOM_STATIONSTATUS_TURNEDOUTALLOWED] call acre_sys_intercom_fnc_saveStationConfiguration
- * [vehicle acre_player, acre_player, INTERCOM_STATIONSTATUS_CONNECTION, "acre_sys_intercom_station_driver"] call acre_sys_intercom_fnc_saveStationConfiguration
+ * [vehicle acre_player, acre_player, INTERCOM_STATIONSTATUS_TURNEDOUTALLOWED] call tre_sys_intercom_fnc_saveStationConfiguration
+ * [vehicle acre_player, acre_player, INTERCOM_STATIONSTATUS_CONNECTION, "tre_sys_intercom_station_driver"] call tre_sys_intercom_fnc_saveStationConfiguration
  *
  * Public: No
  */

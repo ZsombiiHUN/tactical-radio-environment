@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [["", 0], 0] call acre_sys_prc77_fnc_onPresetKnobPress
+ * [["", 0], 0] call tre_sys_prc77_fnc_onPresetKnobPress
  *
  * Public: No
  */

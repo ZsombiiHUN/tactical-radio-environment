@@ -49,7 +49,7 @@ if (!hasInterface) exitWith {};
 // ACE Arsenal Right Panel Tab
 if ("ace_arsenal" call CBA_fnc_isModLoaded) then {
     private _radios = "(getNumber(_x >> 'acre_isRadio')) == 1" configClasses (configFile >> "CfgWeapons") apply {configName _x};
-    private _gsaItems = getArray(configFile >> "CfgPatches" >> "acre_sys_gsa" >> "weapons");
+    private _gsaItems = getArray(configFile >> "CfgPatches" >> "tre_sys_gsa" >> "weapons");
 
     GVAR(arsenalButton) = [
         _radios + _gsaItems,

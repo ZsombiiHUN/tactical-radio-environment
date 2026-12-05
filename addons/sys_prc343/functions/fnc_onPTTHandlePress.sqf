@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * ["", 1] call acre_sys_prc343_fnc_onPTTHandlePress
+ * ["", 1] call tre_sys_prc343_fnc_onPTTHandlePress
  *
  * Public: No
  */

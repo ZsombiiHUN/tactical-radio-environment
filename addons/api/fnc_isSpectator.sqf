@@ -10,8 +10,8 @@
  * Spectating <BOOL>
  *
  * Example:
- *  _isSpectator = [] call acre_api_fnc_isSpectator;
- * _isSpectator = [player] call acre_api_fnc_isSpectator;
+ *  _isSpectator = [] call tre_api_fnc_isSpectator;
+ * _isSpectator = [player] call tre_api_fnc_isSpectator;
  *
  * Public: Yes
  */

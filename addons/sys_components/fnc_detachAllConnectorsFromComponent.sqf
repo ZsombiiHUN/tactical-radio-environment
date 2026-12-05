@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * ["ACRE_VRC110_ID_1","ACRE_PRC152_ID_1"] call acre_sys_components_fnc_detachAllConnectorsFromComponent
+ * ["ACRE_VRC110_ID_1","ACRE_PRC152_ID_1"] call tre_sys_components_fnc_detachAllConnectorsFromComponent
  *
  * Public: No
  */

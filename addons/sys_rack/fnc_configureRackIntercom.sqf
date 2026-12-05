@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [vehicle player] call acre_sys_rack_fnc_configureRackIntercom
+ * [vehicle player] call tre_sys_rack_fnc_configureRackIntercom
  *
  * Public: No
  */

@@ -13,7 +13,7 @@
  * Current radio volume to the power of 3 (for cubic function) <NUMBER>
  *
  * Example:
- * ["ACRE_PRC343_ID_1", "getVolume", [], _radioData, false] call acre_sys_prc343_fnc_getVolume
+ * ["ACRE_PRC343_ID_1", "getVolume", [], _radioData, false] call tre_sys_prc343_fnc_getVolume
  *
  * Public: No
  */

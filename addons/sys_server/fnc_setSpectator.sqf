@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * [23,1] call acre_sys_server_fnc_setSpectator
+ * [23,1] call tre_sys_server_fnc_setSpectator
  *
  * Public: No
  */

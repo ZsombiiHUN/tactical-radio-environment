@@ -14,7 +14,7 @@
  * Description of the channel in the form "Frequency: x.y MHz" <STRING>
  *
  * Example:
- * ["ACRE_PRC77_ID_1", "getChannelDescription", [], [], false] call acre_sys_prc77_fnc_getChannelDescription
+ * ["ACRE_PRC77_ID_1", "getChannelDescription", [], [], false] call tre_sys_prc77_fnc_getChannelDescription
  *
  * Public: No
  */

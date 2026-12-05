@@ -11,7 +11,7 @@
  * True if a unit has compatible radios with a GSA, false otherwise <BOOL>
  *
  * Example:
- * [acre_player, cursorTarget] call acre_sys_gsa_fnc_hasCompatibleRadios
+ * [acre_player, cursorTarget] call tre_sys_gsa_fnc_hasCompatibleRadios
  *
  * Public: No
  */

@@ -10,7 +10,7 @@
  * Successful <BOOL>
  *
  * Example:
- * _success = ["ACRE_PRC148_ID_7"] call acre_api_fnc_setCurrentRadio;
+ * _success = ["ACRE_PRC148_ID_7"] call tre_api_fnc_setCurrentRadio;
  *
  * Public: Yes
  */

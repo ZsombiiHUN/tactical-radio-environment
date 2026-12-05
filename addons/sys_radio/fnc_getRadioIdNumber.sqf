@@ -11,7 +11,7 @@
  * Radio ID Number <NUMBER>
  *
  * Example:
- * [_radioId] call acre_sys_radio_fnc_getRadioIdNumber
+ * [_radioId] call tre_sys_radio_fnc_getRadioIdNumber
  *
  * Public: No
  */

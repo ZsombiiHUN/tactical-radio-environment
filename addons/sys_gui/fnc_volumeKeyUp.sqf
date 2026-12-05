@@ -10,7 +10,7 @@
  * Handled <BOOL>
  *
  * Example:
- * [] call acre_sys_gui_fnc_volumeKeyUp
+ * [] call tre_sys_gui_fnc_volumeKeyUp
  *
  * Public: No
  */

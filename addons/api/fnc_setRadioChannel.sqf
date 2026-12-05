@@ -11,7 +11,7 @@
  * Successful <BOOL>
  *
  * Example:
- * _success = ["ACRE_PRC152_ID_123", 5] call acre_api_fnc_setRadioChannel;
+ * _success = ["ACRE_PRC152_ID_123", 5] call tre_api_fnc_setRadioChannel;
  *
  * Public: Yes
  */

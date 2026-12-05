@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * ["ACRE_PRC152_ID_1", "handleEndTransmission", ["ACRE_PRC152_ID_2"]] call acre_sys_signal_fnc_handleEndTransmission
+ * ["ACRE_PRC152_ID_1", "handleEndTransmission", ["ACRE_PRC152_ID_2"]] call tre_sys_signal_fnc_handleEndTransmission
  *
  * Public: No
  */

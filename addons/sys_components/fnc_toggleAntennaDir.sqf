@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_components_fnc_toggleAntennaDir
+ * [] call tre_sys_components_fnc_toggleAntennaDir
  *
  * Public: No
  */

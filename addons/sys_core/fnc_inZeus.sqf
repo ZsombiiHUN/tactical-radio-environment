@@ -10,7 +10,7 @@
  * In Zeus Interface <BOOL>
  *
  * Example:
- * _inZeus = call acre_sys_core_fnc_inZeus
+ * _inZeus = call tre_sys_core_fnc_inZeus
  *
  * Public: No
  */

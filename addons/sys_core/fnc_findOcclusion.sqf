@@ -12,7 +12,7 @@
  * Occlusion <NUMBER>
  *
  * Example:
- * [[0,0,0],[11,23,100],unit] call acre_sys_core_fnc_findOcclusion
+ * [[0,0,0],[11,23,100],unit] call tre_sys_core_fnc_findOcclusion
  *
  * Public: No
  */

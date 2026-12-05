@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_server_fnc_addComponentCargo;
+ * [ARGUMENTS] call tre_sys_server_fnc_addComponentCargo;
  *
  * Public: No
  */

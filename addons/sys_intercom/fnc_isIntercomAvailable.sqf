@@ -12,7 +12,7 @@
  * Intercom is available <BOOL>
  *
  * Example:
- * [vehicle player, player, 0] call acre_sys_intercom_fnc_isIntercomAvailable
+ * [vehicle player, player, 0] call tre_sys_intercom_fnc_isIntercomAvailable
  *
  * Public: No
  */

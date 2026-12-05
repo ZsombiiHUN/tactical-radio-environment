@@ -13,7 +13,7 @@
  * True if the system is available, false otherwise <BOOL>
  *
  * Example:
- * [cursorTarget, player, ["driver", "commander"], ["gunner"]] call acre_sys_core_fnc_hasAccessToVehicleSystem
+ * [cursorTarget, player, ["driver", "commander"], ["gunner"]] call tre_sys_core_fnc_hasAccessToVehicleSystem
  *
  * Public: No
  */

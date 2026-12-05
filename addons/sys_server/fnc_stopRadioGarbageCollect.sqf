@@ -12,8 +12,8 @@
  * None
  *
  * Example:
- * [acre_player,"acre_prc152_id_1"] call acre_sys_server_fnc_stopRadioGarbageCollect
- * [acre_player,"acre_prc152_id_1", arsenalOpen] call acre_sys_server_fnc_stopRadioGarbageCollect
+ * [acre_player,"acre_prc152_id_1"] call tre_sys_server_fnc_stopRadioGarbageCollect
+ * [acre_player,"acre_prc152_id_1", arsenalOpen] call tre_sys_server_fnc_stopRadioGarbageCollect
  *
  * Public: No
  */

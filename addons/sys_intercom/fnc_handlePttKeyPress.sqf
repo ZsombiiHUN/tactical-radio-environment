@@ -10,7 +10,7 @@
  * Handled <BOOL>
  *
  * Example:
- * [] call acre_sys_intercom_fnc_handlePttKeyPress
+ * [] call tre_sys_intercom_fnc_handlePttKeyPress
  *
  * Public: No
  */

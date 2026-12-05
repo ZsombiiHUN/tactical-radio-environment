@@ -15,7 +15,7 @@
  * None
  *
  * Example:
- * ["ACRE_PRC77_ID_1", "initializeRadio", ["ACRE_PRC77_base", default1], [], false] call acre_sys_prc77_fnc_initializeRadio
+ * ["ACRE_PRC77_ID_1", "initializeRadio", ["ACRE_PRC77_base", default1], [], false] call tre_sys_prc77_fnc_initializeRadio
  *
  * Public: No
  */

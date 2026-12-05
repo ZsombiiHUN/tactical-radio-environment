@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Creates a loop to send periodic messages to the TeamSpeak plugin (via the ACRE2Arma extension) to indicate that the game is still connected.
+ * Creates a loop to send periodic messages to the TeamSpeak plugin (via the tre_arma extension) to indicate that the game is still connected.
  *
  * Arguments:
  * None
@@ -10,7 +10,7 @@
  * Successful Ping <BOOL>
  *
  * Example:
- * [] call acre_sys_io_fnc_ping
+ * [] call tre_sys_io_fnc_ping
  *
  * Public: No
  */
@@ -18,12 +18,12 @@
 DFUNC(pingFunc) = {
     if (GVAR(serverStarted)) then {
         LOG("ARMA2 TO TS3: PING!");
-        // diag_log text format["%1 ACRE: ping!", diag_tickTime];
+        // diag_log text format["%1 TRE: ping!", diag_tickTime];
         "ping:" call FUNC(sendMessage);
         if (diag_tickTime - GVAR(pongTime) > 10) then {
             [[localize LSTRING(noPingReturn)]] call CBA_fnc_notify;
 
-            "ACRE2Arma" callExtension ["reset", []];
+            "tre_arma" callExtension ["reset", []];
             GVAR(pipeCode) = "0";
             GVAR(outbox) = [];
             GVAR(runServer) = false;

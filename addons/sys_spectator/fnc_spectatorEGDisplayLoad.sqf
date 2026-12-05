@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Initializes ACRE spectator radios handling for the EG Spectator display.
+ * Initializes TRE spectator radios handling for the EG Spectator display.
  *
  * Arguments:
  * 0: Display <DISPLAY>
@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [DISPLAY] call acre_sys_spectator_fnc_spectatorEGDisplayLoad
+ * [DISPLAY] call tre_sys_spectator_fnc_spectatorEGDisplayLoad
  *
  * Public: No
  */

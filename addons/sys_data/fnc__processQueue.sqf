@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_data_fnc__processQueue
+ * [ARGUMENTS] call tre_sys_data_fnc__processQueue
  *
  * Public: No
  */

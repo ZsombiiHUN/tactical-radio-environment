@@ -12,7 +12,7 @@
  * Array of actions <ARRAY>
  *
  * Example:
- * [vehicle acre_player] call acre_sys_gsa_fnc_connectChildrenActions
+ * [vehicle acre_player] call tre_sys_gsa_fnc_connectChildrenActions
  *
  * Public: No
  */

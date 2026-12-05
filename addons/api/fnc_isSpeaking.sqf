@@ -10,7 +10,7 @@
  * Is unit speaking <BOOL>
  *
  * Example:
- * _isSpeaking = [player] call acre_api_fnc_isSpeaking;
+ * _isSpeaking = [player] call tre_api_fnc_isSpeaking;
  *
  * Public: Yes
  */

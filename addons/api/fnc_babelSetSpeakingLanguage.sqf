@@ -10,7 +10,7 @@
  * Setup successful <BOOL>
  *
  * Example:
- * ["en"] call acre_api_fnc_babelSetSpeakingLanguage;
+ * ["en"] call tre_api_fnc_babelSetSpeakingLanguage;
  *
  * Public: Yes
  */

@@ -11,7 +11,7 @@
  * Array of near radios <ARRAY>
  *
  * Example:
- * [[0, 0, 0], 150] call acre_sys_radio_fnc_nearRadios
+ * [[0, 0, 0], 150] call tre_sys_radio_fnc_nearRadios
  *
  * Public: No
  */

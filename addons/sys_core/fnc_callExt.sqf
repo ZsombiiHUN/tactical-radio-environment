@@ -14,7 +14,7 @@
  * Return from call extension (nil when using fast thread) <ANY>
  *
  * Example:
- * ["init",[]] call acre_sys_core_fnc_callExt
+ * ["init",[]] call tre_sys_core_fnc_callExt
  *
  * Public: No
  */
@@ -25,9 +25,9 @@ if (_threaded isEqualTo 2) exitWith {
     // callExtensionArgs has a max execution time of 1000ms, so cannot be used for some calls (like init)
     // need to be sure callExtension will parse arg array into an expected format
 #ifdef USE_DEBUG_EXTENSIONS
-    ("acre_dynload" callExtension ["calla", ["idi\acre\acre_x64.dll", _command] + _params]) params ["_msg", "_index"];
+    ("tre_dynload" callExtension ["calla", ["z\tre\tre_x64.dll", _command] + _params]) params ["_msg", "_index"];
 #else
-    ("acre" callExtension [_command, _params]) params ["_msg", "_index"];
+    ("tre" callExtension [_command, _params]) params ["_msg", "_index"];
 #endif
     TRACE_3("thread[new]",_command,_msg,_index);
     GVAR(threadedExtCalls) set [_index, [_callBackArgs, _callBack]];
@@ -61,9 +61,9 @@ if (IS_ARRAY(_params)) then {
 _command = format["%1:%2", _command, _paramsString];
 // diag_log text format["c: %1", _command];
 #ifdef USE_DEBUG_EXTENSIONS
-    private _res = "acre_dynload" callExtension format["call:%1,%2", "idi\acre\acre_x64.dll", _command];
+    private _res = "tre_dynload" callExtension format["call:%1,%2", "z\tre\tre_x64.dll", _command];
 #else
-    private _res = "acre" callExtension _command;
+    private _res = "tre" callExtension _command;
 #endif
 _res = call compile _res;
 if (_threaded) then {

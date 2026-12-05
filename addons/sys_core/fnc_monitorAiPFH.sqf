@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_core_fnc_monitorAiPFH
+ * [] call tre_sys_core_fnc_monitorAiPFH
  *
  * Public: No
  */

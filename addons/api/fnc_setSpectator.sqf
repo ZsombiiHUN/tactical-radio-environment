@@ -10,7 +10,7 @@
  * Successful <BOOL>
  *
  * Example:
- * _ret = [true] call acre_api_fnc_setSpectator;
+ * _ret = [true] call tre_api_fnc_setSpectator;
  *
  * Public: Yes
  */

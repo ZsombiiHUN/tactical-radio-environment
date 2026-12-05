@@ -11,7 +11,7 @@
  * GUI successfully opened <BOOL>
  *
  * Example:
- * [1, true] call acre_sys_intercom_fnc_openGui
+ * [1, true] call tre_sys_intercom_fnc_openGui
  *
  * Public: No
  */

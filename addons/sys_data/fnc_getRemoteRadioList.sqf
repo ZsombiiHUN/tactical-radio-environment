@@ -10,7 +10,7 @@
  * Radio ID List <ARRAY>
  *
  * Example:
- * [_unit] call acre_sys_data_fnc_getRemoteRadioList
+ * [_unit] call tre_sys_data_fnc_getRemoteRadioList
  *
  * Public: No
  */

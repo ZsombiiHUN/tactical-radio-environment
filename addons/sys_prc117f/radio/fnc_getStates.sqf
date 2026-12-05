@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_prc117f_fnc_getStates
+ * [ARGUMENTS] call tre_sys_prc117f_fnc_getStates
  *
  * Public: No
  */

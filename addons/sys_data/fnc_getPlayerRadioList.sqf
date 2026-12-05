@@ -11,7 +11,7 @@
  * Array of unique radio IDs <ARRAY>
  *
  * Example:
- * [] call acre_sys_data_fnc_getPlayerRadioList
+ * [] call tre_sys_data_fnc_getPlayerRadioList
  *
  * Public: No
  */

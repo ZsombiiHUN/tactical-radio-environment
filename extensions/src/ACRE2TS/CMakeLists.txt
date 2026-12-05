@@ -18,9 +18,9 @@ target_compile_features(${ACRE_NAME} PRIVATE cxx_std_17)
 
 # Copy and rename
 if(USE_64BIT_BUILD)
-    set(FINAL_DLL_NAME acre2_win64.dll)
+    set(FINAL_DLL_NAME tre_win64.dll)
 else()
-    set(FINAL_DLL_NAME acre2_win32.dll)
+    set(FINAL_DLL_NAME tre_win32.dll)
 endif()
 
 add_custom_command(TARGET ${ACRE_NAME} POST_BUILD

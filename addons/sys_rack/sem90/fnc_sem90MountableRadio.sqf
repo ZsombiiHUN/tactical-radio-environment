@@ -13,7 +13,7 @@
  * Is radio mountable <BOOL>
  *
  * Example:
- * [] call acre_sys_rack_fnc_sem90MountableRadio;
+ * [] call tre_sys_rack_fnc_sem90MountableRadio;
  *
  * Public: No
  */

@@ -11,7 +11,7 @@
  * Successful <BOOL>
  *
  * Example:
- * _success = ["ACRE_PRC152", "default2"] call acre_api_fnc_setPreset;
+ * _success = ["ACRE_PRC152", "default2"] call tre_api_fnc_setPreset;
  *
  * Public: Yes
  */

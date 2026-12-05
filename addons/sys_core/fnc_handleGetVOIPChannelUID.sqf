@@ -10,7 +10,7 @@
  * Handled <BOOL>
  *
  * Example:
- * ["53!%wexg35"] call acre_sys_core_fnc_handleGetVOIPChannelUID
+ * ["53!%wexg35"] call tre_sys_core_fnc_handleGetVOIPChannelUID
  *
  * Public: No
  */

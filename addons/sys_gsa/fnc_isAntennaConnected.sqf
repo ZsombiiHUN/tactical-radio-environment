@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [player, cursorObject] call acre_sys_gsa_fnc_isAntennaConnected
+ * [player, cursorObject] call tre_sys_gsa_fnc_isAntennaConnected
  *
  * Public: No
  */

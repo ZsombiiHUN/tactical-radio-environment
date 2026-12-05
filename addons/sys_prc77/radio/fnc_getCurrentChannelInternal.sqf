@@ -14,7 +14,7 @@
  * Identity of the current channel <NUMBER>
  *
  * Example:
- * ["ACRE_PRC77_ID_1"] call acre_sys_prc77_fnc_getCurrentChannelInternal
+ * ["ACRE_PRC77_ID_1"] call tre_sys_prc77_fnc_getCurrentChannelInternal
  *
  * Public: No
  */

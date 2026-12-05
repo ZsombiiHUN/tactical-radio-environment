@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_prc77_fnc_openGui
+ * [ARGUMENTS] call tre_sys_prc77_fnc_openGui
  *
  * Public: No
  */

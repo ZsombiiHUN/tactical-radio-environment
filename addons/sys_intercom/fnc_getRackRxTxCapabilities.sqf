@@ -14,7 +14,7 @@
  * Radio functionality: -1 (Rack disabled), 0 (Not Monitoring), 1 (Receive only), 2 (Transmit only) and 3 (Receive and Transmit) <NUMBER>
  *
  * Example:
- * ["acre_vrc110_id_1", vehicle acre_player, acre_player] call acre_sys_intercom_fnc_getRackRxTxCapabilities
+ * ["acre_vrc110_id_1", vehicle acre_player, acre_player] call tre_sys_intercom_fnc_getRackRxTxCapabilities
  *
  * Public: No
  */

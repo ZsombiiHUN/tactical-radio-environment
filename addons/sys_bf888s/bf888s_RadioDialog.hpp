@@ -54,7 +54,7 @@ class BF888S_RadioDialog {
             h = QUOTE(SCALE*0.1*SafeZoneH);
             colorBackground[] = {1, 0, 0, 0};
             text = "";
-            onMouseButtonUp = "[_this,0] call acre_sys_bf888s_fnc_onChannelKnobPress";
+            onMouseButtonUp = "[_this,0] call tre_sys_bf888s_fnc_onChannelKnobPress";
             toolTip = ECSTRING(sys_radio,ui_ChangeChannel);
         END_CONTROL
 

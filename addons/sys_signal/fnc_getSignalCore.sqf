@@ -13,7 +13,7 @@
  * Tuple of power and maximum signal strength <ARRAY>
  *
  * Example:
- * [30, 5000, "ACRE_PRC343_ID_1", "ACRE_PRC343_ID_2"] call acre_sys_signal_fnc_getSignalCore
+ * [30, 5000, "ACRE_PRC343_ID_1", "ACRE_PRC343_ID_2"] call tre_sys_signal_fnc_getSignalCore
  *
  * Public: No
  */

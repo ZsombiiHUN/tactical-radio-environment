@@ -12,8 +12,8 @@
  * Radio ID (or nil if not found) <STRING or NIL>
  *
  * Example:
- * _radioId = ["ACRE_PRC152"] call acre_api_fnc_getRadioByType
- * _radioId = ["ACRE_PRC152", _unit] call acre_api_fnc_getRadioByType
+ * _radioId = ["ACRE_PRC152"] call tre_api_fnc_getRadioByType
+ * _radioId = ["ACRE_PRC152", _unit] call tre_api_fnc_getRadioByType
  *
  * Public: Yes
  */

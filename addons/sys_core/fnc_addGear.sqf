@@ -13,8 +13,8 @@
  * None
  *
  * Example:
- * [player, "ACRE_PRC343"] call acre_sys_core_fnc_addGear
- * [player, "ACRE_PRC343", "uniform"] call acre_sys_core_fnc_addGear
+ * [player, "ACRE_PRC343"] call tre_sys_core_fnc_addGear
+ * [player, "ACRE_PRC343", "uniform"] call tre_sys_core_fnc_addGear
  *
  * Public: No
  */

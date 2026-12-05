@@ -10,7 +10,7 @@
  * List of vehicle racks <ARRAY>
  *
  * Example:
- * [cursorTarget] call acre_api_fnc_getVehicleRacks
+ * [cursorTarget] call tre_api_fnc_getVehicleRacks
  *
  * Public: Yes
  */

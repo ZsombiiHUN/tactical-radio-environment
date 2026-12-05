@@ -10,7 +10,7 @@
  * Spoken Languages <ARRAY>
  *
  * Example:
- * ["en"] call acre_sys_core_fnc_setSpokenLanguages
+ * ["en"] call tre_sys_core_fnc_setSpokenLanguages
  *
  * Public: No
  */

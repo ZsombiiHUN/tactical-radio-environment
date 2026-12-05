@@ -10,7 +10,7 @@
  * Radio display name <STRING>
  *
  * Example:
- * ["ACRE_PRC343_ID_1"] call acre_api_fnc_getDisplayName
+ * ["ACRE_PRC343_ID_1"] call tre_api_fnc_getDisplayName
  *
  * Public: Yes
  */

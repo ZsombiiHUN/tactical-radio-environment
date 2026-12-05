@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * [gsa, "acre_prc152_id_1", player] call acre_sys_gsa_fnc_connectServer
+ * [gsa, "acre_prc152_id_1", player] call tre_sys_gsa_fnc_connectServer
  *
  * Public: No
  */

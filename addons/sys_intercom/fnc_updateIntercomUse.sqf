@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [[johm, joe, toe], ["intercom_1"]] call acre_sys_intercom_fnc_updateIntercomUse
+ * [[johm, joe, toe], ["intercom_1"]] call tre_sys_intercom_fnc_updateIntercomUse
  *
  * Public: No
  */

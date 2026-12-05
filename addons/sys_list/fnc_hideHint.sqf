@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * ["tag_x"] call acre_sys_list_fnc_hideHint
+ * ["tag_x"] call tre_sys_list_fnc_hideHint
  *
  * Public: No
  */

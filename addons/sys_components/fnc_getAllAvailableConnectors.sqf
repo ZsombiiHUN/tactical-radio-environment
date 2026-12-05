@@ -10,7 +10,7 @@
  * Connectors array of indexes <ARRAY>
  *
  * Example:
- * ["ACRE_PRC152_ID_1"] call acre_sys_components_fnc_getAllAvailableConnectors
+ * ["ACRE_PRC152_ID_1"] call tre_sys_components_fnc_getAllAvailableConnectors
  *
  * Public: No
  */

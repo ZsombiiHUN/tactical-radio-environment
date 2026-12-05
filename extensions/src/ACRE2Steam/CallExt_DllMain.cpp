@@ -299,7 +299,7 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
             return;
         }
         case SteamCommand::GetPath: {
-            std::string path = find_mod_file("ACRE2Steam.dll");
+            std::string path = find_mod_file("tre_steam.dll");
             path = ReadRegValue(HKEY_LOCAL_MACHINE, "SOFTWARE\\TeamSpeak 3 Client", "");
             strncpy(output, path.c_str(), outputSize);
             return;
@@ -307,11 +307,11 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
         case SteamCommand::DoCopy: {
             std::string current_version = params;
 
-            const std::string path_x86 = find_mod_file("plugin\\acre2_win32.dll");
-            const std::string path_x64 = find_mod_file("plugin\\acre2_win64.dll");
+            const std::string path_x86 = find_mod_file("plugin\\tre_win32.dll");
+            const std::string path_x64 = find_mod_file("plugin\\tre_win64.dll");
             if ((path_x86 == "") || (path_x64 == "")) {
-                const std::string message_string = "ACRE2 was unable to find TeamSpeak 3 plugin file.\n\nMissing file: " + find_mod_folder() + "plugin\\acre2_win32.dll\n\nThe ACRE2 installation is likely corrupted. Please reinstall.";
-                const int32_t result = MessageBoxA(nullptr, (LPCSTR) message_string.c_str(), "ACRE2 Installation Error", MB_OK | MB_ICONERROR);
+                const std::string message_string = "TRE was unable to find TeamSpeak 3 plugin file.\n\nMissing file: " + find_mod_folder() + "plugin\\tre_win32.dll\n\nThe TRE installation is likely corrupted. Please reinstall.";
+                const int32_t result = MessageBoxA(nullptr, (LPCSTR) message_string.c_str(), "TRE Installation Error", MB_OK | MB_ICONERROR);
                 //strncpy(output, "[-1]", outputSize);
                 TerminateProcess(GetCurrentProcess(), 0);
                 return;
@@ -385,7 +385,7 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
 
             // No locations to copy to.
             if (unique_ts_locations.size() == 0) {
-                const int32_t result = MessageBoxA(nullptr, "ACRE2 was unable to find a TeamSpeak 3 installation. If you do have an installation please copy the plugins yourself or reinstall TeamSpeak 3. \n\n If you are sure you have TeamSpeak 3 installed and wish to prevent this message from appearing again remove ACRE2Steam.dll and ACRE2Steam_x64.dll from your @acre2 folder.\n\nContinue anyway?", "ACRE2 Installation Error", MB_YESNO | MB_ICONEXCLAMATION);
+                const int32_t result = MessageBoxA(nullptr, "TRE was unable to find a TeamSpeak 3 installation. If you do have an installation please copy the plugins yourself or reinstall TeamSpeak 3. \n\n If you are sure you have TeamSpeak 3 installed and wish to prevent this message from appearing again remove tre_steam.dll and tre_steam_x64.dll from your @TRE folder.\n\nContinue anyway?", "TRE Installation Error", MB_YESNO | MB_ICONEXCLAMATION);
                 if (result == IDYES) {
                     strncpy(output, "[-3,true]", outputSize);
                     return;
@@ -410,15 +410,15 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
                 // If plugins folder does not exist - create it
                 CreateDirectory(plugin_folder.c_str(), nullptr); // This will silently fail if it exists - Exactly what we want.
 
-                const std::string ts_path_x86 = plugin_folder + "\\acre2_win32.dll";
-                const std::string ts_path_x64 = plugin_folder + "\\acre2_win64.dll";
+                const std::string ts_path_x86 = plugin_folder + "\\tre_win32.dll";
+                const std::string ts_path_x64 = plugin_folder + "\\tre_win64.dll";
                 if (!compare_file(ts_path_x86, path_x86) || !compare_file(ts_path_x64, path_x64)) { // Only copy if files don't match.
                     updateRequired = true;
                     do {
                         if (!CopyFileA((LPCSTR)path_x86.c_str(), (LPCSTR)ts_path_x86.c_str(), false) || !CopyFileA((LPCSTR)path_x64.c_str(), (LPCSTR)ts_path_x64.c_str(), false)) {
                             DWORD last_error = GetLastError();
                             if (last_error == 32) {
-                                const int32_t result = MessageBoxA(nullptr, "ACRE2 was unable to copy the TeamSpeak 3 plugin due to it being in use. Please close any instances of TeamSpeak 3 and click \"Try Again\".\n\nIf you would like to close Arma 3, click Cancel. Press Continue to launch Arma 3 regardless.", "ACRE2 Installation Error", MB_CANCELTRYCONTINUE | MB_ICONEXCLAMATION);
+                                const int32_t result = MessageBoxA(nullptr, "TRE was unable to copy the TeamSpeak 3 plugin due to it being in use. Please close any instances of TeamSpeak 3 and click \"Try Again\".\n\nIf you would like to close Arma 3, click Cancel. Press Continue to launch Arma 3 regardless.", "TRE Installation Error", MB_CANCELTRYCONTINUE | MB_ICONEXCLAMATION);
                                 if (result == IDCANCEL) {
                                     TerminateProcess(GetCurrentProcess(), 0);
                                     return;
@@ -427,7 +427,7 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
                                     return;
                                 }
                             } else { // Not error 32
-                                const int32_t result = MessageBoxA(nullptr, "ACRE2 was unable to copy the TeamSpeak 3 plugin. This is most likely because Steam is not running with admin privileges. Please restart Steam as administrator (right click on the shortcut -> run as administrator) and relaunch Arma 3 with ACRE2 loaded. You only need to do this when ACRE2 is updated. \n\nWould you like to run Arma 3 anyway?", "ACRE2 Installation Error", MB_YESNO | MB_ICONEXCLAMATION);
+                                const int32_t result = MessageBoxA(nullptr, "TRE was unable to copy the TeamSpeak 3 plugin. This is most likely because Steam is not running with admin privileges. Please restart Steam as administrator (right click on the shortcut -> run as administrator) and relaunch Arma 3 with TRE loaded. You only need to do this when TRE is updated. \n\nWould you like to run Arma 3 anyway?", "TRE Installation Error", MB_YESNO | MB_ICONEXCLAMATION);
                                 if (result == IDNO) {
                                     TerminateProcess(GetCurrentProcess(), 0);
                                     return;
@@ -454,9 +454,9 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
                 if (!(plugin_folder_attr & FILE_ATTRIBUTE_DIRECTORY)) { continue; }
 
                 std::vector<std::string> files;
-                const std::string ts_path_x64 = plugin_folder + "\\acre2_win64.dll";
+                const std::string ts_path_x64 = plugin_folder + "\\tre_win64.dll";
                 files.push_back(ts_path_x64);
-                const std::string ts_path_x86 = plugin_folder + "\\acre2_win32.dll";
+                const std::string ts_path_x86 = plugin_folder + "\\tre_win32.dll";
                 files.push_back(ts_path_x86);
 
                 bool popupLocationNotify = false;
@@ -468,7 +468,7 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
                             if (last_error != ERROR_FILE_NOT_FOUND) {
                                 updateRequired = true;
                                 if (last_error == FILE_SHARE_DELETE) { // File in use
-                                    const int32_t result = MessageBoxA(nullptr, "ACRE2 is unable to copy the TeamSpeak 3 plugin due to it being in use. Please close any instances of TeamSpeak 3 and click \"Try Again\".\n\nIf you would like to close Arma 3, click Cancel. Press Continue to launch Arma 3 regardless.", "ACRE2 Installation Error", MB_CANCELTRYCONTINUE | MB_ICONEXCLAMATION);
+                                    const int32_t result = MessageBoxA(nullptr, "TRE is unable to copy the TeamSpeak 3 plugin due to it being in use. Please close any instances of TeamSpeak 3 and click \"Try Again\".\n\nIf you would like to close Arma 3, click Cancel. Press Continue to launch Arma 3 regardless.", "TRE Installation Error", MB_CANCELTRYCONTINUE | MB_ICONEXCLAMATION);
                                     if (result == IDCANCEL) {
                                         TerminateProcess(GetCurrentProcess(), 0);
                                         return;
@@ -478,8 +478,8 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
                                     }
                                 } else {
                                     // ERROR_ACCESS_DENIED.
-                                    const std::string message = "ACRE2 was unable to remove an old version of the TeamSpeak 3 plugin. You have two options:\n\n1) Manually delete the following file: \n" + file + "\n\n2) Restart Steam and Arma 3 as administrator (right click on the shortcut -> run as administrator) and relaunch Arma 3 with ACRE2 loaded. \n\nWould you like to run Arma 3 anyway?";
-                                    const int32_t result = MessageBoxA(nullptr, (LPCSTR)message.c_str(), "ACRE2 Installation Error", MB_YESNO | MB_ICONEXCLAMATION);
+                                    const std::string message = "TRE was unable to remove an old version of the TeamSpeak 3 plugin. You have two options:\n\n1) Manually delete the following file: \n" + file + "\n\n2) Restart Steam and Arma 3 as administrator (right click on the shortcut -> run as administrator) and relaunch Arma 3 with TRE loaded. \n\nWould you like to run Arma 3 anyway?";
+                                    const int32_t result = MessageBoxA(nullptr, (LPCSTR)message.c_str(), "TRE Installation Error", MB_YESNO | MB_ICONEXCLAMATION);
                                     if (result == IDNO) {
                                         TerminateProcess(GetCurrentProcess(), 0);
                                         return;
@@ -513,7 +513,7 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
             }
 
             std::stringstream ss;
-            ss << "A new version of ACRE2 (" << current_version << ") has been installed!\n";
+            ss << "A new version of TRE (" << current_version << ") has been installed!\n";
             ss << "\n";
             if (found_paths != "") {
                 ss << "The TeamSpeak 3 plugins have been copied to the following location(s):\n" << found_paths;
@@ -526,10 +526,10 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
                     ss << "\n";
                 }
             }
-            ss << "If this is NOT valid, please uninstall all versions of TeamSpeak 3 and reinstall both it and ACRE2 or copy the plugins manually to your correct installation.\n";
+            ss << "If this is NOT valid, please uninstall all versions of TeamSpeak 3 and reinstall both it and TRE or copy the plugins manually to your correct installation.\n";
             ss << "\n";
             ss << "If this appears to be the correct folder(s) please remember to enable the plugin in TeamSpeak 3!";
-            const int32_t result = MessageBoxA(nullptr, (LPCSTR)ss.str().c_str(), "ACRE2 Installation Success", MB_OK | MB_ICONINFORMATION);
+            const int32_t result = MessageBoxA(nullptr, (LPCSTR)ss.str().c_str(), "TRE Installation Success", MB_OK | MB_ICONINFORMATION);
 
             sprintf(output, "[1,\"%s\"]", found_paths.c_str());
             return;

@@ -11,7 +11,7 @@
  * Has kind of radio <BOOL>
  *
  * Example:
- * _hasRadio = [player, "ACRE_PRC148"] call acre_api_fnc_hasKindOfRadio
+ * _hasRadio = [player, "ACRE_PRC148"] call tre_api_fnc_hasKindOfRadio
  *
  * Public: Yes
  */

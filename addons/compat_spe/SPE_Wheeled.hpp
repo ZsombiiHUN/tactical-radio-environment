@@ -1,7 +1,7 @@
  // see SPE_Tanks.hpp for explanation of values
 
 class Car_F;
-class SPE_Car_base: Car_F { // Get rid of any inherited values ACRE may have added for modern vehicles
+class SPE_Car_base: Car_F { // Get rid of any inherited values TRE may have added for modern vehicles
     acre_hasInfantryPhone = 0;
     acre_infantryPhoneDisableRinging = 1;
     acre_infantryPhonePosition[] = {0, 0, 0};

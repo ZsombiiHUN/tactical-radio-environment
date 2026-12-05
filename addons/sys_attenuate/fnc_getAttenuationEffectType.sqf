@@ -10,7 +10,7 @@
  * Attenuation effect type (see CfgSoundEffects >> AttenuationsEffects) or empty string if not available. <STRING>
  *
  * Example:
- * [unit] call acre_sys_attenuate_fnc_getAttenuationEffectType
+ * [unit] call tre_sys_attenuate_fnc_getAttenuationEffectType
  *
  * Public: No
  */

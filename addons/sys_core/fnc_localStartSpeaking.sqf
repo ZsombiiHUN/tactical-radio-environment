@@ -13,7 +13,7 @@
  * Handled <BOOL>
  *
  * Example:
- * [0,"0:2","1","ACRE_PRC343_ID_2"] call acre_sys_core_fnc_localStartSpeaking
+ * [0,"0:2","1","ACRE_PRC343_ID_2"] call tre_sys_core_fnc_localStartSpeaking
  *
  * Public: No
  */

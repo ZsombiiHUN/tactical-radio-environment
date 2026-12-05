@@ -10,7 +10,7 @@
  * Successful <BOOL>
  *
  * Example:
- * _delay = [0.2] call acre_api_fnc_setPTTDelay;
+ * _delay = [0.2] call tre_api_fnc_setPTTDelay;
  *
  * Public: Yes
  */

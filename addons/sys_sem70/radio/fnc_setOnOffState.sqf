@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_sem70_fnc_setOnOffState
+ * [ARGUMENTS] call tre_sys_sem70_fnc_setOnOffState
  *
  * Public: No
  */
@@ -42,7 +42,7 @@
 params ["_radioId", "", "_eventData", "_radioData"];
 
 HASH_SET(_radioData,"radioOn",_eventData);
-if (_radioId == acre_sys_radio_currentRadioDialog) then {
+if (_radioId == tre_sys_radio_currentRadioDialog) then {
     if (_eventData isEqualTo 0) then {
 
     } else {

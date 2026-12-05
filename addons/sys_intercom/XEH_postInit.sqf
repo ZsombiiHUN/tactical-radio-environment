@@ -22,7 +22,7 @@ if (didJIP) then {
 if (!hasInterface) exitWith {};
 
 // Keybinds - Intercom
-private _category = ["ACRE2", LLSTRING(intercom)];
+private _category = ["TRE", LLSTRING(intercom)];
 [_category, "IntercomPTTKey", [LLSTRING(intercomPttKey), LLSTRING(intercomPttKey_description)], {
     [ACTION_INTERCOM_PTT] call FUNC(handlePttKeyPress)
 }, {

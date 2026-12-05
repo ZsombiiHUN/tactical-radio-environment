@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [DISPLAY] call acre_sys_spectator_fnc_refreshSpeakingList
+ * [DISPLAY] call tre_sys_spectator_fnc_refreshSpeakingList
  *
  * Public: No
  */

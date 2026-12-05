@@ -9,7 +9,7 @@
  * Player units inside a vehicle <ARRAY>
  *
  * Example:
- * [cursorTarget] call acre_sys_core_fnc_getPlayersInVehicle
+ * [cursorTarget] call tre_sys_core_fnc_getPlayersInVehicle
  *
  * Public: No
  */

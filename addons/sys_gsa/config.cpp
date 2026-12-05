@@ -6,7 +6,7 @@ class CfgPatches {
         units[] = {"vhf30108Item", "vhf30108spike"};
         weapons[] = {"ACRE_VHF30108", "ACRE_VHF30108SPIKE", "ACRE_VHF30108MAST"};
         requiredVersion = REQUIRED_VERSION;
-        requiredAddons[] = {"acre_main", "acre_sys_core"};
+        requiredAddons[] = {"tre_main", "tre_sys_core"};
         author = ECSTRING(main,Author);
         authors[] = {"TheMagnetar", "Raspu", "RanTa"};
         url = ECSTRING(main,URL);

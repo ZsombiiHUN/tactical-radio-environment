@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * For use by the ACRE API nameChannels module.
+ * For use by the TRE API nameChannels module.
  *
  * Arguments:
  * 0: Logic <OBJECT>

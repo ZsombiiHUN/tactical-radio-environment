@@ -1,6 +1,6 @@
 #include "script_component.hpp"
 /*
- * Author: Brett Mayson, ACRE2 Team
+ * Author: Brett Mayson, TRE Team
  * Checks if a unit is within range of the player's ears.
  *
  * Arguments:
@@ -10,7 +10,7 @@
  * In range <BOOL>
  *
  * Example:
- * [_unit] call acre_sys_core_fnc_inRange
+ * [_unit] call tre_sys_core_fnc_inRange
  *
  * Public: No
  */

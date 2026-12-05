@@ -15,7 +15,7 @@
  * Success <BOOL>
  *
  * Example:
- * _success = ["ACRE_PRC148_ID_123", "INTAUDIO"] call acre_api_fnc_setRadioAudioSource
+ * _success = ["ACRE_PRC148_ID_123", "INTAUDIO"] call tre_api_fnc_setRadioAudioSource
  *
  * Public: Yes
  */

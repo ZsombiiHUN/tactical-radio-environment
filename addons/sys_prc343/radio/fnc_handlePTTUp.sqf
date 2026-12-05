@@ -15,7 +15,7 @@
  * True <BOOL>
  *
  * Example:
- * ["ACRE_PRC343_ID_1", "handlePTTUp", [], [], false] call acre_sys_prc343_fnc_handlePTTUp
+ * ["ACRE_PRC343_ID_1", "handlePTTUp", [], [], false] call tre_sys_prc343_fnc_handlePTTUp
  *
  * Public: No
  */

@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_core_fnc_spectatorEGDisplayUnload
+ * [] call tre_sys_core_fnc_spectatorEGDisplayUnload
  *
  * Public: No
  */

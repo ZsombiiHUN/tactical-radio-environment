@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project name="ACRE">
+<Project name="TRE">
     <Package name="sys_gestures">
-        <Key ID="STR_ACRE_sys_gestures_category">
-            <English>ACRE2 Gestures</English>
-            <Czech>Gesta ACRE2</Czech>
-            <French>ACRE2 Gestuelle</French>
-            <Spanish>ACRE2 Gestos</Spanish>
-            <Italian>ACRE2 Gesti</Italian>
-            <Portuguese>ACRE2 Gestos</Portuguese>
-            <German>ACRE2 Gesten</German>
-            <Japanese>ACRE2 ジェスチャー</Japanese>
-            <Chinesesimp>ACRE2 动作</Chinesesimp>
-            <Turkish>ACRE2 El Hareketleri</Turkish>
+        <Key ID="STR_TRE_sys_gestures_category">
+            <English>TRE Gestures</English>
+            <Czech>Gesta TRE</Czech>
+            <French>TRE Gestuelle</French>
+            <Spanish>TRE Gestos</Spanish>
+            <Italian>TRE Gesti</Italian>
+            <Portuguese>TRE Gestos</Portuguese>
+            <German>TRE Gesten</German>
+            <Japanese>TRE ジェスチャー</Japanese>
+            <Chinesesimp>TRE 动作</Chinesesimp>
+            <Turkish>TRE El Hareketleri</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gestures_enabled">
+        <Key ID="STR_TRE_sys_gestures_enabled">
             <English>Enable</English>
             <Czech>Povolit</Czech>
             <French>Activée</French>
@@ -25,7 +25,7 @@
             <Chinesesimp>启用</Chinesesimp>
             <Turkish>Aktifleştir</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gestures_enabled_description">
+        <Key ID="STR_TRE_sys_gestures_enabled_description">
             <English>Animate players using radios.</English>
             <Czech>Animujte hráče pomocí rádií.</Czech>
             <French>L'avatar des joueurs est animé lorsqu'ils parlent à la radio.</French>
@@ -37,7 +37,7 @@
             <Chinesesimp>玩家使用无线电时启用手部动作</Chinesesimp>
             <Turkish>Telsiz kullanan oyunculara animasyonlar ekle</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gestures_showConnectorRopes">
+        <Key ID="STR_TRE_sys_gestures_showConnectorRopes">
             <English>Show Connector Wires</English>
             <Czech>Zobrazit vodiče konektoru</Czech>
             <French>Afficher les câbles de connexion</French>
@@ -47,7 +47,7 @@
             <Japanese>通信ケーブルワイヤーの表示</Japanese>
             <Chinesesimp>显示连接线缆</Chinesesimp>
         </Key>
-        <Key ID="STR_ACRE_sys_gestures_showConnectorRopes_description">
+        <Key ID="STR_TRE_sys_gestures_showConnectorRopes_description">
             <English>Connections to infantry phones, GSAs and shared radios will be visualized with connector wires.</English>
             <Czech>Připojení k pěchotním telefonům, GSA a sdíleným rádiím bude vizualizováno pomocí konektorových vodičů.</Czech>
             <French>Les connexions aux téléphones de l'infanterie, aux GSA et aux radios partagées seront visualisées à l'aide de fils de connexion.</French>
@@ -57,7 +57,7 @@
             <Japanese>車外電話機、地上アンテナ、共有無線への接続をケーブルワイヤーで視覚化します。</Japanese>
             <Chinesesimp>使用车辆电话, 地钉天线, 共享无线电时显示连接线缆</Chinesesimp>
         </Key>
-        <Key ID="STR_ACRE_sys_gestures_stopADS">
+        <Key ID="STR_TRE_sys_gestures_stopADS">
             <English>Prevent Aim Down Sights</English>
             <Czech>Zabraňte zaměřování mířidel</Czech>
             <French>Empêcher la prise de visée</French>
@@ -69,7 +69,7 @@
             <Chinesesimp>禁止瞄准</Chinesesimp>
             <Turkish>Nişan Almayı Engelle</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gestures_stopADS_description">
+        <Key ID="STR_TRE_sys_gestures_stopADS_description">
             <English>Keying radios will prevent aiming down sights.</English>
             <Czech>Klíčování rádií zabrání míření dolů.</Czech>
             <French>Les joueurs ne peuvent plus utiliser les organes de visée de leurs armes lorsqu'ils parlent à la radio.</French>

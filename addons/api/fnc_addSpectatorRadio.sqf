@@ -11,7 +11,7 @@
  * Radio successfully added <BOOL>
  *
  * Example:
- * [player, "acre_prc343_id_1"] call acre_api_fnc_addSpectatorRadio
+ * [player, "acre_prc343_id_1"] call tre_api_fnc_addSpectatorRadio
  *
  * Public: Yes
  */

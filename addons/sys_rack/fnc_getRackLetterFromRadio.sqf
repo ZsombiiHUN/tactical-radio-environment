@@ -10,7 +10,7 @@
  * Letter on Work knob corresponding to the rack, or "" if radio is not in a rack <STRING>
  *
  * Example:
- * ["ACRE_PRC152_ID_1"] call acre_sys_rack_fnc_getRackLetterFromRadio
+ * ["ACRE_PRC152_ID_1"] call tre_sys_rack_fnc_getRackLetterFromRadio
  *
  * Public: No
  */

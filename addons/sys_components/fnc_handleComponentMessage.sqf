@@ -13,7 +13,7 @@
  * None
  *
  * Example:
- * ["ACRE_PRC343_ID_1","sendMessage","hello",acre_sys_data_radioData getVariable "ACRE_PRC343_ID_1"] call acre_sys_components_fnc_handleComponentMessage
+ * ["ACRE_PRC343_ID_1","sendMessage","hello",tre_sys_data_radioData getVariable "ACRE_PRC343_ID_1"] call tre_sys_components_fnc_handleComponentMessage
  *
  * Public: No
  */

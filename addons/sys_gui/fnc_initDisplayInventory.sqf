@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [DISPLAY] call acre_sys_gui_fnc_initDisplayInventory
+ * [DISPLAY] call tre_sys_gui_fnc_initDisplayInventory
  *
  * Public: No
  */

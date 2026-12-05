@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_sem52sl_fnc_onAudioSocketPress
+ * [ARGUMENTS] call tre_sys_sem52sl_fnc_onAudioSocketPress
  *
  * Public: No
  */

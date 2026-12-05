@@ -1,6 +1,6 @@
 #define COMPONENT sys_spectator
 #define COMPONENT_BEAUTIFIED Spectator
-#include "\idi\acre\addons\main\script_mod.hpp"
+#include "\z\tre\addons\main\script_mod.hpp"
 
 // #define DEBUG_MODE_FULL
 // #define DISABLE_COMPILE_CACHE
@@ -14,7 +14,7 @@
     #define DEBUG_SETTINGS DEBUG_SETTINGS_SYS_SPECTATOR
 #endif
 
-#include "\idi\acre\addons\main\script_macros.hpp"
+#include "\z\tre\addons\main\script_macros.hpp"
 
 #include "\a3\ui_f\hpp\defineResincl.inc"
 #include "\a3\ui_f\hpp\defineCommonGrids.inc"

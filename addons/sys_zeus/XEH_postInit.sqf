@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 #include "\a3\editor_f\data\scripts\dikCodes.h"
 
-private _category = format ["ACRE2 %1", localize "str_a3_cfghints_curator_curator_displayname"];
+private _category = format ["TRE %1", localize "str_a3_cfghints_curator_curator_displayname"];
 
 [_category, "ZeusTalkFromCamera", [LLSTRING(SpeakFromCamera), LLSTRING(SpeakFromCamera_Description)],
     { call FUNC(handleZeusSpeakPress) },
@@ -11,7 +11,7 @@ private _category = format ["ACRE2 %1", localize "str_a3_cfghints_curator_curato
 if (hasInterface && {isClass (configFile >> "CfgPatches" >> "ace_interact_menu")}) then {
     private _acreNode = [
         "ACRE_ZeusEars",
-        "ACRE",
+        "TRE",
         ICON_RADIO_CALL,
         {},
         {true}

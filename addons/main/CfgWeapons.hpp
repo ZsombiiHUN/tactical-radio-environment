@@ -6,7 +6,7 @@ class CfgWeapons {
         scope = 1;
     };
 
-    // Base class for any ACRE component (using CBA_MiscItem for Virtual Arsenal compatibility)
+    // Base class for any TRE component (using CBA_MiscItem for Virtual Arsenal compatibility)
     class CBA_MiscItem;
     class ACRE_GameComponentBase: CBA_MiscItem {
         author = CSTRING(Author);

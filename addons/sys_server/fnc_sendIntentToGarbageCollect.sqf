@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * ["acre_prc343_id_1"] call acre_sys_server_fnc_sendIntentToGarbageCollect
+ * ["acre_prc343_id_1"] call tre_sys_server_fnc_sendIntentToGarbageCollect
  *
  * Public: No
  */

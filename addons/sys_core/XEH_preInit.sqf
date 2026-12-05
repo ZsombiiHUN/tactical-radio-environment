@@ -113,7 +113,7 @@ acre_player = player;
 
 GVAR(coreCache) = HASH_CREATE;
 
-acre_sys_io_ioEventFnc = {
+tre_sys_io_ioEventFnc = {
     #ifdef ENABLE_PERFORMANCE_COUNTERS
         BEGIN_COUNTER(ioEventFunction);
     #endif

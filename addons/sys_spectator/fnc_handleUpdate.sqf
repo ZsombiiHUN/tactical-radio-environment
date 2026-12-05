@@ -18,7 +18,7 @@
  * None
  *
  * Example:
- * [_args, _pfhID] call acre_sys_spectator_fnc_handleUpdate
+ * [_args, _pfhID] call tre_sys_spectator_fnc_handleUpdate
  *
  * Public: No
  */

@@ -7,10 +7,10 @@
  * 0: Unit <OBJECT>
  *
  * Return Value:
- * Array of ACRE2 unique radio IDs that are flagged as shared <ARRAY>
+ * Array of TRE unique radio IDs that are flagged as shared <ARRAY>
  *
  * Example:
- * [cursorTarget] call acre_sys_external_fnc_getSharedExternalRadios
+ * [cursorTarget] call tre_sys_external_fnc_getSharedExternalRadios
  *
  * Public: No
  */

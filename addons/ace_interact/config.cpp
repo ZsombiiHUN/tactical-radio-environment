@@ -6,7 +6,7 @@ class CfgPatches {
         units[] = {};
         weapons[] = {};
         requiredVersion = REQUIRED_VERSION;
-        requiredAddons[] = {"acre_main", "acre_sys_core", "acre_api", "acre_sys_external", "acre_sys_gui"};
+        requiredAddons[] = {"tre_main", "tre_sys_core", "tre_api", "tre_sys_external", "tre_sys_gui"};
         author = ECSTRING(main,Author);
         authors[] = {"Snippers"};
         url = ECSTRING(main,URL);

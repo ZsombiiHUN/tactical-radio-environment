@@ -14,7 +14,7 @@
  * Handled <BOOL>
  *
  * Example:
- * [] call acre_sys_core_fnc_remoteStartSpeaking
+ * [] call tre_sys_core_fnc_remoteStartSpeaking
  *
  * Public: No
  */

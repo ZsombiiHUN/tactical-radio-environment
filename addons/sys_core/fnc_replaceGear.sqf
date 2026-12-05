@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Replaces an item in a unit with another one. It is not limited to ACRE 2 related items
+ * Replaces an item in a unit with another one. It is not limited to TRE 2 related items
  *
  * Arguments:
  * 0: Unit <OBJECT>
@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * [player, "ACRE_PRC343", "ACRE_PRC152"] call acre_sys_core_fnc_replaceGear
+ * [player, "ACRE_PRC343", "ACRE_PRC152"] call tre_sys_core_fnc_replaceGear
  *
  * Public: No
  */

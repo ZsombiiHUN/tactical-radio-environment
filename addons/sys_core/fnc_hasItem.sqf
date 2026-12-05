@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [player, "acre2_vhf30108"] call acre_sys_core_fnc_hasItem
+ * [player, "tre_vhf30108"] call tre_sys_core_fnc_hasItem
  *
  * Public: No
  */

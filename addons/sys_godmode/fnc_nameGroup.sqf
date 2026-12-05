@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * ["Admin", 0] call acre_sys_godmode_fnc_nameGroup
+ * ["Admin", 0] call tre_sys_godmode_fnc_nameGroup
  *
  * Public: No
  */

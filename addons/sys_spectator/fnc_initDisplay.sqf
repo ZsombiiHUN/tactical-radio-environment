@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Initializes ACRE spectator radios handling for the given display.
+ * Initializes TRE spectator radios handling for the given display.
  * Target function must return the currently focused entity.
  * Visible function must return whether the interface is currently visible.
  *
@@ -14,7 +14,7 @@
  * None
  *
  * Example:
- * [DISPLAY, {objNull}, {true}] call acre_sys_spectator_fnc_initDisplay
+ * [DISPLAY, {objNull}, {true}] call tre_sys_spectator_fnc_initDisplay
  *
  * Public: No
  */

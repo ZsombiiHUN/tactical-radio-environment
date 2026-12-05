@@ -13,7 +13,7 @@
  * None
  *
  * Example:
- * ["ACRE_VRC110_ID_1","initializeRack",["ACRE_VRC110_ID_1","Dash",true,["inside"],[["cargo", 1],["ffv", [2]]],false,[],vehicle1],(acre_sys_data_radioData getVariable "ACRE_VRC110_ID_1")] call acre_sys_rack_fnc_initializeRack
+ * ["ACRE_VRC110_ID_1","initializeRack",["ACRE_VRC110_ID_1","Dash",true,["inside"],[["cargo", 1],["ffv", [2]]],false,[],vehicle1],(tre_sys_data_radioData getVariable "ACRE_VRC110_ID_1")] call tre_sys_rack_fnc_initializeRack
  *
  * Public: No
  */

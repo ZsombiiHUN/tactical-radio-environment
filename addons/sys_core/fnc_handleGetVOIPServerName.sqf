@@ -10,7 +10,7 @@
  * Handled <BOOL>
  *
  * Example:
- * ["Best ACRE Server"] call acre_sys_core_fnc_handleGetVOIPServerName
+ * ["Best TRE Server"] call tre_sys_core_fnc_handleGetVOIPServerName
  *
  * Public: No
  */

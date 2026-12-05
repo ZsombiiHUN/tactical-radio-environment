@@ -10,7 +10,7 @@
  * AI enabled (or false if setting not ready) <NUMBER or BOOL>
  *
  * Example:
- * [] call acre_api_fnc_getRevealToAI;
+ * [] call tre_api_fnc_getRevealToAI;
  *
  * Public: Yes
  */

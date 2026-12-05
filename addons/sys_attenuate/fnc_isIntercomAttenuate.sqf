@@ -10,7 +10,7 @@
  * Is other unit speaking on intercom <BOOL>
  *
  * Example:
- * [unit] call acre_sys_attenuate_fnc_isIntercomAttenuate
+ * [unit] call tre_sys_attenuate_fnc_isIntercomAttenuate
  *
  * Public: No
  */

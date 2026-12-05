@@ -12,7 +12,7 @@
  * List of Radios who can communicate <ARRAY>
  *
  * Example:
- * [[ACRE_ACTIVE_RADIO], [] call acre_sys_data_fnc_getPlayerRadioList, false] call acre_sys_modes_fnc_checkAvailability
+ * [[ACRE_ACTIVE_RADIO], [] call tre_sys_data_fnc_getPlayerRadioList, false] call tre_sys_modes_fnc_checkAvailability
  *
  * Public: No
  */

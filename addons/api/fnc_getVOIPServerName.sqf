@@ -10,7 +10,7 @@
  * VOIP Server Name <STRING>
  *
  * Example:
- * [] call acre_api_fnc_getVOIPServerName
+ * [] call tre_api_fnc_getVOIPServerName
  *
  * Public: Yes
  */

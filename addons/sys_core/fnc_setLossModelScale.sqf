@@ -10,7 +10,7 @@
  * Terrain loss scale (or false on headless) <NUMBER or BOOL>
  *
  * Example:
- * [0.5] call acre_sys_core_fnc_setLossModelScale
+ * [0.5] call tre_sys_core_fnc_setLossModelScale
  *
  * Public: No
  */

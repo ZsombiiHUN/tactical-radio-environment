@@ -10,7 +10,7 @@
  * Player <OBJECT>
  *
  * Example:
- * ["1"] call acre_sys_core_fnc_ts3idToPlayer
+ * ["1"] call tre_sys_core_fnc_ts3idToPlayer
  *
  * Public: No
  */

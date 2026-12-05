@@ -12,9 +12,9 @@
  * Group modified successfully <BOOL>
  *
  * Example:
- * [[unit1, unit2], 0, 1] call acre_api_fnc_godModeModifyGroup
- * [["76561198040512062", "76561198046921073"], 0, 1] call acre_api_fnc_godModeModifyGroup
- * [{allUnits select {alive _x}}, 0, 1] call acre_api_fnc_godModeModifyGroup
+ * [[unit1, unit2], 0, 1] call tre_api_fnc_godModeModifyGroup
+ * [["76561198040512062", "76561198046921073"], 0, 1] call tre_api_fnc_godModeModifyGroup
+ * [{allUnits select {alive _x}}, 0, 1] call tre_api_fnc_godModeModifyGroup
  *
  * Public: Yes
  */

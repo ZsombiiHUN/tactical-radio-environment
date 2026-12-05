@@ -15,7 +15,7 @@
  * successful <BOOL>
  *
  * Example:
- * ["ACRE_PRC152_ID_1",2,"ACRE_PRC152_ID_2",2,HASH_CREATE,false] call acre_sys_components_fnc_attachComplexComponent
+ * ["ACRE_PRC152_ID_1",2,"ACRE_PRC152_ID_2",2,HASH_CREATE,false] call tre_sys_components_fnc_attachComplexComponent
  *
  * Public: No
  */

@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Returns the full ACRE2 channel Hash data of the specified preset name for the specified radio.
+ * Returns the full TRE channel Hash data of the specified preset name for the specified radio.
  * The channel number must be a valid channel for that type of radio.
  *
  * Arguments:
@@ -13,7 +13,7 @@
  * Hash containing all the channel preset information <HASH>
  *
  * Example:
- * _presetData = ["ACRE_PRC152", "default", 4] call acre_api_fnc_getPresetChannelData;
+ * _presetData = ["ACRE_PRC152", "default", 4] call tre_api_fnc_getPresetChannelData;
  *
  * Public: Yes
  */

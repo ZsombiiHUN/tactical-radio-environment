@@ -2,7 +2,7 @@
 /*
  * Author: ACRE2Team
  * Initialises all racks in the vehicle. Must be executed in the server. If no condition is specified,
- * the radio will be configured to match the vehicle preset defined using acre_api_fnc_setVehicleRacksPreset
+ * the radio will be configured to match the vehicle preset defined using tre_api_fnc_setVehicleRacksPreset
  * or the preset of the first player that matches the given condition if the vehicle preset is not defined.
  *
  * Arguments:
@@ -13,7 +13,7 @@
  * Setup successful <BOOL>
  *
  * Example:
- * [cursorTarget, {}] call acre_api_fnc_initVehicleRacks
+ * [cursorTarget, {}] call tre_api_fnc_initVehicleRacks
  *
  * Public: Yes
  */

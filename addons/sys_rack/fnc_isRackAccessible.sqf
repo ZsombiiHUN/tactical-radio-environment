@@ -12,7 +12,7 @@
  * Accessible <BOOL>
  *
  * Example:
- * ["acre_vrc110_id_1",acre_player] call acre_sys_rack_fnc_isRackAccessible;
+ * ["acre_vrc110_id_1",acre_player] call tre_sys_rack_fnc_isRackAccessible;
  *
  * Public: No
  */

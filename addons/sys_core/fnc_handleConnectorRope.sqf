@@ -14,8 +14,8 @@
  * None
  *
  * Example:
- * [true, _vehicle, _player, _infantryPhonePosition] call acre_sys_intercom_fnc_handleConnectorRope
- * [false] call acre_sys_intercom_fnc_handleConnectorRope
+ * [true, _vehicle, _player, _infantryPhonePosition] call tre_sys_intercom_fnc_handleConnectorRope
+ * [false] call tre_sys_intercom_fnc_handleConnectorRope
  *
  * Public: No
  */

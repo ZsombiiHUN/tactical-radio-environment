@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Checks whether the provided unit has an ACRE radio in their inventory.
+ * Checks whether the provided unit has an TRE radio in their inventory.
  *
  * Arguments:
  * 0: Unit <OBJECT>
@@ -10,7 +10,7 @@
  * Whether the unit or player has a radio <BOOL>
  *
  * Example:
- * _hasRadio = [player] call acre_api_fnc_hasRadio;
+ * _hasRadio = [player] call tre_api_fnc_hasRadio;
  *
  * Public: Yes
  */

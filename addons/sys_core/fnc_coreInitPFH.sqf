@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Informs, once all checks are passed, that all ACRE2 core components are properly loaded. It is executed
+ * Informs, once all checks are passed, that all TRE core components are properly loaded. It is executed
  * as a per frame handler until all core checks are successful.
  *
  * Arguments:
@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_core_fnc_coreInitPFH
+ * [] call tre_sys_core_fnc_coreInitPFH
  *
  * Public: No
  */

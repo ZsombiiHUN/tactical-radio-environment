@@ -10,7 +10,7 @@
  * Items <ARRAY>
  *
  * Example:
- * [acre_player] call acre_sys_core_fnc_uniqueItems
+ * [acre_player] call tre_sys_core_fnc_uniqueItems
  *
  * Public: No
  */

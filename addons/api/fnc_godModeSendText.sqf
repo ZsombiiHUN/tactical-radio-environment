@@ -11,7 +11,7 @@
  * Text message sent successfully <BOOL>
  *
  * Example:
- * ["sample text", 2] call acre_api_fnc_godModeSendText
+ * ["sample text", 2] call tre_api_fnc_godModeSendText
  *
  * Public: Yes
  */

@@ -13,7 +13,7 @@
  * Value of the given field <ANY>
  *
  * Example:
- * ["ACRE_PRC148", "default", 2, "label"] call acre_api_fnc_getPresetChannelField;
+ * ["ACRE_PRC148", "default", 2, "label"] call tre_api_fnc_getPresetChannelField;
  *
  * Public: Yes
  */

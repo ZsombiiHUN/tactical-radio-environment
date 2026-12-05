@@ -10,7 +10,7 @@
  * Parameters to send to TeamSpeak <ARRAY>
  *
  * Example:
- * [unit] call acre_sys_core_fnc_processDirectSpeaker
+ * [unit] call tre_sys_core_fnc_processDirectSpeaker
  *
  * Public: No
  */
@@ -54,7 +54,7 @@ private _unitPos = getPosASL _unit;
 private _zeusPos = [0, 0, 0];
 private _zeusDistancePriority = false;
 
-// Right now ACRE only supports one listener pos, use the closest position while in Zeus
+// Right now TRE only supports one listener pos, use the closest position while in Zeus
 if (_zeusAdjustments) then {
     _speakingType = "z";
     _zeusPos = getPosASL curatorCamera;

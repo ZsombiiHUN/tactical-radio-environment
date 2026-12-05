@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [cursorTarget] call acre_sys_intercom_fnc_configInfantryPhone
+ * [cursorTarget] call tre_sys_intercom_fnc_configInfantryPhone
  *
  * Public: No
  */

@@ -15,7 +15,7 @@
  * Success <BOOL>
  *
  * Example:
- * ["ACRE_PRC117F_ID_1"] call acre_sys_prc117f_fnc_openGui
+ * ["ACRE_PRC117F_ID_1"] call tre_sys_prc117f_fnc_openGui
  *
  * Public: No
  */

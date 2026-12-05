@@ -11,7 +11,7 @@
  * Accessible <BOOL>
  *
  * Example:
- * ["ACRE_PRC152_ID_1", acre_player] call acre_sys_rack_fnc_isRadioHearable;
+ * ["ACRE_PRC152_ID_1", acre_player] call tre_sys_rack_fnc_isRadioHearable;
  *
  * Public: No
  */

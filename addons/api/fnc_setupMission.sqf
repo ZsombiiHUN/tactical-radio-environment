@@ -15,7 +15,7 @@
  * None
  *
  * Example:
- * [true, true] call acre_api_fnc_setupMission;
+ * [true, true] call tre_api_fnc_setupMission;
  *
  * Public: Yes
  */

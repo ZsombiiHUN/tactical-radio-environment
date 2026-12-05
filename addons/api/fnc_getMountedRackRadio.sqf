@@ -10,7 +10,7 @@
  * Mounted radio unique ID, "" if no radio is mounted <STRING>
  *
  * Example:
- * ["ACRE_VRC103_ID_1"] call acre_api_fnc_getMountedRackRadio
+ * ["ACRE_VRC103_ID_1"] call tre_api_fnc_getMountedRackRadio
  *
  * Public: Yes
  */

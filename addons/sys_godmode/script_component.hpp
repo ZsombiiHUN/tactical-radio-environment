@@ -1,6 +1,6 @@
 #define COMPONENT sys_godmode
 #define COMPONENT_BEAUTIFIED God Mode
-#include "\idi\acre\addons\main\script_mod.hpp"
+#include "\z\tre\addons\main\script_mod.hpp"
 
 // #define ALLOW_EMPTY_TARGETS
 // #define TEST_SELF_RX
@@ -16,5 +16,5 @@
     #define DEBUG_SETTINGS DEBUG_ENABLED_SYS_GODMODE
 #endif
 
-#include "\idi\acre\addons\main\script_macros.hpp"
+#include "\z\tre\addons\main\script_macros.hpp"
 #include "script_acre_component_defines.hpp"

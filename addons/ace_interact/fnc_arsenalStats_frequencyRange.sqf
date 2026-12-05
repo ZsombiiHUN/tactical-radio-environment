@@ -11,7 +11,7 @@
  * <STRING>
  *
  * Example:
- * [["..min", "...max"], configFile >> "CfgWeapons" >> "ACRE_PRC117F"] call acre_ace_interact_fnc_arsenalStats_frequencyRange
+ * [["..min", "...max"], configFile >> "CfgWeapons" >> "ACRE_PRC117F"] call tre_ace_interact_fnc_arsenalStats_frequencyRange
  *
  * Public: No
  */

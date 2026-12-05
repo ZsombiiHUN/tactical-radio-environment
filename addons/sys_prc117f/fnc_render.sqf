@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_prc117f_fnc_render
+ * [ARGUMENTS] call tre_sys_prc117f_fnc_render
  *
  * Public: No
  */
@@ -26,7 +26,7 @@ if (_this isNotEqualTo []) then {
 
 private _knobPosition = GET_STATE_DEF("knobPosition",1);
 private _knobImageStr = [_knobPosition, 2, 0] call CBA_fnc_formatNumber;
-_knobImageStr = format ["\idi\acre\addons\sys_prc117f\Data\knobs\switch\prc117f_ui_swtch1_%1.paa", _knobImageStr];
+_knobImageStr = format ["\z\tre\addons\sys_prc117f\Data\knobs\switch\prc117f_ui_swtch1_%1.paa", _knobImageStr];
 TRACE_1("Setting knob image",_knobImageStr);
 
 (_display displayCtrl ICON_KNOB) ctrlSetText _knobImageStr;

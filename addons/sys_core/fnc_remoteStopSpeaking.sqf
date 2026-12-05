@@ -11,7 +11,7 @@
  * Handled <BOOL>
  *
  * Example:
- * ["0","0:2"] call acre_sys_core_fnc_remoteStopSpeaking
+ * ["0","0:2"] call tre_sys_core_fnc_remoteStopSpeaking
  *
  * Public: No
  */

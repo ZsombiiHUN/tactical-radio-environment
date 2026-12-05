@@ -13,7 +13,7 @@
  * Radio volume affected by intercom <NUMBER>
  *
  * Example:
- * ["acre_prc152_id_1", 0.8] call acre_sys_intercom_fnc_modifyRadioVolume
+ * ["acre_prc152_id_1", 0.8] call tre_sys_intercom_fnc_modifyRadioVolume
  *
  * Public: No
  */

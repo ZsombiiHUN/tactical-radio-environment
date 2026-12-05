@@ -14,7 +14,7 @@
  * None
  *
  * Example:
- * ["ACRE_PRC343_ID_1","detachComponent",[0],acre_sys_data_radioData getVariable "ACRE_PRC343_ID_1"] call acre_sys_components_fnc_detachComponentHandler
+ * ["ACRE_PRC343_ID_1","detachComponent",[0],tre_sys_data_radioData getVariable "ACRE_PRC343_ID_1"] call tre_sys_components_fnc_detachComponentHandler
  *
  * Public: No
  */

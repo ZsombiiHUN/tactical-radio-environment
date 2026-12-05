@@ -12,8 +12,8 @@
  * None
  *
  * Example:
- * ["something"] call acre_sys_zeus_fnc_showMessage
- * ["something %1 in %2", "strange", getPos neighborhood] call acre_sys_zeus_fnc_showMessage
+ * ["something"] call tre_sys_zeus_fnc_showMessage
+ * ["something %1 in %2", "strange", getPos neighborhood] call tre_sys_zeus_fnc_showMessage
  *
  * Public: No
  */

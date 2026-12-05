@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [idc, 0] call acre_sys_intercom_fnc_vic3ffcsOnVolumeKnobPress
+ * [idc, 0] call tre_sys_intercom_fnc_vic3ffcsOnVolumeKnobPress
  *
  * Public: No
  */

@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_gui_fnc_antennaElevationDisplay
+ * [] call tre_sys_gui_fnc_antennaElevationDisplay
  *
  * Public: No
  */
@@ -44,5 +44,5 @@
     GVAR(stanceCache) = _antennaStance;
 
     // Change antenna icon to stance
-    FNC_SETANTENNAELEVATIONTEXT(("\idi\acre\addons\sys_gui\data\ui\" + _antennaStance + ".paa"));
+    FNC_SETANTENNAELEVATIONTEXT(("\z\tre\addons\sys_gui\data\ui\" + _antennaStance + ".paa"));
 }, 0, []] call CBA_fnc_addPerFrameHandler;

@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [cursorTarget, player] call acre_sys_rack_fnc_enterVehicle
+ * [cursorTarget, player] call tre_sys_rack_fnc_enterVehicle
  *
  * Public: No
  */

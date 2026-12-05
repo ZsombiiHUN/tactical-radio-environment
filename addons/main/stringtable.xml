@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project name="ACRE">
+<Project name="TRE">
     <Package name="Main">
-        <Key ID="STR_ACRE_Main_Author">
+        <Key ID="STR_TRE_Main_Author">
             <English>ACRE2Team</English>
             <Czech>ACRE2Team</Czech>
             <French>ACRE2Team</French>
@@ -12,12 +12,12 @@
             <Russian>ACRE2Team</Russian>
             <German>ACRE2Team</German>
             <Korean>ACRE2Team</Korean>
-            <Japanese>ACRE2チーム</Japanese>
-            <Chinese>ACRE2製作組</Chinese>
-            <Chinesesimp>ACRE2制作组</Chinesesimp>
+            <Japanese>TREチーム</Japanese>
+            <Chinese>TRE製作組</Chinese>
+            <Chinesesimp>TRE制作组</Chinesesimp>
             <Turkish>ACRE2Team</Turkish>
         </Key>
-        <Key ID="STR_ACRE_Main_URL">
+        <Key ID="STR_TRE_Main_URL">
             <English>https://github.com/IDI-Systems/acre2</English>
             <Czech>https://github.com/IDI-Systems/acre2</Czech>
             <French>https://github.com/IDI-Systems/acre2</French>

@@ -15,17 +15,17 @@
  * None
  *
  * Example:
- * [ [west, "English", "French"], [east, "Russian"], [civilian, "French"] ] call acre_api_fnc_babelSetupMission;
- * [ [west, "English", "French"], [east, "Russian", "French" ] ] call acre_api_fnc_babelSetupMission;
+ * [ [west, "English", "French"], [east, "Russian"], [civilian, "French"] ] call tre_api_fnc_babelSetupMission;
+ * [ [west, "English", "French"], [east, "Russian", "French" ] ] call tre_api_fnc_babelSetupMission;
  *
  * Public: Yes
  */
 
 // Variables are provided as
-// [ [side, languages], [side, languages] ] call acre_api_fnc_babelSetupMission;
+// [ [side, languages], [side, languages] ] call tre_api_fnc_babelSetupMission;
 // OR
 // Give all sides a different language per TVT
-// [ true/false ] call acre_api_fnc_babelSetupMission
+// [ true/false ] call tre_api_fnc_babelSetupMission
 
 // Babel is not maintained on non-clients.
 if (!hasInterface) exitWith {};

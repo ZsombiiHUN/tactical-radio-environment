@@ -11,7 +11,7 @@
  * Action is available <BOOL>
  *
  * Example:
- * [cursorTarget] call acre_sys_external_fnc_checkListChildrenActions
+ * [cursorTarget] call tre_sys_external_fnc_checkListChildrenActions
  *
  * Public: No
  */

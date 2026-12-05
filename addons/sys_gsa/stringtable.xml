@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project name="ACRE">
+<Project name="TRE">
     <Package name="sys_gsa">
-        <Key ID="STR_ACRE_sys_gsa_alreadyConnected">
+        <Key ID="STR_TRE_sys_gsa_alreadyConnected">
             <English>GSA already in use</English>
             <Czech>GSA se již používá</Czech>
             <French>La GSA est déjà en cours d'utilisation.</French>
@@ -15,7 +15,7 @@
             <Chinesesimp>地钉天线正在使用</Chinesesimp>
             <Turkish>GSA Zaten Kullanımda</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_connect">
+        <Key ID="STR_TRE_sys_gsa_connect">
             <English>Connect</English>
             <Czech>Připojte</Czech>
             <French>Connecter</French>
@@ -29,7 +29,7 @@
             <Chinesesimp>连接</Chinesesimp>
             <Turkish>Bağlan</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_connected">
+        <Key ID="STR_TRE_sys_gsa_connected">
             <English>Connected to GSA</English>
             <Czech>Připojeno k GSA</Czech>
             <French>Connecté à l'antenne</French>
@@ -43,7 +43,7 @@
             <Chinesesimp>已连接至地钉天线</Chinesesimp>
             <Turkish>GSA'ya Bağlanıldı</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_disconnect">
+        <Key ID="STR_TRE_sys_gsa_disconnect">
             <English>Disconnect</English>
             <Czech>Odpojte</Czech>
             <French>Déconnecter</French>
@@ -57,7 +57,7 @@
             <Chinesesimp>断开</Chinesesimp>
             <Turkish>Bağlantıyı Kes</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_disconnected">
+        <Key ID="STR_TRE_sys_gsa_disconnected">
             <English>Disconnected from GSA</English>
             <Czech>Odpojeno od GSA</Czech>
             <French>Déconnecté de l'antenne</French>
@@ -71,7 +71,7 @@
             <Chinesesimp>已地钉天线断开</Chinesesimp>
             <Turkish>GSA'dan Bağlantı Koparıldı</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_disconnectedUnit">
+        <Key ID="STR_TRE_sys_gsa_disconnectedUnit">
             <English>You disconnected %1 from GSA</English>
             <Czech>Odpojili jste %1 od GSA</Czech>
             <French>Vous avez déconnecté %1 de l'antenne.</French>
@@ -85,7 +85,7 @@
             <Chinesesimp>你已经把%1从地钉天线断开</Chinesesimp>
             <Turkish>GSA'dan Bağlantısını Kestin:%1</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_gsaMast_description">
+        <Key ID="STR_TRE_sys_gsa_gsaMast_description">
             <English>VHF30108 Mast</English>
             <Czech>VHF30108 Stožár</Czech>
             <French>Mât pour antenne VHF30108</French>
@@ -99,7 +99,7 @@
             <Chinesesimp>VHF30108支架</Chinesesimp>
             <Turkish>VHF30108 Yükseltici Çubuğu</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_gsaWithMast_description">
+        <Key ID="STR_TRE_sys_gsa_gsaWithMast_description">
             <English>VHF30108 Ground Spike Antenna with Mast</English>
             <Czech>VHF30108 Pozemní hrotová anténa se stožárem</Czech>
             <French>Antenne VHF30108 montée sur mât</French>
@@ -113,7 +113,7 @@
             <Chinesesimp>VHF30108地钉天线和支架</Chinesesimp>
             <Turkish>Yükseltici Çubuklu VHF30108 Yer Anteni 'Spike'</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_gsaWithoutMast_description">
+        <Key ID="STR_TRE_sys_gsa_gsaWithoutMast_description">
             <English>VHF30108 Ground Spike Antenna</English>
             <Czech>VHF30108 Anténa s pozemním hrotem</Czech>
             <French>Antenne VHF30108</French>
@@ -127,7 +127,7 @@
             <Chinesesimp>VHF30108地钉天线</Chinesesimp>
             <Turkish>VHF30108 Yer Anteni 'Spike'</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_inventoryFull">
+        <Key ID="STR_TRE_sys_gsa_inventoryFull">
             <English>Inventory full</English>
             <Czech>Batoh je plný</Czech>
             <French>L'inventaire est plein.</French>
@@ -141,7 +141,7 @@
             <Chinesesimp>物品栏已满</Chinesesimp>
             <Turkish>Envanter Dolu</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_mountMast">
+        <Key ID="STR_TRE_sys_gsa_mountMast">
             <English>Mount mast</English>
             <Czech>Namontujte stožár</Czech>
             <French>Installer le mât</French>
@@ -155,7 +155,7 @@
             <Chinesesimp>装上支架</Chinesesimp>
             <Turkish>Sopa Tak</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_pickup">
+        <Key ID="STR_TRE_sys_gsa_pickup">
             <English>Pick up</English>
             <Czech>Zvednou</Czech>
             <French>Récupérer l'antenne</French>
@@ -169,7 +169,7 @@
             <Chinesesimp>捡起</Chinesesimp>
             <Turkish>Al</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_placeSpike">
+        <Key ID="STR_TRE_sys_gsa_placeSpike">
             <English>Place Spike</English>
             <Czech>Nainstalujte anténu</Czech>
             <French>Installer l'antenne</French>
@@ -183,7 +183,7 @@
             <Chinesesimp>放置地钉天线</Chinesesimp>
             <Turkish>Spike'ı Yere Koy</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_placeSpikeMast">
+        <Key ID="STR_TRE_sys_gsa_placeSpikeMast">
             <English>Place Spike w. Mast</English>
             <Czech>Nainstalujte anténu a její stožár</Czech>
             <French>Installer l'antenne et son mât</French>
@@ -197,7 +197,7 @@
             <Chinesesimp>放置地钉天线和支架</Chinesesimp>
             <Turkish>Spike'ı Sopa İle Koy</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_gsa_removeMast">
+        <Key ID="STR_TRE_sys_gsa_removeMast">
             <English>Remove mast</English>
             <Czech>Odstraňte stožár</Czech>
             <French>Retirer le mât</French>

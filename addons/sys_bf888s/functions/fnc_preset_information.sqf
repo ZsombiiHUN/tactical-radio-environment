@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_bf888s_fnc_preset_information
+ * [] call tre_sys_bf888s_fnc_preset_information
  *
  * Public: No
  */

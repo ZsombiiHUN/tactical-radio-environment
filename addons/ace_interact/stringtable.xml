@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project name="ACRE">
+<Project name="TRE">
     <Package name="ace_interact">
-        <Key ID="STR_ACRE_ace_interact_arsenalStats_effectiveRange">
+        <Key ID="STR_TRE_ace_interact_arsenalStats_effectiveRange">
             <English>Effective Range (Urban)</English>
             <French>Portée pratique (zone urbaine)</French>
             <Spanish>Rango efectivo (Urbano)</Spanish>
@@ -12,7 +12,7 @@
             <Chinesesimp>有效距离(城市)</Chinesesimp>
             <Turkish>Gerçek Güç (Şehir İçi)</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_arsenalStats_externalSpeaker">
+        <Key ID="STR_TRE_ace_interact_arsenalStats_externalSpeaker">
             <English>External Speaker</English>
             <French>Haut-parleur externe</French>
             <Spanish>Altavoz externo</Spanish>
@@ -23,7 +23,7 @@
             <Chinesesimp>扬声器</Chinesesimp>
             <Turkish>Dış Hoparlör</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_arsenalStats_frequencyRange">
+        <Key ID="STR_TRE_ace_interact_arsenalStats_frequencyRange">
             <English>Frequency Range</English>
             <French>Bande de fréquences</French>
             <Spanish>Rango de frecuencias</Spanish>
@@ -34,7 +34,7 @@
             <Chinesesimp>频率范围</Chinesesimp>
             <Turkish>Frekans Aralığı</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_arsenalStats_transmitPower">
+        <Key ID="STR_TRE_ace_interact_arsenalStats_transmitPower">
             <English>Transmit Power</English>
             <French>Puissance d'émission</French>
             <Spanish>Potencia de transmisión</Spanish>
@@ -45,7 +45,7 @@
             <Chinesesimp>传输功率</Chinesesimp>
             <Turkish>İletim Gücü</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_bendAntenna">
+        <Key ID="STR_TRE_ace_interact_bendAntenna">
             <English>Bend antenna upwards</English>
             <French>Courber l'antenne vers le haut</French>
             <Spanish>Doblar antena hacia arriba</Spanish>
@@ -58,7 +58,7 @@
             <Chinesesimp>把天线往上弯曲</Chinesesimp>
             <Turkish>Anteni Yukarı Bük</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_bindMultiPushToTalk">
+        <Key ID="STR_TRE_ace_interact_bindMultiPushToTalk">
             <English>Bind PTT</English>
             <Czech>Přiřadit klávesu pro PTT</Czech>
             <French>Définir PTT</French>
@@ -74,7 +74,7 @@
             <Chinesesimp>绑定多个按键发话</Chinesesimp>
             <Turkish>Bas-Konuş Seç</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_bothEars">
+        <Key ID="STR_TRE_ace_interact_bothEars">
             <English>Both Ears</English>
             <Czech>Obě uši</Czech>
             <French>Deux oreilles</French>
@@ -90,7 +90,7 @@
             <Chinesesimp>双耳模式</Chinesesimp>
             <Turkish>Her İki Kulak</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_channelBlockShort">
+        <Key ID="STR_TRE_ace_interact_channelBlockShort">
             <English>%1 Bk %2 Ch %3</English>
             <French>%1 Bk %2 Ch %3</French>
             <Spanish>%1 Bq %2 Cn %3</Spanish>
@@ -98,7 +98,7 @@
             <German>%1 Bk %2 Kn %3</German>
             <Japanese>%1 Blk %2 Ch %3</Japanese>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_channelNetIDShort">
+        <Key ID="STR_TRE_ace_interact_channelNetIDShort">
             <English>Chn %1 NetID %2</English>
             <French>Ch %1 NetID %2</French>
             <Spanish>Cn %1 IDRed %2</Spanish>
@@ -106,7 +106,7 @@
             <German>SP %1 FK-Nr %2</German>
             <Japanese>Ch %1 NetID %2</Japanese>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_channelShort">
+        <Key ID="STR_TRE_ace_interact_channelShort">
             <English>%1 Chn: %2</English>
             <Czech>%1 Chn: %2</Czech>
             <French>%1 Canal: %2</French>
@@ -122,7 +122,7 @@
             <Chinesesimp>%1 频道: %2</Chinesesimp>
             <Turkish>%1 Kanal:%2</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_connectors">
+        <Key ID="STR_TRE_ace_interact_connectors">
             <English>Connectors</English>
             <French>Connecteurs</French>
             <Spanish>Conectores</Spanish>
@@ -133,7 +133,7 @@
             <Chinesesimp>连接器</Chinesesimp>
             <Turkish>Bağlayıcılar</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_leftEar">
+        <Key ID="STR_TRE_ace_interact_leftEar">
             <English>Left Ear</English>
             <Czech>Levé ucho</Czech>
             <French>Oreille gauche</French>
@@ -149,7 +149,7 @@
             <Chinesesimp>左耳模式</Chinesesimp>
             <Turkish>Sol Kulak</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_lowerHeadset">
+        <Key ID="STR_TRE_ace_interact_lowerHeadset">
             <English>Lower Headset</English>
             <Czech>Sundat headset</Czech>
             <French>Baisser le casque</French>
@@ -165,7 +165,7 @@
             <Chinesesimp>取下耳机</Chinesesimp>
             <Turkish>Kulaklığını İndir</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_multiPushToTalk">
+        <Key ID="STR_TRE_ace_interact_multiPushToTalk">
             <English>PTT %1</English>
             <Czech>PTT %1</Czech>
             <French>PTT %1</French>
@@ -181,7 +181,7 @@
             <Chinesesimp>多个发话 %1</Chinesesimp>
             <Turkish>Bas-Konuş %1</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_radios">
+        <Key ID="STR_TRE_ace_interact_radios">
             <English>Radios</English>
             <Czech>Rádia</Czech>
             <French>Radios</French>
@@ -197,7 +197,7 @@
             <Chinesesimp>无线电</Chinesesimp>
             <Turkish>Telsizler</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_raiseHeadset">
+        <Key ID="STR_TRE_ace_interact_raiseHeadset">
             <English>Raise Headset</English>
             <Czech>Nasadit headset</Czech>
             <French>Mettre le casque</French>
@@ -213,7 +213,7 @@
             <Chinesesimp>戴上耳机</Chinesesimp>
             <Turkish>Kulaklığını Tak</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_rightEar">
+        <Key ID="STR_TRE_ace_interact_rightEar">
             <English>Right Ear</English>
             <Czech>Pravé ucho</Czech>
             <French>Oreille droite</French>
@@ -229,7 +229,7 @@
             <Chinesesimp>右耳模式</Chinesesimp>
             <Turkish>Sağ Kulak</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_setAsActive">
+        <Key ID="STR_TRE_ace_interact_setAsActive">
             <English>Set as Active</English>
             <Czech>Nastavit jako aktivní</Czech>
             <French>Définir comme active</French>
@@ -245,7 +245,7 @@
             <Chinesesimp>设为启用</Chinesesimp>
             <Turkish>Aktif Olarak Ata</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_setAsMultiPTT">
+        <Key ID="STR_TRE_ace_interact_setAsMultiPTT">
             <English>Set as PTT %1</English>
             <Czech>Nastavit jako PTT</Czech>
             <French>Définir comme PTT %1</French>
@@ -261,7 +261,7 @@
             <Chinesesimp>设定多个发话 %1</Chinesesimp>
             <Turkish>Bas-Konuş Olarak Seç %1</Turkish>
         </Key>
-        <Key ID="STR_ACRE_ace_interact_straightenAntenna">
+        <Key ID="STR_TRE_ace_interact_straightenAntenna">
             <English>Straighten antenna</English>
             <French>Redresser l'antenne</French>
             <Spanish>Enderezar antena</Spanish>

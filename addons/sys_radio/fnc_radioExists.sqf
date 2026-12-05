@@ -10,7 +10,7 @@
  * Radio exists? <BOOL>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_radio_fnc_radioExists
+ * [ARGUMENTS] call tre_sys_radio_fnc_radioExists
  *
  * Public: No
  */

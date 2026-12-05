@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * ["acre_prc152_id_1", false] call acre_sys_radio_fnc_setRadioOpenState
+ * ["acre_prc152_id_1", false] call tre_sys_radio_fnc_setRadioOpenState
  *
  * Public: No
  */

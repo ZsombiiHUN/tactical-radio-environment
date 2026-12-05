@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_prc148_fnc_setOnOffState
+ * [ARGUMENTS] call tre_sys_prc148_fnc_setOnOffState
  *
  * Public: No
  */

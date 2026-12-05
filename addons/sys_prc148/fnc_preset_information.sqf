@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_prc148_fnc_preset_information
+ * [ARGUMENTS] call tre_sys_prc148_fnc_preset_information
  *
  * Public: No
  */

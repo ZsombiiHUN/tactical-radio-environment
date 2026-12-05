@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * This function is used to test the API functions. Test results will be outputted to the global variable acre_api_testResults.
+ * This function is used to test the API functions. Test results will be outputted to the global variable tre_api_testResults.
  *
  * Arguments:
  * None
@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * call compile preprocessFileLineNumbers "idi\acre\addons\api\fnc_tests.sqf"
+ * call compile preprocessFileLineNumbers "z\tre\addons\api\fnc_tests.sqf"
  *
  * Public: No
  */
@@ -26,61 +26,61 @@ private ["_test"];
 
 
 /*
-acre_api_fnc_getBaseRadio
+tre_api_fnc_getBaseRadio
 parameters: radioId string
 return: parent class string
 */
 _test = ["ACRE_PRC343_ID_1"] call EFUNC(api,getBaseRadio);
 if (ASSERT_STRING(_test,"ACRE_PRC343")) then {
-    PASS(acre_api_fnc_getBaseRadio);
+    PASS(tre_api_fnc_getBaseRadio);
 } else {
-    FAIL(acre_api_fnc_getBaseRadio);
+    FAIL(tre_api_fnc_getBaseRadio);
 };
 
 /*
-acre_api_fnc_getBaseRadio
+tre_api_fnc_getBaseRadio
 parameters: radioId string
 return: parent class string
 */
 _test = [player, "ACRE_PRC343"] call EFUNC(api,hasKindOfRadio);
 if (ASSERT_BOOL(_test,true)) then {
-    PASS(acre_api_fnc_hasKindOfradio);
+    PASS(tre_api_fnc_hasKindOfradio);
 } else {
-    FAIL(acre_api_fnc_hasKindOfRadio);
+    FAIL(tre_api_fnc_hasKindOfRadio);
 };
 
 /*
-acre_api_fnc_getCurrentRadio
+tre_api_fnc_getCurrentRadio
 parameters: none
 return: radioId string
 */
 _test = [] call EFUNC(api,getCurrentRadio);
 if (ASSERT_TYPE(_test,"")) then {
-    PASS(acre_api_fnc_getCurrentRadio);
+    PASS(tre_api_fnc_getCurrentRadio);
 } else {
-    FAIL(acre_api_fnc_getCurrentRadio);
+    FAIL(tre_api_fnc_getCurrentRadio);
 };
 
 /*
-acre_api_fnc_getCurrentRadioList
+tre_api_fnc_getCurrentRadioList
 parameters: none
 return: array of radioIds
 */
 _test = [] call EFUNC(api,getCurrentRadioList);
 if (ASSERT_TYPE(_test,[])) then {
-    PASS(acre_api_fnc_getCurrentRadioList);
+    PASS(tre_api_fnc_getCurrentRadioList);
 } else {
-    FAIL(acre_api_fnc_getCurrentRadioList);
+    FAIL(tre_api_fnc_getCurrentRadioList);
 };
 
 /*
-acre_api_fnc_getCurrentRadioList
+tre_api_fnc_getCurrentRadioList
 parameters: none
 return: array of radioIds
 */
 _test = [] call EFUNC(api,getCurrentRadioList);
 if (ASSERT_TYPE(_test,[])) then {
-    PASS(acre_api_fnc_getCurrentRadioList);
+    PASS(tre_api_fnc_getCurrentRadioList);
 } else {
-    FAIL(acre_api_fnc_getCurrentRadioList);
+    FAIL(tre_api_fnc_getCurrentRadioList);
 };

@@ -8,7 +8,7 @@
  * Interfaces:
  *  - RVExtensionArgs (current): "connect", "send", "close", "reset", "status", "version".
  *    Incoming messages are delivered through the extension callback as
- *    ("ACRE2Arma", "msg", <message>); a lost connection is reported as ("ACRE2Arma", "disconnected", <reason>).
+ *    ("tre_arma", "msg", <message>); a lost connection is reported as ("tre_arma", "disconnected", <reason>).
  *  - RVExtension (legacy): "0" connect, "1" close, "2<msg>" send, "3" read, "4" reset.
  *    Kept so older script versions keep working; incoming messages are queued and polled with "3".
  *
@@ -33,8 +33,8 @@
 #define ACRE_PIPE_SUFFIX ""
 #endif
 
-#define FROM_PIPENAME_TS "\\\\.\\pipe\\acre_comm_pipe_fromTS" ACRE_PIPE_SUFFIX
-#define TO_PIPENAME_TS   "\\\\.\\pipe\\acre_comm_pipe_toTS" ACRE_PIPE_SUFFIX
+#define FROM_PIPENAME_TS "\\\\.\\pipe\\tre_comm_pipe_fromTS" ACRE_PIPE_SUFFIX
+#define TO_PIPENAME_TS   "\\\\.\\pipe\\tre_comm_pipe_toTS" ACRE_PIPE_SUFFIX
 
 #define PIPE_COMMAND_OPEN  0
 #define PIPE_COMMAND_CLOSE 1
@@ -52,7 +52,7 @@ extern "C" {
 namespace {
     using callback_t = int (*)(char const *name, char const *function, char const *data);
 
-    constexpr char CALLBACK_NAME[] = "ACRE2Arma";
+    constexpr char CALLBACK_NAME[] = "tre_arma";
     constexpr DWORD READ_CHUNK = 4096U;
     constexpr size_t MAX_QUEUED_MESSAGES = 4096U;
 

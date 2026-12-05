@@ -11,7 +11,7 @@
  * Accessible racks <ARRAY>
  *
  * Example:
- * [vehicle acre_player, acre_player] call acre_sys_rack_fnc_getAccessibleVehicleRacks
+ * [vehicle acre_player, acre_player] call tre_sys_rack_fnc_getAccessibleVehicleRacks
  *
  * Public: No
  */

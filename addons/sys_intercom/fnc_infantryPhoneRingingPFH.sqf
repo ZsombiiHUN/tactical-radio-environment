@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [[cursorTarget, [0,0,0], [0,1,0], 1], pfhID] call acre_sys_intercom_fnc_infantryPhoneRingingPFH
+ * [[cursorTarget, [0,0,0], [0,1,0], 1], pfhID] call tre_sys_intercom_fnc_infantryPhoneRingingPFH
  *
  * Public: No
  */

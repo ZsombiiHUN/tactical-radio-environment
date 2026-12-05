@@ -10,7 +10,7 @@
  * Vehicle racks initialized <BOOL>
  *
  * Example:
- * [cursorTarget] call acre_api_fnc_areVehicleRacksInitialized
+ * [cursorTarget] call tre_api_fnc_areVehicleRacksInitialized
  *
  * Public: Yes
  */

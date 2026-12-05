@@ -10,7 +10,7 @@
  * Tree of component data <ARRAY>
  *
  * Example:
- * ["ACRE_PRC343_ID_1"] call acre_sys_components_fnc_getComponentTree
+ * ["ACRE_PRC343_ID_1"] call tre_sys_components_fnc_getComponentTree
  *
  * Public: No
  */

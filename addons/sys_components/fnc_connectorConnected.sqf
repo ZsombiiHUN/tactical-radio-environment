@@ -11,7 +11,7 @@
  * Connected <BOOL>
  *
  * Example:
- * ["ACRE_PRC343_ID_1",0] call acre_sys_components_fnc_connectorConnected
+ * ["ACRE_PRC343_ID_1",0] call tre_sys_components_fnc_connectorConnected
  *
  * Public: No
  */

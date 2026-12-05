@@ -12,7 +12,7 @@
  * Copy preset successful <BOOL>
  *
  * Example:
- * ["ACRE_PRC152", "default2", "balls"] call acre_api_fnc_copyPreset
+ * ["ACRE_PRC152", "default2", "balls"] call tre_api_fnc_copyPreset
  *
  * Public: Yes
  */

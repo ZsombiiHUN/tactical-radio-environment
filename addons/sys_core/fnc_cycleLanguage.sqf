@@ -10,7 +10,7 @@
  * false
  *
  * Example:
- * [] call acre_sys_core_fnc_cycleLanguage
+ * [] call tre_sys_core_fnc_cycleLanguage
  *
  * Public: No
  */

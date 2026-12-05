@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Displays an ACRE notification in the lower left corner. Capable of holding three lines of text and configurable colors.
+ * Displays an TRE notification in the lower left corner. Capable of holding three lines of text and configurable colors.
  *
  * Arguments:
  * 0: Unique prefixed ID <STRING>
@@ -15,7 +15,7 @@
  * None
  *
  * Example:
- * ["tag_x", "Title Line", "Line 1", "Line 2", 1, [1, 1, 1, 1]] call acre_sys_list_fnc_displayHint
+ * ["tag_x", "Title Line", "Line 1", "Line 2", 1, [1, 1, 1, 1]] call tre_sys_list_fnc_displayHint
  *
  * Public: No
  */

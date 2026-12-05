@@ -92,7 +92,7 @@ acre::Result CTS3Client::exPersistVersion( void ) {
 
     CTS3Client::setClientMetadata(ACRE_VERSION_METADATA);
 
-    ts3Functions.printMessageToCurrentTab("ACRE2 loaded and initialized");
+    ts3Functions.printMessageToCurrentTab("TRE loaded and initialized");
     ts3Functions.printMessageToCurrentTab(ACRE_VERSION_METADATA);
 
     clock_t run = clock() / CLOCKS_PER_SEC;
@@ -442,7 +442,7 @@ std::string CTS3Client::getConfigFilePath(void) {
     ts3Functions.getConfigPath(tempPath, MAX_PATH - 14);
 
     std::string tempFolder = std::string(tempPath);
-    tempFolder += "\\acre";
+    tempFolder += "\\tre";
     if (!PathFileExistsA(tempFolder.c_str())) {
         if (!CreateDirectoryA(tempFolder.c_str(), NULL)) {
             LOG("ERROR: UNABLE TO CREATE TEMP DIR");
@@ -456,7 +456,7 @@ std::string CTS3Client::getTempFilePath( void ) {
     char tempPath[MAX_PATH - 14];
     GetTempPathA(sizeof(tempPath), tempPath);
     std::string tempFolder = std::string(tempPath);
-    tempFolder += "\\acre";
+    tempFolder += "\\tre";
     if (!PathFileExistsA(tempFolder.c_str())) {
         if (!CreateDirectoryA(tempFolder.c_str(), NULL)) {
             LOG("ERROR: UNABLE TO CREATE TEMP DIR");

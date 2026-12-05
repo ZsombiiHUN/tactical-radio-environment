@@ -10,7 +10,7 @@
  * Is Unique <BOOL>
  *
  * Example:
- * ["acre_prc152_id_1"] call acre_sys_radio_fnc_isBaseClassRadio
+ * ["acre_prc152_id_1"] call tre_sys_radio_fnc_isBaseClassRadio
  *
  * Public: No
  */

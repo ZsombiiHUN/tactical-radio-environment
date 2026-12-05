@@ -1,6 +1,6 @@
 #define COMPONENT sys_prc148
 #define COMPONENT_BEAUTIFIED AN/PRC-148
-#include "\idi\acre\addons\main\script_mod.hpp"
+#include "\z\tre\addons\main\script_mod.hpp"
 
 // #define DEBUG_MODE_FULL
 // #define DISABLE_COMPILE_CACHE
@@ -14,13 +14,13 @@
     #define DEBUG_SETTINGS DEBUG_SETTINGS_SYS_PRC148
 #endif
 
-#include "\idi\acre\addons\main\script_macros.hpp"
+#include "\z\tre\addons\main\script_macros.hpp"
 
 #define NAME_PRC148 AN/PRC-148
 //#define NAME_PRC148_UHF AN/PRC-148 UHF
 
-#include "\idi\acre\addons\sys_components\script_acre_component_defines.hpp"
-#include "\idi\acre\addons\sys_rack\script_acre_rack_defines.hpp"
+#include "\z\tre\addons\sys_components\script_acre_component_defines.hpp"
+#include "\z\tre\addons\sys_rack\script_acre_rack_defines.hpp"
 
 #define BIG_LINE_1 50000
 #define BIG_LINE_2 51000

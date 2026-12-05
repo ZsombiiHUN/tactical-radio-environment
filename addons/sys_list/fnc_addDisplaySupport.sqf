@@ -11,7 +11,7 @@
  * Index <NUMBER>
  *
  * Example:
- * [312] call acre_sys_list_fnc_addDisplaySupport
+ * [312] call tre_sys_list_fnc_addDisplaySupport
  *
  * Public: No
  */

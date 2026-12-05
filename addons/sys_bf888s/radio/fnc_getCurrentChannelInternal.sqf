@@ -10,7 +10,7 @@
  * Identity of the current channel <NUMBER>
  *
  * Example:
- * ["ACRE_BF888S_ID_1"] call acre_sys_bf888s_fnc_getCurrentChannelInternal
+ * ["ACRE_BF888S_ID_1"] call tre_sys_bf888s_fnc_getCurrentChannelInternal
  *
  * Public: No
  */

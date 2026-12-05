@@ -53,7 +53,7 @@ class PRC343_RadioDialog {
             h = QUOTE(SCALE*0.1*SafeZoneH);
             colorBackground[] = {1, 0, 0, 0};
             text = "";
-            onMouseButtonUp = "[_this,0] call acre_sys_prc343_fnc_onChannelKnobPress";
+            onMouseButtonUp = "[_this,0] call tre_sys_prc343_fnc_onChannelKnobPress";
             toolTip = ECSTRING(sys_radio,ui_ChangeChannel);
         END_CONTROL
 
@@ -94,7 +94,7 @@ class PRC343_RadioDialog {
             h = QUOTE(SCALE*0.05*SafeZoneH);
             //colorBackground[] = {1, 1, 1, 0.2};
             text = "";
-            onMouseButtonUp = "[_this,1] call acre_sys_prc343_fnc_onChannelKnobPress";
+            onMouseButtonUp = "[_this,1] call tre_sys_prc343_fnc_onChannelKnobPress";
             toolTip = QUOTE(Current channel block: 1);
         END_CONTROL
     };

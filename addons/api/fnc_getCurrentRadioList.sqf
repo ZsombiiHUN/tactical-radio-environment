@@ -10,7 +10,7 @@
  * Array of radio IDs which are strings <ARRAY>
  *
  * Example:
- * [] call acre_api_fnc_getCurrentRadioList;
+ * [] call tre_api_fnc_getCurrentRadioList;
  *
  * Public: Yes
  */

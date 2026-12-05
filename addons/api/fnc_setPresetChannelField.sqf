@@ -15,7 +15,7 @@
  * Success on setting the channel field data <BOOL>
  *
  * Example:
- * ["ACRE_PRC148", "default", 5, "label", "COY"] call acre_api_fnc_setPresetChannelField;
+ * ["ACRE_PRC148", "default", 5, "label", "COY"] call tre_api_fnc_setPresetChannelField;
  *
  * Public: Yes
  */

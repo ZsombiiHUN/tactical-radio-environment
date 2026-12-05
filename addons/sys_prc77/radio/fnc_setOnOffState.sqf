@@ -14,7 +14,7 @@
  * None
  *
  * Example:
- * ["ACRE_PRC77_ID_1", "setOnOffState", 1, [], false] call acre_sys_prc77_fnc_setOnOffState
+ * ["ACRE_PRC77_ID_1", "setOnOffState", 1, [], false] call tre_sys_prc77_fnc_setOnOffState
  *
  * Public: No
  */

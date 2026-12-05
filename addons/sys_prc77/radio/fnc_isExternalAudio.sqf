@@ -15,7 +15,7 @@
  * False <BOOL>
  *
  * Example:
- * ["ACRE_PRC77_ID_1", "isExternalAudio", [], [], false] call acre_sys_prc77_fnc_isExternalAudio
+ * ["ACRE_PRC77_ID_1", "isExternalAudio", [], [], false] call tre_sys_prc77_fnc_isExternalAudio
  *
  * Public: No
  */

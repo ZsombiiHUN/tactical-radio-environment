@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [0.7] call acre_api_fnc_setSelectableVoiceCurve
+ * [0.7] call tre_api_fnc_setSelectableVoiceCurve
  *
  * Public: Yes
  */

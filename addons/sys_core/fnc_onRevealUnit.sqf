@@ -12,7 +12,7 @@
  * Handled <BOOL>
  *
  * Example:
- * [player, unit, 4.0] call acre_sys_core_fnc_onRevealUnit
+ * [player, unit, 4.0] call tre_sys_core_fnc_onRevealUnit
  *
  * Public: No
  */

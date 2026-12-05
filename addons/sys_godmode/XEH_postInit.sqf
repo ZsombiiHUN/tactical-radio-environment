@@ -55,7 +55,7 @@ LOAD_SOUND(Acre_GodPingOff);
 }] call CBA_fnc_addEventHandler;
 
 // Keybinds - God Mode
-private _category = format ["ACRE2 %1", localize LSTRING(godMode)];
+private _category = format ["TRE %1", localize LSTRING(godMode)];
 [_category, "GodModePTTKeyCurrentChannel", [localize LSTRING(currentChannelPttKey), localize LSTRING(currentChannelPttKey_description)], {
     [GODMODE_CURRENTCHANNEL] call FUNC(handlePttKeyPress)
 }, {

@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * ["text"] call acre_sys_core_fnc_displayNotification
+ * ["text"] call tre_sys_core_fnc_displayNotification
  *
  * Public: No
  */

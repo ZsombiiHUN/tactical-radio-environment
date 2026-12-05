@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [_this] call acre_sys_prc77_snapbackFunctionKnob
+ * [_this] call tre_sys_prc77_snapbackFunctionKnob
  *
  * Public: No
  */

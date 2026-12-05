@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * [ARGUMENTS] call acre_sys_rack_fnc_onReturnRadioId
+ * [ARGUMENTS] call tre_sys_rack_fnc_onReturnRadioId
  *
  * Public: No
  */

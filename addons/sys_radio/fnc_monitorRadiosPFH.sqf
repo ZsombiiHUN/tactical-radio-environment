@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [] call acre_sys_radio_fnc_monitorRadiosPFH
+ * [] call tre_sys_radio_fnc_monitorRadiosPFH
  *
  * Public: No
  */

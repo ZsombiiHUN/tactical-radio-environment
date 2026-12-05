@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [cursorTarget] call acre_sys_intercom_fnc_configIntercom
+ * [cursorTarget] call tre_sys_intercom_fnc_configIntercom
  *
  * Public: No
  */

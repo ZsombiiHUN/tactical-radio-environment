@@ -10,7 +10,7 @@
  * Array of actions <ARRAY>
  *
  * Example:
- * [vehicle acre_player] call acre_sys_rack_fnc_rackListChildrenActions
+ * [vehicle acre_player] call tre_sys_rack_fnc_rackListChildrenActions
  *
  * Public: No
  */

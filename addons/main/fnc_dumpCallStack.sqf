@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * call acre_main_fnc_dumpCallStack
+ * call tre_main_fnc_dumpCallStack
  *
  * Public: No
  */

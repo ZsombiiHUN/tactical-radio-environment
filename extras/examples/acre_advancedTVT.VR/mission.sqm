@@ -22,7 +22,7 @@ binarizationWanted=0;
 addons[]=
 {
 	"A3_Characters_F",
-	"acre_api"
+	"tre_api"
 };
 class AddonsMetaData
 {
@@ -38,9 +38,9 @@ class AddonsMetaData
 		};
 		class Item1
 		{
-			className="acre_api";
-			name="acre_api";
-			author="ACRE2 Team";
+			className="tre_api";
+			name="tre_api";
+			author="TRE Team";
 		};
 	};
 };
@@ -804,12 +804,12 @@ class Mission
 				position[]={3964.6938,5,4536.3784};
 			};
 			id=113;
-			type="acre_api_basicMissionSetup";
+			type="tre_api_basicMissionSetup";
 			class CustomAttributes
 			{
 				class Attribute0
 				{
-					property="acre_api_basicMissionSetup_DefaultRadio";
+					property="tre_api_basicMissionSetup_DefaultRadio";
 					expression="_this setVariable ['DefaultRadio',_value,true];";
 					class Value
 					{
@@ -828,7 +828,7 @@ class Mission
 				};
 				class Attribute1
 				{
-					property="acre_api_basicMissionSetup_BabelSetup";
+					property="tre_api_basicMissionSetup_BabelSetup";
 					expression="_this setVariable ['BabelSetup',_value,true];";
 					class Value
 					{
@@ -847,7 +847,7 @@ class Mission
 				};
 				class Attribute2
 				{
-					property="acre_api_basicMissionSetup_RadioSetup";
+					property="tre_api_basicMissionSetup_RadioSetup";
 					expression="_this setVariable ['RadioSetup',_value,true];";
 					class Value
 					{
@@ -866,7 +866,7 @@ class Mission
 				};
 				class Attribute3
 				{
-					property="acre_api_basicMissionSetup_DefaultRadio_Three";
+					property="tre_api_basicMissionSetup_DefaultRadio_Three";
 					expression="_this setVariable ['DefaultRadio_Three',_value,true];";
 					class Value
 					{
@@ -885,7 +885,7 @@ class Mission
 				};
 				class Attribute4
 				{
-					property="acre_api_basicMissionSetup_DefaultRadio_Four";
+					property="tre_api_basicMissionSetup_DefaultRadio_Four";
 					expression="_this setVariable ['DefaultRadio_Four',_value,true];";
 					class Value
 					{
@@ -904,7 +904,7 @@ class Mission
 				};
 				class Attribute5
 				{
-					property="acre_api_basicMissionSetup_DefaultRadio_Two";
+					property="tre_api_basicMissionSetup_DefaultRadio_Two";
 					expression="_this setVariable ['DefaultRadio_Two',_value,true];";
 					class Value
 					{
@@ -932,12 +932,12 @@ class Mission
 				position[]={4030.1975,5,4536.4922};
 			};
 			id=114;
-			type="acre_api_DifficultySettings";
+			type="tre_api_DifficultySettings";
 			class CustomAttributes
 			{
 				class Attribute0
 				{
-					property="acre_api_DifficultySettings_Interference";
+					property="tre_api_DifficultySettings_Interference";
 					expression="_this setVariable ['Interference',_value,true];";
 					class Value
 					{
@@ -956,7 +956,7 @@ class Mission
 				};
 				class Attribute1
 				{
-					property="acre_api_DifficultySettings_SignalLoss";
+					property="tre_api_DifficultySettings_SignalLoss";
 					expression="_this setVariable ['SignalLoss',_value,true];";
 					class Value
 					{
@@ -975,7 +975,7 @@ class Mission
 				};
 				class Attribute2
 				{
-					property="acre_api_DifficultySettings_IgnoreAntennaDirection";
+					property="tre_api_DifficultySettings_IgnoreAntennaDirection";
 					expression="_this setVariable ['IgnoreAntennaDirection',_value,true];";
 					class Value
 					{
@@ -994,7 +994,7 @@ class Mission
 				};
 				class Attribute3
 				{
-					property="acre_api_DifficultySettings_FullDuplex";
+					property="tre_api_DifficultySettings_FullDuplex";
 					expression="_this setVariable ['FullDuplex',_value,true];";
 					class Value
 					{

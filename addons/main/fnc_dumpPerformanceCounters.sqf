@@ -10,13 +10,13 @@
  * None
  *
  * Example:
- * call acre_main_fnc_dumpPerformanceCounters
+ * call tre_main_fnc_dumpPerformanceCounters
  *
  * Public: No
  */
 INFO_1("dumpPerformanceCounters %1",_this);
 
-diag_log text format ["REGISTERED ACRE PFH HANDLERS (%1)", count ACRE_PFH];
+diag_log text format ["REGISTERED TRE PFH HANDLERS (%1)", count ACRE_PFH];
 diag_log text format ["-------------------------------------------"];
 if (isNil "ACRE_PFH") then {
     diag_log text "- ACRE_PFH is nil";

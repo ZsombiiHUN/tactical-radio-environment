@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Project name="ACRE">
+<Project name="TRE">
     <Package name="sys_core">
-        <Key ID="STR_ACRE_sys_core_AltPTTKey1">
+        <Key ID="STR_TRE_sys_core_AltPTTKey1">
             <English>Radio 1 Transmit (PTT 1)</English>
             <Czech>Klávesa rádia 1</Czech>
             <French>Transmettre sur radio 1</French>
@@ -16,7 +16,7 @@
             <Chinesesimp>无线电1发话(按键发话1)</Chinesesimp>
             <Turkish>Telsiz 1'de Konuşma (Bas-Konuş 1)</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_AltPTTKey1_description">
+        <Key ID="STR_TRE_sys_core_AltPTTKey1_description">
             <English>Transmit on first radio and set it as active.</English>
             <Czech>Použít první rádio v inventáři k mluvení.</Czech>
             <French>Utilise la première radio de l'inventaire pour transmettre.</French>
@@ -32,7 +32,7 @@
             <Chinesesimp>使用物品栏内第一个无线电进行通话。</Chinesesimp>
             <Turkish>İlk telsizde konuş ve telsizi aktif olarak ata</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_AltPTTKey2">
+        <Key ID="STR_TRE_sys_core_AltPTTKey2">
             <English>Radio 2 Transmit (PTT 2)</English>
             <Czech>Klávesa rádia 2</Czech>
             <French>Transmettre sur radio 2</French>
@@ -47,7 +47,7 @@
             <Chinesesimp>无线电2发话(按键发话2)</Chinesesimp>
             <Turkish>Telsiz 2'de Konuşma (Bas-Konuş 2)</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_AltPTTKey2_description">
+        <Key ID="STR_TRE_sys_core_AltPTTKey2_description">
             <English>Transmit on second radio and set it as active.</English>
             <Czech>Použít druhé rádio v inventáři k mluvení.</Czech>
             <French>Utilise la seconde radio de l'inventaire pour transmettre.</French>
@@ -63,7 +63,7 @@
             <Chinesesimp>使用物品栏内第二个无线电进行通话。</Chinesesimp>
             <Turkish>İkinci telsizde konuş ve telsizi aktif olarak ata</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_AltPTTKey3">
+        <Key ID="STR_TRE_sys_core_AltPTTKey3">
             <English>Radio 3 Transmit (PTT 3)</English>
             <Czech>Klávesa rádia 3</Czech>
             <French>Transmettre sur radio 3</French>
@@ -78,7 +78,7 @@
             <Chinesesimp>无线电3发话(按键发话3)</Chinesesimp>
             <Turkish>Telsiz 3'de Konuşma (Bas-Konuş 3)</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_AltPTTKey3_description">
+        <Key ID="STR_TRE_sys_core_AltPTTKey3_description">
             <English>Transmit on third radio and set it as active.</English>
             <Czech>Použít třetí rádio v inventáři k mluvení.</Czech>
             <French>Utilise la troisième radio de l'inventaire pour transmettre.</French>
@@ -94,7 +94,7 @@
             <Chinesesimp>使用物品栏内第三个无线电进行通话。</Chinesesimp>
             <Turkish>Üçüncü telsizde konuş ve telsizi aktif olarak ata</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_AntennaDirBent">
+        <Key ID="STR_TRE_sys_core_AntennaDirBent">
             <English>Antenna bent</English>
             <Czech>Anténa je ohnutá</Czech>
             <French>Antenne courbée</French>
@@ -108,7 +108,7 @@
             <Chinesesimp>天线已弯曲</Chinesesimp>
             <Turkish>Anten Büküldü</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_AntennaDirStraight">
+        <Key ID="STR_TRE_sys_core_AntennaDirStraight">
             <English>Antenna straightened</English>
             <Czech>Anténa se narovnala</Czech>
             <French>Antenne redressée</French>
@@ -122,7 +122,7 @@
             <Chinesesimp>天线已拉直</Chinesesimp>
             <Turkish>Anten Düzleştirildi</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_AntennaDirToggle">
+        <Key ID="STR_TRE_sys_core_AntennaDirToggle">
             <English>Antenna Direction Toggle</English>
             <Czech>Přepínač směru antény</Czech>
             <French>Changer l'orientation de l'antenne</French>
@@ -136,7 +136,7 @@
             <Chinesesimp>天线方向切换</Chinesesimp>
             <Turkish>Anten Yönünü Değiştir</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_BabelCycleKey">
+        <Key ID="STR_TRE_sys_core_BabelCycleKey">
             <English>Babel Cycle Language</English>
             <Czech>Změnit jazyk Babelu</Czech>
             <French>Commuter langue Babel</French>
@@ -152,22 +152,22 @@
             <Chinesesimp>切换模拟多国语言</Chinesesimp>
             <Turkish>Babel Dil Değiştir</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_CategoryUI">
-            <English>ACRE2 UI</English>
-            <Czech>ACRE2 UI</Czech>
-            <French>ACRE2 IU</French>
-            <Spanish>ACRE2 Interfaz</Spanish>
-            <Italian>ACRE2 IU</Italian>
-            <Polish>ACRE2 UI</Polish>
-            <Portuguese>IU ACRE2</Portuguese>
-            <Russian>ACRE2 Интерфейс</Russian>
-            <German>ACRE2 Nutzeroberfläche</German>
-            <Japanese>ACRE2 UI</Japanese>
-            <Chinese>ACRE 2 界面</Chinese>
-            <Chinesesimp>ACRE2 界面</Chinesesimp>
-            <Turkish>ACRE2 Arayüz</Turkish>
+        <Key ID="STR_TRE_sys_core_CategoryUI">
+            <English>TRE UI</English>
+            <Czech>TRE UI</Czech>
+            <French>TRE IU</French>
+            <Spanish>TRE Interfaz</Spanish>
+            <Italian>TRE IU</Italian>
+            <Polish>TRE UI</Polish>
+            <Portuguese>IU TRE</Portuguese>
+            <Russian>TRE Интерфейс</Russian>
+            <German>TRE Nutzeroberfläche</German>
+            <Japanese>TRE UI</Japanese>
+            <Chinese>TRE 2 界面</Chinese>
+            <Chinesesimp>TRE 界面</Chinesesimp>
+            <Turkish>TRE Arayüz</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_DefaultPTTKey">
+        <Key ID="STR_TRE_sys_core_DefaultPTTKey">
             <English>Active Radio Transmit</English>
             <Czech>Aktivní klávesa rádia</Czech>
             <French>Transmettre sur radio active</French>
@@ -183,7 +183,7 @@
             <Chinesesimp>预设无线电按键</Chinesesimp>
             <Turkish>Aktif Telsizde Konuşma</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_DefaultPTTKey_description">
+        <Key ID="STR_TRE_sys_core_DefaultPTTKey_description">
             <English>Transmit on currently active radio.</English>
             <Czech>Použít právě zvolené rádio k mluvení.</Czech>
             <French>Utilise la radio actuellement sélectionnée pour transmettre.</French>
@@ -199,7 +199,7 @@
             <Chinesesimp>使用目前选择的无线电进行通话。</Chinesesimp>
             <Turkish>Aktif olan telsizde konuşmak için</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_HeadSet">
+        <Key ID="STR_TRE_sys_core_HeadSet">
             <English>Toggle Headset/Spectators</English>
             <Czech>Přepnout headset/diváky</Czech>
             <French>Alterner casque/haut-parleur</French>
@@ -215,7 +215,7 @@
             <Chinesesimp>切换耳机 / 切换观战</Chinesesimp>
             <Turkish>Kulaklık/Spectator Arasında Geçiş Yap</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_NextChannel">
+        <Key ID="STR_TRE_sys_core_NextChannel">
             <English>Next Channel (Active Radio)</English>
             <Czech>Další kanál</Czech>
             <French>Canal suivant (radio active)</French>
@@ -231,16 +231,16 @@
             <Chinesesimp>下一个频道 (目前使用的无线电)</Chinesesimp>
             <Turkish>Sonraki Kanal (Aktif Telsizde)</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_Options">
-            <English>ACRE Options</English>
-            <Czech>ACRE Nastavení</Czech>
-            <French>Options ACRE</French>
-            <Spanish>Opciones ACRE</Spanish>
-            <Italian>Opzioni ACRE</Italian>
-            <German>ACRE-Optionen</German>
-            <Japanese>ACRE 設定</Japanese>
+        <Key ID="STR_TRE_sys_core_Options">
+            <English>TRE Options</English>
+            <Czech>TRE Nastavení</Czech>
+            <French>Options TRE</French>
+            <Spanish>Opciones TRE</Spanish>
+            <Italian>Opzioni TRE</Italian>
+            <German>TRE-Optionen</German>
+            <Japanese>TRE 設定</Japanese>
         </Key>
-        <Key ID="STR_ACRE_sys_core_PreviousChannel">
+        <Key ID="STR_TRE_sys_core_PreviousChannel">
             <English>Previous Channel (Active Radio)</English>
             <Czech>Předchozí kanál</Czech>
             <French>Canal précédent (radio active)</French>
@@ -256,7 +256,7 @@
             <Chinesesimp>上一个频道 (目前使用的无线电)</Chinesesimp>
             <Turkish>Önceki Kanal (Aktif Telsizde)</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_RadioBothEars">
+        <Key ID="STR_TRE_sys_core_RadioBothEars">
             <English>Radio Both Ears (Active Radio)</English>
             <Czech>Rádio do prostředního ucha</Czech>
             <French>Radio deux oreilles (radio active)</French>
@@ -272,7 +272,7 @@
             <Chinesesimp>用双耳收听无线电</Chinesesimp>
             <Turkish>Telsiz Her İki Kulak (Aktif Telsiz)</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_RadioLeftEar">
+        <Key ID="STR_TRE_sys_core_RadioLeftEar">
             <English>Radio Left Ear (Active Radio)</English>
             <Czech>Rádio do levého ucha</Czech>
             <French>Radio oreille gauche (radio active)</French>
@@ -288,7 +288,7 @@
             <Chinesesimp>用左耳收听无线电</Chinesesimp>
             <Turkish>Telsiz Sol Kulak (Aktif Telsiz)</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_RightRightEar">
+        <Key ID="STR_TRE_sys_core_RightRightEar">
             <English>Radio Right Ear (Active Radio)</English>
             <Czech>Rádio do pravého ucha</Czech>
             <French>Radio oreille droite (radio active)</French>
@@ -304,7 +304,7 @@
             <Chinesesimp>用右耳收听无线电</Chinesesimp>
             <Turkish>Telsiz Sağ Kulak (Aktif Telsiz)</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_antennaDirection_displayName">
+        <Key ID="STR_TRE_sys_core_antennaDirection_displayName">
             <English>Ignore Antenna Direction</English>
             <Czech>Ignorovat orientaci antény</Czech>
             <French>Ignorer l'orientation de l'antenne</French>
@@ -320,7 +320,7 @@
             <Chinesesimp>忽略天线方向</Chinesesimp>
             <Turkish>Anten Yönünü Yoksay</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_autoAntennaDirection_displayName">
+        <Key ID="STR_TRE_sys_core_autoAntennaDirection_displayName">
             <English>Automatic Antenna Direction</English>
             <Czech>Automatické nasměrování antény</Czech>
             <French>Orientation automatique de l'antenne</French>
@@ -334,7 +334,7 @@
             <Chinesesimp>自动调整天线方向</Chinesesimp>
             <Turkish>Otomatik Anten Yönü</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_defaultRadioVolume_displayName">
+        <Key ID="STR_TRE_sys_core_defaultRadioVolume_displayName">
             <English>Default Radio Volume</English>
             <Czech>Základní zvuk rádio</Czech>
             <French>Volume radio par défaut</French>
@@ -348,7 +348,7 @@
             <Chinesesimp>默认无线电音量</Chinesesimp>
             <Turkish>Varsayılan Radyo Sesi</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_disableDesyncHint_displayName">
+        <Key ID="STR_TRE_sys_core_disableDesyncHint_displayName">
             <English>Disable Gear Desync Hint</English>
             <Czech>Vypnout upozornění o desynchronizaci vybavení</Czech>
             <French>Désactiver la notification de désynchronisation d'équipement</French>
@@ -364,7 +364,7 @@
             <Chinesesimp>关闭装备不同步提示</Chinesesimp>
             <Turkish>Ekipman Desenkronize Uyarısını Gösterme</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_fullDuplex_displayName">
+        <Key ID="STR_TRE_sys_core_fullDuplex_displayName">
             <English>Full Duplex radios</English>
             <Czech>Režim plného duplexu vysílaček</Czech>
             <French>Radios full duplex</French>
@@ -380,7 +380,7 @@
             <Chinesesimp>全双工无线电台</Chinesesimp>
             <Turkish>Tam Duplex Telsizler</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_godVolume_displayName">
+        <Key ID="STR_TRE_sys_core_godVolume_displayName">
             <English>God Volume</English>
             <Czech>Zeusův zvuk</Czech>
             <French>Volume Dieu</French>
@@ -392,7 +392,7 @@
             <Chinesesimp>宙斯通话音量</Chinesesimp>
             <Turkish>Tanrı Sesi</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_headsetLowered">
+        <Key ID="STR_TRE_sys_core_headsetLowered">
             <English>Headset Lowered</English>
             <Czech>Náhlavní souprava snížena</Czech>
             <French>Casque enlevé</French>
@@ -408,7 +408,7 @@
             <Chinesesimp>取下耳机</Chinesesimp>
             <Turkish>Kulaklık İndirildi</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_headsetRaised">
+        <Key ID="STR_TRE_sys_core_headsetRaised">
             <English>Headset Raised</English>
             <Czech>Náhlavní souprava zvednutá</Czech>
             <French>Casque mis</French>
@@ -424,7 +424,7 @@
             <Chinesesimp>戴上耳机</Chinesesimp>
             <Turkish>Kulaklık Takıldı</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_incomingTransmissionNotification">
+        <Key ID="STR_TRE_sys_core_incomingTransmissionNotification">
             <English>Show incoming transmissions</English>
             <Czech>Zobrazit příchozí přenosy</Czech>
             <French>Afficher les transmissions entrantes</French>
@@ -438,7 +438,7 @@
             <Chinesesimp>显示正在进行的通讯</Chinesesimp>
             <Turkish>Gelen Mesajları Göster</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_interference_displayName">
+        <Key ID="STR_TRE_sys_core_interference_displayName">
             <English>Model Interference</English>
             <Czech>Interference radiových vln</Czech>
             <French>Modèle d'interférence</French>
@@ -454,7 +454,7 @@
             <Chinesesimp>干扰模型</Chinesesimp>
             <Turkish>Parazit Modeli</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_postmixGlobalVolume_displayName">
+        <Key ID="STR_TRE_sys_core_postmixGlobalVolume_displayName">
             <English>Post-Mix Global Volume</English>
             <Czech>Hlasitost Post-Mixu</Czech>
             <French>Volume global post-mix</French>
@@ -470,7 +470,7 @@
             <Chinesesimp>后期混音 全域音量</Chinesesimp>
             <Turkish>Mix Sonrası Global Ses</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_premixGlobalVolume_displayName">
+        <Key ID="STR_TRE_sys_core_premixGlobalVolume_displayName">
             <English>Pre-Mix Global Volume</English>
             <Czech>Hlasitost Pre-Mixu</Czech>
             <French>Volume global pré-mix</French>
@@ -486,7 +486,7 @@
             <Chinesesimp>前期混音 全域音量</Chinesesimp>
             <Turkish>Mix Öncesi Global Ses</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_rackTransmissionNotification">
+        <Key ID="STR_TRE_sys_core_rackTransmissionNotification">
             <English>Show rack transmissions</English>
             <Czech>Zobrazit rackové přenosy</Czech>
             <French>Afficher les transmissions du rack</French>
@@ -500,12 +500,12 @@
             <Chinesesimp>显示机架通讯</Chinesesimp>
             <Turkish>Rafta Gelen Mesajları Göster</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_radioNoise_displayName">
+        <Key ID="STR_TRE_sys_core_radioNoise_displayName">
             <English>Radio FX Noise</English>
             <Spanish>Efecto de Ruido de Radio</Spanish>
             <Japanese>無線効果のノイズ</Japanese>
         </Key>
-        <Key ID="STR_ACRE_sys_core_revealToAI_displayName">
+        <Key ID="STR_TRE_sys_core_revealToAI_displayName">
             <English>AI Voice Detection</English>
             <Czech>Detekce hlasu hráčů AIčky</Czech>
             <French>Détection de la voix par l'IA</French>
@@ -521,7 +521,7 @@
             <Chinesesimp>AI侦测玩家语音</Chinesesimp>
             <Turkish>Yapay Zeka Ses Fark Etmesi</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_spectatorVolume_displayName">
+        <Key ID="STR_TRE_sys_core_spectatorVolume_displayName">
             <English>Spectator Volume</English>
             <Czech>Hlasitost diváků</Czech>
             <French>Volume spectateur</French>
@@ -537,7 +537,7 @@
             <Chinesesimp>观战模式音量</Chinesesimp>
             <Turkish>Spectator Sesi</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_switchRadioEarBoth">
+        <Key ID="STR_TRE_sys_core_switchRadioEarBoth">
             <English>Set to Both Ears</English>
             <Czech>Nastavit do obou uší</Czech>
             <French>Régler sur les deux oreilles</French>
@@ -553,7 +553,7 @@
             <Chinesesimp>设置为双耳收听</Chinesesimp>
             <Turkish>Her İki Kulağa Ata</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_switchRadioEarLeft">
+        <Key ID="STR_TRE_sys_core_switchRadioEarLeft">
             <English>Set to Left Ear</English>
             <Czech>Nastavit do levého ucha</Czech>
             <French>Régler sur l'oreille gauche</French>
@@ -569,7 +569,7 @@
             <Chinesesimp>设置为左耳收听</Chinesesimp>
             <Turkish>Sol Kulağa Ata</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_switchRadioEarRight">
+        <Key ID="STR_TRE_sys_core_switchRadioEarRight">
             <English>Set to Right Ear</English>
             <Czech>Nastavit do pravého ucha</Czech>
             <French>Régler sur l'oreille droite</French>
@@ -585,7 +585,7 @@
             <Chinesesimp>设置为右耳收听</Chinesesimp>
             <Turkish>Sağ Kulağa Ata</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_terrainLoss_displayName">
+        <Key ID="STR_TRE_sys_core_terrainLoss_displayName">
             <English>Terrain Loss Coefficient</English>
             <Czech>Koeficient ztráty signálu způsobené terénem</Czech>
             <French>Coefficient d'atténuation du terrain</French>
@@ -601,7 +601,7 @@
             <Chinesesimp>地形干扰系数</Chinesesimp>
             <Turkish>Arasi Kaynaklı Parazit Katsayısı</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_ts3ChannelName_displayName">
+        <Key ID="STR_TRE_sys_core_ts3ChannelName_displayName">
             <English>TeamSpeak Channel Name</English>
             <Czech>TeamSpeak Název kanálu</Czech>
             <French>Nom du canal TeamSpeak</French>
@@ -617,7 +617,7 @@
             <Chinesesimp>Teamspeak频道名称</Chinesesimp>
             <Turkish>TeamSpeak Kanal İsmi</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_ts3ChannelPassword_displayName">
+        <Key ID="STR_TRE_sys_core_ts3ChannelPassword_displayName">
             <English>TeamSpeak Channel Password</English>
             <Czech>TeamSpeak Heslo kanálu</Czech>
             <French>Mot de passe du canal TeamSpeak</French>
@@ -632,7 +632,7 @@
             <Chinesesimp>Teamspeak频道密码</Chinesesimp>
             <Turkish>Teamspeak Kanal Parolası</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_ts3ChannelSwitch_displayName">
+        <Key ID="STR_TRE_sys_core_ts3ChannelSwitch_displayName">
             <English>TeamSpeak Channel Switch</English>
             <Czech>TeamSpeak Změna kanálu</Czech>
             <French>Changer de canal TeamSpeak</French>
@@ -648,7 +648,7 @@
             <Chinesesimp>Teamspeak频道切换</Chinesesimp>
             <Turkish>TeamSpeak Kanal Değiştirmesi</Turkish>
         </Key>
-        <Key ID="STR_ACRE_sys_core_unmuteClients_displayName">
+        <Key ID="STR_TRE_sys_core_unmuteClients_displayName">
             <English>Unmute Clients</English>
             <Czech>Zrušit ztlumení diváků</Czech>
             <French>Démuter les clients</French>

@@ -10,7 +10,7 @@
  * True <BOOL>
  *
  * Example:
- * [DisplayID] call acre_sys_prc343_fnc_render
+ * [DisplayID] call tre_sys_prc343_fnc_render
  *
  * Public: No
  */
@@ -67,8 +67,8 @@ if (_currentView == 0) then {
         (RADIO_CTRL(_x)) ctrlCommit 0;
     } forEach [106,107];
 
-    RADIO_CTRL(106) ctrlSetText format ["\idi\acre\addons\sys_prc343\Data\knobs\channel\prc343_ui_pre_%1.paa", _currentChannel + 1];
-    RADIO_CTRL(107) ctrlSetText format ["\idi\acre\addons\sys_prc343\Data\knobs\volume\prc343_ui_vol_%1.paa", _currentVolumeKnobState];
+    RADIO_CTRL(106) ctrlSetText format ["\z\tre\addons\sys_prc343\Data\knobs\channel\prc343_ui_pre_%1.paa", _currentChannel + 1];
+    RADIO_CTRL(107) ctrlSetText format ["\z\tre\addons\sys_prc343\Data\knobs\volume\prc343_ui_vol_%1.paa", _currentVolumeKnobState];
     RADIO_CTRL(202) ctrlSetTooltip format ["%1: %2%3", LELSTRING(sys_radio,ui_CurrentVolume),round (_currentVolume * 100), "%"];
     RADIO_CTRL(99999) ctrlSetText QPATHTOF(Data\static\prc343_ui_backplate.paa);
 

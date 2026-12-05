@@ -12,7 +12,7 @@
  * Voice Level <NUMBER>
  *
  * Example:
- * [0.5] call acre_sys_gui_fnc_setVoiceCurveLevel
+ * [0.5] call tre_sys_gui_fnc_setVoiceCurveLevel
  *
  * Public: No
  */

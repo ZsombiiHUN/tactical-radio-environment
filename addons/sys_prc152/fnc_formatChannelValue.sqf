@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_prc152_fnc_formatChannelValue
+ * [ARGUMENTS] call tre_sys_prc152_fnc_formatChannelValue
  *
  * Public: No
  */

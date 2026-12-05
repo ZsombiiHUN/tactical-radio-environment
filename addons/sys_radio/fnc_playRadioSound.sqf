@@ -14,7 +14,7 @@
  * None
  *
  * Example:
- * ["ACRE_PRC343_ID_1", "Acre_GenericClickOff", [0,0,0], [0,1,0], 0.3] call acre_sys_radio_fnc_playRadioSound
+ * ["ACRE_PRC343_ID_1", "Acre_GenericClickOff", [0,0,0], [0,1,0], 0.3] call tre_sys_radio_fnc_playRadioSound
  *
  * Public: No
  */

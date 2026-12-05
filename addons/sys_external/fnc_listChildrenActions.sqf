@@ -10,7 +10,7 @@
  * Array of actions <ARRAY>
  *
  * Example:
- * [cursorTarget] call acre_sys_external_fnc_listChildrenActions
+ * [cursorTarget] call tre_sys_external_fnc_listChildrenActions
  *
  * Public: No
  */

@@ -10,7 +10,7 @@
  * Interaction Available <BOOL>
  *
  * Example:
- * [] call acre_sys_intercom_fnc_checkInfantryPhoneAvailability
+ * [] call tre_sys_intercom_fnc_checkInfantryPhoneAvailability
  *
  * Public: No
  */

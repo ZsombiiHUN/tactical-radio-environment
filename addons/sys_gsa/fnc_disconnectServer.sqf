@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * [gsa, acre_player] call acre_sys_gsa_fnc_disconnectServer
+ * [gsa, acre_player] call tre_sys_gsa_fnc_disconnectServer
  *
  * Public: No
  */

@@ -20,7 +20,7 @@
  * Cache entry <ARRAY>
  *
  * Example:
- * ["ACRE_PRC343_ID_2", "ACRE_PRC343_ID_1"] call acre_sys_signal_fnc_getSignalCacheEntry
+ * ["ACRE_PRC343_ID_2", "ACRE_PRC343_ID_1"] call tre_sys_signal_fnc_getSignalCacheEntry
  *
  * Public: No
  */

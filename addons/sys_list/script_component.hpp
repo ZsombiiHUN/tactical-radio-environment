@@ -1,6 +1,6 @@
 #define COMPONENT sys_list
 #define COMPONENT_BEAUTIFIED List
-#include "\idi\acre\addons\main\script_mod.hpp"
+#include "\z\tre\addons\main\script_mod.hpp"
 
 // #define DEBUG_MODE_FULL
 // #define DISABLE_COMPILE_CACHE
@@ -14,8 +14,8 @@
     #define DEBUG_SETTINGS DEBUG_SETTINGS_SYS_LIST
 #endif
 
-#include "\idi\acre\addons\main\script_macros.hpp"
-#include "\idi\acre\addons\main\script_dialog_defines.hpp"
+#include "\z\tre\addons\main\script_macros.hpp"
+#include "\z\tre\addons\main\script_dialog_defines.hpp"
 #include "script_dialog_defines.hpp"
 
 #undef ST_TITLE_BAR

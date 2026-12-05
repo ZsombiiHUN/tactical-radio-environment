@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [DISPLAY, 1.2] call acre_sys_gui_fnc_onMouseZChanged
+ * [DISPLAY, 1.2] call tre_sys_gui_fnc_onMouseZChanged
  *
  * Public: No
  */

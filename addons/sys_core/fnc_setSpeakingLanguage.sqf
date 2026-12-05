@@ -10,7 +10,7 @@
  * Successful <BOOL>
  *
  * Example:
- * ["en"] call acre_sys_core_fnc_setSpeakingLanguage
+ * ["en"] call tre_sys_core_fnc_setSpeakingLanguage
  *
  * Public: No
  */

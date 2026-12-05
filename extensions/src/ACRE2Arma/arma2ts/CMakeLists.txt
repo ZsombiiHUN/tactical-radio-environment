@@ -13,9 +13,9 @@ set_target_properties(${ACRE_NAME} PROPERTIES FOLDER ACRE2Arma)
 
 # Copy and rename
 if(USE_64BIT_BUILD)
-    set(FINAL_DLL_NAME ACRE2Arma_x64.dll)
+    set(FINAL_DLL_NAME tre_arma_x64.dll)
 else()
-    set(FINAL_DLL_NAME ACRE2Arma.dll)
+    set(FINAL_DLL_NAME tre_arma.dll)
 endif()
 
 add_custom_command(TARGET ${ACRE_NAME} POST_BUILD

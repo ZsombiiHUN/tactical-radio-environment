@@ -10,7 +10,7 @@
  * Intercom network or -1 if no connected intercom network exist <NUMBER>
  *
  * Example:
- * [vehicle acre_player] call acre_sys_intercom_fnc_getFirstConnectedIntercom
+ * [vehicle acre_player] call tre_sys_intercom_fnc_getFirstConnectedIntercom
  *
  * Public: No
  */

@@ -10,7 +10,7 @@
  * Language index <NUMBER>
  *
  * Example:
- * ["en"] call acre_sys_core_fnc_getLanguageId
+ * ["en"] call tre_sys_core_fnc_getLanguageId
  *
  * Public: No
  */

@@ -10,7 +10,7 @@
  * Language display name ("" if not found) <STRING>
  *
  * Example:
- * ["en"] call acre_sys_core_fnc_getLanguageName
+ * ["en"] call tre_sys_core_fnc_getLanguageName
  *
  * Public: No
  */

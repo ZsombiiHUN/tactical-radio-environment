@@ -10,7 +10,7 @@
  * Radios successfully removed <BOOL>
  *
  * Example:
- * [player] call acre_api_fnc_removeAllSpectatorRadios
+ * [player] call tre_api_fnc_removeAllSpectatorRadios
  *
  * Public: Yes
  */

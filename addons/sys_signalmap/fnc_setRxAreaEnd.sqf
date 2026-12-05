@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_signalmap_fnc_setRxAreaEnd;
+ * [ARGUMENTS] call tre_sys_signalmap_fnc_setRxAreaEnd;
  *
  * Public: No
  */

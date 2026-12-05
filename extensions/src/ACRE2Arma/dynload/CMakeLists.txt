@@ -1,4 +1,4 @@
-set(ACRE_EXTENSION_NAME "acre_dynload")
+set(ACRE_EXTENSION_NAME "tre_dynload")
 acre_set_linker_options()
 
 file(GLOB SOURCES *.h *.hpp *.c *.cpp)

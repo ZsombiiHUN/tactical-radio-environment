@@ -10,7 +10,7 @@
  * Is VOIP Plugin Connected <BOOL>
  *
  * Example:
- * [] call acre_api_fnc_isVOIPConnected
+ * [] call tre_api_fnc_isVOIPConnected
  *
  * Public: Yes
  */

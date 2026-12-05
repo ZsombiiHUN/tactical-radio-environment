@@ -14,7 +14,7 @@
  * Selected functionality state <VARIABLE>
  *
  * Example:
- * [vehicle acre_player, acre_player, 2, INTERCOM_STATIONSTATUS_CONNECTION] call acre_sys_intercom_fnc_getStationConfiguration
+ * [vehicle acre_player, acre_player, 2, INTERCOM_STATIONSTATUS_CONNECTION] call tre_sys_intercom_fnc_getStationConfiguration
  *
  * Public: No
  */

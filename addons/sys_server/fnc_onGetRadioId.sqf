@@ -13,7 +13,7 @@
  * None
  *
  * Example:
- * [acre_player,"acre_prc152","acre_sys_radio_returnRadioId"] call acre_sys_server_fnc_onGetRadioId
+ * [acre_player,"acre_prc152","tre_sys_radio_returnRadioId"] call tre_sys_server_fnc_onGetRadioId
  *
  * Public: No
  */

@@ -10,7 +10,7 @@
  * Array of connector data <ARRAY>
  *
  * Example:
- * ["acre_prc152_id_1"] call acre_sys_components_fnc_getConnectorSpecification
+ * ["acre_prc152_id_1"] call tre_sys_components_fnc_getConnectorSpecification
  *
  * Public: No
  */

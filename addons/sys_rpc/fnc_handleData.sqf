@@ -10,7 +10,7 @@
  * Handled (returns true if a handler was called) <BOOL>
  *
  * Example:
- * ["localStopSpeaking:1,0,'',"] call acre_sys_rpc_fnc_handleData
+ * ["localStopSpeaking:1,0,'',"] call tre_sys_rpc_fnc_handleData
  *
  * Public: No
  */

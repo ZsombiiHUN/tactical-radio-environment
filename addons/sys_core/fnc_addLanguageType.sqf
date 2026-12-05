@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * ["en", "English"] call acre_sys_core_fnc_addLanguageType
+ * ["en", "English"] call tre_sys_core_fnc_addLanguageType
  *
  * Public: No
  */

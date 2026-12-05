@@ -15,7 +15,7 @@
  * True <BOOL>
  *
  * Example:
- * ["ACRE_PRC343_ID_1", "handleEndTransmission", "ACRE_PRC343_ID_2", [], false] call acre_sys_prc343_fnc_handleEndTransmission
+ * ["ACRE_PRC343_ID_1", "handleEndTransmission", "ACRE_PRC343_ID_2", [], false] call tre_sys_prc343_fnc_handleEndTransmission
  *
  * Public: No
  */

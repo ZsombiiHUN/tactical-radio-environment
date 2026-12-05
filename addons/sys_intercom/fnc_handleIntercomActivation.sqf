@@ -11,7 +11,7 @@
  * None
  *
  * Example:
- * [acre_player, true] call acre_sys_intercom_fnc_handleIntercomActivation
+ * [acre_player, true] call tre_sys_intercom_fnc_handleIntercomActivation
  *
  * Public: No
  */

@@ -10,7 +10,7 @@
  * Broadcasting <BOOL>
  *
  * Example:
- * _isBroadcasting = [player] call acre_api_fnc_isBroadcasting;
+ * _isBroadcasting = [player] call tre_api_fnc_isBroadcasting;
  *
  * Public: Yes
  */

@@ -13,13 +13,13 @@
  * Successful <BOOL>
  *
  * Example:
- * _success = [ ["ACRE_PRC343", [2,3]], ["ACRE_PRC152", 3], ["ACRE_PRC77", [31,15]] ] call acre_api_fnc_setupRadios;
+ * _success = [ ["ACRE_PRC343", [2,3]], ["ACRE_PRC152", 3], ["ACRE_PRC77", [31,15]] ] call tre_api_fnc_setupRadios;
  * // Will set PRC343 to Ch2 Blk3, PRC152 to Ch3 and PRC77 to 31.15 MHz
  *
- * _success = [ ["ACRE_PRC343", 6], ["ACRE_PRC152", 2], ["ACRE_PRC152", 3] ] call acre_api_fnc_setupRadios;
+ * _success = [ ["ACRE_PRC343", 6], ["ACRE_PRC152", 2], ["ACRE_PRC152", 3] ] call tre_api_fnc_setupRadios;
  * // Will set PRC343 to Ch6 Blk1, the first PRC152 to Ch2 and the second PRC152 to Ch3
  *
- * _success = [ ["ACRE_SEM52SL", 8], ["ACRE_SEM70", [34,075]] ] call acre_api_fnc_setupRadios;
+ * _success = [ ["ACRE_SEM52SL", 8], ["ACRE_SEM70", [34,075]] ] call tre_api_fnc_setupRadios;
  * // Will set SEM52SL to Ch8 and SEM70 to 34.075 MHz
  *
  * Public: Yes

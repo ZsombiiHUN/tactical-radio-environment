@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [vehicle acre_player, acre_player, "ACRE_PRC152_ID_1"] call acre_sys_rack_fnc_stopUsingMountedRadio
+ * [vehicle acre_player, acre_player, "ACRE_PRC152_ID_1"] call tre_sys_rack_fnc_stopUsingMountedRadio
  *
  * Public: No
  */

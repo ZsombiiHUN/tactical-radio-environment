@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_data_fnc_noApiFunction
+ * [ARGUMENTS] call tre_sys_data_fnc_noApiFunction
  *
  * Public: No
  */

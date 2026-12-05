@@ -11,7 +11,7 @@
  * Rack removed successfully <BOOL>
  *
  * Example:
- * [cursorTarget, "ACRE_VRC103_ID_1"] call acre_api_fnc_removeRackFromVehicle
+ * [cursorTarget, "ACRE_VRC103_ID_1"] call tre_api_fnc_removeRackFromVehicle
  *
  * Public: Yes
  */

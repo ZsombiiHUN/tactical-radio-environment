@@ -15,7 +15,7 @@
  * Array of zeros <ARRAY>
  *
  * Example:
- * ["ACRE_PRC77_ID_1", "getExternalAudioPosition", [], _radioData, false] call acre_sys_prc77_fnc_getExternalAudioPosition
+ * ["ACRE_PRC77_ID_1", "getExternalAudioPosition", [], _radioData, false] call tre_sys_prc77_fnc_getExternalAudioPosition
  *
  * Public: No
  */

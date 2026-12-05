@@ -37,9 +37,9 @@ endif()
 
 # Copy and rename
 if(USE_64BIT_BUILD)
-    set(FINAL_DLL_NAME ${ACRE_NAME}_x64.dll)
+    set(FINAL_DLL_NAME tre_x64.dll)
 else()
-    set(FINAL_DLL_NAME ${ACRE_NAME}.dll)
+    set(FINAL_DLL_NAME tre.dll)
 endif()
 
 add_custom_command(TARGET ${ACRE_NAME} POST_BUILD

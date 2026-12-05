@@ -6,7 +6,7 @@ class CfgPatches {
         units[] = {"ACRE_radioSupplyCrate"};
         weapons[] = {};
         requiredVersion = REQUIRED_VERSION;
-        requiredAddons[] = {"acre_main", "acre_sys_core", "acre_sys_antenna", "acre_sys_components", "acre_sys_data", "acre_sys_sounds", "acre_sys_external"};
+        requiredAddons[] = {"tre_main", "tre_sys_core", "tre_sys_antenna", "tre_sys_components", "tre_sys_data", "tre_sys_sounds", "tre_sys_external"};
         author = ECSTRING(main,Author);
         authors[] = {"Jaynus", "Nou", "RanTa"};
         url = ECSTRING(main,URL);

@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_ace_interact_fnc_generateConnectorActions
+ * [ARGUMENTS] call tre_ace_interact_fnc_generateConnectorActions
  *
  * Public: No
  */

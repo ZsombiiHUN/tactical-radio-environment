@@ -10,7 +10,7 @@ acre::Result CAcreSettings::save(std::string filename) {
     if (!iniFile.is_open()) {
         return acre::Result::error;
     }
-    iniFile << "[acre2]\n";
+    iniFile << "[tre]\n";
     iniFile << "lastVersion = " << ACRE_VERSION << ";\n";
     iniFile << "globalVolume = " << this->m_GlobalVolume << ";\n";
     iniFile << "premixGlobalVolume = " << this->m_PremixGlobalVolume << ";\n";
@@ -37,12 +37,12 @@ acre::Result CAcreSettings::load(std::string filename) {
         LOG("Successfully loaded ACRE ini file (any failures above can be ignored).");
     }
 
-    this->m_LastVersion = config.Get("acre2", "lastVersion", ACRE_VERSION);
-    this->m_GlobalVolume = (float)config.GetReal("acre2", "globalVolume", 1.0f);
-    this->m_PremixGlobalVolume = (float)config.GetReal("acre2", "premixGlobalVolume", 1.0f);
-    this->m_DisableRadioNoise = config.GetBoolean("acre2", "disableRadioNoise", false);
-    this->m_DisableUnmuteClients = config.GetBoolean("acre2", "disableUnmuteClients", false);
-    this->m_DisableTS3ChannelSwitch = config.GetBoolean("acre2", "disableTS3ChannelSwitch", false);
+    this->m_LastVersion = config.Get("tre", "lastVersion", ACRE_VERSION);
+    this->m_GlobalVolume = (float)config.GetReal("tre", "globalVolume", 1.0f);
+    this->m_PremixGlobalVolume = (float)config.GetReal("tre", "premixGlobalVolume", 1.0f);
+    this->m_DisableRadioNoise = config.GetBoolean("tre", "disableRadioNoise", false);
+    this->m_DisableUnmuteClients = config.GetBoolean("tre", "disableUnmuteClients", false);
+    this->m_DisableTS3ChannelSwitch = config.GetBoolean("tre", "disableTS3ChannelSwitch", false);
 
     //LOG("Config Load: %f,%f", m_GlobalVolume, m_PremixGlobalVolume);
     this->m_Path = filename;
@@ -69,7 +69,7 @@ CAcreSettings::CAcreSettings() :
     m_DisableUnmuteClients(false),
     m_DisableTS3ChannelSwitch(false),
     m_LastVersion(ACRE_VERSION),
-    m_Path("acre2.ini")
+    m_Path("tre.ini")
     {
     // Set defaults!
     //LOG("Config Singleton Initialized");

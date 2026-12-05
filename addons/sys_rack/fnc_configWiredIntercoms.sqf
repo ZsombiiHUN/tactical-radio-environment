@@ -11,7 +11,7 @@
  * Wired Intercoms <ARRAY>
  *
  * Example:
- * [cursorTarget] call acre_sys_rack_configWiredIntercoms
+ * [cursorTarget] call tre_sys_rack_configWiredIntercoms
  *
  * Public: No
  */

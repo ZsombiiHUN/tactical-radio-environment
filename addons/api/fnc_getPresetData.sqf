@@ -11,7 +11,7 @@
  * Preset data <HASH>
  *
  * Example:
- * _presetData = ["ACRE_PRC152", "default"] call acre_api_fnc_getPresetData;
+ * _presetData = ["ACRE_PRC152", "default"] call tre_api_fnc_getPresetData;
  *
  * Public: Yes
  */

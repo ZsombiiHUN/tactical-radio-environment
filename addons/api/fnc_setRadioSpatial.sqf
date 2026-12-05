@@ -11,7 +11,7 @@
  * Successful <BOOL>
  *
  * Example:
- * _success = ["ACRE_PRC148_ID_3", "LEFT" ] call acre_api_fnc_setRadioSpatial;
+ * _success = ["ACRE_PRC148_ID_3", "LEFT" ] call tre_api_fnc_setRadioSpatial;
  *
  * Public: Yes
  */

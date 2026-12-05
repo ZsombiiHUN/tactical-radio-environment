@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * call acre_sys_io_fnc_missionDisplayLoad
+ * call tre_sys_io_fnc_missionDisplayLoad
  *
  * Public: No
  */

@@ -12,7 +12,7 @@
  * None
  *
  * Example:
- * [cursorTarget] call acre_sys_intercom_fnc_intercomListChildrenActions
+ * [cursorTarget] call tre_sys_intercom_fnc_intercomListChildrenActions
  *
  * Public: No
  */

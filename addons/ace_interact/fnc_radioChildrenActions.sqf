@@ -4,7 +4,7 @@
  * Generates a list of actions for using a radio in the player's inventory or externally used radios
  *
  * Arguments:
- * 0: Unit with ACRE2 radios <OBJECT>
+ * 0: Unit with TRE radios <OBJECT>
  * 1: Player <OBJECT>
  * 2: Array with additional parameters <ARRAY>
  *   0: Unique radio ID <STRING>
@@ -15,7 +15,7 @@
  * Array of actions <ARRAY>
  *
  * Example:
- * [acre_player, acre_player, ["ACRE_PRC343_ID_1"]] call acre_ace_interact_fnc_radioChildrenActions
+ * [acre_player, acre_player, ["ACRE_PRC343_ID_1"]] call tre_ace_interact_fnc_radioChildrenActions
  *
  * Public: No
  */

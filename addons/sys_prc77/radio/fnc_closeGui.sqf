@@ -14,7 +14,7 @@
  * True <BOOL>
  *
  * Example:
- * ["ACRE_PRC77_ID_1", "closeGui", [], [], false] call acre_sys_prc77_fnc_closeGui
+ * ["ACRE_PRC77_ID_1", "closeGui", [], [], false] call tre_sys_prc77_fnc_closeGui
  *
  * Public: No
  */

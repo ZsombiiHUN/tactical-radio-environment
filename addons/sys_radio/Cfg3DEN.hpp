@@ -4,7 +4,8 @@ class Cfg3DEN {
             class acre_attributes {
                 class Attributes {
                     class GVAR(edenSetup) {
-                        property = QGVAR(edenSetup);
+                        // Key under which Eden saves the value in mission.sqm; kept from ACRE2 so existing missions keep their setup
+                        property = "acre_sys_radio_edenSetup";
                         condition = "objectBrain";
                         control = "Edit";
                         typeName = "STRING";

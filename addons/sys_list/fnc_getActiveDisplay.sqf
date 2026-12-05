@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Returns currently visible display of registered displays by acre_sys_list_fnc_addDisplaySupport.
+ * Returns currently visible display of registered displays by tre_sys_list_fnc_addDisplaySupport.
  * If multiple displays are visible (except mission display), it returns the first registered one.
  * Returns mission display if none other found.
  *
@@ -13,7 +13,7 @@
  * 1: Active Display ID <NUMBER>
  *
  * Example:
- * _displayData = call acre_sys_list_fnc_getActiveDisplay
+ * _displayData = call tre_sys_list_fnc_getActiveDisplay
  *
  * Public: No
  */

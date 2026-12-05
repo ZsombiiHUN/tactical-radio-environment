@@ -1,6 +1,6 @@
 #define COMPONENT sys_gsa
 #define COMPONENT_BEAUTIFIED Ground Spike Antenna
-#include "\idi\acre\addons\main\script_mod.hpp"
+#include "\z\tre\addons\main\script_mod.hpp"
 
 // #define DEBUG_MODE_FULL
 // #define DISABLE_COMPILE_CACHE
@@ -17,5 +17,5 @@
 #define ANTENNA_MAXDISTANCE 10.0
 #define MAST_Z_OFFSET 2.3
 
-#include "\idi\acre\addons\main\script_macros.hpp"
-#include "\idi\acre\addons\sys_components\script_acre_component_defines.hpp"
+#include "\z\tre\addons\main\script_macros.hpp"
+#include "\z\tre\addons\sys_components\script_acre_component_defines.hpp"

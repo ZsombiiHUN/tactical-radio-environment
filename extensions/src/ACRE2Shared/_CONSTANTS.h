@@ -32,14 +32,14 @@
 #define QUOTE_(x) #x
 #define QUOTE(x) QUOTE_(x)
 
-#define ACRE_NAME "ACRE2"
-#define ACRE_TEAM "ACRE2 Team"
-#define ACRE_URL "https://github.com/IDI-Systems/acre2"
+#define ACRE_NAME "TRE"
+#define ACRE_TEAM "TRE contributors, based on ACRE2 by the ACRE2 Team"
+#define ACRE_URL "https://github.com/ZsombiiHUN/tactical-radio-environment"
 #define ACRE_TEAM_URL QUOTE(ACRE_TEAM - ACRE_URL)
-#define ACRE_DESC "This plugin handles realistic radio and direct communcations in Arma 3."
-#define ACRE_COMPANY "IDI-Systems"
-#define ACRE_COPYRIGHT "©2017 IDI-Systems"
-#define ACRE_COMMAND_KEYWORD "ACRE2"
+#define ACRE_DESC "TRE (Tactical Radio Environment): realistic radio and direct communications in Arma 3. Based on ACRE2."
+#define ACRE_COMPANY "TRE contributors"
+#define ACRE_COPYRIGHT "©2017 IDI-Systems, TRE contributors"
+#define ACRE_COMMAND_KEYWORD "TRE"
 
 #define ACRE_VERSION QUOTE(ACRE_VERSION_MAJOR.ACRE_VERSION_MINOR.ACRE_VERSION_SUBMINOR.ACRE_VERSION_BUILD)
 #define ACRE_VERSION_METADATA "Version: "QUOTE(ACRE_VERSION_MAJOR)"."QUOTE(ACRE_VERSION_MINOR)"."QUOTE(ACRE_VERSION_SUBMINOR)"."QUOTE(ACRE_VERSION_BUILD)

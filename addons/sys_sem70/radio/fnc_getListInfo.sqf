@@ -11,7 +11,7 @@
  * RETURN VALUE <TYPE>
  *
  * Example:
- * [ARGUMENTS] call acre_sys_sem70_fnc_getListInfo
+ * [ARGUMENTS] call tre_sys_sem70_fnc_getListInfo
  *
  * Public: No
  */

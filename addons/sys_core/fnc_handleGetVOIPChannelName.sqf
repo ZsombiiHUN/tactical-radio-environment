@@ -10,7 +10,7 @@
  * Handled <BOOL>
  *
  * Example:
- * ["ACRE"] call acre_sys_core_fnc_handleGetVOIPChannelName
+ * ["ACRE"] call tre_sys_core_fnc_handleGetVOIPChannelName
  *
  * Public: No
  */

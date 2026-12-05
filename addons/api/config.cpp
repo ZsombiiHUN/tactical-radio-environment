@@ -7,15 +7,15 @@ class CfgPatches {
         weapons[] = {};
         requiredVersion = REQUIRED_VERSION;
         requiredAddons[] = {
-            "acre_main",
-            "acre_sys_prc117f",
-            "acre_sys_prc152",
-            "acre_sys_prc148",
-            "acre_sys_prc77",
-            "acre_sys_prc343",
-            "acre_sys_core",
-            "acre_sys_godmode",
-            "acre_sys_radio"
+            "tre_main",
+            "tre_sys_prc117f",
+            "tre_sys_prc152",
+            "tre_sys_prc148",
+            "tre_sys_prc77",
+            "tre_sys_prc343",
+            "tre_sys_core",
+            "tre_sys_godmode",
+            "tre_sys_radio"
         };
         author = ECSTRING(main,Author);
         authors[] = {"Jaynus", "Nou"};

@@ -11,8 +11,8 @@
  * Success <BOOL>
  *
  * Example:
- * _success = ["ACRE_PRC148_ID_123", true] call acre_api_fnc_setRadioSpeaker
- * _success = ["ACRE_PRC148_ID_123", false] call acre_api_fnc_setRadioSpeaker
+ * _success = ["ACRE_PRC148_ID_123", true] call tre_api_fnc_setRadioSpeaker
+ * _success = ["ACRE_PRC148_ID_123", false] call tre_api_fnc_setRadioSpeaker
  *
  * Public: Yes
  */

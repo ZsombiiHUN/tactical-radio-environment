@@ -5,7 +5,7 @@ if (!hasInterface) exitWith {};
 
 
 // Volume Control - keybind, unit change event, and scroll wheel EH
-["ACRE2", "VolumeControl", localize LSTRING(VolumeControl),
+["TRE", "VolumeControl", localize LSTRING(VolumeControl),
     LINKFUNC(volumeKeyDown),
     LINKFUNC(volumeKeyUp),
 [DIK_TAB, [false, false, false]], true] call CBA_fnc_addKeybind;

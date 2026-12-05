@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * For use by the ACRE API basicMissionSetup module.
+ * For use by the TRE API basicMissionSetup module.
  *
  * Arguments:
  * 0: Logic <OBJECT>

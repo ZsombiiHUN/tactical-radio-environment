@@ -1,6 +1,6 @@
 #include "script_component.hpp"
 /*
- * Author: ACRE2 Team
+ * Author: TRE Team
  * Initializes vehicle adds the ACE interact options on vehicles
  *
  * Arguments:
@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [vehicle] call acre_sys_rack_fnc_initActionVehicle
+ * [vehicle] call tre_sys_rack_fnc_initActionVehicle
  *
  * Public: No
  */

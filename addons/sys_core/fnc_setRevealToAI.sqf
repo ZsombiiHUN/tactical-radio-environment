@@ -11,7 +11,7 @@
  * Reveal factor for revealing players to AI (or false on headless) <NUMBER or BOOL>
  *
  * Example:
- * _status = [0.5] call acre_sys_core_fnc_setRevealToAI
+ * _status = [0.5] call tre_sys_core_fnc_setRevealToAI
  *
  * Public: No
  */

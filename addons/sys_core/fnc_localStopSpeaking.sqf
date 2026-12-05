@@ -11,7 +11,7 @@
  * Handled <BOOL>
  *
  * Example:
- * [] call acre_sys_core_fnc_localStopSpeaking
+ * [] call tre_sys_core_fnc_localStopSpeaking
  *
  * Public: No
  */

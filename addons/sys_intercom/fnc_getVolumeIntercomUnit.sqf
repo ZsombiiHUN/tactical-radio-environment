@@ -10,7 +10,7 @@
  * Maximum volume <NUMBER>
  *
  * Example:
- * [unit] call acre_sys_intercom_fnc_getVolumeIntercomUnit
+ * [unit] call tre_sys_intercom_fnc_getVolumeIntercomUnit
  *
  * Public: No
  */

@@ -10,7 +10,7 @@
  * Array of intercom unique names
  *
  * Example:
- * ["acre_vrc103_id_1"] call acre_sys_rack_fnc_getWiredIntercoms
+ * ["acre_vrc103_id_1"] call tre_sys_rack_fnc_getWiredIntercoms
  *
  * Public: No
  */

@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * [acre_player] call acre_sys_gesture_fnc_stopGesture
+ * [acre_player] call tre_sys_gesture_fnc_stopGesture
  *
  * Public: No
  */

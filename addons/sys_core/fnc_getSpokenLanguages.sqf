@@ -10,7 +10,7 @@
  * Array of language Ids <Array>
  *
  * Example:
- * [] call acre_sys_core_fnc_getSpokenLanguages
+ * [] call tre_sys_core_fnc_getSpokenLanguages
  *
  * Public: No
  */

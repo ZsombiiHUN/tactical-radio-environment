@@ -10,7 +10,7 @@
  * None
  *
  * Example:
- * ["acre_prc343_id_1"] call acre_sys_server_fnc_clientGCRadio
+ * ["acre_prc343_id_1"] call tre_sys_server_fnc_clientGCRadio
  *
  * Public: No
  */
@@ -21,7 +21,7 @@ private _radioList = ([] call EFUNC(sys_data,getPlayerRadioList)) apply {toLower
 
 if ((toLower _radioId) in _radioList) then {
     private _message = format ["Your radio '%1' is being garbage collected. The server believes you do not have this radio.",_radioId];
-    // systemChat format ["[ACRE2] %1", _message];
+    // systemChat format ["[TRE] %1", _message];
     ERROR(_message);
 
     [QGVAR(invalidGarbageCollect), [profileName, _radioId]] call CALLSTACK(CBA_fnc_serverEvent);
