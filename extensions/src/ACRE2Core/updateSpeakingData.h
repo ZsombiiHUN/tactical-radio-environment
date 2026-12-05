@@ -12,6 +12,8 @@
 
 #include "TextMessage.h"
 
+#include <algorithm>
+
 RPC_FUNCTION(updateSpeakingData) {
 
     CPlayer *speaker = nullptr;
@@ -76,7 +78,11 @@ RPC_FUNCTION(updateSpeakingData) {
             // cuts down on bandwidth and complexity. Now there is no more need to transmit lists of
             // radios or transfer radio ownerships around. Speakers just use whatever radio ID they
             // want.
-            const int32_t count = vMessage->getParameterAsInt(3);
+            // Channel 0 is direct speech, radio channels start at 1. Ignore radios beyond the channel array
+            // and beyond the parameters actually sent (7 per radio after the 4 header values).
+            const int32_t maxRadioChannels = static_cast<int32_t>(speaker->channels.size()) - 1;
+            const int32_t sentRadios = (static_cast<int32_t>(vMessage->getParameterCount()) - 4) / 7;
+            const int32_t count = (std::max)(0, (std::min)({vMessage->getParameterAsInt(3), maxRadioChannels, sentRadios}));
             speaker->setSpeakingType(acre::Speaking::radio);
             unmute = true;
             for (int32_t i = 0; i < count; ++i) {
