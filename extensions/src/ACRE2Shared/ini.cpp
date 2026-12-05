@@ -10,6 +10,7 @@ http://code.google.com/p/inih/
 #include <stdio.h>
 #include <ctype.h>
 #include <string.h>
+#include "Utf8Path.h"
 
 
 #include "ini.h"
@@ -164,7 +165,9 @@ int ini_parse(const char* filename,
 {
     FILE* file;
     int error;
-    fopen_s(&file, filename, "r");
+    if (_wfopen_s(&file, acre::utf8ToWide(filename).c_str(), L"r") != 0) {
+        file = nullptr;
+    }
     if (!file)
         return -1;
     error = ini_parse_file(file, handler, user);

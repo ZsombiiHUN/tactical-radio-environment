@@ -7,6 +7,7 @@
 #include "shlobj.h"
 #include "Shlwapi.h"
 #include "Log.h"
+#include "Utf8Path.h"
 #include <thread>
 #include <exception>
 #include <sstream>
@@ -441,10 +442,12 @@ std::string CTS3Client::getConfigFilePath(void) {
 
     ts3Functions.getConfigPath(tempPath, MAX_PATH - 14);
 
+    // TeamSpeak returns the config path as UTF-8.
     std::string tempFolder = std::string(tempPath);
     tempFolder += "\\tre";
-    if (!PathFileExistsA(tempFolder.c_str())) {
-        if (!CreateDirectoryA(tempFolder.c_str(), NULL)) {
+    const std::wstring tempFolderWide = acre::utf8ToWide(tempFolder);
+    if (!PathFileExistsW(tempFolderWide.c_str())) {
+        if (!CreateDirectoryW(tempFolderWide.c_str(), NULL)) {
             LOG("ERROR: UNABLE TO CREATE TEMP DIR");
         }
     }
@@ -453,12 +456,13 @@ std::string CTS3Client::getConfigFilePath(void) {
 }
 
 std::string CTS3Client::getTempFilePath( void ) {
-    char tempPath[MAX_PATH - 14];
-    GetTempPathA(sizeof(tempPath), tempPath);
-    std::string tempFolder = std::string(tempPath);
+    wchar_t tempPath[MAX_PATH + 1] = {};
+    GetTempPathW(MAX_PATH + 1, tempPath);
+    std::string tempFolder = acre::wideToUtf8(tempPath);
     tempFolder += "\\tre";
-    if (!PathFileExistsA(tempFolder.c_str())) {
-        if (!CreateDirectoryA(tempFolder.c_str(), NULL)) {
+    const std::wstring tempFolderWide = acre::utf8ToWide(tempFolder);
+    if (!PathFileExistsW(tempFolderWide.c_str())) {
+        if (!CreateDirectoryW(tempFolderWide.c_str(), NULL)) {
             LOG("ERROR: UNABLE TO CREATE TEMP DIR");
         }
     }

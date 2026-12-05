@@ -1,3 +1,4 @@
+#include "Utf8Path.h"
 #include <SDKDDKVer.h>
 #include <stdio.h>
 #include <tchar.h>
@@ -38,7 +39,7 @@ BOOL CWave::Load(std::string wavFile)
 
 
     std::ifstream file;
-    file.open(wavFile, std::fstream::in | std::fstream::binary);
+    file.open(acre::utf8ToWide(wavFile), std::fstream::in | std::fstream::binary);
     if (file.bad() || !file.is_open())
         return FALSE;
 

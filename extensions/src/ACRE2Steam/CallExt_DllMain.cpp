@@ -1,28 +1,26 @@
 #include "compat.h"
-//#include "Log.h"
 #include "Macros.h"
+#include "Utf8Path.h"
 #include <string>
-#include <iostream>
 #include <fstream>
 #include <sstream>
 #include <vector>
 #include <algorithm>
 #include "shlobj.h"
 #include "Shlwapi.h"
-#include <algorithm>
-#include <functional>
-#include <cctype>
-#include <locale>
+#include "shellapi.h"
 
 #pragma comment(lib, "shlwapi.lib")
+#pragma comment(lib, "shell32.lib")
+
+// All paths are handled as wide strings: Windows user folders can contain characters
+// (e.g. accented letters in the user name) that the narrow "A" functions cannot represent.
 
 enum class SteamCommand : uint8_t  {
     Check,
     GetPath,
     DoCopy
 };
-
-void ClosePipe();
 
 extern "C" {
     __declspec (dllexport) void __stdcall RVExtensionVersion(char *output, int outputSize);
@@ -33,29 +31,63 @@ void __stdcall RVExtensionVersion(char *output, int outputSize) {
     sprintf_s(output, outputSize - 1, "%s", ACRE_VERSION);
 }
 
-std::vector<std::string> split(const std::string &s, char delim) {
-    std::vector<std::string> elems;
-    std::stringstream ss(s);
-    std::string item;
-    while (std::getline(ss, item, delim)) {
-        elems.push_back(item);
+namespace {
+
+constexpr const wchar_t *POPUP_TITLE_ERROR = L"TRE Installation Error";
+constexpr const wchar_t *POPUP_TITLE_SUCCESS = L"TRE Installation Success";
+
+#ifdef ACRE_PIPE_SUFFIX
+std::wstring test_env(const wchar_t *name) {
+    std::wstring value(32768, L'\0');
+    const DWORD length = GetEnvironmentVariableW(name, &value[0], static_cast<DWORD>(value.size()));
+    value.resize(length < value.size() ? length : 0);
+    return value;
+}
+
+// Test build: no real pop-ups. The text is appended (UTF-8) to the file named by
+// TRE_TEST_POPUP_LOG and the answer is the one that keeps Arma running.
+int32_t popup(const std::wstring &text, const wchar_t *title, const UINT type) {
+    const std::wstring log = test_env(L"TRE_TEST_POPUP_LOG");
+    if (!log.empty()) {
+        std::ofstream file(log, std::ios::app | std::ios::binary);
+        file << acre::wideToUtf8(title) << "\n" << acre::wideToUtf8(text) << "\n----\n";
     }
-    return elems;
+    switch (type & MB_TYPEMASK) {
+        case MB_YESNO: return IDYES;
+        case MB_CANCELTRYCONTINUE: return IDCONTINUE;
+        default: return IDOK;
+    }
+}
+#else
+// Topmost so the box cannot open hidden behind a fullscreen Arma window.
+int32_t popup(const std::wstring &text, const wchar_t *title, const UINT type) {
+    return MessageBoxW(nullptr, text.c_str(), title, type | MB_TOPMOST | MB_SETFOREGROUND);
+}
+#endif
+
+void writeOutput(char *output, const int outputSize, const std::string &text) {
+    if (outputSize <= 0) {
+        return;
+    }
+    strncpy_s(output, static_cast<size_t>(outputSize), text.c_str(), _TRUNCATE);
 }
 
-inline std::string get_path() {
-    char moduleName[MAX_PATH];
-    GetModuleFileNameA(nullptr, moduleName, MAX_PATH);
-    return std::string(moduleName);
-}
+std::vector<std::wstring> get_cmdline() {
+    std::vector<std::wstring> cmdline;
 
-std::vector<std::string> get_cmdline() {
-    std::vector<std::string> cmdline(split(GetCommandLineA(), ' '));
+    int32_t argc = 0;
+    LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (argv != nullptr) {
+        for (int32_t i = 0; i < argc; ++i) {
+            cmdline.emplace_back(argv[i]);
+        }
+        LocalFree(argv);
+    }
 
-    const std::string par_opt("-par=");
-    std::string par_path;
-    for (auto const& option : cmdline) {
-        if (option.rfind(par_opt, 0) != std::string::npos) {
+    const std::wstring par_opt(L"-par=");
+    std::wstring par_path;
+    for (auto const &option : cmdline) {
+        if (option.rfind(par_opt, 0) == 0) {
             par_path = option.substr(par_opt.length());
             break;
         }
@@ -70,169 +102,94 @@ std::vector<std::string> get_cmdline() {
 
             std::getline(par_file, line);
             if (line == "class Arg") { // ignore old format
-                par_file.close();
                 return cmdline;
             }
 
             par_file.seekg(0, par_file.beg);
 
             while (std::getline(par_file, line)) {
-                cmdline.push_back(line);
+                if (!line.empty() && line.back() == '\r') {
+                    line.pop_back();
+                }
+                cmdline.push_back(acre::utf8ToWide(line));
             }
-
-            par_file.close();
         }
     }
 
     return cmdline;
 }
 
-inline std::string get_path(const std::string &filepath) {
-    char drive[_MAX_DRIVE];
-    char dir [_MAX_DIR];
-
-    _splitpath(
-        filepath.c_str(),
-        drive,
-        dir,
-        nullptr,
-        nullptr
-        );
-
-    return (std::string(drive) + std::string(dir));
-}
-
-inline std::string get_quoted(std::string &text) {
-    std::string found_text = "";
-
-    std::string::size_type start_position = text.find("\"");
-    if (start_position != std::string::npos) {
-        ++start_position; // start after the double quotes.
-                          // look for end position;
-        std::string::size_type end_position = text.find("\"");
-        if (end_position != std::string::npos) {
-            found_text = text.substr(start_position, end_position - start_position);
+bool skip_plugin_copy() {
+    for (auto const &option : get_cmdline()) {
+        if ((option == L"-skipTrePluginCopy") || (option == L"-skipAcrePluginCopy")) {
+            return true;
         }
     }
-    return found_text;
+
+    return false;
 }
+
 EXTERN_C IMAGE_DOS_HEADER __ImageBase;
 
-inline std::string find_mod_folder() {
-    char module_path[MAX_PATH];
-    GetModuleFileNameA((HINSTANCE)&__ImageBase, module_path, MAX_PATH);
+// Folder of this DLL, with a trailing backslash.
+std::wstring find_mod_folder() {
+    std::wstring module_path(32768, L'\0');
+    const DWORD length = GetModuleFileNameW(reinterpret_cast<HINSTANCE>(&__ImageBase), &module_path[0], static_cast<DWORD>(module_path.size()));
+    module_path.resize(length);
 
-    char drive[_MAX_DRIVE];
-    char dir[_MAX_DIR];
-
-    _splitpath(
-        module_path,
-        drive,
-        dir,
-        NULL,
-        NULL
-    );
-
-    return (std::string(drive) + std::string(dir));
+    const size_t slash = module_path.find_last_of(L"\\/");
+    if (slash == std::wstring::npos) {
+        return std::wstring();
+    }
+    return module_path.substr(0, slash + 1);
 }
 
-inline std::string find_mod_file(const std::string &filename) {
-    std::string path = find_mod_folder() + filename;
-    if (!PathFileExistsA(path.c_str())) {
-        // No mod path was set, it means they used the mod config. It *DOES* mean it relative to a folder in our path at least.
-        // So, we just search all the local folders
-
-        WIN32_FIND_DATAA data;
-        std::string path("");
-        HANDLE hFile = FindFirstFileA(path.c_str(), &data);
-
-        if (hFile == INVALID_HANDLE_VALUE)
-            return "";
-
-        while ((FindNextFile(hFile, &data) != 0) || (GetLastError() != ERROR_NO_MORE_FILES)) {
-            if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-                const std::string fullpath = std::string(data.cFileName) + filename;
-                if (PathFileExistsA(fullpath.c_str())) {
-                    path = fullpath;
-                    break;
-                }
-            }
-        }
+std::wstring find_mod_file(const std::wstring &filename) {
+    const std::wstring path = find_mod_folder() + filename;
+    if (!PathFileExistsW(path.c_str())) {
+        return std::wstring();
     }
     return path;
 }
 
-std::string ReadRegValue(HKEY root, const std::string &key, const std::string &name) {
+// view: KEY_WOW64_32KEY or KEY_WOW64_64KEY
+std::wstring ReadRegValue(const HKEY root, const std::wstring &key, const std::wstring &name, const REGSAM view) {
     HKEY hkey;
-    if (RegOpenKeyExA(root, key.c_str(), 0, KEY_READ, &hkey) != ERROR_SUCCESS) {
-        return "";
+    if (RegOpenKeyExW(root, key.c_str(), 0, KEY_READ | view, &hkey) != ERROR_SUCCESS) {
+        return std::wstring();
     }
 
-    DWORD type;
-    DWORD cbData;
-    if (RegQueryValueExA(hkey, name.c_str(), nullptr, &type, nullptr, &cbData) != ERROR_SUCCESS) {
+    DWORD type = 0;
+    DWORD cbData = 0;
+    if ((RegQueryValueExW(hkey, name.c_str(), nullptr, &type, nullptr, &cbData) != ERROR_SUCCESS) || (type != REG_SZ)) {
         RegCloseKey(hkey);
-        return "";
+        return std::wstring();
     }
 
-    if (type != REG_SZ) {
+    std::wstring value(cbData / sizeof(wchar_t) + 1, L'\0');
+    if (RegQueryValueExW(hkey, name.c_str(), nullptr, nullptr, reinterpret_cast<LPBYTE>(&value[0]), &cbData) != ERROR_SUCCESS) {
         RegCloseKey(hkey);
-        return "";
-    }
-
-    std::string value(cbData / sizeof(char), '\0');
-    if (RegQueryValueExA(hkey, name.c_str(), nullptr, nullptr, reinterpret_cast<LPBYTE>(&value[0]), &cbData) != ERROR_SUCCESS) {
-        RegCloseKey(hkey);
-        return "";
+        return std::wstring();
     }
 
     RegCloseKey(hkey);
 
-    size_t firstNull = value.find_first_of('\0');
-    if (firstNull != std::string::npos) {
+    const size_t firstNull = value.find_first_of(L'\0');
+    if (firstNull != std::wstring::npos) {
         value.resize(firstNull);
     }
 
     return value;
 }
 
-std::string ReadRegValue64(HKEY root, const std::string &key, const std::string &name) {
-    HKEY hkey;
-    if (RegOpenKeyExA(root, key.c_str(), 0, KEY_READ | KEY_WOW64_64KEY, &hkey) != ERROR_SUCCESS)
-        return "";
-
-    DWORD type;
-    DWORD cbData;
-    if (RegQueryValueExA(hkey, name.c_str(), nullptr, &type, nullptr, &cbData) != ERROR_SUCCESS) {
-        RegCloseKey(hkey);
-        return "";
-    }
-
-    if (type != REG_SZ) {
-        RegCloseKey(hkey);
-        return "";
-    }
-
-    std::string value(cbData / sizeof(char), '\0');
-    if (RegQueryValueExA(hkey, name.c_str(), nullptr, nullptr, reinterpret_cast<LPBYTE>(&value[0]), &cbData) != ERROR_SUCCESS) {
-        RegCloseKey(hkey);
-        return "";
-    }
-
-    RegCloseKey(hkey);
-
-    size_t firstNull = value.find_first_of('\0');
-    if (firstNull != std::string::npos)
-        value.resize(firstNull);
-
-    return value;
-}
-
-bool compare_file(const std::string &pathA, const std::string &pathB) {
-
-    // Open both files ath the end to check their size
+bool compare_file(const std::wstring &pathA, const std::wstring &pathB) {
+    // Open both files at the end to check their size
     std::ifstream fileA(pathA, std::ifstream::ate | std::ifstream::binary);
     std::ifstream fileB(pathB, std::ifstream::ate | std::ifstream::binary);
+
+    if (!fileA.is_open() || !fileB.is_open()) {
+        return false;
+    }
 
     if (fileA.tellg() != fileB.tellg()) {
         return false;
@@ -248,43 +205,271 @@ bool compare_file(const std::string &pathA, const std::string &pathB) {
     return std::equal(beginA, std::istreambuf_iterator<char>(), beginB);
 }
 
-bool skip_plugin_copy() {
-    for (auto const& option : get_cmdline()) {
-        if (option == "-skipAcrePluginCopy") {
-            return true;
-        }
+bool is_directory(const std::wstring &path) {
+    const DWORD attributes = GetFileAttributesW(path.c_str());
+    return (attributes != INVALID_FILE_ATTRIBUTES) && ((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0);
+}
+
+void checkTsLocations(const std::wstring &appData, const HKEY root, const REGSAM view, std::vector<std::wstring> &tsLocations, std::vector<std::wstring> &tsDeleteLocations) {
+    const std::wstring rootkey = ReadRegValue(root, L"SOFTWARE\\TeamSpeak 3 Client", L"", view);
+    if (rootkey.empty()) {
+        return;
     }
 
+    const std::wstring configLocation = ReadRegValue(root, L"SOFTWARE\\TeamSpeak 3 Client", L"ConfigLocation", view);
+    if (configLocation == L"0") {
+        tsLocations.push_back(appData);
+        tsDeleteLocations.push_back(rootkey);
+    } else {
+        tsLocations.push_back(rootkey);
+        tsDeleteLocations.push_back(rootkey + L"\\config");
+    }
+}
+
+void push_unique(std::vector<std::wstring> &list, const std::wstring &value) {
+    if (!value.empty() && (std::find(list.begin(), list.end(), value) == list.end())) {
+        list.push_back(value);
+    }
+}
+
+const std::wstring NO_TEAMSPEAK_MESSAGE =
+    L"TRE was unable to find a TeamSpeak 3 installation. If you do have an installation please copy the plugins yourself or reinstall TeamSpeak 3.\n\n"
+    L"Copy:\n" + std::wstring(L"%MODFOLDER%") + L"plugin\\tre_win64.dll\n"
+    L"to:\n%APPDATA%\\TS3Client\\plugins\\\n\n"
+    L"If you are sure you have TeamSpeak 3 installed and wish to prevent this message from appearing again remove tre_steam.dll and tre_steam_x64.dll from your @tre folder.\n\n"
+    L"Continue anyway?";
+
+// Returns false if the user chose to close Arma.
+bool show_no_teamspeak(char *output, const int outputSize) {
+    std::wstring message = NO_TEAMSPEAK_MESSAGE;
+    const std::wstring token = L"%MODFOLDER%";
+    message.replace(message.find(token), token.length(), find_mod_folder());
+
+    if (popup(message, POPUP_TITLE_ERROR, MB_YESNO | MB_ICONEXCLAMATION) == IDYES) {
+        writeOutput(output, outputSize, "[-3,true]");
+        return true;
+    }
+    TerminateProcess(GetCurrentProcess(), 0);
     return false;
 }
 
-void checkTsLocations(const std::string &appData, const std::string &rootkey, const HKEY key, std::vector<std::string> &tsLocations, std::vector<std::string> &tsDeleteLocations) {
-    if (rootkey != "") {
-        const std::string configLocation = ReadRegValue64(key, "SOFTWARE\\TeamSpeak 3 Client", "ConfigLocation");
-        if (configLocation == "0") {
-            tsLocations.push_back(appData);
-            tsDeleteLocations.push_back(rootkey);
-        } else {
-            tsLocations.push_back(rootkey);
-            tsDeleteLocations.push_back(rootkey + "\\config");
+void do_copy(char *output, const int outputSize, const std::string &current_version) {
+    const std::wstring path_x86 = find_mod_file(L"plugin\\tre_win32.dll");
+    const std::wstring path_x64 = find_mod_file(L"plugin\\tre_win64.dll");
+    if (path_x86.empty() || path_x64.empty()) {
+        const std::wstring message = L"TRE was unable to find TeamSpeak 3 plugin file.\n\nMissing file: " + find_mod_folder() + L"plugin\\tre_win32.dll\n\nThe TRE installation is likely corrupted. Please reinstall.";
+        popup(message, POPUP_TITLE_ERROR, MB_OK | MB_ICONERROR);
+        TerminateProcess(GetCurrentProcess(), 0);
+        return;
+    }
+
+    std::vector<std::wstring> ts_locations;        // Locations to copy the TS dll to.
+    std::vector<std::wstring> ts_delete_locations; // Locations to remove the TS dll from.
+
+    // Teamspeak 3.1 location - Default location - Roaming Appdata.
+    std::wstring appData;
+    wchar_t *appDataRoaming = nullptr;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &appDataRoaming))) {
+        appData = std::wstring(appDataRoaming) + L"\\TS3Client";
+    }
+    CoTaskMemFree(appDataRoaming);
+
+#ifdef ACRE_PIPE_SUFFIX
+    // Test build: never touch the real TeamSpeak, use only the folder the test gives.
+    const std::wstring testLocation = test_env(L"TRE_TEST_TS_LOCATION");
+    if (!testLocation.empty()) {
+        ts_locations.push_back(testLocation);
+    }
+#else
+    checkTsLocations(appData, HKEY_LOCAL_MACHINE, KEY_WOW64_32KEY, ts_locations, ts_delete_locations);
+    checkTsLocations(appData, HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY, ts_locations, ts_delete_locations);
+    checkTsLocations(appData, HKEY_CURRENT_USER, KEY_WOW64_32KEY, ts_locations, ts_delete_locations);
+    checkTsLocations(appData, HKEY_CURRENT_USER, KEY_WOW64_64KEY, ts_locations, ts_delete_locations);
+
+    // No registry entry (e.g. a portable install), but the default config folder exists.
+    if (ts_locations.empty() && !appData.empty() && is_directory(appData)) {
+        ts_locations.push_back(appData);
+    }
+#endif
+
+    // Remove duplicates
+    std::vector<std::wstring> unique_ts_locations;
+    std::vector<std::wstring> unique_delete_ts_locations;
+    for (auto const &location : ts_delete_locations) {
+        push_unique(unique_delete_ts_locations, location);
+    }
+    for (auto const &location : ts_locations) {
+        push_unique(unique_ts_locations, location);
+    }
+    // If we are going to copy to a folder do not remove the plugin from it.
+    for (auto const &location : unique_ts_locations) {
+        unique_delete_ts_locations.erase(std::remove(unique_delete_ts_locations.begin(), unique_delete_ts_locations.end(), location), unique_delete_ts_locations.end());
+    }
+
+    // Only folders that really exist count as an installation.
+    std::vector<std::wstring> existing_ts_locations;
+    for (auto const &location : unique_ts_locations) {
+        if (is_directory(location)) {
+            existing_ts_locations.push_back(location);
         }
     }
+
+    // No locations to copy to.
+    if (existing_ts_locations.empty()) {
+        show_no_teamspeak(output, outputSize);
+        return;
+    }
+
+    bool updateRequired = false;
+    std::wstring found_paths;
+    for (auto const &location : existing_ts_locations) {
+        const std::wstring plugin_folder = location + L"\\plugins";
+
+        // If plugins folder does not exist - create it
+        CreateDirectoryW(plugin_folder.c_str(), nullptr); // This will silently fail if it exists - Exactly what we want.
+
+        const std::wstring ts_path_x86 = plugin_folder + L"\\tre_win32.dll";
+        const std::wstring ts_path_x64 = plugin_folder + L"\\tre_win64.dll";
+        if (compare_file(ts_path_x86, path_x86) && compare_file(ts_path_x64, path_x64)) { // Only copy if files don't match.
+            continue;
+        }
+
+        updateRequired = true;
+        bool try_copy = true;
+        do {
+            if (!CopyFileW(path_x86.c_str(), ts_path_x86.c_str(), false) || !CopyFileW(path_x64.c_str(), ts_path_x64.c_str(), false)) {
+                const DWORD last_error = GetLastError();
+                if (last_error == ERROR_SHARING_VIOLATION) {
+                    const int32_t result = popup(L"TRE was unable to copy the TeamSpeak 3 plugin due to it being in use. Please close any instances of TeamSpeak 3 and click \"Try Again\".\n\nIf you would like to close Arma 3, click Cancel. Press Continue to launch Arma 3 regardless.", POPUP_TITLE_ERROR, MB_CANCELTRYCONTINUE | MB_ICONEXCLAMATION);
+                    if (result == IDCANCEL) {
+                        TerminateProcess(GetCurrentProcess(), 0);
+                        return;
+                    } else if (result == IDCONTINUE) {
+                        writeOutput(output, outputSize, "[-4,true," + std::to_string(last_error) + "]");
+                        return;
+                    }
+                } else {
+                    const std::wstring message = L"TRE was unable to copy the TeamSpeak 3 plugin (error " + std::to_wstring(last_error) + L").\n\nYou can copy it yourself:\n" + path_x64 + L"\nto:\n" + plugin_folder + L"\\\n\nOr restart Steam as administrator (right click on the shortcut -> run as administrator) and relaunch Arma 3 with TRE loaded. You only need to do this when TRE is updated.\n\nWould you like to run Arma 3 anyway?";
+                    if (popup(message, POPUP_TITLE_ERROR, MB_YESNO | MB_ICONEXCLAMATION) == IDNO) {
+                        TerminateProcess(GetCurrentProcess(), 0);
+                        return;
+                    }
+                    writeOutput(output, outputSize, "[-5,true," + std::to_string(last_error) + "]");
+                    return;
+                }
+            } else {
+                found_paths += location + L"\n";
+                try_copy = false;
+            }
+        } while (try_copy);
+    }
+
+    std::wstring remove_paths;
+    for (auto const &location : unique_delete_ts_locations) {
+        const std::wstring plugin_folder = location + L"\\plugins";
+
+        // Skip directory if the plugins folder does not exist.
+        if (!is_directory(plugin_folder)) {
+            continue;
+        }
+
+        const std::vector<std::wstring> files = { plugin_folder + L"\\tre_win64.dll", plugin_folder + L"\\tre_win32.dll" };
+
+        bool popupLocationNotify = false;
+        for (auto const &file : files) {
+            bool try_delete = true;
+            do {
+                if (!DeleteFileW(file.c_str())) {
+                    const DWORD last_error = GetLastError();
+                    if (last_error == ERROR_FILE_NOT_FOUND) {
+                        // The dll was already removed, exit the loop.
+                        try_delete = false;
+                        continue;
+                    }
+
+                    updateRequired = true;
+                    if (last_error == ERROR_SHARING_VIOLATION) { // File in use
+                        const int32_t result = popup(L"TRE is unable to remove an old TeamSpeak 3 plugin due to it being in use. Please close any instances of TeamSpeak 3 and click \"Try Again\".\n\nIf you would like to close Arma 3, click Cancel. Press Continue to launch Arma 3 regardless.", POPUP_TITLE_ERROR, MB_CANCELTRYCONTINUE | MB_ICONEXCLAMATION);
+                        if (result == IDCANCEL) {
+                            TerminateProcess(GetCurrentProcess(), 0);
+                            return;
+                        } else if (result == IDCONTINUE) {
+                            writeOutput(output, outputSize, "[-4,true," + std::to_string(last_error) + "]");
+                            return;
+                        }
+                    } else {
+                        // ERROR_ACCESS_DENIED.
+                        const std::wstring message = L"TRE was unable to remove an old version of the TeamSpeak 3 plugin. You have two options:\n\n1) Manually delete the following file: \n" + file + L"\n\n2) Restart Steam and Arma 3 as administrator (right click on the shortcut -> run as administrator) and relaunch Arma 3 with TRE loaded. \n\nWould you like to run Arma 3 anyway?";
+                        if (popup(message, POPUP_TITLE_ERROR, MB_YESNO | MB_ICONEXCLAMATION) == IDNO) {
+                            TerminateProcess(GetCurrentProcess(), 0);
+                            return;
+                        }
+                        writeOutput(output, outputSize, "[-5,true," + std::to_string(last_error) + "]");
+                        return;
+                    }
+                } else {
+                    // Successfully deleted the dll.
+                    updateRequired = true;
+                    try_delete = false;
+                    if (!popupLocationNotify) {
+                        // Prevent the location from being outputted to the pop-up twice.
+                        remove_paths += location + L"\n";
+                        popupLocationNotify = true;
+                    }
+                }
+            } while (try_delete);
+        }
+    }
+
+    if (!updateRequired) { // Plugin already up to date everywhere.
+        writeOutput(output, outputSize, "[0]");
+        return;
+    }
+
+    std::wstringstream ss;
+    ss << L"A new version of TRE (" << acre::utf8ToWide(current_version) << L") has been installed!\n";
+    ss << L"\n";
+    if (!found_paths.empty()) {
+        ss << L"The TeamSpeak 3 plugins have been copied to the following location(s):\n" << found_paths;
+        ss << L"\n";
+    }
+    if (!remove_paths.empty()) {
+        ss << L"The TeamSpeak 3 plugin has been removed from the following location(s):\n" << remove_paths << L"\n";
+        if (found_paths.empty()) {
+            ss << L"An update to version is already in:\n" << existing_ts_locations.at(0) << L"\n";
+            ss << L"\n";
+        }
+    }
+    ss << L"If this is NOT valid, please uninstall all versions of TeamSpeak 3 and reinstall both it and TRE or copy the plugins manually to your correct installation.\n";
+    ss << L"\n";
+    ss << L"If this appears to be the correct folder(s) please remember to enable the plugin in TeamSpeak 3!";
+    popup(ss.str(), POPUP_TITLE_SUCCESS, MB_OK | MB_ICONINFORMATION);
+
+    std::string paths = acre::wideToUtf8(found_paths);
+    std::replace(paths.begin(), paths.end(), '"', '\'');
+    writeOutput(output, outputSize, "[1,\"" + paths + "\"]");
 }
+
+} // namespace
 
 void __stdcall RVExtension(char *output, int outputSize, const char *function) {
     size_t id_length = 1;
-    std::string functionStr(function);
+    const std::string functionStr(function);
+
+    if (functionStr.empty()) {
+        return;
+    }
 
     if (functionStr.length() > 1) {
-        if (isdigit(functionStr.substr(1, 1).c_str()[0])) {
+        if (isdigit(static_cast<unsigned char>(functionStr[1]))) {
             id_length = 2;
         }
     }
 
     const std::string id = functionStr.substr(0, id_length);
     std::string params;
-    if (functionStr.length() > 1) {
-        params = functionStr.substr(id_length, functionStr.length() - id_length);
+    if (functionStr.length() > id_length) {
+        params = functionStr.substr(id_length);
     }
 
     const SteamCommand command = static_cast<SteamCommand>(std::atoi(id.c_str()));
@@ -293,245 +478,20 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
         return;
     }
 
-    switch(command) {
+    switch (command) {
         case SteamCommand::Check: {
-            strncpy(output, "1", outputSize);
+            writeOutput(output, outputSize, "1");
             return;
         }
         case SteamCommand::GetPath: {
-            std::string path = find_mod_file("tre_steam.dll");
-            path = ReadRegValue(HKEY_LOCAL_MACHINE, "SOFTWARE\\TeamSpeak 3 Client", "");
-            strncpy(output, path.c_str(), outputSize);
+            writeOutput(output, outputSize, acre::wideToUtf8(ReadRegValue(HKEY_LOCAL_MACHINE, L"SOFTWARE\\TeamSpeak 3 Client", L"", KEY_WOW64_64KEY)));
             return;
         }
         case SteamCommand::DoCopy: {
-            std::string current_version = params;
-
-            const std::string path_x86 = find_mod_file("plugin\\tre_win32.dll");
-            const std::string path_x64 = find_mod_file("plugin\\tre_win64.dll");
-            if ((path_x86 == "") || (path_x64 == "")) {
-                const std::string message_string = "TRE was unable to find TeamSpeak 3 plugin file.\n\nMissing file: " + find_mod_folder() + "plugin\\tre_win32.dll\n\nThe TRE installation is likely corrupted. Please reinstall.";
-                const int32_t result = MessageBoxA(nullptr, (LPCSTR) message_string.c_str(), "TRE Installation Error", MB_OK | MB_ICONERROR);
-                //strncpy(output, "[-1]", outputSize);
-                TerminateProcess(GetCurrentProcess(), 0);
-                return;
+            if (params.rfind("VER", 0) == 0) {
+                params.erase(0, 3);
             }
-
-            std::vector<std::string> ts_locations;        // Locations to copy the TS dll to.
-            std::vector<std::string> ts_delete_locations; // Locations to remove the TS dll from.
-
-            // Teamspeak 3.1 location - Default location - Roaming Appdata.
-            wchar_t *appDataRoaming = nullptr;
-            SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &appDataRoaming);
-
-            std::wstringstream ssAppData;
-            ssAppData << appDataRoaming;
-            const std::wstring ws = ssAppData.str();
-            std::string appData(ws.begin(), ws.end());
-            appData += "\\TS3Client";
-            CoTaskMemFree(appDataRoaming); //Free it up.
-
-            /* 32 Bit - Machine */
-            std::string rootkey = ReadRegValue(HKEY_LOCAL_MACHINE, "SOFTWARE\\TeamSpeak 3 Client", "");
-            checkTsLocations(appData, rootkey, HKEY_LOCAL_MACHINE, ts_locations, ts_delete_locations);
-
-            /* 64 Bit - Machine */
-            rootkey = ReadRegValue64(HKEY_LOCAL_MACHINE, "SOFTWARE\\TeamSpeak 3 Client", "");
-            checkTsLocations(appData, rootkey, HKEY_LOCAL_MACHINE, ts_locations, ts_delete_locations);
-
-            /* 32 Bit - User */
-            rootkey = ReadRegValue(HKEY_CURRENT_USER, "Software\\TeamSpeak 3 Client", "");
-            checkTsLocations(appData, rootkey, HKEY_CURRENT_USER, ts_locations, ts_delete_locations);
-
-            /* 64 Bit - User */
-            rootkey = ReadRegValue64(HKEY_CURRENT_USER, "Software\\TeamSpeak 3 Client", "");
-            checkTsLocations(appData, rootkey, HKEY_CURRENT_USER, ts_locations, ts_delete_locations);
-
-            // Remove duplicates
-            std::vector<std::string> unique_ts_locations;
-            std::vector<std::string> unique_delete_ts_locations;
-            for (auto location : ts_delete_locations) {
-                if (location != "") {
-                    bool found = false;
-                    for (auto unique_ts : unique_delete_ts_locations) {
-                        if (location == unique_ts) {
-                            found = true;
-                            break;
-                        }
-                    }
-                    if (!found) {
-                        unique_delete_ts_locations.push_back(location);
-                    }
-                }
-            }
-
-            for (auto location : ts_locations) {
-                if (location != "") {
-                    bool found = false;
-                    for (auto unique_ts : unique_ts_locations) {
-                        if (location == unique_ts) {
-                            found = true;
-                            break;
-                        }
-                    }
-                    if (!found) {
-                        unique_ts_locations.push_back(location);
-
-                        // If we are going to copy to a folder do not remove from the plugin from it.
-                        unique_delete_ts_locations.erase(std::remove(unique_delete_ts_locations.begin(), unique_delete_ts_locations.end(), location), unique_delete_ts_locations.end());
-                    }
-                }
-            }
-
-            // No locations to copy to.
-            if (unique_ts_locations.size() == 0) {
-                const int32_t result = MessageBoxA(nullptr, "TRE was unable to find a TeamSpeak 3 installation. If you do have an installation please copy the plugins yourself or reinstall TeamSpeak 3. \n\n If you are sure you have TeamSpeak 3 installed and wish to prevent this message from appearing again remove tre_steam.dll and tre_steam_x64.dll from your @TRE folder.\n\nContinue anyway?", "TRE Installation Error", MB_YESNO | MB_ICONEXCLAMATION);
-                if (result == IDYES) {
-                    strncpy(output, "[-3,true]", outputSize);
-                    return;
-                } else {
-                    TerminateProcess(GetCurrentProcess(), 0);
-                    return;
-                }
-            }
-
-            bool updateRequired = false;
-            std::string found_paths = "";
-            for (auto location : unique_ts_locations) {
-                bool try_copy = true;
-
-                // Skip directory if the folder the plugins folder should be in does not exist.
-                DWORD location_folder_attr = GetFileAttributes(location.c_str());
-                if (location_folder_attr == INVALID_FILE_ATTRIBUTES) { continue; }
-                if (!(location_folder_attr & FILE_ATTRIBUTE_DIRECTORY)) { continue; }
-
-                const std::string plugin_folder = location + "\\plugins";
-
-                // If plugins folder does not exist - create it
-                CreateDirectory(plugin_folder.c_str(), nullptr); // This will silently fail if it exists - Exactly what we want.
-
-                const std::string ts_path_x86 = plugin_folder + "\\tre_win32.dll";
-                const std::string ts_path_x64 = plugin_folder + "\\tre_win64.dll";
-                if (!compare_file(ts_path_x86, path_x86) || !compare_file(ts_path_x64, path_x64)) { // Only copy if files don't match.
-                    updateRequired = true;
-                    do {
-                        if (!CopyFileA((LPCSTR)path_x86.c_str(), (LPCSTR)ts_path_x86.c_str(), false) || !CopyFileA((LPCSTR)path_x64.c_str(), (LPCSTR)ts_path_x64.c_str(), false)) {
-                            DWORD last_error = GetLastError();
-                            if (last_error == 32) {
-                                const int32_t result = MessageBoxA(nullptr, "TRE was unable to copy the TeamSpeak 3 plugin due to it being in use. Please close any instances of TeamSpeak 3 and click \"Try Again\".\n\nIf you would like to close Arma 3, click Cancel. Press Continue to launch Arma 3 regardless.", "TRE Installation Error", MB_CANCELTRYCONTINUE | MB_ICONEXCLAMATION);
-                                if (result == IDCANCEL) {
-                                    TerminateProcess(GetCurrentProcess(), 0);
-                                    return;
-                                } else if (result == IDCONTINUE) {
-                                    sprintf(output, "[-4,true,%d]", last_error);
-                                    return;
-                                }
-                            } else { // Not error 32
-                                const int32_t result = MessageBoxA(nullptr, "TRE was unable to copy the TeamSpeak 3 plugin. This is most likely because Steam is not running with admin privileges. Please restart Steam as administrator (right click on the shortcut -> run as administrator) and relaunch Arma 3 with TRE loaded. You only need to do this when TRE is updated. \n\nWould you like to run Arma 3 anyway?", "TRE Installation Error", MB_YESNO | MB_ICONEXCLAMATION);
-                                if (result == IDNO) {
-                                    TerminateProcess(GetCurrentProcess(), 0);
-                                    return;
-                                } else {  // Result is yes continue
-                                    sprintf(output, "[-5,true,%d]", last_error);
-                                    return;
-                                }
-                            }
-                        } else {
-                            found_paths += location + "\n";
-                            try_copy = false;
-                        }
-                    } while (try_copy);
-                }
-            }
-
-            std::string remove_paths = "";
-            for (auto location : unique_delete_ts_locations) {
-                const std::string plugin_folder = location + "\\plugins";
-
-                // Skip directory if the plugins folder does not exist.
-                DWORD plugin_folder_attr = GetFileAttributes(plugin_folder.c_str());
-                if (plugin_folder_attr == INVALID_FILE_ATTRIBUTES) { continue; }
-                if (!(plugin_folder_attr & FILE_ATTRIBUTE_DIRECTORY)) { continue; }
-
-                std::vector<std::string> files;
-                const std::string ts_path_x64 = plugin_folder + "\\tre_win64.dll";
-                files.push_back(ts_path_x64);
-                const std::string ts_path_x86 = plugin_folder + "\\tre_win32.dll";
-                files.push_back(ts_path_x86);
-
-                bool popupLocationNotify = false;
-                for (auto file : files) {
-                    bool try_delete = true;
-                    {
-                        if (!DeleteFileA(file.c_str())) {
-                            DWORD last_error = GetLastError();
-                            if (last_error != ERROR_FILE_NOT_FOUND) {
-                                updateRequired = true;
-                                if (last_error == FILE_SHARE_DELETE) { // File in use
-                                    const int32_t result = MessageBoxA(nullptr, "TRE is unable to copy the TeamSpeak 3 plugin due to it being in use. Please close any instances of TeamSpeak 3 and click \"Try Again\".\n\nIf you would like to close Arma 3, click Cancel. Press Continue to launch Arma 3 regardless.", "TRE Installation Error", MB_CANCELTRYCONTINUE | MB_ICONEXCLAMATION);
-                                    if (result == IDCANCEL) {
-                                        TerminateProcess(GetCurrentProcess(), 0);
-                                        return;
-                                    } else if (result == IDCONTINUE) {
-                                        sprintf(output, "[-4,true,%d]", last_error);
-                                        return;
-                                    }
-                                } else {
-                                    // ERROR_ACCESS_DENIED.
-                                    const std::string message = "TRE was unable to remove an old version of the TeamSpeak 3 plugin. You have two options:\n\n1) Manually delete the following file: \n" + file + "\n\n2) Restart Steam and Arma 3 as administrator (right click on the shortcut -> run as administrator) and relaunch Arma 3 with TRE loaded. \n\nWould you like to run Arma 3 anyway?";
-                                    const int32_t result = MessageBoxA(nullptr, (LPCSTR)message.c_str(), "TRE Installation Error", MB_YESNO | MB_ICONEXCLAMATION);
-                                    if (result == IDNO) {
-                                        TerminateProcess(GetCurrentProcess(), 0);
-                                        return;
-                                    } else {  //result is yes continue
-                                        sprintf(output, "[-5,true,%d]", last_error);
-                                        return;
-                                    }
-                                }
-                            } else {
-                                // The dll was already removed, exit the loop.
-                                try_delete = false;
-                            }
-                        } else {
-                            // Successfully deleted the dll.
-                            updateRequired = true;
-                            try_delete = false;
-                            if (!popupLocationNotify) {
-                                // Prevent the location from being outputted to the pop-up twice.
-                                remove_paths += location + "\n";
-                                popupLocationNotify = true;
-                            }
-                        }
-                    } while (try_delete);
-                }
-            }
-
-
-            if (!updateRequired) { // No update was copied etc.
-                strncpy(output, "[0]", outputSize);
-                return;
-            }
-
-            std::stringstream ss;
-            ss << "A new version of TRE (" << current_version << ") has been installed!\n";
-            ss << "\n";
-            if (found_paths != "") {
-                ss << "The TeamSpeak 3 plugins have been copied to the following location(s):\n" << found_paths;
-                ss << "\n";
-            }
-            if (remove_paths != "") {
-                ss << "The TeamSpeak 3 plugin has been removed from the following location(s):\n" << remove_paths << "\n";
-                if (found_paths == "") {
-                    ss << "An update to version is already in:\n" << unique_ts_locations.at(0) << "\n";
-                    ss << "\n";
-                }
-            }
-            ss << "If this is NOT valid, please uninstall all versions of TeamSpeak 3 and reinstall both it and TRE or copy the plugins manually to your correct installation.\n";
-            ss << "\n";
-            ss << "If this appears to be the correct folder(s) please remember to enable the plugin in TeamSpeak 3!";
-            const int32_t result = MessageBoxA(nullptr, (LPCSTR)ss.str().c_str(), "TRE Installation Success", MB_OK | MB_ICONINFORMATION);
-
-            sprintf(output, "[1,\"%s\"]", found_paths.c_str());
+            do_copy(output, outputSize, params);
             return;
         }
         default:
@@ -539,33 +499,6 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
     }
 }
 
-
-
-
-void Init(void) {
-
-}
-
-void Cleanup(void) {
-
-}
-
-
-BOOL APIENTRY DllMain( HMODULE hModule,
-                       DWORD  ul_reason_for_call,
-                       LPVOID lpReserved
-                     )
-{
-    switch (ul_reason_for_call)
-    {
-    case DLL_PROCESS_ATTACH:
-        Init();
-        break;
-    case DLL_THREAD_ATTACH:
-    case DLL_THREAD_DETACH:
-    case DLL_PROCESS_DETACH:
-        Cleanup();
-        break;
-    }
+BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserved) {
     return TRUE;
 }

@@ -3,6 +3,7 @@
 #include "Wave.h"
 #include "SoundEngine.h"
 #include "SoundMonoChannel.h"
+#include "Utf8Path.h"
 
 #include <string>
 
@@ -37,7 +38,7 @@ acre::Result CSoundPlayback::loadSound(std::string id) {
     std::string tempPath = CEngine::getInstance()->getClient()->getTempFilePath();
     tempPath += "\\";
     tempPath += id;
-    std::ofstream out(tempPath, std::ios::out | std::ios::binary);
+    std::ofstream out(acre::utf8ToWide(tempPath), std::ios::out | std::ios::binary);
     if (!out.is_open()) {
         return acre::Result::error;
     }

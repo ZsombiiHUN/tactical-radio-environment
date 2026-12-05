@@ -1,12 +1,13 @@
 #include "AcreSettings.h"
 #include "Log.h"
+#include "Utf8Path.h"
 #include <fstream>
 
 acre::Result CAcreSettings::save(std::string filename) {
     // Write the shit out by hand for now
     std::ofstream iniFile;
 
-    iniFile.open(filename, std::ios::trunc);
+    iniFile.open(acre::utf8ToWide(filename), std::ios::trunc);
     if (!iniFile.is_open()) {
         return acre::Result::error;
     }
