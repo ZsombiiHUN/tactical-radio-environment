@@ -193,8 +193,8 @@ float spatialCutoff(float distance, float talkerFacing, float listenerFacing);
 // lateral = sine of the azimuth, -1 fully left, +1 fully right (Woodworth model).
 float interauralDelay(float lateral);
 
-// Per-voice spatial post filter for the interleaved output: low-pass (spatialCutoff) on all channels and,
-// for stereo, the interaural delay on the far ear.
+// Per-voice spatial post filter for the interleaved output: distance/directivity low-pass on all
+// channels and, for stereo headphones, interaural delay plus a subtle far-ear head-shadow cue.
 class SpatialPost {
 public:
     static constexpr int kMaxChannels = 8;
@@ -209,6 +209,9 @@ private:
     std::array<std::array<float, kDelayLength>, kMaxChannels> m_lines{};
     std::array<float, kMaxChannels> m_delay{};
     std::array<OnePole, kMaxChannels> m_lowPass{};
+    // Additional far-ear filtering and level attenuation for stereo headphone playback.
+    std::array<OnePole, 2> m_headShadow{};
+    std::array<float, 2> m_shadowGain{{1.0f, 1.0f}};
     int m_writePos = 0;
     float m_cutoff = 20000.0f;
 };
