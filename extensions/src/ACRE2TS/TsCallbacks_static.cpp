@@ -42,7 +42,7 @@ namespace {
     void reportChannel(const uint64 serverConnectionHandlerID, const uint64 channelID) {
         anyID *clients = nullptr;
         if (ts3Functions.getChannelClientList(serverConnectionHandlerID, channelID, &clients) != ERROR_ok || clients == nullptr) {
-            ts3Functions.printMessageToCurrentTab("TRE check: could not read the clients of this channel.");
+            ts3Functions.printMessageToCurrentTab("TRE check: could not read who is in this channel. If it is not your channel, subscribe to it first.");
             return;
         }
         std::vector<std::pair<std::string, tre::presence::Peer>> peers;

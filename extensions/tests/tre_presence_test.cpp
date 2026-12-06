@@ -45,6 +45,9 @@ int main() {
         check(off.inArma == Flag::no && off.headphoneAudio == Flag::no, "own meta data keeps 'not in Arma' and '3D audio off'");
         check(buildMetadata(mine, true, true).rfind("Version: 0.1.2.1\nArma Connected: Yes", 0) == 0,
             "first two lines stay what older TRE and ACRE2 versions show");
+        // Older TRE and ACRE2 plugins print "<block>\n" into 128 bytes with _snprintf_s: longer ends TeamSpeak.
+        check(buildMetadata("99999.99999.99999.99999", false, false).size() + 2 <= 128,
+            "meta data fits older plugins' 128-byte info buffer, even with a long version");
     }
 
     // Other clients.
@@ -112,6 +115,9 @@ int main() {
         check(contains(lines[3], "ACRE2, not TRE") && contains(lines[4], "no TRE"), "channel check: ACRE2 and no TRE");
         const std::vector<std::string> all = channelReport("Ops", {clients[0]}, mine);
         check(contains(all[0], "[color=#2ecc71]1 of 1 have TRE"), "channel check: everyone has TRE is green");
+        const std::vector<std::string> empty = channelReport("Lobby", {}, mine);
+        check(empty.size() == 1 && contains(empty[0], "nobody to check") && !contains(empty[0], "0 of 0"),
+            "channel check: an empty or unsubscribed channel says so instead of a green '0 of 0'");
     }
 
     std::printf("\n%d of %d checks passed\n", g_checks - g_failures, g_checks);
