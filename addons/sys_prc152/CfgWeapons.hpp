@@ -3,6 +3,8 @@ class CfgWeapons {
     class CBA_MiscItem_ItemInfo;
 
     class ACRE_PRC152: ACRE_BaseRadio {
+        // TRE radio sound (microphone, voice coding, receiver and speaker), see extensions/src/ACRE2Core/RadioVoice.h
+        tre_soundModel = 3;
         displayName = QUOTE(NAME_PRC152);
         useActionTitle = QUOTE(NAME_PRC152);
         model = QPATHTOF(Data\Models\PRC152.p3d);

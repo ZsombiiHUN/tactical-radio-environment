@@ -46,6 +46,8 @@ public:
     void highPass(float frequency, float q);
     void peak(float frequency, float q, float gainDb);
     void reset();
+    // Magnitude response at a frequency (Hz, at kSampleRate).
+    float magnitude(float frequency) const;
     inline float process(float x) {
         const float y = m_b0 * x + m_z1;
         m_z1 = m_b1 * x - m_a1 * y + m_z2;
@@ -111,65 +113,6 @@ float safetyClip(float x);
 enum class RadioProfile : int {
     analog = 0,
     digital = 1
-};
-
-// Voice through a radio, from the microphone of the transmitter to the speaker of the receiver.
-class RadioVoice {
-public:
-    RadioVoice();
-    // samples: mono float audio in -1..1, processed in place.
-    // quality: signal quality 0..1 from the game (1 = perfect).
-    // noise: false removes hiss and clicks (setting, intercom).
-    // loudSpeaker: radio heard through its external speaker.
-    void process(float *samples, int count, float quality, RadioProfile profile, bool noise, bool loudSpeaker);
-    void reset();
-
-    // Exposed for tests: frames (20 ms) with errors and muted frames since the last reset.
-    int digitalFrames() const { return m_framesTotal; }
-    int digitalErrorFrames() const { return m_framesErrored; }
-    int digitalMutedFrames() const { return m_framesMuted; }
-    int analogClicks() const { return m_clickCount; }
-
-    static constexpr int kFrameSamples = 960; // 20 ms vocoder frame
-
-private:
-    float processAnalog(float x, float quality, bool noise);
-    float processDigital(float x, float quality);
-    void startDigitalFrame(float quality);
-
-    Rng m_rng;
-    Agc m_agc;
-    VoiceBand m_txBand;
-    VoiceBand m_rxBandAnalog;
-    VoiceBand m_rxBandDigital;
-    Biquad m_speakerHighPass;
-    Biquad m_speakerResonance;
-    PinkNoise m_pink;
-    RadioProfile m_lastProfile = RadioProfile::analog;
-    bool m_primed = false;
-
-    // analog channel
-    float m_fadeTarget = 0.0f;
-    float m_fade = 0.0f;
-    int m_fadeCountdown = 0;
-    float m_click = 0.0f;
-    int m_clickCount = 0;
-    OnePole m_qualitySmooth;
-
-    // digital channel
-    std::array<float, kFrameSamples> m_lastGood{};
-    int m_framePos = 0;
-    int m_frameMode = 0; // 0 good, 1 repeat, 2 mute
-    int m_consecutiveErrors = 0;
-    bool m_lastFrameErrored = false;
-    float m_weightGood = 1.0f;
-    float m_weightRepeat = 0.0f;
-    float m_warblePhase = 0.0f;
-    float m_hold = 0.0f;
-    int m_holdCounter = 0;
-    int m_framesTotal = 0;
-    int m_framesErrored = 0;
-    int m_framesMuted = 0;
 };
 
 // Wall muffling: low-pass whose cutoff follows the occlusion value (1 = clear, 0 = fully blocked).

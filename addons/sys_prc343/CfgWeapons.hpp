@@ -5,6 +5,9 @@ class CfgWeapons {
     // replace ItemRadios icon with the 343 icon for stupid people
 
     class ACRE_PRC343: ACRE_BaseRadio {
+        // TRE radio sound (microphone, voice coding, receiver and speaker), see extensions/src/ACRE2Core/RadioVoice.h
+        tre_soundModel = 1;
+        tre_digitalVoiceOnly = 1; // CVSD over DSSS, no analog voice: no squelch tail
         displayName = QUOTE(NAME_PRC343);
         useActionTitle = QUOTE(NAME_PRC343);
         picture = QPATHTOF(Data\static\prc343_icon.paa);

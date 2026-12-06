@@ -7,6 +7,7 @@
 // (SpatialCues.h, including the 3D headphone audio), CFilterRadio (old ACRE2 radio sound, for comparison) and CTextMessage (message parsing).
 
 #include "AudioDsp.h"
+#include "RadioVoice.h"
 #include "FilterRadio.h"
 #include "SpatialCues.h"
 #include "TextMessage.h"
@@ -206,6 +207,135 @@ Signal radio(const Signal &input, const float quality, const tre::dsp::RadioProf
         voice.process(s.data() + start, count, quality, profile, noise, loudSpeaker);
     }
     return s;
+}
+
+// Radio processing for a given pair of radios.
+Signal radioWith(const Signal &input, const float quality, const tre::dsp::RadioSetup &setup, const bool noise, const bool loudSpeaker = false,
+    tre::dsp::RadioVoice *voiceOut = nullptr) {
+    tre::dsp::RadioVoice local;
+    tre::dsp::RadioVoice &voice = voiceOut ? *voiceOut : local;
+    Signal s = input;
+    const int block = 960;
+    for (size_t start = 0; start < s.size(); start += block) {
+        const int count = static_cast<int>(std::min<size_t>(block, s.size() - start));
+        voice.process(s.data() + start, count, quality, setup, noise, loudSpeaker);
+    }
+    return s;
+}
+
+tre::dsp::RadioSetup radios(const tre::dsp::RadioModel transmitter, const tre::dsp::RadioModel receiver, const bool digital = false,
+    const tre::dsp::RadioModel speaker = tre::dsp::RadioModel::count) {
+    tre::dsp::RadioSetup setup;
+    setup.profile = digital ? tre::dsp::RadioProfile::digital : tre::dsp::RadioProfile::analog;
+    setup.transmitter = transmitter;
+    setup.receiver = receiver;
+    setup.speaker = (speaker == tre::dsp::RadioModel::count) ? receiver : speaker;
+    return setup;
+}
+
+// The mask moved later by `samples` (for codecs with a delay).
+std::vector<bool> delayedMask(const std::vector<bool> &mask, const size_t samples) {
+    std::vector<bool> out(mask.size(), mask.empty() ? false : mask[0]);
+    for (size_t i = samples; i < mask.size(); ++i) {
+        out[i] = mask[i - samples];
+    }
+    return out;
+}
+
+// Speech intelligibility estimate, 0..1 (like STOI): correlation of the short-time envelopes in 1/3 octave bands
+// (250-3200 Hz) between the clean voice and the processed one, over 384 ms segments. The processed signal may be
+// delayed (codecs); the delay is found first. Clean telephone-band speech scores about 1, speech buried in noise or
+// broken up low.
+float intelligibility(const Signal &clean, const Signal &processed, const size_t skip = 0) {
+    constexpr int hop = 480; // 10 ms
+    auto envelopes = [hop](const Signal &x, const float centre) {
+        tre::dsp::Biquad hp1, hp2, lp1, lp2;
+        const float lo = centre / 1.12246f, hi = centre * 1.12246f;
+        hp1.highPass(lo, 0.7071f);
+        hp2.highPass(lo, 0.7071f);
+        lp1.lowPass(hi, 0.7071f);
+        lp2.lowPass(hi, 0.7071f);
+        tre::dsp::OnePole smooth;
+        smooth.setCutoff(30.0f);
+        std::vector<float> out;
+        for (size_t i = 0; i < x.size(); ++i) {
+            const float v = smooth.process(std::fabs(lp2.process(lp1.process(hp2.process(hp1.process(x[i]))))));
+            if (i % hop == 0) {
+                out.push_back(v);
+            }
+        }
+        return out;
+    };
+    auto broadband = [](const Signal &x) {
+        tre::dsp::OnePole smooth;
+        smooth.setCutoff(40.0f);
+        std::vector<float> out;
+        for (size_t i = 0; i < x.size(); ++i) {
+            const float v = smooth.process(std::fabs(x[i]));
+            if (i % 48 == 0) {
+                out.push_back(v);
+            }
+        }
+        return out;
+    };
+    // delay of the processed signal, 0..100 ms in 1 ms steps
+    const std::vector<float> a = broadband(clean), b = broadband(processed);
+    int delay = 0;
+    double bestValue = -1e30;
+    for (int lag = 0; lag <= 100; ++lag) {
+        double sum = 0.0, aa = 0.0, bb = 0.0;
+        for (size_t i = skip / 48; i + lag < b.size() && i < a.size(); ++i) {
+            sum += a[i] * b[i + lag];
+            aa += a[i] * a[i];
+            bb += b[i + lag] * b[i + lag];
+        }
+        const double c = (aa > 0.0 && bb > 0.0) ? sum / std::sqrt(aa * bb) : 0.0;
+        if (c > bestValue) {
+            bestValue = c;
+            delay = lag;
+        }
+    }
+    Signal shifted(processed.size(), 0.0f);
+    const size_t d = static_cast<size_t>(delay) * 48;
+    for (size_t i = 0; i + d < processed.size(); ++i) {
+        shifted[i] = processed[i + d];
+    }
+
+    constexpr int segment = 38;
+    double total = 0.0;
+    int count = 0;
+    for (int band = 0; band < 12; ++band) {
+        const float centre = 250.0f * std::pow(2.0f, static_cast<float>(band) / 3.0f);
+        const std::vector<float> x = envelopes(clean, centre), y = envelopes(shifted, centre);
+        float peak = 0.0f;
+        for (const float v : x) {
+            peak = std::max(peak, v);
+        }
+        const size_t frames = std::min(x.size(), y.size());
+        for (size_t start = skip / hop; start + segment <= frames; start += 10) {
+            double mx = 0.0, my = 0.0, energy = 0.0;
+            for (int i = 0; i < segment; ++i) {
+                mx += x[start + i];
+                my += y[start + i];
+                energy += x[start + i] * x[start + i];
+            }
+            if (std::sqrt(energy / segment) < peak * 0.05f) {
+                continue; // silence in this band
+            }
+            mx /= segment;
+            my /= segment;
+            double xy = 0.0, xx = 0.0, yy = 0.0;
+            for (int i = 0; i < segment; ++i) {
+                const double dx = x[start + i] - mx, dy = y[start + i] - my;
+                xy += dx * dy;
+                xx += dx * dx;
+                yy += dy * dy;
+            }
+            total += (xx > 0.0 && yy > 0.0) ? xy / std::sqrt(xx * yy) : 0.0;
+            ++count;
+        }
+    }
+    return count ? static_cast<float>(total / count) : 0.0f;
 }
 
 // The ACRE2 radio sound through CFilterRadio, with 16-bit samples like the plugin.
@@ -454,8 +584,13 @@ void testRadioAnalog() {
     }
     check(increasing, "hiss grows as the signal weakens", levels);
 
-    const float weakHiss = db(maskedRms(radio(voice, 0.3f, RadioProfile::analog, true), quiet, true, settle));
-    check(weakHiss > -30.0f, "weak signal (q=0.3) has clearly audible hiss", fmt("%.1f dBFS", weakHiss));
+    {
+        const Signal weak = radio(voice, 0.3f, RadioProfile::analog, true);
+        const float weakHiss = db(maskedRms(weak, quiet, true, settle));
+        const float weakVoice = db(maskedRms(weak, voiced, true, settle));
+        check(weakHiss > -45.0f && weakHiss < weakVoice - 10.0f, "weak signal (q=0.3): clearly audible hiss, but well under the voice",
+            fmt("hiss %.1f dBFS, voice %.1f dBFS", weakHiss, weakVoice));
+    }
 
     const float noNoise = db(maskedRms(radio(voice, 0.3f, RadioProfile::analog, false), quiet, true, settle));
     check(noNoise < -50.0f, "noise setting off: no hiss even on a weak signal", fmt("%.1f dBFS", noNoise));
@@ -471,9 +606,11 @@ void testRadioAnalog() {
 
     {
         // Fading: level of a steady tone measured every 50 ms
-        const Signal tone = sine(1000.0f, 0.2f, 6.0f);
+        // FM holds the voice level while the carrier fades; a fading weak signal is heard as bursts of noise
+        // ("picket fencing"). Measured on the receiver noise with no voice.
+        const Signal tone = Signal(static_cast<size_t>(6.0f * kSampleRate), 0.0f);
         auto wobble = [&](const float q) {
-            const Signal out = radio(tone, q, RadioProfile::analog, false);
+            const Signal out = radio(tone, q, RadioProfile::analog, true);
             const size_t window = static_cast<size_t>(0.05f * kSampleRate);
             std::vector<float> levels;
             for (size_t start = settle; start + window <= out.size(); start += window) {
@@ -492,7 +629,7 @@ void testRadioAnalog() {
         };
         const float steady = wobble(1.0f);
         const float fading = wobble(0.25f);
-        check(steady < 0.5f && fading > 2.0f, "weak signals fade in and out, strong ones are steady",
+        check(steady < 1.0f && fading > 2.0f, "weak signals flutter with the fading (noise bursts), strong ones are steady",
             fmt("level spread q=1: %.2f dB, q=0.25: %.2f dB", steady, fading));
     }
 
@@ -556,7 +693,8 @@ void testRadioDigital() {
     const Signal clean = radio(voice, 1.0f, RadioProfile::digital, true, false, &perfect);
     check(allFinite(clean), "output is finite", "q=1");
     check(perfect.digitalErrorFrames() == 0, "perfect signal: no frame errors", fmt("%.0f of %.0f frames", perfect.digitalErrorFrames(), perfect.digitalFrames()));
-    const float silence = db(maskedRms(clean, quiet, true, settle));
+    // the vocoder delays the voice by a frame and the filters (about 30 ms)
+    const float silence = db(maskedRms(clean, delayedMask(quiet, static_cast<size_t>(0.03f * kSampleRate)), true, settle));
     check(silence < -60.0f, "digital audio has no hiss in pauses", fmt("%.1f dBFS", silence));
 
     tre::dsp::RadioVoice fair;
@@ -566,7 +704,7 @@ void testRadioDigital() {
     float previous = -1.0f;
     bool increasing = true;
     std::string rates;
-    for (const float q : { 0.45f, 0.35f, 0.25f, 0.15f }) {
+    for (const float q : { 0.36f, 0.28f, 0.22f, 0.15f }) {
         tre::dsp::RadioVoice v;
         radio(voice, q, RadioProfile::digital, true, false, &v);
         const float rate = static_cast<float>(v.digitalErrorFrames()) / static_cast<float>(std::max(1, v.digitalFrames()));
@@ -577,7 +715,7 @@ void testRadioDigital() {
     check(increasing, "frame errors rise steeply below the threshold", rates);
 
     tre::dsp::RadioVoice middle;
-    radio(voice, 0.3f, RadioProfile::digital, true, false, &middle);
+    radio(voice, 0.2f, RadioProfile::digital, true, false, &middle);
     check(middle.digitalErrorFrames() > 0 && middle.digitalMutedFrames() > 0 && middle.digitalMutedFrames() < middle.digitalErrorFrames(),
         "weak signal: robotic repeats and short mutes", fmt("%.0f error frames, %.0f muted", middle.digitalErrorFrames(), middle.digitalMutedFrames()));
 
@@ -593,7 +731,7 @@ void testRadioDigital() {
 
     {
         // Frame transitions are cross-faded: no hard jumps beyond what the audio itself has
-        const Signal out = radio(voice, 0.3f, RadioProfile::digital, true);
+        const Signal out = radio(voice, 0.22f, RadioProfile::digital, true);
         const Signal reference = radio(voice, 1.0f, RadioProfile::digital, true);
         const float jumps = maxStep(out, settle, out.size());
         const float normal = maxStep(reference, settle, reference.size());
@@ -1224,6 +1362,218 @@ void testMessages() {
     }
 }
 
+void testRadioModels() {
+    std::printf("\n-- radios\n");
+    using tre::dsp::RadioModel;
+    using tre::dsp::VoiceCodec;
+    std::vector<bool> voiced;
+    const Signal voice = speechLike(8.0f, 0.3f, &voiced);
+    const std::vector<bool> quiet = quietMask(voiced);
+    const size_t settle = static_cast<size_t>(0.5f * kSampleRate);
+    const int models = static_cast<int>(RadioModel::count);
+
+    {
+        bool roundTrip = true;
+        for (int t = 0; t < models; ++t) {
+            for (int r = 0; r < models; ++r) {
+                for (int k = 0; k < models; ++k) {
+                    for (const bool digital : { false, true }) {
+                        const tre::dsp::RadioSetup setup = radios(static_cast<RadioModel>(t), static_cast<RadioModel>(r), digital, static_cast<RadioModel>(k));
+                        roundTrip = roundTrip && tre::dsp::unpackRadioSetup(tre::dsp::packRadioSetup(setup)) == setup;
+                    }
+                }
+            }
+        }
+        const tre::dsp::RadioSetup old0 = tre::dsp::unpackRadioSetup(0.0f), old1 = tre::dsp::unpackRadioSetup(1.0f);
+        const tre::dsp::RadioSetup junk1 = tre::dsp::unpackRadioSetup(-3.0f), junk2 = tre::dsp::unpackRadioSetup(std::nanf("")),
+            junk3 = tre::dsp::unpackRadioSetup(1e9f), junk4 = tre::dsp::unpackRadioSetup(2.0f * 15.0f);
+        const bool old = old0 == radios(RadioModel::generic, RadioModel::generic) && old1 == radios(RadioModel::generic, RadioModel::generic, true);
+        const bool junk = junk1 == old0 && junk2 == old0 && junk3 == old0 && junk4.transmitter == RadioModel::generic;
+        check(roundTrip && old && junk, "radio setup survives the trip to the plugin; 0/1 from old versions and junk mean a generic radio",
+            fmt("%.0f models", models));
+    }
+
+    {
+        auto codec = [](const RadioModel model, const bool digital) { return tre::dsp::codecFor(radios(model, model, digital)); };
+        const bool ok = codec(RadioModel::prc343, false) == VoiceCodec::cvsd && codec(RadioModel::prc148, false) == VoiceCodec::fm
+            && codec(RadioModel::prc148, true) == VoiceCodec::cvsd && codec(RadioModel::prc152, true) == VoiceCodec::lpc
+            && codec(RadioModel::prc117f, true) == VoiceCodec::lpc && codec(RadioModel::prc77, false) == VoiceCodec::fm
+            && codec(RadioModel::bf888s, true) == VoiceCodec::fm && codec(RadioModel::intercom, false) == VoiceCodec::wired
+            && codec(RadioModel::generic, true) == VoiceCodec::lpc;
+        check(ok, "voice coding: PRC-343 always CVSD, PRC-148 CVSD / PRC-152 and PRC-117F vocoder when encrypted, BF-888S analog only, intercom wired",
+            "codecFor");
+    }
+
+    {
+        // Every radio, analog and digital: finite and about as loud as the generic radio. The test voice gets the
+        // treble roll-off of real speech (its long-term spectrum falls about 6 dB per octave), otherwise the codecs'
+        // slope overload on its unnaturally strong upper harmonics dominates.
+        Signal natural = voice;
+        {
+            tre::dsp::OnePole tilt;
+            tilt.setCutoff(700.0f);
+            for (float &v : natural) {
+                v = tilt.process(v) * 3.0f;
+            }
+        }
+        const float reference = db(rms(radioWith(natural, 1.0f, radios(RadioModel::generic, RadioModel::generic), false), settle));
+        float worst = 0.0f;
+        std::string worstName = "-";
+        bool finite = true;
+        for (int m = 0; m <= static_cast<int>(RadioModel::intercom); ++m) {
+            for (const bool digital : { false, true }) {
+                const Signal out = radioWith(natural, 1.0f, radios(static_cast<RadioModel>(m), static_cast<RadioModel>(m), digital), false);
+                finite = finite && allFinite(out);
+                const float difference = db(rms(out, settle)) - reference;
+                if (std::fabs(difference) > std::fabs(worst)) {
+                    worst = difference;
+                    worstName = std::string(tre::dsp::radioCharacter(static_cast<RadioModel>(m)).name) + (digital ? " digital" : " analog");
+                }
+            }
+        }
+        check(finite && std::fabs(worst) < 3.0f, "every radio is about as loud as any other (no volume jumps between radios)",
+            fmt("largest difference %+.1f dB", worst) + " (" + worstName + ")");
+    }
+
+    {
+        const float clean = intelligibility(voice, radioWith(voice, 1.0f, radios(RadioModel::prc148, RadioModel::prc148), true), settle);
+        const float weak = intelligibility(voice, radioWith(voice, 0.3f, radios(RadioModel::prc148, RadioModel::prc148), true), settle);
+        const float faint = intelligibility(voice, radioWith(voice, 0.15f, radios(RadioModel::prc148, RadioModel::prc148), true), settle);
+        check(clean > 0.85f && weak > 0.7f && faint > 0.3f && faint < weak && weak < clean,
+            "analog: clear on a good link, still understandable on a weak one, degrading gradually",
+            fmt("intelligibility q=1: %.2f, q=0.3: %.2f, q=0.15: %.2f", clean, weak, faint));
+    }
+
+    {
+        float worst = 1.0f;
+        for (const RadioModel model : { RadioModel::prc343, RadioModel::prc148, RadioModel::prc152, RadioModel::prc117f }) {
+            for (const float q : { 1.0f, 0.4f }) {
+                worst = std::min(worst, intelligibility(voice, radioWith(voice, q, radios(model, model, true), true), settle));
+            }
+        }
+        check(worst > 0.8f, "digital (CVSD and vocoder): clear until the link gets weak", fmt("lowest intelligibility %.2f (q = 1 and 0.4)", worst));
+    }
+
+    {
+        // PRC-343: digital voice only - no analog hiss on a weak link, crackle instead, then gone
+        const tre::dsp::RadioSetup prr = radios(RadioModel::prc343, RadioModel::prc343);
+        const std::vector<bool> quietLate = delayedMask(quiet, static_cast<size_t>(0.005f * kSampleRate));
+        const float strongPause = db(maskedRms(radioWith(voice, 1.0f, prr, true), quietLate, true, settle));
+        const float fmWeakPause = db(maskedRms(radioWith(voice, 0.35f, radios(RadioModel::prc148, RadioModel::prc148), true), quietLate, true, settle));
+        const float weakPause = db(maskedRms(radioWith(voice, 0.35f, prr, true), quietLate, true, settle));
+        check(strongPause < -55.0f && weakPause < fmWeakPause - 10.0f, "PRC-343 has no analog hiss (digital voice only)",
+            fmt("pauses: q=1 %.1f dBFS, q=0.35 %.1f dBFS (analog radio %.1f dBFS)", strongPause, weakPause, fmWeakPause));
+        tre::dsp::RadioVoice weakVoice, cleanVoice;
+        const Signal crackly = radioWith(voice, 0.2f, radios(RadioModel::prc148, RadioModel::prc148, true), true, false, &weakVoice);
+        const Signal clean = radioWith(voice, 1.0f, radios(RadioModel::prc148, RadioModel::prc148, true), true, false, &cleanVoice);
+        const float crackle = maxStep(crackly, settle, crackly.size());
+        const float smooth = maxStep(clean, settle, clean.size());
+        check(cleanVoice.digitalErrorFrames() == 0 && weakVoice.digitalErrorFrames() > 0 && weakVoice.digitalMutedFrames() > 0,
+            "CVSD: bit errors on a weak link (crackle bursts) and drop-outs when sync is lost",
+            fmt("q=0.2: %.0f errored and %.0f muted of %.0f frames, largest step %.3f (clean %.3f)", weakVoice.digitalErrorFrames(),
+                weakVoice.digitalMutedFrames(), weakVoice.digitalFrames(), crackle) + fmt(", clean %.3f", smooth));
+    }
+
+    {
+        // Vocoder noise pre-processor: background noise between words is suppressed (digital silence)
+        Signal noisy = voice;
+        tre::dsp::Rng rng(77u);
+        for (float &v : noisy) {
+            v += rng.bipolar() * 0.006f; // about -45 dBFS of background noise
+        }
+        const std::vector<bool> quietLate = delayedMask(quiet, static_cast<size_t>(0.03f * kSampleRate));
+        const float vocoder = db(maskedRms(radioWith(noisy, 1.0f, radios(RadioModel::prc152, RadioModel::prc152, true), true), quietLate, true, settle));
+        const float analog = db(maskedRms(radioWith(noisy, 1.0f, radios(RadioModel::prc152, RadioModel::prc152), true), quietLate, true, settle));
+        check(vocoder < analog - 10.0f, "vocoder suppresses the talker's background noise between words, analog passes it",
+            fmt("pauses: vocoder %.1f dBFS, analog %.1f dBFS", vocoder, analog));
+    }
+
+    {
+        // Analog key-up: the squelch opens with a short burst of noise; not on digital, not with noise off
+        const Signal silence(static_cast<size_t>(0.3f * kSampleRate), 0.0f);
+        const size_t burst = static_cast<size_t>(0.03f * kSampleRate);
+        const float analogBurst = db(rms(radioWith(silence, 1.0f, radios(RadioModel::prc77, RadioModel::prc77), true), 0, burst));
+        const float analogAfter = db(rms(radioWith(silence, 1.0f, radios(RadioModel::prc77, RadioModel::prc77), true), static_cast<size_t>(0.1f * kSampleRate)));
+        const float noNoise = db(rms(radioWith(silence, 1.0f, radios(RadioModel::prc77, RadioModel::prc77), false), 0, burst));
+        const float digital = db(rms(radioWith(silence, 1.0f, radios(RadioModel::prc152, RadioModel::prc152, true), true), 0, burst));
+        check(analogBurst > -40.0f && analogAfter < analogBurst - 15.0f && noNoise < -80.0f && digital < -80.0f,
+            "analog squelch opens with a short noise burst (not digital, not with noise off)",
+            fmt("burst %.1f dBFS, after %.1f dBFS, noise off %.1f, digital %.1f", analogBurst, analogAfter, noNoise, digital));
+    }
+
+    {
+        // Loudspeakers: a vehicle speaker has more body than a handheld's, the BF-888S's cheap speaker distorts
+        auto lowShare = [&](const RadioModel speaker) {
+            const Signal out = radioWith(voice, 1.0f, radios(RadioModel::generic, RadioModel::generic, false, speaker), false, true);
+            return db(rms(lowPassed(lowPassed(out, 400.0f), 400.0f), settle) / rms(out, settle));
+        };
+        const float vehicle = lowShare(RadioModel::vehicleSpeaker), handheld = lowShare(RadioModel::prc148), prr = lowShare(RadioModel::prc343);
+        check(vehicle > handheld + 3.0f && handheld > prr, "loudspeakers: vehicle speaker fuller than a handheld, PRC-343 the thinnest",
+            fmt("energy below 400 Hz: vehicle %.1f dB, PRC-148 %.1f dB, PRC-343 %.1f dB", vehicle, handheld, prr));
+        auto distortion = [&](const RadioModel speaker) {
+            // a loud 1 kHz tone: energy above 1.5 kHz is harmonics made by the speaker
+            const Signal out = radioWith(sine(1000.0f, 0.5f, 2.0f), 1.0f, radios(RadioModel::intercom, RadioModel::intercom, false, speaker), false, true);
+            return db(rms(highPassed(highPassed(out, 1800.0f), 1800.0f), settle) / rms(out, settle));
+        };
+        const float cheap = distortion(RadioModel::bf888s), good = distortion(RadioModel::prc117f);
+        check(cheap > good + 6.0f, "the BF-888S's cheap speaker distorts, a good one stays clean", fmt("harmonics: BF-888S %.1f dB, PRC-117F %.1f dB", cheap, good));
+    }
+
+    {
+        // Intercom: wired, wider band than a radio, never any noise. Band measured with a wide-band test signal.
+        const tre::dsp::RadioSetup wired = radios(RadioModel::intercom, RadioModel::intercom);
+        Signal wide(static_cast<size_t>(3.0f * kSampleRate));
+        tre::dsp::Rng rng(5u);
+        for (float &v : wide) {
+            v = rng.bipolar() * 0.2f;
+        }
+        const Signal intercomWide = radioWith(wide, 0.0f, wired, true);
+        const Signal radioWide = radioWith(wide, 1.0f, radios(RadioModel::prc152, RadioModel::prc152), false);
+        const float intercomHigh = db(rms(highPassed(highPassed(intercomWide, 4500.0f), 4500.0f), settle) / rms(intercomWide, settle));
+        const float radioHigh = db(rms(highPassed(highPassed(radioWide, 4500.0f), 4500.0f), settle) / rms(radioWide, settle));
+        const float pause = db(maskedRms(radioWith(voice, 0.0f, wired, true), quiet, true, settle));
+        check(intercomHigh > radioHigh + 10.0f && pause < -60.0f, "intercom: wider band than the radio and no noise (whatever the signal)",
+            fmt("energy above 4.5 kHz: intercom %.1f dB, radio %.1f dB; pauses %.1f dBFS", intercomHigh, radioHigh, pause));
+    }
+
+    {
+        // Switching to another transmitting radio mid-stream does not click
+        tre::dsp::RadioVoice v;
+        Signal s = voice;
+        const int block = 960;
+        for (size_t start = 0; start < s.size(); start += block) {
+            const int count = static_cast<int>(std::min<size_t>(block, s.size() - start));
+            const bool second = start >= s.size() / 2;
+            v.process(s.data() + start, count, 1.0f, radios(second ? RadioModel::prc152 : RadioModel::prc148, RadioModel::prc148, second), false, false);
+        }
+        const size_t middle = s.size() / 2;
+        const float step = maxStep(s, middle - 960, middle + 960);
+        const float normal = maxStep(s, settle, middle - 960);
+        check(allFinite(s) && step <= normal * 1.5f + 0.02f, "switching radios mid-transmission does not click", fmt("step %.3f (normal %.3f)", step, normal));
+    }
+
+    {
+        // CPU: 32 received radios at once, per voice coding (one second of audio each)
+        const Signal input = speechLike(1.0f, 0.3f);
+        auto cost = [&](const tre::dsp::RadioSetup &setup) {
+            std::vector<tre::dsp::RadioVoice> voices(32);
+            const auto begin = std::chrono::steady_clock::now();
+            for (auto &v : voices) {
+                Signal s = input;
+                for (size_t start = 0; start < s.size(); start += 960) {
+                    v.process(s.data() + start, static_cast<int>(std::min<size_t>(960, s.size() - start)), 0.25f, setup, true, true);
+                }
+            }
+            return std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+        };
+        const double fm = cost(radios(RadioModel::prc148, RadioModel::prc148));
+        const double cvsd = cost(radios(RadioModel::prc148, RadioModel::prc148, true));
+        const double lpc = cost(radios(RadioModel::prc152, RadioModel::prc152, true));
+        check(std::max({ fm, cvsd, lpc }) < 0.5, "32 radios at once run easily in real time",
+            fmt("%% of one CPU core: analog %.1f, CVSD %.1f, vocoder %.1f", fm * 100.0, cvsd * 100.0, lpc * 100.0));
+    }
+}
+
 // ------------------------------------------------------------------------------------------- render
 
 int render(const std::string &input, const std::string &directory) {
@@ -1261,6 +1611,32 @@ int render(const std::string &input, const std::string &directory) {
         save("radio_digital" + suffix, radio(voice, q, RadioProfile::digital, true));
     }
     save("radio_digital_q25", radio(voice, 0.25f, RadioProfile::digital, true));
+
+    // Every radio: analog (if it has it) and digital (if it has it) at a strong, a weak and a very weak signal,
+    // and its loudspeaker. Files: radios/<radio>_<voice>_q<quality>.wav
+    {
+        using tre::dsp::RadioModel;
+        static const char *codecNames[] = { "fm", "cvsd", "vocoder", "wired" };
+        for (int m = 0; m <= static_cast<int>(RadioModel::intercom); ++m) {
+            const RadioModel model = static_cast<RadioModel>(m);
+            std::string name = tre::dsp::radioCharacter(model).name;
+            std::replace(name.begin(), name.end(), ' ', '_');
+            for (const bool digital : { false, true }) {
+                const tre::dsp::RadioSetup setup = radios(model, model, digital);
+                const tre::dsp::VoiceCodec codec = tre::dsp::codecFor(setup);
+                if (digital && codec == tre::dsp::codecFor(radios(model, model, false))) {
+                    continue;
+                }
+                const std::string base = "radios/" + name + "_" + codecNames[static_cast<int>(codec)];
+                for (const float q : { 1.0f, 0.3f, 0.18f }) {
+                    save(base + "_q" + std::to_string(static_cast<int>(std::lround(q * 100.0f))), radioWith(voice, q, setup, true));
+                }
+                save(base + "_loudspeaker_q100", radioWith(voice, 1.0f, setup, true, true));
+            }
+        }
+        save("radios/PRC-117F_in_vehicle_rack_loudspeaker_q100", radioWith(voice, 1.0f, radios(RadioModel::prc117f, RadioModel::prc117f, false,
+            RadioModel::vehicleSpeaker), true, true));
+    }
     save("radio_acre2_loudspeaker_q100", legacyRadio(voice, 1.0f, true, true));
     save("radio_analog_loudspeaker_q100", radio(voice, 1.0f, RadioProfile::analog, true, true));
 
@@ -1356,6 +1732,47 @@ int render(const std::string &input, const std::string &directory) {
     return 0;
 }
 
+// Prints loudness and intelligibility of every radio at several signal qualities, for tuning.
+int analyze(const std::string &input) {
+    using tre::dsp::RadioModel;
+    Signal voice;
+    if (!readWav(input, voice) || voice.empty()) {
+        std::fprintf(stderr, "cannot read %s (48 kHz 16-bit PCM WAV)\n", input.c_str());
+        return 1;
+    }
+    const size_t settle = static_cast<size_t>(0.3f * kSampleRate);
+    std::printf("%-16s %-6s  level dBFS   intelligibility at q = 1.0 / 0.6 / 0.4 / 0.3 / 0.2 / 0.1\n", "radio", "voice");
+    for (int m = 0; m <= static_cast<int>(RadioModel::intercom); ++m) {
+        const RadioModel model = static_cast<RadioModel>(m);
+        for (const bool digital : { false, true }) {
+            const tre::dsp::RadioSetup setup = radios(model, model, digital);
+            const tre::dsp::VoiceCodec codec = tre::dsp::codecFor(setup);
+            if (digital && codec == tre::dsp::codecFor(radios(model, model, false))) {
+                continue;
+            }
+            static const char *codecNames[] = { "fm", "cvsd", "lpc", "wired" };
+            std::printf("%-16s %-6s", tre::dsp::radioCharacter(model).name, codecNames[static_cast<int>(codec)]);
+            std::printf("  %6.1f     ", db(rms(radioWith(voice, 1.0f, setup, true), settle)));
+            for (const float q : { 1.0f, 0.6f, 0.4f, 0.3f, 0.2f, 0.1f }) {
+                std::printf(" %.2f", intelligibility(voice, radioWith(voice, q, setup, true), settle));
+            }
+            std::printf("\n");
+        }
+    }
+    std::printf("loudspeakers (q=1, analog), level relative to the headset:\n");
+    for (int m = 0; m < static_cast<int>(RadioModel::count); ++m) {
+        const RadioModel model = static_cast<RadioModel>(m);
+        const tre::dsp::RadioSetup setup = radios(RadioModel::generic, RadioModel::generic, false, model);
+        const float headset = db(rms(radioWith(voice, 1.0f, setup, false, false), settle));
+        const Signal speaker = radioWith(voice, 1.0f, setup, false, true);
+        std::printf("  %-16s %+5.1f dB  intelligibility %.2f\n", tre::dsp::radioCharacter(model).name, db(rms(speaker, settle)) - headset,
+            intelligibility(voice, speaker, settle));
+    }
+    std::printf("reference: clean voice %.2f, ACRE2 radio q=1 %.2f, q=0.3 %.2f\n", intelligibility(voice, voice, settle),
+        intelligibility(voice, legacyRadio(voice, 1.0f, true), settle), intelligibility(voice, legacyRadio(voice, 0.3f, true), settle));
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -1363,6 +1780,7 @@ int main(int argc, char **argv) {
         testBasics();
         testRadioAnalog();
         testRadioDigital();
+        testRadioModels();
         testOcclusion();
         testCabin();
         testSpatial();
@@ -1373,9 +1791,12 @@ int main(int argc, char **argv) {
         std::printf("\n%d of %d checks passed\n", g_checks - g_failures, g_checks);
         return g_failures == 0 ? 0 : 1;
     }
+    if (argc == 3 && std::string(argv[1]) == "analyze") {
+        return analyze(argv[2]);
+    }
     if (argc == 4 && std::string(argv[1]) == "render") {
         return render(argv[2], argv[3]);
     }
-    std::printf("usage:\n  tre_audio_lab test\n  tre_audio_lab render <voice.wav (48 kHz 16-bit)> <output dir>\n");
+    std::printf("usage:\n  tre_audio_lab test\n  tre_audio_lab render <voice.wav (48 kHz 16-bit)> <output dir>\n  tre_audio_lab analyze <voice.wav>\n");
     return 2;
 }

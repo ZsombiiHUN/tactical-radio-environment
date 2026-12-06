@@ -11,6 +11,7 @@
 #include "Engine.h"
 
 #include "TextMessage.h"
+#include "RadioVoice.h"
 
 #include <algorithm>
 
@@ -60,6 +61,12 @@ RPC_FUNCTION(updateSpeakingData) {
                     speaker->channels[0]->setEffectInsert(2, "acre_radio");
                     speaker->channels[0]->getEffectInsert(2)->setParam("disableNoise", true);
                     speaker->channels[0]->getEffectInsert(2)->setParam("signalQuality", 1.0f);
+                    // Wired vehicle intercom sound
+                    tre::dsp::RadioSetup intercom;
+                    intercom.transmitter = tre::dsp::RadioModel::intercom;
+                    intercom.receiver = tre::dsp::RadioModel::intercom;
+                    intercom.speaker = tre::dsp::RadioModel::intercom;
+                    speaker->channels[0]->getEffectInsert(2)->setParam("signalModel", tre::dsp::packRadioSetup(intercom));
                     speaker->channels[0]->getMixdownEffectInsert(0)->setParam("speakingType", static_cast<float32_t>(acre::Speaking::intercom));
                     speaker->setSpeakingType(acre::Speaking::intercom);
                 } else {
@@ -96,7 +103,8 @@ RPC_FUNCTION(updateSpeakingData) {
             // want.
             // Channel 0 is direct speech, radio channels start at 1. Ignore radios beyond the channel array
             // and beyond the parameters actually sent (RADIO_PARAMS per radio after the 4 header values):
-            // volume, signal quality, signal model (0 analog, 1 digital), loudspeaker, position x/y/z, occlusion.
+            // volume, signal quality, signal model (radios of the link, tre::dsp::packRadioSetup; 0 analog, 1 digital from old
+            // mod versions), loudspeaker, position x/y/z, occlusion.
             const int32_t maxRadioChannels = static_cast<int32_t>(speaker->channels.size()) - 1;
             const int32_t sentRadios = (static_cast<int32_t>(vMessage->getParameterCount()) - 4) / RADIO_PARAMS;
             const int32_t count = (std::max)(0, (std::min)({vMessage->getParameterAsInt(3), maxRadioChannels, sentRadios}));

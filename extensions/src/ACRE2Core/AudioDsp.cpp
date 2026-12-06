@@ -26,22 +26,17 @@ namespace {
 
     std::atomic<uint32_t> g_seedCounter{0};
 
-    const float kAgcAttack = timeCoefficient(0.002f);
-    const float kAgcRelease = timeCoefficient(0.150f);
-    const float kAgcGainSmooth = timeCoefficient(0.010f);
+    const float kAgcAttack = timeCoefficient(0.003f);
+    const float kAgcRelease = timeCoefficient(0.400f);
+    // Gain comes down within a couple of milliseconds (no overshoot on the first syllable after a pause) and recovers
+    // slowly, so it does not follow the syllables (that would flatten the rhythm of speech and hurt intelligibility).
+    const float kAgcGainDown = timeCoefficient(0.0015f);
+    const float kAgcGainUp = timeCoefficient(0.250f);
     constexpr float kAgcTarget = 0.25f;
     constexpr float kAgcGate = 0.004f;
     constexpr float kAgcMinGain = 0.25f;
-    constexpr float kAgcMaxGain = 8.0f;
+    constexpr float kAgcMaxGain = 6.0f;
 
-    constexpr float kTxDrive = 2.0f;         // into the transmitter's limiter
-    constexpr float kRadioOutputGain = 0.85f; // receiver audio: peaks stay under the safety limiter, loudness like ACRE2
-    constexpr float kSpeakerGain = 0.75f;    // loudspeaker a little quieter than the headset, like ACRE2's
-    const float kFadeSmooth = timeCoefficient(0.035f);
-    const float kFrameCrossfade = timeCoefficient(0.002f);
-    constexpr float kDigitalQuantSteps = 96.0f;
-    constexpr int kDigitalHold = 6; // 48 kHz / 6 = 8 kHz vocoder sample rate
-    constexpr float kWarbleHz = 95.0f;
 
     constexpr int kSmoothBlock = 32;
     const float kCutoffSmooth = 1.0f - std::exp(-static_cast<float>(kSmoothBlock) / (0.05f * kSampleRate));
@@ -110,6 +105,16 @@ void Biquad::peak(float frequency, const float q, const float gainDb) {
     set(1.0f + alpha * a, -2.0f * cosW, 1.0f - alpha * a, 1.0f + alpha / a, -2.0f * cosW, 1.0f - alpha / a);
 }
 
+float Biquad::magnitude(const float frequency) const {
+    const float w = 2.0f * kPi * frequency / kSampleRate;
+    const float c1 = std::cos(w), s1 = std::sin(w), c2 = std::cos(2.0f * w), s2 = std::sin(2.0f * w);
+    const float numRe = m_b0 + m_b1 * c1 + m_b2 * c2;
+    const float numIm = -(m_b1 * s1 + m_b2 * s2);
+    const float denRe = 1.0f + m_a1 * c1 + m_a2 * c2;
+    const float denIm = -(m_a1 * s1 + m_a2 * s2);
+    return std::sqrt((numRe * numRe + numIm * numIm) / std::max(1e-20f, denRe * denRe + denIm * denIm));
+}
+
 void Biquad::reset() {
     m_z1 = 0.0f;
     m_z2 = 0.0f;
@@ -163,7 +168,7 @@ float Agc::process(const float x) {
     m_envelope += (level - m_envelope) * (level > m_envelope ? kAgcAttack : kAgcRelease);
     if (m_envelope > kAgcGate) {
         const float desired = std::min(kAgcMaxGain, std::max(kAgcMinGain, kAgcTarget / m_envelope));
-        m_gain += (desired - m_gain) * kAgcGainSmooth;
+        m_gain += (desired - m_gain) * (desired < m_gain ? kAgcGainDown : kAgcGainUp);
     }
     return x * m_gain;
 }
@@ -184,167 +189,6 @@ float safetyClip(const float x) {
     }
     const float limited = 0.9f + 0.1f * std::tanh((magnitude - 0.9f) / 0.1f);
     return x < 0.0f ? -limited : limited;
-}
-
-// --------------------------------------------------------------------------------------- RadioVoice
-
-RadioVoice::RadioVoice() {
-    m_txBand.setup(250.0f, 3600.0f);
-    m_rxBandAnalog.setup(300.0f, 3000.0f);
-    m_rxBandDigital.setup(300.0f, 3400.0f);
-    m_speakerHighPass.highPass(450.0f, 0.707f);
-    m_speakerResonance.peak(2200.0f, 1.2f, 5.0f);
-    m_qualitySmooth.setCutoff(5.0f);
-}
-
-void RadioVoice::reset() {
-    m_agc.reset();
-    m_txBand.reset();
-    m_rxBandAnalog.reset();
-    m_rxBandDigital.reset();
-    m_speakerHighPass.reset();
-    m_speakerResonance.reset();
-    m_primed = false;
-    m_fadeTarget = 0.0f;
-    m_fade = 0.0f;
-    m_fadeCountdown = 0;
-    m_click = 0.0f;
-    m_clickCount = 0;
-    m_lastGood.fill(0.0f);
-    m_framePos = 0;
-    m_frameMode = 0;
-    m_consecutiveErrors = 0;
-    m_lastFrameErrored = false;
-    m_weightGood = 1.0f;
-    m_weightRepeat = 0.0f;
-    m_warblePhase = 0.0f;
-    m_hold = 0.0f;
-    m_holdCounter = 0;
-    m_framesTotal = 0;
-    m_framesErrored = 0;
-    m_framesMuted = 0;
-}
-
-void RadioVoice::process(float *samples, const int count, const float quality, const RadioProfile profile, const bool noise, const bool loudSpeaker) {
-    if (profile != m_lastProfile) {
-        m_lastProfile = profile;
-        m_framePos = 0;
-        m_frameMode = 0;
-        m_consecutiveErrors = 0;
-        m_lastFrameErrored = false;
-        m_weightGood = 1.0f;
-        m_weightRepeat = 0.0f;
-    }
-    const float target = clamp01(quality);
-    if (!m_primed) {
-        m_qualitySmooth.reset(target);
-        m_primed = true;
-    }
-    for (int i = 0; i < count; ++i) {
-        // Transmitter: AGC, peak limiter, then the audio filter (so the limiter adds no out-of-band distortion)
-        float x = m_agc.process(samples[i]);
-        x = m_txBand.process(softClip(x * kTxDrive));
-        const float q = m_qualitySmooth.process(target);
-        float y = (profile == RadioProfile::digital) ? processDigital(x, q) : processAnalog(x, q, noise);
-        if (loudSpeaker) {
-            y = m_speakerResonance.process(m_speakerHighPass.process(y)) * kSpeakerGain;
-        }
-        samples[i] = safetyClip(y * kRadioOutputGain);
-    }
-}
-
-float RadioVoice::processAnalog(const float x, const float quality, const bool noise) {
-    // Fading: a slowly wandering offset, deeper the weaker the signal ("picket fencing" when weak).
-    if (--m_fadeCountdown <= 0) {
-        m_fadeTarget = m_rng.bipolar();
-        m_fadeCountdown = static_cast<int>(kSampleRate * (0.06f + 0.22f * m_rng.uniform()));
-    }
-    m_fade += (m_fadeTarget - m_fade) * kFadeSmooth;
-    const float weakness = 1.0f - quality;
-    const float depth = 0.45f * std::pow(weakness, 1.3f);
-    const float instant = clamp01(quality + depth * m_fade);
-
-    // FM capture: below threshold the voice sinks into the noise.
-    const float s = clamp01((instant - 0.04f) / 0.26f);
-    const float voiceGain = s * s * (3.0f - 2.0f * s);
-    float y = x * voiceGain;
-
-    if (noise) {
-        const float instantWeakness = 1.0f - instant;
-        const float hissLevel = 0.55f * instantWeakness * instantWeakness;
-        const float hiss = m_pink.tick(m_rng) * 0.7f + m_rng.bipolar() * 0.3f;
-        y += hiss * hissLevel;
-
-        // FM threshold clicks
-        if (instant < 0.35f) {
-            const float r = (0.35f - instant) / 0.35f;
-            const float rate = 45.0f * r * r;
-            if (m_rng.uniform() < rate / kSampleRate) {
-                m_click = (m_rng.uniform() < 0.5f ? -1.0f : 1.0f) * (0.4f + 0.5f * m_rng.uniform());
-                ++m_clickCount;
-            }
-        }
-        y += m_click;
-        m_click *= 0.93f;
-    }
-    return m_rxBandAnalog.process(y);
-}
-
-void RadioVoice::startDigitalFrame(const float quality) {
-    ++m_framesTotal;
-    float errorRate = clamp01((0.55f - quality) / 0.45f);
-    errorRate = errorRate * std::sqrt(errorRate);
-    if (m_lastFrameErrored) {
-        errorRate = std::min(1.0f, errorRate * 1.8f); // errors come in bursts
-    }
-    if (quality < 0.08f) {
-        errorRate = 1.0f;
-    }
-    const bool errored = errorRate > 0.0f && m_rng.uniform() < errorRate;
-    if (errored) {
-        ++m_framesErrored;
-        ++m_consecutiveErrors;
-        // Vocoders repeat the last good frame for a couple of frames, then mute.
-        m_frameMode = (m_consecutiveErrors <= 2) ? 1 : 2;
-        if (m_frameMode == 2) {
-            ++m_framesMuted;
-        }
-    } else {
-        m_consecutiveErrors = 0;
-        m_frameMode = 0;
-    }
-    m_lastFrameErrored = errored;
-}
-
-float RadioVoice::processDigital(const float x, const float quality) {
-    if (m_framePos == 0) {
-        startDigitalFrame(quality);
-    }
-
-    // Vocoder character: 8 kHz sampling and coarse quantisation. Silence stays silent (no hiss).
-    if (m_holdCounter == 0) {
-        m_hold = std::round(x * kDigitalQuantSteps) / kDigitalQuantSteps;
-    }
-    m_holdCounter = (m_holdCounter + 1) % kDigitalHold;
-    const float good = m_hold;
-
-    const float goodTarget = (m_frameMode == 0) ? 1.0f : 0.0f;
-    const float repeatTarget = (m_frameMode == 1) ? 1.0f : 0.0f;
-    m_weightGood += (goodTarget - m_weightGood) * kFrameCrossfade;
-    m_weightRepeat += (repeatTarget - m_weightRepeat) * kFrameCrossfade;
-
-    const float warble = 1.0f + 0.6f * std::sin(2.0f * kPi * m_warblePhase);
-    m_warblePhase += kWarbleHz / kSampleRate;
-    if (m_warblePhase >= 1.0f) {
-        m_warblePhase -= 1.0f;
-    }
-    const float repeated = m_lastGood[m_framePos] * 0.8f * warble;
-    if (m_frameMode == 0) {
-        m_lastGood[m_framePos] = good;
-    }
-    const float y = good * m_weightGood + repeated * m_weightRepeat;
-    m_framePos = (m_framePos + 1) % kFrameSamples;
-    return m_rxBandDigital.process(y);
 }
 
 // ---------------------------------------------------------------------------------------- Occlusion

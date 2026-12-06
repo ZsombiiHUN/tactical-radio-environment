@@ -29,7 +29,9 @@ if (EGVAR(sys_core,enhancedAudio)) then {
             _encryption = HASH_GET(_channel,"encryption");
         };
     };
-    if (_encryption isNotEqualTo 1) then {
+    // Analog FM receivers close their squelch with a burst of noise; digital voice simply stops
+    private _digitalOnly = getNumber (configFile >> "CfgWeapons" >> _radioId >> "tre_digitalVoiceOnly") == 1;
+    if (_encryption isNotEqualTo 1 && {!_digitalOnly}) then {
         _sound = "TRE_SquelchTail";
     };
 };

@@ -15,7 +15,8 @@ void CRadioEffect::process(short *samples, int sampleCount) {
     const bool noise = !this->getParam("disableNoise") && !settings->getDisableRadioNoise();
     const bool isLoudSpeaker = getParam("isLoudSpeaker") > 0.0f;
     const bool enhanced = !settings->getDisableEnhancedAudio();
-    const int profile = (this->getParam("signalModel") >= 0.5f) ? 1 : 0;
+    // Radios of the link (tre::dsp::packRadioSetup): 0/1 from old mod versions mean a generic analog/digital radio
+    const float signalModel = this->getParam("signalModel");
 
-    this->radioFilter->process(samples, sampleCount, 1, static_cast<acre::volume_t>(this->getParam("signalQuality")), noise, isLoudSpeaker, enhanced, profile);
+    this->radioFilter->process(samples, sampleCount, 1, static_cast<acre::volume_t>(this->getParam("signalQuality")), noise, isLoudSpeaker, enhanced, signalModel);
 };

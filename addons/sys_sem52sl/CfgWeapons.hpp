@@ -3,6 +3,8 @@ class CfgWeapons {
     class CBA_MiscItem_ItemInfo;
 
     class ACRE_SEM52SL: ACRE_BaseRadio {
+        // TRE radio sound (microphone, voice coding, receiver and speaker), see extensions/src/ACRE2Core/RadioVoice.h
+        tre_soundModel = 6;
         displayName = QUOTE(NAME_SEM52SL);
         useActionTitle = QUOTE(NAME_SEM52SL);
         picture = QPATHTOF(data\ui\sem52sl_icon.paa);

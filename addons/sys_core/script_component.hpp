@@ -17,6 +17,9 @@
 
 #include "\z\tre\addons\main\script_macros.hpp"
 
+// tre::dsp::RadioModel::vehicleSpeaker (RadioVoice.h): loudspeaker of a vehicle radio rack
+#define TRE_SOUND_VEHICLE_SPEAKER 10
+
 #include "\z\tre\addons\sys_components\script_acre_component_defines.hpp"
 
 #define ACRE_REVEAL_AMOUNT 1.6

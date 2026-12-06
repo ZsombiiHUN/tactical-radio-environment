@@ -3,6 +3,8 @@ class CfgWeapons {
     class CBA_MiscItem_ItemInfo;
 
     class ACRE_BF888S: ACRE_BaseRadio {
+        // TRE radio sound (microphone, voice coding, receiver and speaker), see extensions/src/ACRE2Core/RadioVoice.h
+        tre_soundModel = 8;
         displayName = QUOTE(NAME_BF888S);
         useActionTitle = QUOTE(NAME_BF888S);
         picture = QPATHTOF(Data\static\bf888s_icon.paa);

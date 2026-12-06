@@ -5,7 +5,7 @@
 #include "Macros.h"
 
 #include "AcreDsp.h"
-#include "AudioDsp.h"
+#include "RadioVoice.h"
 
 #define TS_SAMPLE_RATE 48000
 
@@ -16,10 +16,10 @@ public:
     ~CFilterRadio(void);
 
     // samples: mono audio. value: signal quality 0..1. noise: hiss and clicks allowed.
-    // enhanced: TRE radio voice (analog/digital profiles); false keeps the ACRE2 sound.
-    // profile: 0 analog, 1 digital (only used when enhanced).
+    // enhanced: TRE radio voice; false keeps the ACRE2 sound.
+    // signalModel: the radios of the link, tre::dsp::packRadioSetup (0 generic analog, 1 generic digital); only used when enhanced.
     acre::Result process(short* samples, int sampleCount, int channels, acre::volume_t value, bool noise, const bool isLoudSpeaker,
-        const bool enhanced, const int profile);
+        const bool enhanced, const float signalModel);
 
     Dsp::SimpleFilter<Dsp::RBJ::HighPass, 1> m_HighPass;
     Dsp::SimpleFilter<Dsp::RBJ::LowPass, 1> m_LowPass;
