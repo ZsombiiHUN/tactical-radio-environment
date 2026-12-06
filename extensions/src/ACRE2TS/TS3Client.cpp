@@ -16,6 +16,7 @@
 #include <numeric>
 
 #include "AcreSettings.h"
+#include "TrePresence.h"
 
 #pragma comment(lib, "Shlwapi.lib")
 
@@ -91,7 +92,8 @@ acre::Result CTS3Client::start(const acre::id_t id_) {
 
 acre::Result CTS3Client::exPersistVersion( void ) {
 
-    CTS3Client::setClientMetadata(ACRE_VERSION_METADATA);
+    // Shows other TeamSpeak users that this client has TRE (info panel and channel check, see TrePresence.h).
+    CTS3Client::setClientMetadata(tre::presence::buildMetadata(ACRE_VERSION, false, !CAcreSettings::getInstance()->getDisableHrtf()).c_str());
 
     ts3Functions.printMessageToCurrentTab("TRE loaded and initialized");
     ts3Functions.printMessageToCurrentTab(ACRE_VERSION_METADATA);
@@ -102,13 +104,9 @@ acre::Result CTS3Client::exPersistVersion( void ) {
 
         delta = (clock() / CLOCKS_PER_SEC) - run;
         if (delta > (PERSIST_VERSION_TIMER / 1000) ) {
-            char selfVariableBuffer[4096];
-            if (CEngine::getInstance()->getGameServer()->getConnected()) {
-                _snprintf_s(selfVariableBuffer, 4094, "%s\nArma Connected: Yes", ACRE_VERSION_METADATA);
-            } else {
-                _snprintf_s(selfVariableBuffer, 4094, "%s\nArma Connected: No", ACRE_VERSION_METADATA);
-            }
-            CTS3Client::setClientMetadata(selfVariableBuffer);
+            const std::string metadata = tre::presence::buildMetadata(ACRE_VERSION, CEngine::getInstance()->getGameServer()->getConnected(),
+                !CAcreSettings::getInstance()->getDisableHrtf());
+            CTS3Client::setClientMetadata(metadata.c_str());
             run = clock() / CLOCKS_PER_SEC;
         }
 

@@ -6,6 +6,7 @@
 
 
 #include "TsFunctions.h"
+#include "TrePresence.h"
 
 #ifdef USE_ACRE2UI
     #include "UiEngine.hpp"
@@ -13,7 +14,71 @@
 
 #include "Log.h"
 
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <utility>
+#include <vector>
+
 extern TS3Functions ts3Functions;
+
+namespace {
+    enum TreMenu {
+        TRE_MENU_CHECK_CHANNEL = 1, // context menu of a channel
+        TRE_MENU_CHECK_MY_CHANNEL   // Plugins menu: the channel you are in
+    };
+
+    tre::presence::Peer readPeer(const uint64 serverConnectionHandlerID, const anyID clientID) {
+        char *metaData = nullptr;
+        if (ts3Functions.getClientVariableAsString(serverConnectionHandlerID, clientID, CLIENT_META_DATA, &metaData) != ERROR_ok) {
+            return tre::presence::Peer{};
+        }
+        const tre::presence::Peer peer = tre::presence::parsePeer(metaData);
+        ts3Functions.freeMemory(metaData);
+        return peer;
+    }
+
+    // Prints who in the channel has TRE to the chat tab.
+    void reportChannel(const uint64 serverConnectionHandlerID, const uint64 channelID) {
+        anyID *clients = nullptr;
+        if (ts3Functions.getChannelClientList(serverConnectionHandlerID, channelID, &clients) != ERROR_ok || clients == nullptr) {
+            ts3Functions.printMessageToCurrentTab("TRE check: could not read the clients of this channel.");
+            return;
+        }
+        std::vector<std::pair<std::string, tre::presence::Peer>> peers;
+        for (anyID *client = clients; *client != 0; ++client) {
+            char *nickname = nullptr;
+            std::string name = "?";
+            if (ts3Functions.getClientVariableAsString(serverConnectionHandlerID, *client, CLIENT_NICKNAME, &nickname) == ERROR_ok) {
+                name = nickname;
+                ts3Functions.freeMemory(nickname);
+            }
+            peers.emplace_back(name, readPeer(serverConnectionHandlerID, *client));
+        }
+        ts3Functions.freeMemory(clients);
+
+        std::string channelName = "this channel";
+        char *name = nullptr;
+        if (ts3Functions.getChannelVariableAsString(serverConnectionHandlerID, channelID, CHANNEL_NAME, &name) == ERROR_ok) {
+            channelName = name;
+            ts3Functions.freeMemory(name);
+        }
+        for (const std::string &line : tre::presence::channelReport(channelName, peers, ACRE_VERSION)) {
+            ts3Functions.printMessageToCurrentTab(line.c_str());
+        }
+    }
+
+    PluginMenuItem *menuItem(const PluginMenuType type, const int id, const char *const text) {
+        PluginMenuItem *item = static_cast<PluginMenuItem *>(malloc(sizeof(PluginMenuItem)));
+        if (item != nullptr) {
+            item->type = type;
+            item->id = id;
+            strncpy_s(item->text, PLUGIN_MENU_BUFSZ, text, _TRUNCATE);
+            item->icon[0] = '\0';
+        }
+        return item;
+    }
+}
 
 const char* ts3plugin_commandKeyword() {
     return ACRE_COMMAND_KEYWORD;
@@ -26,56 +91,58 @@ const char* ts3plugin_infoTitle() {
     return ACRE_NAME;
 }
 
+// TeamSpeak's info panel: whether the selected client has TRE, its version, whether it is in Arma.
 void ts3plugin_infoData(uint64 serverConnectionHandlerID, uint64 id, enum PluginItemType type, char** data) {
-    /*serverConnectionHandlerID = serverConnectionHandlerID;
-    data = data;
-    type = type;
-    id = id;*/
-
-    BOOL noAcre = FALSE;
-    char* metaData;
-
-    switch(type) {
-        case PLUGIN_SERVER:
-            break;
-        case PLUGIN_CHANNEL:
-            break;
-        case PLUGIN_CLIENT:
-            if (ts3Functions.getClientVariableAsString(serverConnectionHandlerID, (anyID)id, CLIENT_META_DATA, &metaData) == ERROR_ok) {
-                std::string result;
-                std::string_view sharedMsg;
-                if (!metaData) {
-                    noAcre = true;
-                } else {
-                    sharedMsg = metaData;
-                    const size_t start_pos = sharedMsg.find(START_DATA);
-                    const size_t end_pos = sharedMsg.find(END_DATA);
-                    if ((start_pos == std::string::npos) || (end_pos == std::string::npos)) {
-                        noAcre = true;
-                    } else {
-                        result = sharedMsg.substr(start_pos + strlen(START_DATA), end_pos - start_pos - strlen(START_DATA));
-                    }
-                }
-                *data = (char*)malloc(INFODATA_BUFSIZE * sizeof(char));
-                if (data != nullptr) {
-                    if (!noAcre) {
-                        _snprintf_s(*data, INFODATA_BUFSIZE, INFODATA_BUFSIZE, "%s\n", result.c_str());
-                        ts3Functions.freeMemory(metaData);
-                    } else {
-                        _snprintf_s(*data, INFODATA_BUFSIZE, INFODATA_BUFSIZE, "NO ACRE");
-                        ts3Functions.freeMemory(metaData);
-                    }
-                }
-            }
-            break;
-        default:
-            break;
+    *data = nullptr;
+    if (type != PLUGIN_CLIENT) {
+        return;
+    }
+    anyID myID = 0;
+    const bool isSelf = ts3Functions.getClientID(serverConnectionHandlerID, &myID) == ERROR_ok && myID == static_cast<anyID>(id);
+    const std::string text = tre::presence::infoText(readPeer(serverConnectionHandlerID, static_cast<anyID>(id)), ACRE_VERSION, isSelf);
+    *data = static_cast<char *>(malloc(text.size() + 1));
+    if (*data != nullptr) {
+        memcpy(*data, text.c_str(), text.size() + 1);
     }
 }
 
 void ts3plugin_freeMemory(void* data) {
     free(data);
 }
+
+// "Check who has TRE" in the channel context menu and in the Plugins menu.
+void ts3plugin_initMenus(struct PluginMenuItem*** menuItems, char** menuIcon) {
+    *menuIcon = nullptr;
+    *menuItems = static_cast<PluginMenuItem **>(malloc(3 * sizeof(PluginMenuItem *)));
+    if (*menuItems == nullptr) {
+        return;
+    }
+    (*menuItems)[0] = menuItem(PLUGIN_MENU_TYPE_CHANNEL, TRE_MENU_CHECK_CHANNEL, "Check who has TRE");
+    (*menuItems)[1] = menuItem(PLUGIN_MENU_TYPE_GLOBAL, TRE_MENU_CHECK_MY_CHANNEL, "Check who has TRE in my channel");
+    (*menuItems)[2] = nullptr;
+    if ((*menuItems)[0] == nullptr || (*menuItems)[1] == nullptr) {
+        free((*menuItems)[0]);
+        free((*menuItems)[1]);
+        free(*menuItems);
+        *menuItems = nullptr;
+    }
+}
+
+void ts3plugin_onMenuItemEvent(uint64 serverConnectionHandlerID, enum PluginMenuType type, int menuItemID, uint64 selectedItemID) {
+    if (menuItemID == TRE_MENU_CHECK_CHANNEL && type == PLUGIN_MENU_TYPE_CHANNEL) {
+        reportChannel(serverConnectionHandlerID, selectedItemID);
+    } else if (menuItemID == TRE_MENU_CHECK_MY_CHANNEL) {
+        anyID myID = 0;
+        uint64 channelID = 0;
+        if (ts3Functions.getClientID(serverConnectionHandlerID, &myID) != ERROR_ok
+            || ts3Functions.getChannelOfClient(serverConnectionHandlerID, myID, &channelID) != ERROR_ok || channelID == 0) {
+            ts3Functions.printMessageToCurrentTab("TRE check: connect to a TeamSpeak server first.");
+            return;
+        }
+        reportChannel(serverConnectionHandlerID, channelID);
+    }
+}
+
 // add plugin configuration crap
 int ts3plugin_offersConfigure() {
     return PLUGIN_OFFERS_NO_CONFIGURE;
