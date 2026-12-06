@@ -86,7 +86,7 @@ if (_okRadios isNotEqualTo []) then {
                 _returnData = _eventReturn;
             };
             _unit setVariable [format["ACRE_%1CachedSampleData", _x], _returnData];
-            _returnData params ["_transmittingRadioId","_receivingRadioid","_signalQuality","_signalDb","_signalModel"];
+            _returnData params ["_transmittingRadioId","_receivingRadioid","_signalQuality","_signalDb",["_signalModel", 0]];
 
             private _nextTime = time + 0.2;
             if (_signalDb isEqualTo -992) then { _nextTime = 0; }; // force recheck next time as data hasn't returned yet.
@@ -97,6 +97,20 @@ if (_okRadios isNotEqualTo []) then {
             _radioVolume = [_x, _radioVolume] call EFUNC(sys_intercom,modifyRadioVolume);
 
             private _isLoudspeaker = [_receivingRadioid, "isExternalAudio"] call EFUNC(sys_data,dataEvent);
+
+            // Radios of the link for the plugin's radio sound, packed into the signal model value:
+            // digital (0/1) + 2 * transmitter + 32 * receiver + 512 * loudspeaker (tre::dsp::packRadioSetup)
+            private _rxModel = [_receivingRadioid] call FUNC(radioSoundModel);
+            private _speakerModel = _rxModel;
+            if (_isLoudspeaker) then {
+                // a radio mounted in a vehicle plays through the vehicle's speaker
+                private _radioObject = [_receivingRadioid] call EFUNC(sys_radio,getRadioObject);
+                if (!isNil "_radioObject" && {_radioObject isEqualType objNull} && {!isNull _radioObject}
+                    && {_radioObject isKindOf "AllVehicles"} && {!(_radioObject isKindOf "CAManBase")}) then {
+                    _speakerModel = TRE_SOUND_VEHICLE_SPEAKER;
+                };
+            };
+            _signalModel = parseNumber (_signalModel isEqualTo 1) + 2 * ([_transmittingRadioId] call FUNC(radioSoundModel)) + 32 * _rxModel + 512 * _speakerModel;
             private _spatialArray = [0,0,0];
             if (!_isLoudspeaker) then {
                 private _spatial = [_receivingRadioid, "getSpatial"] call EFUNC(sys_data,dataEvent);
@@ -104,7 +118,7 @@ if (_okRadios isNotEqualTo []) then {
             };
             // FULL DUPLEX radios, shouldn't be able to hear themselves.
 
-            // Plugin values per radio: volume, signal quality, signal model (0 analog, 1 digital), loudspeaker, position, occlusion
+            // Plugin values per radio: volume, signal quality, signal model (radios, see above), loudspeaker, position, occlusion
             _params = [_transmittingRadioId, _receivingRadioid, [_signalQuality, _signalDb], [_radioVolume, _signalQuality, _signalModel, _isLoudspeaker, _spatialArray, 1]];
             _unit setVariable [format ["ACRE_%1CachedSampleParams", _x], _params];
         } else {
