@@ -1,5 +1,8 @@
 #include "script_component.hpp"
 
+// Receive-end sound of analog channels (fnc_playReceiveEndSound); the plugin can only play sounds loaded first
+LOAD_SOUND(TRE_SquelchTail);
+
 if (isServer) then {
     // Close the radio if it was opened in case of disconnection in order to prevent dead lock state
     GVAR(playerDisconnected) = addMissionEventHandler ["HandleDisconnect", {
