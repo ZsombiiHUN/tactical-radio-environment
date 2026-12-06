@@ -24,8 +24,11 @@ HRTFs: A Case Study of the SADIE II Database", Applied Sciences 8(11) 2029, 2018
 
 ## Branding
 
-The ACRE and ACRE2 names and logos belong to their owners and are not used by TRE. The TRE logos are drawn by
-`tools/logo_art.py`; source images are in `extras/logos/`.
+The ACRE and ACRE2 names and logos belong to their owners and are not used by TRE. The TRE logos are a Blender
+render of TRE's own PRC-152 model (from the ACRE2 Team's GPLv3 artwork) with the wordmark added, made by the
+scripts in `tools/logo/` (`mlod2obj.py`, `prepare_prc152.py`, `render_hero.py`, `compose.py`). For the logo the
+radio maker's trademarks are painted out of a copy of the texture. Source images, including the render, are in
+`extras/logos/`.
 
 ## TRE's own sounds
 
