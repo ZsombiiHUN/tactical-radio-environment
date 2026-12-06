@@ -4,6 +4,13 @@
 #include <atomic>
 #include <cmath>
 
+#if defined(_M_X64) || defined(_M_AMD64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1) || defined(__SSE__)
+#include <xmmintrin.h>
+#define TRE_DSP_SSE 1
+#else
+#define TRE_DSP_SSE 0
+#endif
+
 namespace tre {
 namespace dsp {
 
@@ -449,6 +456,519 @@ void SpatialPost::process(short *samples, const int frames, const int channels, 
             m_writePos = (m_writePos + 1) % kDelayLength;
         }
     }
+}
+
+// ------------------------------------------------------------------------------------- HRTF lookup
+
+namespace {
+    constexpr float kRadToDeg = 180.0f / kPi;
+
+    // The 4 grid points around a direction (left ear table) and their bilinear weights.
+    struct GridBlend {
+        int index[4];
+        float weight[4];
+    };
+
+    GridBlend gridBlend(const HeadVector &direction) {
+        using namespace hrtf;
+        // Table azimuth: counter-clockwise from the front seen from above (90 = left). Head x points right.
+        float azimuth = std::atan2(-direction.x, direction.z) * kRadToDeg;
+        if (azimuth < 0.0f) {
+            azimuth += 360.0f;
+        }
+        const float elevation = std::asin(std::min(1.0f, std::max(-1.0f, direction.y))) * kRadToDeg;
+
+        float fa = std::fmod(azimuth / static_cast<float>(kAzimuthDegrees), static_cast<float>(kAzimuthSteps));
+        if (!(fa >= 0.0f)) {
+            fa = 0.0f;
+        }
+        int a0 = static_cast<int>(fa);
+        const float ta = fa - static_cast<float>(a0);
+        a0 %= kAzimuthSteps;
+        const int a1 = (a0 + 1) % kAzimuthSteps;
+
+        float fe = (elevation + 90.0f) / static_cast<float>(kElevationDegrees);
+        fe = std::min(static_cast<float>(kElevationSteps - 1), std::max(0.0f, fe));
+        int e0 = std::min(kElevationSteps - 2, static_cast<int>(fe));
+        const float te = fe - static_cast<float>(e0);
+        const int e1 = e0 + 1;
+
+        GridBlend blend;
+        blend.index[0] = e0 * kAzimuthSteps + a0;
+        blend.index[1] = e0 * kAzimuthSteps + a1;
+        blend.index[2] = e1 * kAzimuthSteps + a0;
+        blend.index[3] = e1 * kAzimuthSteps + a1;
+        blend.weight[0] = (1.0f - te) * (1.0f - ta);
+        blend.weight[1] = (1.0f - te) * ta;
+        blend.weight[2] = te * (1.0f - ta);
+        blend.weight[3] = te * ta;
+        return blend;
+    }
+
+    inline float dotHead(const HeadVector &a, const HeadVector &b) {
+        return a.x * b.x + a.y * b.y + a.z * b.z;
+    }
+
+    inline bool normalizeHead(HeadVector &v) {
+        const float length = std::sqrt(dotHead(v, v));
+        if (!(length > 1e-4f) || !std::isfinite(length)) {
+            return false;
+        }
+        v.x /= length;
+        v.y /= length;
+        v.z /= length;
+        return true;
+    }
+
+    // Turns `from` towards `to` by the given fraction of the angle between them, along the shortest arc.
+    // Exactly opposite directions turn through the side, like turning the head.
+    HeadVector rotateTowards(const HeadVector &from, const HeadVector &to, const float fraction) {
+        const float cosine = std::min(1.0f, std::max(-1.0f, dotHead(from, to)));
+        if (cosine > 0.999999f) {
+            return to;
+        }
+        HeadVector perpendicular{ to.x - from.x * cosine, to.y - from.y * cosine, to.z - from.z * cosine };
+        if (!normalizeHead(perpendicular)) {
+            perpendicular = HeadVector{ from.z, 0.0f, -from.x };
+            if (!normalizeHead(perpendicular)) {
+                perpendicular = HeadVector{ 1.0f, 0.0f, 0.0f };
+            }
+        }
+        const float step = std::acos(cosine) * fraction;
+        HeadVector result{ from.x * std::cos(step) + perpendicular.x * std::sin(step),
+            from.y * std::cos(step) + perpendicular.y * std::sin(step),
+            from.z * std::cos(step) + perpendicular.z * std::sin(step) };
+        return normalizeHead(result) ? result : to;
+    }
+
+    constexpr float kEarOffset = 0.0875f;   // ear distance from the head centre (m)
+    constexpr float kHrtfDistance = 1.2f;   // distance of the SADIE II measurements (m)
+    constexpr float kMinDistance = 0.15f;
+    const float kDirectionSmooth = timeCoefficient(0.025f, kSampleRate / static_cast<float>(Binaural::kBlock));
+    const float kGainSmooth = timeCoefficient(0.020f, kSampleRate / static_cast<float>(Binaural::kBlock));
+    constexpr float kDelayGlide = 0.02f;    // samples per sample
+    const float kFilterChange = std::cos(0.2f / kRadToDeg);
+
+    // Dot product of two kTaps arrays (the HRTF convolution, most of the CPU time).
+    // Unaligned loads: heap objects are only 8-byte aligned on 32-bit Windows.
+    inline float dotTaps(const float *a, const float *b) {
+#if TRE_DSP_SSE
+        __m128 s0 = _mm_setzero_ps();
+        __m128 s1 = _mm_setzero_ps();
+        for (int i = 0; i < hrtf::kTaps; i += 8) {
+            s0 = _mm_add_ps(s0, _mm_mul_ps(_mm_loadu_ps(a + i), _mm_loadu_ps(b + i)));
+            s1 = _mm_add_ps(s1, _mm_mul_ps(_mm_loadu_ps(a + i + 4), _mm_loadu_ps(b + i + 4)));
+        }
+        __m128 sum = _mm_add_ps(s0, s1);
+        sum = _mm_add_ps(sum, _mm_movehl_ps(sum, sum));
+        sum = _mm_add_ss(sum, _mm_shuffle_ps(sum, sum, 1));
+        return _mm_cvtss_f32(sum);
+#else
+        float s0 = 0.0f, s1 = 0.0f, s2 = 0.0f, s3 = 0.0f;
+        for (int i = 0; i < hrtf::kTaps; i += 4) {
+            s0 += a[i] * b[i];
+            s1 += a[i + 1] * b[i + 1];
+            s2 += a[i + 2] * b[i + 2];
+            s3 += a[i + 3] * b[i + 3];
+        }
+        return (s0 + s1) + (s2 + s3);
+#endif
+    }
+    static_assert(hrtf::kTaps % 8 == 0, "dotTaps needs a multiple of 8 taps");
+}
+
+float hrtfItd(const HeadVector &direction) {
+    const GridBlend blend = gridBlend(direction);
+    float itd = 0.0f;
+    for (int i = 0; i < 4; ++i) {
+        itd += blend.weight[i] * hrtf::kItd[blend.index[i]];
+    }
+    return itd;
+}
+
+void hrtfLeftEar(const HeadVector &direction, float *filter) {
+    const GridBlend blend = gridBlend(direction);
+    std::fill(filter, filter + hrtf::kTaps, 0.0f);
+    for (int i = 0; i < 4; ++i) {
+        if (blend.weight[i] < 1e-6f) {
+            continue;
+        }
+        const float scale = blend.weight[i] * hrtf::kFilterScale;
+        const int16_t *row = hrtf::kFilters + static_cast<size_t>(blend.index[i]) * hrtf::kTaps;
+        for (int t = 0; t < hrtf::kTaps; ++t) {
+            filter[t] += scale * static_cast<float>(row[t]);
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------------------- Binaural
+
+Binaural::Binaural() {
+    reset();
+}
+
+void Binaural::reset() {
+    m_primed = false;
+    m_targetDirection = HeadVector{};
+    m_direction = HeadVector{};
+    m_targetDistance = m_distance = 1.0f;
+    m_targetGain = 0.0f;
+    m_gain[0] = m_gain[1] = 0.0f;
+    m_nearGain[0] = m_nearGain[1] = 1.0f;
+    m_targetDelay[0] = m_targetDelay[1] = 0.0f;
+    m_delay[0] = m_delay[1] = 0.0f;
+    m_cutoff = 20000.0f;
+    m_tone.setCutoff(kSampleRate);
+    m_tone.reset();
+    m_mono.fill(0.0f);
+    m_monoPos = 0;
+    for (auto &history : m_history) {
+        history.fill(0.0f);
+    }
+    m_historyPos = 0;
+    for (auto &filter : m_filter) {
+        filter.taps.fill(0.0f);
+    }
+    for (auto &filter : m_previous) {
+        filter.taps.fill(0.0f);
+    }
+    m_filterDirection[0] = m_filterDirection[1] = HeadVector{};
+    m_crossfade = false;
+    m_filterUpdates = 0;
+}
+
+float Binaural::readDelayed(const float delay) const {
+    // 4-point cubic (Catmull-Rom) interpolation; delay >= kBaseDelay keeps all points in the past.
+    const float position = static_cast<float>(m_monoPos) - delay;
+    const float floorPosition = std::floor(position);
+    const float t = position - floorPosition;
+    const int i0 = static_cast<int>(floorPosition);
+    constexpr int mask = kHistory - 1;
+    const float xm1 = m_mono[(i0 - 1) & mask];
+    const float x0 = m_mono[i0 & mask];
+    const float x1 = m_mono[(i0 + 1) & mask];
+    const float x2 = m_mono[(i0 + 2) & mask];
+    const float c1 = 0.5f * (x1 - xm1);
+    const float c2 = xm1 - 2.5f * x0 + 2.0f * x1 - 0.5f * x2;
+    const float c3 = 0.5f * (x2 - xm1) + 1.5f * (x0 - x1);
+    return ((c3 * t + c2) * t + c1) * t + x0;
+}
+
+void Binaural::updateFilters(const bool snap) {
+    const float distance = std::max(kMinDistance, m_distance);
+    const HeadVector &centre = m_direction;
+
+    // Interaural time difference from the head centre direction: delay the far ear.
+    const float itd = hrtfItd(centre) * kSampleRate;
+    m_targetDelay[0] = std::max(0.0f, itd);
+    m_targetDelay[1] = std::max(0.0f, -itd);
+
+    // Close to the head each ear sees the source from its own direction and distance (acoustic parallax).
+    // The measurements were made at 1.2 m, so nothing changes beyond that.
+    const float parallax = clamp01(1.0f - distance / kHrtfDistance);
+    HeadVector earDirection[2];
+    for (int ear = 0; ear < 2; ++ear) {
+        const float earX = ear == 0 ? -kEarOffset : kEarOffset;
+        HeadVector v{ centre.x * distance - earX * parallax, centre.y * distance, centre.z * distance };
+        if (!normalizeHead(v)) {
+            v = centre;
+        }
+        earDirection[ear] = v;
+        if (distance < kHrtfDistance) {
+            const auto earDistance = [&](const float d) {
+                const float dx = centre.x * d - earX;
+                return std::sqrt(dx * dx + centre.y * d * centre.y * d + centre.z * d * centre.z * d);
+            };
+            const float ratio = (distance * earDistance(kHrtfDistance)) / (kHrtfDistance * std::max(0.02f, earDistance(distance)));
+            m_nearGain[ear] = std::min(4.0f, std::max(0.25f, ratio));
+        } else {
+            m_nearGain[ear] = 1.0f;
+        }
+    }
+
+    if (!snap && dotHead(earDirection[0], m_filterDirection[0]) > kFilterChange
+        && dotHead(earDirection[1], m_filterDirection[1]) > kFilterChange) {
+        return;
+    }
+
+    m_previous = m_filter;
+    std::array<float, hrtf::kTaps> response{};
+    for (int ear = 0; ear < 2; ++ear) {
+        HeadVector lookup = earDirection[ear];
+        if (ear == 1) {
+            lookup.x = -lookup.x; // right ear = left ear of the mirrored direction
+        }
+        hrtfLeftEar(lookup, response.data());
+        for (int t = 0; t < hrtf::kTaps; ++t) {
+            m_filter[ear].taps[t] = response[hrtf::kTaps - 1 - t];
+        }
+        m_filterDirection[ear] = earDirection[ear];
+    }
+    m_crossfade = !snap;
+    ++m_filterUpdates;
+}
+
+void Binaural::process(const float *mono, float *left, float *right, const int frames, const HeadVector &direction,
+    const float distance, const float gain, const float cutoff) {
+    if (frames <= 0 || mono == nullptr || left == nullptr || right == nullptr) {
+        return;
+    }
+    HeadVector target = direction;
+    if (!normalizeHead(target)) {
+        target = m_primed ? m_targetDirection : HeadVector{};
+    }
+    m_targetDirection = target;
+    m_targetDistance = std::isfinite(distance) ? std::max(kMinDistance, distance) : m_targetDistance;
+    m_targetGain = std::isfinite(gain) ? std::max(0.0f, gain) : 0.0f;
+    const float targetCutoff = std::min(20000.0f, std::max(200.0f, std::isfinite(cutoff) ? cutoff : 20000.0f));
+
+    if (!m_primed) {
+        m_direction = m_targetDirection;
+        m_distance = m_targetDistance;
+        m_cutoff = targetCutoff;
+        updateFilters(true);
+        m_delay[0] = m_targetDelay[0];
+        m_delay[1] = m_targetDelay[1];
+        m_gain[0] = m_targetGain * m_nearGain[0];
+        m_gain[1] = m_targetGain * m_nearGain[1];
+        m_primed = true;
+    }
+
+    for (int start = 0; start < frames; start += kBlock) {
+        // Glide towards the latest direction and distance (the game sends them about every 60 ms).
+        m_direction = rotateTowards(m_direction, m_targetDirection, kDirectionSmooth);
+        m_distance += (m_targetDistance - m_distance) * kDirectionSmooth;
+        m_cutoff *= std::pow(targetCutoff / m_cutoff, kCutoffSmooth);
+        m_tone.setCutoff(m_cutoff);
+        const bool bypassTone = m_cutoff >= 15500.0f && targetCutoff >= 15500.0f;
+
+        updateFilters(false);
+
+        const int end = std::min(frames, start + kBlock);
+        const float count = static_cast<float>(end - start);
+        float gainFrom[2], gainTo[2];
+        for (int ear = 0; ear < 2; ++ear) {
+            gainFrom[ear] = m_gain[ear];
+            gainTo[ear] = m_gain[ear] + (m_targetGain * m_nearGain[ear] - m_gain[ear]) * kGainSmooth;
+        }
+        for (int f = start; f < end; ++f) {
+            const float t = static_cast<float>(f - start + 1) / count;
+            const float toned = m_tone.process(mono[f]);
+            m_monoPos = (m_monoPos + 1) & (kHistory - 1);
+            m_mono[m_monoPos] = bypassTone ? mono[f] : toned;
+            m_historyPos = (m_historyPos + 1) % hrtf::kTaps;
+
+            float out[2];
+            for (int ear = 0; ear < 2; ++ear) {
+                const float step = std::min(kDelayGlide, std::max(-kDelayGlide, m_targetDelay[ear] - m_delay[ear]));
+                m_delay[ear] += step;
+                const float value = readDelayed(m_delay[ear] + kBaseDelay);
+                auto &history = m_history[ear];
+                history[m_historyPos] = value;
+                history[m_historyPos + hrtf::kTaps] = value;
+                const float *window = history.data() + m_historyPos + 1;
+                float y = dotTaps(m_filter[ear].taps.data(), window);
+                if (m_crossfade) {
+                    const float old = dotTaps(m_previous[ear].taps.data(), window);
+                    y = old + (y - old) * t;
+                }
+                out[ear] = y * (gainFrom[ear] + (gainTo[ear] - gainFrom[ear]) * t);
+            }
+            left[f] = out[0];
+            right[f] = out[1];
+        }
+        m_gain[0] = gainTo[0];
+        m_gain[1] = gainTo[1];
+        m_crossfade = false;
+    }
+}
+
+// --------------------------------------------------------------------------------------------- Room
+
+namespace {
+    // Late reverb delay lines (samples, mutually prime, 21-51 ms).
+    constexpr int kRoomLineLengths[8] = { 1013, 1259, 1453, 1667, 1867, 2063, 2267, 2459 };
+    // Early reflections for a room of about 10 m, different for each ear: time (ms), gain. Scaled with the room size.
+    constexpr float kEarlyLeft[8][2] = {
+        { 3.1f, 0.80f }, { 7.9f, 0.62f }, { 11.3f, 0.50f }, { 17.6f, 0.42f },
+        { 22.4f, 0.35f }, { 29.3f, 0.30f }, { 37.0f, 0.24f }, { 44.8f, 0.20f },
+    };
+    constexpr float kEarlyRight[8][2] = {
+        { 4.6f, 0.75f }, { 9.4f, 0.62f }, { 13.9f, 0.48f }, { 15.2f, 0.45f },
+        { 25.7f, 0.34f }, { 31.1f, 0.28f }, { 40.2f, 0.25f }, { 47.5f, 0.18f },
+    };
+    // Late reverb output signs per line, different for each ear (decorrelated stereo).
+    constexpr float kLateLeft[8] = { 1.0f, -1.0f, 1.0f, -1.0f, 1.0f, 1.0f, -1.0f, -1.0f };
+    constexpr float kLateRight[8] = { 1.0f, 1.0f, -1.0f, -1.0f, 1.0f, -1.0f, 1.0f, -1.0f };
+    constexpr float kLateInput[8] = { 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, -1.0f, 1.0f, -1.0f };
+    constexpr float kEnvironmentTime = 0.5f; // seconds to follow a change of surroundings
+
+    inline void hadamard8(float *v) {
+        for (int size = 1; size < 8; size *= 2) {
+            for (int i = 0; i < 8; i += 2 * size) {
+                for (int j = i; j < i + size; ++j) {
+                    const float a = v[j];
+                    const float b = v[j + size];
+                    v[j] = a + b;
+                    v[j + size] = a - b;
+                }
+            }
+        }
+        constexpr float norm = 0.35355339f; // 1 / sqrt(8)
+        for (int i = 0; i < 8; ++i) {
+            v[i] *= norm;
+        }
+    }
+}
+
+Room::Room() {
+    m_input.assign(kInputLength, 0.0f);
+    for (auto &line : m_lines) {
+        line.assign(kLineLength, 0.0f);
+    }
+    for (int i = 0; i < kLines; ++i) {
+        m_lineLength[i] = kRoomLineLengths[i];
+    }
+    m_send.reserve(4096);
+    reset();
+}
+
+void Room::reset() {
+    std::fill(m_input.begin(), m_input.end(), 0.0f);
+    for (auto &line : m_lines) {
+        std::fill(line.begin(), line.end(), 0.0f);
+    }
+    m_damping.fill(0.0f);
+    m_inputPos = 0;
+    m_linePos = 0;
+    m_inputHighPass.highPass(150.0f, 0.7071f);
+    m_inputLowPass.lowPass(6000.0f, 0.7071f);
+    m_inputHighPass.reset();
+    m_inputLowPass.reset();
+    m_enclosure = m_targetEnclosure;
+    m_size = m_targetSize;
+    std::fill(m_send.begin(), m_send.end(), 0.0f);
+    m_hasSend = false;
+    m_idleSamples = 1 << 30;
+}
+
+void Room::setEnvironment(const float enclosure, const float size) {
+    m_targetEnclosure = std::isfinite(enclosure) ? clamp01(enclosure) : 0.0f;
+    m_targetSize = std::isfinite(size) ? std::min(60.0f, std::max(2.0f, size)) : 40.0f;
+}
+
+void Room::begin(const int frames) {
+    m_send.assign(static_cast<size_t>(std::max(0, frames)), 0.0f);
+    m_hasSend = false;
+}
+
+void Room::send(const float *mono, const int frames, const float gain) {
+    if (mono == nullptr || !(gain > 0.0f) || !std::isfinite(gain)) {
+        return;
+    }
+    const int count = std::min(frames, static_cast<int>(m_send.size()));
+    for (int i = 0; i < count; ++i) {
+        m_send[static_cast<size_t>(i)] += mono[i] * gain;
+    }
+    m_hasSend = m_hasSend || count > 0;
+}
+
+float Room::rt60() const {
+    // Open field: a short faint tail. Enclosed: grows with the size of the space (5 m room 0.4 s, 20 m hall 1.0 s).
+    const float enclosed = 0.2f + 0.04f * std::min(30.0f, m_size);
+    return 0.35f + (enclosed - 0.35f) * m_enclosure;
+}
+
+float Room::wetLevel() const {
+    return 0.04f + 0.14f * m_enclosure;
+}
+
+bool Room::process(float *left, float *right, const int frames) {
+    if (frames <= 0 || left == nullptr || right == nullptr) {
+        return false;
+    }
+    if (m_hasSend) {
+        m_idleSamples = 0;
+    } else {
+        const int tail = static_cast<int>((rt60() + 0.25f) * kSampleRate);
+        if (m_idleSamples > tail) {
+            return false;
+        }
+        m_idleSamples += frames;
+    }
+
+    const float follow = 1.0f - std::exp(-static_cast<float>(frames) / (kEnvironmentTime * kSampleRate));
+    m_enclosure += (m_targetEnclosure - m_enclosure) * follow;
+    m_size += (m_targetSize - m_size) * follow;
+
+    const float decay = rt60();
+    std::array<float, kLines> feedback{};
+    for (int i = 0; i < kLines; ++i) {
+        feedback[i] = std::pow(10.0f, -3.0f * static_cast<float>(m_lineLength[i]) / (decay * kSampleRate));
+    }
+    const float dampingCoefficient = 1.0f - std::exp(-2.0f * kPi * (3500.0f + 2500.0f * (1.0f - m_enclosure)) / kSampleRate);
+    const float wet = wetLevel();
+    const float earlyLevel = 0.5f + 0.5f * m_enclosure;
+    const float earlyScale = std::min(4.5f, std::max(0.3f, m_size / 10.0f)) * kSampleRate / 1000.0f;
+    float tapLeft[kEarlyTaps];
+    float tapRight[kEarlyTaps];
+    for (int k = 0; k < kEarlyTaps; ++k) {
+        tapLeft[k] = kEarlyLeft[k][0] * earlyScale;
+        tapRight[k] = kEarlyRight[k][0] * earlyScale;
+    }
+    const auto readInput = [this](const float delay) {
+        constexpr int mask = kInputLength - 1;
+        const float position = static_cast<float>(m_inputPos) - delay;
+        const float floorPosition = std::floor(position);
+        const float fraction = position - floorPosition;
+        const int i0 = static_cast<int>(floorPosition);
+        const float a = m_input[static_cast<size_t>(i0 & mask)];
+        const float b = m_input[static_cast<size_t>((i0 + 1) & mask)];
+        return a + (b - a) * fraction;
+    };
+
+    constexpr int inputMask = kInputLength - 1;
+    constexpr int lineMask = kLineLength - 1;
+    static_assert((kInputLength & inputMask) == 0 && (kLineLength & lineMask) == 0, "room buffers must be powers of two");
+    const int sendCount = static_cast<int>(m_send.size());
+    for (int f = 0; f < frames; ++f) {
+        const float raw = (m_hasSend && f < sendCount) ? m_send[static_cast<size_t>(f)] : 0.0f;
+        const float x = m_inputLowPass.process(m_inputHighPass.process(raw));
+        m_inputPos = (m_inputPos + 1) & inputMask;
+        m_input[static_cast<size_t>(m_inputPos)] = x;
+
+        float earlyLeft = 0.0f;
+        float earlyRight = 0.0f;
+        for (int k = 0; k < kEarlyTaps; ++k) {
+            earlyLeft += kEarlyLeft[k][1] * readInput(tapLeft[k]);
+            earlyRight += kEarlyRight[k][1] * readInput(tapRight[k]);
+        }
+
+        // Late reverb: 8-line feedback delay network, Hadamard mixing, high frequencies decay faster.
+        float v[kLines];
+        for (int i = 0; i < kLines; ++i) {
+            const float delayed = m_lines[static_cast<size_t>(i)][static_cast<size_t>((m_linePos - m_lineLength[i]) & lineMask)];
+            m_damping[i] += dampingCoefficient * (delayed - m_damping[i]);
+            v[i] = m_damping[i];
+        }
+        float lateLeft = 0.0f;
+        float lateRight = 0.0f;
+        for (int i = 0; i < kLines; ++i) {
+            lateLeft += kLateLeft[i] * v[i];
+            lateRight += kLateRight[i] * v[i];
+        }
+        hadamard8(v);
+        const float diffuseInput = 0.35f * (x + 0.5f * (earlyLeft + earlyRight));
+        for (int i = 0; i < kLines; ++i) {
+            m_lines[static_cast<size_t>(i)][static_cast<size_t>(m_linePos)] = feedback[i] * v[i] + kLateInput[i] * diffuseInput;
+        }
+        m_linePos = (m_linePos + 1) & lineMask;
+
+        left[f] = wet * (earlyLevel * earlyLeft + 0.5f * lateLeft);
+        right[f] = wet * (earlyLevel * earlyRight + 0.5f * lateRight);
+    }
+    m_hasSend = false;
+    return true;
 }
 
 } // namespace dsp

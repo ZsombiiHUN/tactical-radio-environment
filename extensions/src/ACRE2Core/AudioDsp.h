@@ -15,8 +15,11 @@
  *  - Interaural time difference at most about 0.66 ms (Woodworth model, head radius 8.75 cm).
  */
 
+#include "HrtfData.h"
+
 #include <array>
 #include <cstdint>
+#include <vector>
 
 namespace tre {
 namespace dsp {
@@ -211,6 +214,131 @@ private:
     std::array<OnePole, kMaxChannels> m_lowPass{};
     int m_writePos = 0;
     float m_cutoff = 20000.0f;
+};
+
+// ------------------------------------------------------------------------------- 3D headphone audio
+
+// Direction of a sound relative to the listener's head: unit vector, x right, y up, z forward.
+struct HeadVector {
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 1.0f;
+};
+
+// Interaural time difference from the HRTF table (seconds, positive: the left ear hears it later).
+float hrtfItd(const HeadVector &direction);
+// Left ear HRTF filter (hrtf::kTaps taps, minimum phase) for a direction, blended from the 4 nearest grid points.
+// The right ear filter of a direction is the left ear filter of the mirrored direction (x negated).
+void hrtfLeftEar(const HeadVector &direction, float *filter);
+
+// Level of the binaural voice relative to X3DAudio's distance gain (the sum of its stereo matrix, which pans by
+// amplitude). Chosen so the loudness averaged around the listener equals the panning it replaces.
+constexpr float kBinauralLevel = 0.78f;
+
+// Binaural rendering of one voice for headphones: places a mono voice at a direction and distance around the
+// listener with the measured HRTF of a dummy head (SADIE II KU100). Per voice; keeps its state between calls.
+//  - Filters blended between the 4 nearest measured directions and crossfaded every kBlock samples, so moving
+//    sources and head turns are smooth. Direction, distance and gain glide between the game's updates.
+//  - Interaural time difference applied separately with a fractional delay (no comb filtering when blending).
+//  - Close to the head (< 1.2 m) each ear gets its own direction and distance (acoustic parallax), so a
+//    whisper next to one ear is much louder in that ear.
+//  - Tone (spatialCutoff) applied before the HRTF.
+class Binaural {
+public:
+    static constexpr int kBlock = 32;
+    static constexpr int kHistory = 128;     // mono history for the interaural delay (power of two)
+    static constexpr float kBaseDelay = 2.0f; // samples on both ears, for the 4-point interpolation
+
+    Binaural();
+    void reset();
+    bool primed() const { return m_primed; }
+    // mono: input; left/right: output (frames samples each, may not alias mono).
+    // direction: head-relative direction to the source; distance: metres; gain: distance attenuation and volume;
+    // cutoff: tone low-pass in Hz (spatialCutoff).
+    void process(const float *mono, float *left, float *right, int frames, const HeadVector &direction, float distance,
+        float gain, float cutoff);
+
+    // Exposed for tests.
+    float currentDelaySamples(int ear) const { return m_delay[ear]; }
+    int filterUpdates() const { return m_filterUpdates; }
+private:
+    void updateFilters(bool snap);
+    float readDelayed(float delay) const;
+
+    bool m_primed = false;
+    HeadVector m_targetDirection;
+    HeadVector m_direction;
+    float m_targetDistance = 1.0f;
+    float m_distance = 1.0f;
+    float m_targetGain = 0.0f;
+    float m_gain[2] = { 0.0f, 0.0f };
+    float m_nearGain[2] = { 1.0f, 1.0f };
+    float m_targetDelay[2] = { 0.0f, 0.0f };
+    float m_delay[2] = { 0.0f, 0.0f };
+    float m_cutoff = 20000.0f;
+    OnePole m_tone;
+
+    std::array<float, kHistory> m_mono{};
+    int m_monoPos = 0;
+    // Per ear: delayed input history written twice so a contiguous window of kTaps samples is always available.
+    std::array<std::array<float, 2 * hrtf::kTaps>, 2> m_history{};
+    int m_historyPos = 0;
+    // Per ear: current and previous filters, stored reversed (oldest sample first) for a straight dot product.
+    // 16-byte aligned for SSE.
+    struct alignas(16) Filter {
+        std::array<float, hrtf::kTaps> taps;
+    };
+    std::array<Filter, 2> m_filter{};
+    std::array<Filter, 2> m_previous{};
+    HeadVector m_filterDirection[2];
+    bool m_crossfade = false;
+    int m_filterUpdates = 0;
+};
+
+// Shared room sound for the voices around the listener: early reflections and a late reverb tail, both stereo
+// and decorrelated. Voices send a little of their sound to it; this is what makes headphone voices sound
+// outside the head instead of inside it. One per mixer (not per voice).
+//  enclosure: 0 open field .. 1 closed room; size: typical distance to the surrounding walls in metres.
+class Room {
+public:
+    Room();
+    void reset();
+    void setEnvironment(float enclosure, float size);
+    // Starts a mixer callback of the given length: clears the send buffer.
+    void begin(int frames);
+    // Adds a voice to the send buffer (frames up to the length given to begin).
+    void send(const float *mono, int frames, float gain);
+    // Renders the room sound for the current callback into left/right (overwrites). Returns false (and leaves the
+    // buffers untouched) when there is nothing to hear: no sends and the tail has died away.
+    bool process(float *left, float *right, int frames);
+
+    // Exposed for tests.
+    float rt60() const;
+    float wetLevel() const;
+private:
+    static constexpr int kLines = 8;
+    static constexpr int kEarlyTaps = 8;
+    static constexpr int kInputLength = 16384; // early reflection delay line (341 ms)
+    static constexpr int kLineLength = 8192;   // per late reverb delay line
+
+    std::vector<float> m_send;
+    bool m_hasSend = false;
+    int m_idleSamples = 0;
+
+    float m_targetEnclosure = 0.0f;
+    float m_targetSize = 40.0f;
+    float m_enclosure = 0.0f;
+    float m_size = 40.0f;
+
+    Biquad m_inputHighPass;
+    Biquad m_inputLowPass;
+    std::vector<float> m_input;
+    int m_inputPos = 0;
+
+    std::array<std::vector<float>, kLines> m_lines;
+    std::array<int, kLines> m_lineLength{};
+    std::array<float, kLines> m_damping{};
+    int m_linePos = 0;
 };
 
 } // namespace dsp

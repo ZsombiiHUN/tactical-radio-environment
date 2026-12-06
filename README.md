@@ -34,7 +34,13 @@ Things that do not carry over:
   - Plain (unencrypted) channels sound like analog FM: clean on a strong signal, then hiss, fading and threshold crackle as the signal weakens, and a short squelch tail when a transmission ends. ACRE2 added hiss even at full signal.
   - Encrypted channels sound like digital voice: clean until the signal gets weak, then robotic repeated frames and dropouts, then silence.
   - Walls and objects muffle voices and radio loudspeakers (high frequencies are cut), instead of only turning them down. ACRE2 contained a muffling filter that was never used.
-  - Voices in the world get duller with distance, when the talker faces away, and slightly when they are behind you; on stereo output the far ear hears them up to 0.66 ms later, which helps tell direction.
+  - Voices in the world get duller with distance and when the talker faces away. With *3D Headphone Audio* off they also get slightly duller behind you, and on stereo output the far ear hears them up to 0.66 ms later.
+- **3D headphone audio** (CBA setting *3D Headphone Audio*, on by default; turn it off for loudspeakers or surround sound):
+  - Nearby voices and radio loudspeakers are placed around you with a measured head-related transfer function (HRTF, SADIE II KU100 dummy head) instead of being panned left or right: you hear whether someone is in front, behind, above or below you. Turning your head (including free look and TrackIR) moves them around you, which is what makes front and back easy to tell apart.
+  - Each ear gets its own arrival time and tone, blended smoothly between 1,368 measured directions, so moving voices and head turns do not click.
+  - A voice right next to you is much louder in the near ear, like a whisper.
+  - A light room sound adds the echo of the space around you (a room, a street, an open field; measured from the buildings around you every half second), which makes voices sound outside your head instead of inside it.
+  - Turn off TeamSpeak's and Windows' own 3D sound (for example Windows Sonic) so it is not applied twice.
 - **More fixes:** a memory leak in positional audio when 3D positioning is turned off, a `<null>` value in a message shifting all later values, and the radio loudspeaker setting being read only for the first radio.
 
 ### Features

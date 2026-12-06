@@ -1,5 +1,6 @@
 #include "SpatialCues.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -40,5 +41,21 @@ SpatialCues computeSpatialCues(const X3DAUDIO_VECTOR &listenerPosition, const X3
         cues.talkerFacing = 1.0f; // loudspeakers: no talker directivity
     }
     cues.cutoff = tre::dsp::spatialCutoff(distance, cues.talkerFacing, cues.listenerFacing);
+
+    // Head frame for 3D headphone audio: forward is the full view direction (looking up or down included),
+    // up is perpendicular to it in the vertical plane (same construction as CFilterPosition::getUpVector).
+    const float pitch = std::asin(std::min(1.0f, std::max(-1.0f, front.y))) + 1.5707963268f;
+    const float heading = std::atan2(front.x, front.z);
+    const X3DAUDIO_VECTOR headUp(std::cos(pitch) * std::sin(heading), std::sin(pitch), std::cos(pitch) * std::cos(heading));
+    X3DAUDIO_VECTOR headRight(headUp.y * front.z - headUp.z * front.y, headUp.z * front.x - headUp.x * front.z,
+        headUp.x * front.y - headUp.y * front.x);
+    headRight = normalized(headRight, right);
+    if (distance < 0.05f) {
+        cues.head = tre::dsp::HeadVector{};
+    } else {
+        cues.head.x = dot(headRight, direction);
+        cues.head.y = dot(headUp, direction);
+        cues.head.z = dot(front, direction);
+    }
     return cues;
 }

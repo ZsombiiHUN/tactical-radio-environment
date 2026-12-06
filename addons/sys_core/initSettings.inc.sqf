@@ -67,6 +67,16 @@
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(hrtf),
+    "CHECKBOX",
+    [localize LSTRING(hrtf_displayName), localize LSTRING(hrtf_description)],
+    "TRE",
+    true,
+    false,
+    {["disableHrtf", _this] call FUNC(setPluginSetting)}
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(unmuteClients),
     "CHECKBOX",
     localize LSTRING(unmuteClients_displayName),

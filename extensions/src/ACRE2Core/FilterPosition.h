@@ -18,8 +18,9 @@ public:
     CFilterPosition(void);
     ~CFilterPosition(void);
 
-    // post: per-voice state for TRE's spatial filtering (may be null)
-    acre::Result process(short* samples, int sampleCount, int channels, const unsigned int speakerMask, CSoundMixdownEffect *params, tre::dsp::SpatialPost *post);
+    // post: per-voice state for TRE's spatial filtering; binaural: per-voice state for the 3D headphone audio (both may be null)
+    acre::Result process(short* samples, int sampleCount, int channels, const unsigned int speakerMask, CSoundMixdownEffect *params,
+        tre::dsp::SpatialPost *post, tre::dsp::Binaural *binaural = nullptr);
 
     X3DAUDIO_VECTOR getUpVector(X3DAUDIO_VECTOR inVector);
 

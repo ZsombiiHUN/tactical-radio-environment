@@ -22,6 +22,11 @@ RPC_FUNCTION(updateSelf) {
     CEngine::getInstance()->getSelf()->setWorldPosition(listenerPos);
     CEngine::getInstance()->getSelf()->setHeadVector(listenerDir);
     CEngine::getInstance()->getSelf()->setCurrentLanguageId(vMessage->getParameterAsInt(6));
+    // Surroundings for the room sound (enclosure 0..1, size in metres); older mods do not send them.
+    if (vMessage->getParameterCount() >= 9) {
+        CEngine::getInstance()->getSelf()->setEnclosure(vMessage->getParameterAsFloat(7));
+        CEngine::getInstance()->getSelf()->setRoomSize(vMessage->getParameterAsFloat(8));
+    }
 
     UNLOCK(CEngine::getInstance()->getSelf());
     return acre::Result::ok;
