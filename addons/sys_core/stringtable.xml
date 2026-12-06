@@ -365,7 +365,7 @@
             <Turkish>Ekipman Desenkronize Uyarısını Gösterme</Turkish>
         </Key>
         <Key ID="STR_TRE_sys_core_enhancedAudio_description">
-            <English>Realistic radio voice (analog and encrypted digital channels sound different, weak signals fade and crackle), walls muffle voices, and distance and direction change how voices sound. Turn off for the ACRE2 sound.</English>
+            <English>Realistic radio voice (analog and encrypted digital channels sound different, weak signals fade and crackle), walls muffle voices, and distance and direction change how voices sound. Independent of 3D Headphone Audio: for the original ACRE2 sound, turn off both.</English>
         </Key>
         <Key ID="STR_TRE_sys_core_enhancedAudio_displayName">
             <English>Enhanced Audio</English>

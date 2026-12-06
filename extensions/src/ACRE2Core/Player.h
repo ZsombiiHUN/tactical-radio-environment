@@ -8,6 +8,7 @@
 #include "ACRE_VECTOR.h"
 #include "SoundMonoChannel.h"
 #include <array>
+#include <atomic>
 #include "Log.h"
 
 class CPlayer : public CLockable {
@@ -27,9 +28,13 @@ public:
     DECLARE_MEMBER(acre::id_t, Id);
     DECLARE_MEMBER(acre::vec3_fp32_t, WorldPosition);
     DECLARE_MEMBER(acre::vec3_fp32_t, HeadVector);
-    // Listener surroundings for the room sound (own player only): 0 open .. 1 closed, typical wall distance (m)
-    DECLARE_MEMBER(float, Enclosure);
-    DECLARE_MEMBER(float, RoomSize);
+    // Listener surroundings for the room sound (own player only): 0 open .. 1 closed, typical wall distance (m).
+    // Written by the RPC thread, read by the TeamSpeak audio thread: atomic.
+public:
+    inline void setEnclosure(const float value) { m_Enclosure.store(value, std::memory_order_relaxed); }
+    inline float getEnclosure() const { return m_Enclosure.load(std::memory_order_relaxed); }
+    inline void setRoomSize(const float value) { m_RoomSize.store(value, std::memory_order_relaxed); }
+    inline float getRoomSize() const { return m_RoomSize.load(std::memory_order_relaxed); }
     DECLARE_MEMBER(acre::Speaking, SpeakingType);
 
     DECLARE_MEMBER(acre::volume_t, Volume);
@@ -48,4 +53,8 @@ public:
     DECLARE_MEMBER(float, SelectableCurveScale);
     DECLARE_MEMBER(std::string, NetId);
     DECLARE_MEMBER(std::string, InitType);
+
+private:
+    std::atomic<float> m_Enclosure{0.0f};
+    std::atomic<float> m_RoomSize{40.0f};
 };

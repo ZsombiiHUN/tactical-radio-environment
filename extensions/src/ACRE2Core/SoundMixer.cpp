@@ -56,6 +56,12 @@ void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const u
         if (self) {
             this->room.setEnvironment(self->getEnclosure(), self->getRoomSize());
         }
+        // TeamSpeak stops calling the mixer while the game is disconnected: drop the old echo after such a gap.
+        const auto now = std::chrono::steady_clock::now();
+        if (this->roomWasOn && now - this->lastMix > std::chrono::milliseconds(250)) {
+            this->room.reset();
+        }
+        this->lastMix = now;
         this->room.begin(sampleCount);
         activeRoomPtr = &this->room;
     } else {

@@ -905,12 +905,25 @@ void testBinaural() {
         const float jump = clicks(jl, jr);
         check(turning < -50.0f && jump < -50.0f, "turning the head and sudden direction changes do not click",
             fmt("energy above 4 kHz: still %.0f dB, turning %.0f dB, front-to-back jump %.0f dB", steady, turning, jump));
-        // The jump must actually arrive behind the listener.
-        tre::dsp::Binaural turned;
-        Signal tl, tr;
-        binauralRender(tone, [&tone](size_t i) { return headDirection(i < tone.size() / 2 ? 0.0f : 180.0f, 0.0f); }, at(2.0f), tl, tr, 1.0f, 20000.0f, nullptr, &turned);
-        check(turned.filterUpdates() > 1 && std::fabs(hrtfItd(headDirection(180.0f, 0.0f))) < 0.00003f && std::fabs(turned.currentDelaySamples(0) - turned.currentDelaySamples(1)) < 1.0f,
-            "a voice that jumps from in front to behind gets there", fmt("%.0f filter updates", turned.filterUpdates()));
+        // The jump must actually arrive behind the listener: once settled, broadband output matches a voice that was
+        // always behind, and not one that stayed in front.
+        const Signal noise = whiteNoise(2.0f, 0.2f, 4321u);
+        Signal tl, tr, bl, br, fl, fr;
+        binauralRender(noise, [&noise](size_t i) { return headDirection(i < noise.size() / 2 ? 0.0f : 180.0f, 0.0f); }, at(2.0f), tl, tr);
+        binauralRender(noise, fixed(headDirection(180.0f, 0.0f)), at(2.0f), bl, br);
+        binauralRender(noise, fixed(headDirection(0.0f, 0.0f)), at(2.0f), fl, fr);
+        auto difference = [&noise](const Signal &a, const Signal &b, const Signal &c, const Signal &d) {
+            double error = 0.0, energy = 0.0;
+            for (size_t i = noise.size() * 3 / 4; i < noise.size(); ++i) {
+                error += (static_cast<double>(a[i]) - c[i]) * (a[i] - c[i]) + (static_cast<double>(b[i]) - d[i]) * (b[i] - d[i]);
+                energy += static_cast<double>(c[i]) * c[i] + static_cast<double>(d[i]) * d[i];
+            }
+            return static_cast<float>(10.0 * std::log10(error / (energy + 1e-30) + 1e-30));
+        };
+        const float toBehind = difference(tl, tr, bl, br);
+        const float toFront = difference(tl, tr, fl, fr);
+        check(toBehind < -40.0f && toFront > -15.0f, "a voice that jumps from in front to behind gets there",
+            fmt("difference to a voice behind %.0f dB, to a voice in front %.0f dB", toBehind, toFront));
     }
     {
         // Gain glides between the game's updates.
@@ -928,20 +941,29 @@ void testBinaural() {
         const float step = maxStep(l, settle, l.size());
         const float normal = maxStep(reference, settle, reference.size());
         check(step <= normal * 1.05f, "a sudden volume change glides (no click)", fmt("largest step %.4f (steady %.4f)", step, normal));
+        const float settled = db(rms(l, tone.size() * 3 / 4) / rms(reference, tone.size() * 3 / 4));
+        check(std::fabs(settled + 20.0f) < 0.5f, "a volume change reaches its new level", fmt("%.2f dB (intended -20 dB)", settled));
     }
     {
         // CPU cost: 32 voices talking at once.
         const Signal voice = speechLike(1.0f, 0.3f);
         std::vector<tre::dsp::Binaural> voices(32);
         Signal l(480), r(480);
-        const auto begin = std::chrono::steady_clock::now();
+        // Thread CPU time, so a busy machine pausing this test does not count.
+        auto cpuSeconds = []() {
+            FILETIME created, exited, kernel, user;
+            GetThreadTimes(GetCurrentThread(), &created, &exited, &kernel, &user);
+            const auto value = [](const FILETIME &t) { return (static_cast<uint64_t>(t.dwHighDateTime) << 32) | t.dwLowDateTime; };
+            return static_cast<double>(value(kernel) + value(user)) * 1e-7;
+        };
+        const double begin = cpuSeconds();
         for (size_t start = 0; start + 480 <= voice.size(); start += 480) {
             for (size_t v = 0; v < voices.size(); ++v) {
                 const float azimuth = static_cast<float>(v) * 11.0f + 300.0f * static_cast<float>(start) / kSampleRate;
                 voices[v].process(voice.data() + start, l.data(), r.data(), 480, headDirection(azimuth, 0.0f), 4.0f, 1.0f, 12000.0f);
             }
         }
-        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+        const double seconds = cpuSeconds() - begin;
         check(seconds < 0.5, "32 moving voices at once run easily in real time", fmt("%.1f %% of one CPU core", seconds * 100.0));
     }
 }
@@ -999,7 +1021,7 @@ void testRoom() {
         rr += static_cast<double>(right[i]) * right[i];
     }
     const float correlation = static_cast<float>(lr / std::sqrt(ll * rr + 1e-30));
-    check(std::fabs(correlation) < 0.5f && allFinite(left) && allFinite(right), "room sound is different in each ear (wide, not in the head)",
+    check(ll > 1e-6 && rr > 1e-6 && std::fabs(correlation) < 0.5f && allFinite(left) && allFinite(right), "room sound is different in each ear (wide, not in the head)",
         fmt("left/right correlation %.2f", correlation));
 
     // How loud the room is next to the voice itself
@@ -1043,6 +1065,23 @@ void testRoom() {
         const float activeSeconds = static_cast<float>(active) * callback / kSampleRate;
         check(activeSeconds < room.rt60() + 0.4f, "room stops working once its tail has died away", fmt("%.2f s after the last voice (RT60 %.2f s)", activeSeconds, room.rt60()));
     }
+    {
+        // Walking indoors in silence: the first voice inside already gets the indoor room.
+        Room room;
+        room.setEnvironment(0.0f, 60.0f);
+        room.reset();
+        room.setEnvironment(1.0f, 8.0f);
+        Signal l(callback), r(callback);
+        for (int i = 0; i < 300; ++i) { // 3 s without any voice
+            room.begin(static_cast<int>(callback));
+            room.process(l.data(), r.data(), static_cast<int>(callback));
+        }
+        Room inside;
+        inside.setEnvironment(1.0f, 8.0f);
+        inside.reset();
+        check(std::fabs(room.wetLevel() - inside.wetLevel()) < 0.01f, "the room follows the surroundings while nobody talks",
+            fmt("echo level %.3f after 3 s of silence (indoors %.3f)", room.wetLevel(), inside.wetLevel()));
+    }
 }
 
 void testX3DAudioPower() {
@@ -1083,6 +1122,10 @@ void testX3DAudioPower() {
             lowest = std::min(lowest, sum);
             highest = std::max(highest, sum);
         }
+        if (!(lowest > 0.0f) || !std::isfinite(highest)) {
+            worst = 1e9f; // no usable coefficients at this distance
+            continue;
+        }
         worst = std::max(worst, 20.0f * std::log10(highest / lowest));
     }
     check(worst < 0.1f, "X3DAudio pans by amplitude: left + right is the voice's distance gain in every direction", fmt("varies by %.3f dB around the listener", worst));
@@ -1119,6 +1162,10 @@ int render(const std::string &input, const std::string &directory) {
     Signal voice;
     if (!readWav(input, voice)) {
         std::fprintf(stderr, "cannot read %s (48 kHz 16-bit PCM WAV)\n", input.c_str());
+        return 1;
+    }
+    if (voice.empty()) {
+        std::fprintf(stderr, "%s contains no audio\n", input.c_str());
         return 1;
     }
     auto save = [&directory](const std::string &name, const Signal &mono) {
