@@ -204,3 +204,13 @@
     true,
     {}
 ] call CBA_fnc_addSetting;*/
+
+[
+    QGVAR(unconsciousMute),
+    "CHECKBOX",
+    [localize LSTRING(unconsciousMute_displayName), localize LSTRING(unconsciousMute_description)],
+    "TRE",
+    true,
+    true, // Global: forced the same for everyone, set by the server/mission
+    {}
+] call CBA_fnc_addSetting;

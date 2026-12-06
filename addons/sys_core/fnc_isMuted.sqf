@@ -2,6 +2,8 @@
 /*
  * Author: ACRE2Team
  * This function determines is used to check if the unit should be muted on TeamSpeak or not.
+ * A unit is muted when it is dead, or when it is unconscious (vanilla revive, ACE Medical,
+ * KAT Advanced Medical) and the "Unconscious players cannot speak" setting is on.
  *
  * Arguments:
  * 0: unit <OBJECT>
@@ -27,6 +29,17 @@ if (!isNull _player) then {
     private _alive = [_player] call FUNC(getAlive);
     if (_alive != 1) then {
         _ret = true;
+    } else {
+        // Unconscious units cannot talk, directly or on the radio. lifeState covers vanilla revive and
+        // ACE/KAM (both use setUnconscious); ACE_isUnconscious covers the moment before lifeState updates.
+        // Spectators are never muted by this: their unit may still be lying unconscious.
+        if (GVAR(unconsciousMute) && {
+            !([ACRE_IS_SPECTATOR, (_player getVariable [QGVAR(ts3id), -1]) in ACRE_SPECTATORS_LIST] select (_player isNotEqualTo acre_player))
+        } && {
+            lifeState _player isEqualTo "INCAPACITATED" || {_player getVariable ["ACE_isUnconscious", false]}
+        }) then {
+            _ret = true;
+        };
     };
 };
 

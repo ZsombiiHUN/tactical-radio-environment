@@ -22,6 +22,10 @@ GVAR(waitTime) = diag_tickTime + 3;
     if (IS_MUTED(acre_player)) then {
         _isMuted = 1;
     };
+    // Muted (e.g. knocked unconscious) while holding a radio PTT: let go of it, the radio would stay keyed otherwise
+    if (_isMuted == 1 && {GVAR(oldMute) == 0} && {ACRE_ACTIVE_PTTKEY != -2}) then {
+        [] call FUNC(handleMultiPttKeyPressUp);
+    };
     if ((_isMuted != GVAR(oldMute)) || {diag_tickTime > GVAR(waitTime)}) then {
         GVAR(waitTime) = diag_tickTime + 3;
         ["localMute", (str _isMuted)] call EFUNC(sys_rpc,callRemoteProcedure);
