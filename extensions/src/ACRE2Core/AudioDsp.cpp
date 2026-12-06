@@ -887,6 +887,11 @@ bool Room::process(float *left, float *right, const int frames) {
     if (frames <= 0 || left == nullptr || right == nullptr) {
         return false;
     }
+    // Follow the surroundings even while nobody talks, so the first voice after a move indoors already sounds indoors.
+    const float follow = 1.0f - std::exp(-static_cast<float>(frames) / (kEnvironmentTime * kSampleRate));
+    m_enclosure += (m_targetEnclosure - m_enclosure) * follow;
+    m_size += (m_targetSize - m_size) * follow;
+
     if (m_hasSend) {
         m_idleSamples = 0;
     } else {
@@ -896,10 +901,6 @@ bool Room::process(float *left, float *right, const int frames) {
         }
         m_idleSamples += frames;
     }
-
-    const float follow = 1.0f - std::exp(-static_cast<float>(frames) / (kEnvironmentTime * kSampleRate));
-    m_enclosure += (m_targetEnclosure - m_enclosure) * follow;
-    m_size += (m_targetSize - m_size) * follow;
 
     const float decay = rt60();
     std::array<float, kLines> feedback{};

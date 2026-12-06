@@ -6,6 +6,7 @@
 #include "SoundMonoChannel.h"
 #include "AudioDsp.h"
 
+#include <chrono>
 #include <set>
 #include <concurrent_unordered_set.h>
 
@@ -14,6 +15,7 @@ private:
     concurrency::concurrent_unordered_set<CSoundChannelMono *> channelList;
     tre::dsp::Room room; // shared room sound of the 3D headphone audio
     bool roomWasOn = false;
+    std::chrono::steady_clock::time_point lastMix{};
     static thread_local tre::dsp::Room *activeRoomPtr;
 public:
     CSoundMixer() { };
