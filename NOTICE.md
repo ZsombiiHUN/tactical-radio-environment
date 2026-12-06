@@ -13,6 +13,15 @@ Some ACRE2 files may only be distributed as part of ACRE2. TRE does not include 
 | Terrain height files (`*.fakewrp`) for CSLA, Global Mobilization, S.O.G. Prairie Fire, Spearhead 1944 and Western Sahara | CSLA studio, Vertexmacht, Savage Game Design, Heavy Ordnance Works, Rotators Collective | Removed. On these encrypted terrains TRE falls back to the Arcade signal model, which ignores terrain. The S.O.G. and Spearhead vehicle and backpack configs are kept. |
 | VIC-3 intercom panel artwork (`addons/sys_intercom/vic3/data/`) | RanTa | Replaced with new artwork drawn by `tools/vic3_art.py`. |
 
+## Third-party data
+
+| What | Where | Licence |
+|---|---|---|
+| Head-related impulse responses for the 3D headphone audio: SADIE II database, subject D1 (Neumann KU100 dummy head), 48 kHz. Copyright 2018, University of York. https://www.york.ac.uk/sadie-project/database.html | `extensions/src/ACRE2Core/HrtfData.cpp`, built into the TeamSpeak plugin | Apache License 2.0, see `LICENSE-Apache-2.0.txt`. Changed by `tools/hrtf_bake.py` (minimum phase, cut to 2 ms, resampled to a regular grid, made left/right symmetric, normalised, quantised). |
+
+Reference: C. Armstrong, L. Thresh, D. Murphy, G. Kearney, "A Perceptual Evaluation of Individual and Non-Individual
+HRTFs: A Case Study of the SADIE II Database", Applied Sciences 8(11) 2029, 2018. https://doi.org/10.3390/app8112029
+
 ## Branding
 
 The ACRE and ACRE2 names and logos belong to their owners and are not used by TRE. The TRE logos are drawn by
