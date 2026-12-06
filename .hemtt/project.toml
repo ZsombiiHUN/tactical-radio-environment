@@ -9,6 +9,7 @@ include = [
     "mod.cpp",
     "README.md",
     "LICENSE",
+    "LICENSE-Apache-2.0.txt",
     "NOTICE.md",
     "tre_logo_medium_ca.paa",
     "meta.cpp",
