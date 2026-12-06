@@ -18,6 +18,7 @@
 TRACE_1("got ptt press",_this);
 
 if (ACRE_IS_SPECTATOR) exitWith { true };
+if (IS_MUTED(acre_player)) exitWith { true }; // Unconscious: cannot key a radio
 
 if ( GVAR(pttKeyDown) && {!isNil QGVAR(delayReleasePTT_Handle)} ) then {
     [[ACRE_BROADCASTING_RADIOID, true]] call DFUNC(doHandleMultiPttKeyPressUp);

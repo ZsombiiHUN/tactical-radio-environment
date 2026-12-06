@@ -663,6 +663,12 @@
             <Chinesesimp>Teamspeak频道切换</Chinesesimp>
             <Turkish>TeamSpeak Kanal Değiştirmesi</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_core_unconsciousMute_description">
+            <English>Unconscious players (vanilla revive, ACE Medical, KAT Advanced Medical) cannot talk, neither directly nor on the radio. They can still hear.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_unconsciousMute_displayName">
+            <English>Unconscious players cannot speak</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_unmuteClients_displayName">
             <English>Unmute Clients</English>
             <Czech>Zrušit ztlumení diváků</Czech>
