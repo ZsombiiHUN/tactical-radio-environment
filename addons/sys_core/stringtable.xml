@@ -520,6 +520,12 @@
             <Spanish>Efecto de Ruido de Radio</Spanish>
             <Japanese>無線効果のノイズ</Japanese>
         </Key>
+        <Key ID="STR_TRE_sys_core_restrainedRadio_description">
+            <English>Handcuffed or surrendering players (ACE Captives) cannot use a radio. They can still talk directly and hear radios.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_restrainedRadio_displayName">
+            <English>Restrained players cannot use radios</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_revealToAI_displayName">
             <English>AI Voice Detection</English>
             <Czech>Detekce hlasu hráčů AIčky</Czech>
@@ -668,6 +674,12 @@
         </Key>
         <Key ID="STR_TRE_sys_core_unconsciousMute_displayName">
             <English>Unconscious players cannot speak</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_underwaterRadio_description">
+            <English>A player whose head is underwater cannot transmit or hear radios. Talking directly underwater was never possible.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_underwaterRadio_displayName">
+            <English>Radios do not work underwater</English>
         </Key>
         <Key ID="STR_TRE_sys_core_unmuteClients_displayName">
             <English>Unmute Clients</English>

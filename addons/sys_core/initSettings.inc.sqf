@@ -214,3 +214,23 @@
     true, // Global: forced the same for everyone, set by the server/mission
     {}
 ] call CBA_fnc_addSetting;
+
+[
+    QGVAR(underwaterRadio),
+    "CHECKBOX",
+    [localize LSTRING(underwaterRadio_displayName), localize LSTRING(underwaterRadio_description)],
+    "TRE",
+    true,
+    true, // Global: forced the same for everyone, set by the server/mission
+    {}
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(restrainedRadio),
+    "CHECKBOX",
+    [localize LSTRING(restrainedRadio_displayName), localize LSTRING(restrainedRadio_description)],
+    "TRE",
+    true,
+    true, // Global: forced the same for everyone, set by the server/mission
+    {}
+] call CBA_fnc_addSetting;

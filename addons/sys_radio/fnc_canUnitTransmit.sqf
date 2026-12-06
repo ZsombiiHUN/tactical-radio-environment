@@ -27,6 +27,13 @@ if (acre_player getVariable [QEGVAR(sys_core,isDisabledRadio), false]) exitWith 
     false
 };
 
+// Underwater or restrained (ACE handcuffed/surrendering)
+private _blockedReason = [acre_player] call EFUNC(sys_core,radioBlockedReason);
+if (_blockedReason != "") exitWith {
+    [[ICON_RADIO_CALL], [localize ([LSTRING(noTransmitRestrained), LSTRING(noTransmitUnderwater)] select (_blockedReason == "underwater"))], true] call CBA_fnc_notify;
+    false
+};
+
 if (_vehicle != acre_player) then {
     if ((_radioId in ACRE_ACCESSIBLE_RACK_RADIOS || {_radioId in ACRE_HEARABLE_RACK_RADIOS}) && {[_radioId, acre_player] call EFUNC(sys_rack,isRadioHearable)}) then {
         // Check if radio is in intercom.
