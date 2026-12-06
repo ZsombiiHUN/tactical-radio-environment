@@ -1,82 +1,305 @@
-# TRE - Tactical Radio Environment
+<p align="center">
+    <img src="extras/logos/tre_large-logo.png" width="220" alt="TRE - Tactical Radio Environment">
+</p>
 
-**TRE** is a radio and voice communications suite for Arma 3 that works through TeamSpeak 3. It is a fork of [ACRE2](https://github.com/IDI-Systems/acre2) by IDI-Systems and the ACRE2 Team, and is **not** affiliated with or endorsed by them.
+<h1 align="center">TRE - Tactical Radio Environment</h1>
 
-Requires the latest version of [CBA A3](https://github.com/CBATeam/CBA_A3/releases).
+<p align="center">
+    <strong>Radio and voice communications for Arma 3, through TeamSpeak 3.</strong><br>
+    3D headphone audio, radios that sound like real radios, and a rewritten game ↔ TeamSpeak connection.<br>
+    A drop-in replacement for ACRE2.
+</p>
 
-> **Status: work in progress.** TRE has not been released and has not been tested in-game yet.
+<p align="center">
+    <a href="https://github.com/ZsombiiHUN/tactical-radio-environment/releases">
+        <img src="https://img.shields.io/github/v/release/ZsombiiHUN/tactical-radio-environment?include_prereleases&style=flat-square&label=Version" alt="TRE Version">
+    </a>
+    <a href="https://github.com/ZsombiiHUN/tactical-radio-environment/actions/workflows/ci.yml">
+        <img src="https://img.shields.io/github/actions/workflow/status/ZsombiiHUN/tactical-radio-environment/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status">
+    </a>
+    <a href="https://github.com/ZsombiiHUN/tactical-radio-environment/releases">
+        <img src="https://img.shields.io/github/downloads/ZsombiiHUN/tactical-radio-environment/total?style=flat-square&label=Downloads" alt="Downloads">
+    </a>
+    <a href="https://github.com/ZsombiiHUN/tactical-radio-environment/issues">
+        <img src="https://img.shields.io/github/issues-raw/ZsombiiHUN/tactical-radio-environment?style=flat-square&label=Issues" alt="Issues">
+    </a>
+    <a href="LICENSE">
+        <img src="https://img.shields.io/badge/License-GPLv3-red.svg?style=flat-square" alt="License: GPLv3">
+    </a>
+</p>
 
-### Moving from ACRE2
+<p align="center">
+    <sup><strong>Requires the latest version of <a href="https://github.com/CBATeam/CBA_A3/releases">CBA A3</a>.</strong></sup>
+</p>
 
-TRE replaces ACRE2; do not load both (TRE shows an error if you do). Missions and mods made for ACRE2 keep working:
+<p align="center">
+    <a href="#installation">Installation</a> •
+    <a href="#features">Features</a> •
+    <a href="#tre-and-acre2">TRE and ACRE2</a> •
+    <a href="#settings">Settings</a> •
+    <a href="#moving-from-acre2">Moving from ACRE2</a> •
+    <a href="#troubleshooting">Troubleshooting</a> •
+    <a href="#building-from-source">Building</a>
+</p>
 
-- Radio, rack and antenna class names (`ACRE_PRC152`, ...), `CfgAcre*` configs and public events are unchanged.
-- The `acre_api_fnc_*` functions and the other `acre_*` functions are available under their old names, and the ACRE2 addon names (`acre_main`, `acre_sys_radio`, ...) can still be listed as required addons (the `tre_compat_acre` addon provides these).
+---
 
-Things that do not carry over:
+**TRE** is a full radio and voice communications suite for Arma 3. Talk to the people around you in the game world, and to everyone else over simulated military radios, all through TeamSpeak 3.
 
-- CBA settings and keybinds are stored under new names (`tre_*`), so server settings files that force `acre_sys_*` settings and personal keybinds have to be set again.
-- The TeamSpeak plugin is `tre_win64.dll`; remove the old ACRE2 plugin from TeamSpeak.
-- Radio terrain data for some DLC/CDLC terrains is not included (see [NOTICE.md](NOTICE.md)); on those maps signal ignores terrain.
+TRE is a fork of [ACRE2](https://github.com/IDI-Systems/acre2) by IDI-Systems and the ACRE2 Team. It keeps everything ACRE2 does, adds realistic sound and gameplay rules, and fixes the connection between the game and TeamSpeak. It is **not** affiliated with or endorsed by IDI-Systems or the ACRE2 Team.
 
-### What TRE changes compared to ACRE2
+> [!WARNING]
+> **TRE is a pre-release.** Multiplayer testing is still going on, so expect bugs and please [report them](https://github.com/ZsombiiHUN/tactical-radio-environment/issues).
+> TRE's DLLs are not whitelisted by BattlEye yet: play with BattlEye turned off for now.
 
-- **Arma ↔ TeamSpeak connection rewritten.**
-  - The TeamSpeak plugin processes messages as they arrive. ACRE2 handles about 64 per second, which causes lag in busy scenes.
-  - The Arma extension uses the newer `RVExtensionArgs` / `RVExtensionRegisterCallback` interface, sends on a background thread (so a stalled TeamSpeak can no longer freeze the game), and delivers incoming messages through the `ExtensionCallback` event instead of polling every frame.
-  - Disconnects are detected immediately instead of after 5 seconds, and oversized messages are reassembled instead of being split.
-- **Signal fixes:** two of your radios receiving the same transmitter no longer share one signal result, and signal quality no longer lags one calculation behind (transmissions could start silent).
-- **Audio fixes:** the lowered-headset volume no longer compounds per speaker, the radio sample cache is keyed correctly, and stale occlusion values no longer cause volume flicker near buildings.
-- **Plugin safety:** the number of radio channels sent from the game is bounds-checked, and buffer overflows, leaks and mismatched frees found by MSVC `/analyze` are fixed.
-- **VIC-3 intercom panel:** new artwork, and the intercom knob now shows its real position.
-- **More realistic sound** (CBA setting *Enhanced Audio*, on by default; turn it off for the ACRE2 sound):
-  - Radio voice goes through a microphone AGC and limiter and a 300-3000 Hz voice band, so quiet and loud talkers come through at a similar level without harsh clipping.
-  - Plain (unencrypted) channels sound like analog FM: clean on a strong signal, then hiss, fading and threshold crackle as the signal weakens, and a short squelch tail when a transmission ends. ACRE2 added hiss even at full signal.
-  - Encrypted channels sound like digital voice: clean until the signal gets weak, then robotic repeated frames and dropouts, then silence.
-  - Walls and objects muffle voices and radio loudspeakers (high frequencies are cut), instead of only turning them down. ACRE2 contained a muffling filter that was never used.
-  - Voices in the world get duller with distance and when the talker faces away. With *3D Headphone Audio* off they also get slightly duller behind you, and on stereo output the far ear hears them up to 0.66 ms later.
-- **3D headphone audio** (CBA setting *3D Headphone Audio*, on by default; turn it off for loudspeakers or surround sound):
-  - Nearby voices and radio loudspeakers are placed around you with a measured head-related transfer function (HRTF, SADIE II KU100 dummy head) instead of being panned left or right: you hear whether someone is in front, behind, above or below you. Turning your head (including free look and TrackIR) moves them around you, which is what makes front and back easy to tell apart.
+## Highlights
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🎧 3D headphone audio
+Voices around you are placed with a measured head-related transfer function (SADIE II, KU100 dummy head). You hear whether someone is in front, behind, above or below you, and a light room sound tells you if you are in a building, a street or an open field.
+
+</td>
+<td width="50%" valign="top">
+
+### 📻 Radios that sound like radios
+Plain channels sound like analog FM: clean on a strong signal, then hiss, fading and crackle as it weakens, and a squelch tail at the end. Encrypted channels sound digital: clean, then robotic dropouts, then silence.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### ⚡ Rewritten game ↔ TeamSpeak link
+The TeamSpeak plugin handles messages as they arrive instead of about 64 per second, so busy scenes no longer lag. A stalled TeamSpeak can no longer freeze the game, and disconnects are noticed at once.
+
+</td>
+<td width="50%" valign="top">
+
+### 🔁 Drop-in ACRE2 replacement
+Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` functions are unchanged. Missions and mods made for ACRE2 keep working.
+
+</td>
+</tr>
+</table>
+
+## Installation
+
+**Requirements:** Windows 10 or newer, Arma 3, TeamSpeak 3 (3.6 or newer), [CBA_A3](https://steamcommunity.com/workshop/filedetails/?id=450814997). Do not load ACRE2 at the same time.
+
+1. Download `tre-<version>.zip` from the [latest release](https://github.com/ZsombiiHUN/tactical-radio-environment/releases) and extract it. When updating, replace your old `@tre` folder.
+2. In the Arma 3 Launcher open **Mods → … (More) → Add local mod** and pick the `@tre` folder. Enable **CBA_A3** and **TRE**, and disable **ACRE2**.
+3. Close TeamSpeak 3, then start Arma 3 once. TRE copies its TeamSpeak plugin for you and shows a pop-up with the result.
+   You can also copy `@tre\plugin\tre_win64.dll` to `%APPDATA%\TS3Client\plugins\` yourself.
+4. In TeamSpeak 3 open **Tools → Options → Addons**, enable **TRE** and disable **ACRE2**. Switch back when you play on an ACRE2 server.
+
+> [!IMPORTANT]
+> Everyone on the server, and the server itself, should run the same TRE version. In TeamSpeak, right-click your channel and choose **Check who has TRE** to see who is on which version.
+
+## Features
+
+### Sound
+
+- **3D headphone audio** (on by default)
+  - Nearby voices and radio loudspeakers are placed around you with a measured HRTF instead of being panned left or right. Turning your head, including free look and TrackIR, moves them around you, which makes front and back easy to tell apart.
   - Each ear gets its own arrival time and tone, blended smoothly between 1,368 measured directions, so moving voices and head turns do not click.
   - A voice right next to you is much louder in the near ear, like a whisper.
-  - A light room sound adds the echo of the space around you (a room, a street, an open field; measured from the buildings around you every half second), which makes voices sound outside your head instead of inside it.
-  - Turn off TeamSpeak's and Windows' own 3D sound (for example Windows Sonic) so it is not applied twice.
-- **See who has TRE in TeamSpeak:**
-  - Click a user: TeamSpeak's info panel shows whether they have TRE (or ACRE2 instead), their TRE version, whether they are in Arma, and a warning when their version differs from yours.
-  - Right-click a channel and choose *Check who has TRE* (or *Plugins → Check who has TRE in my channel*): the chat tab lists everyone in the channel with a green, amber or red dot.
-- **More fixes:** a memory leak in positional audio when 3D positioning is turned off, a `<null>` value in a message shifting all later values, and the radio loudspeaker setting being read only for the first radio.
+  - A light room sound adds the echo of the space around you, measured from the buildings and vehicles around you every half second.
+- **Realistic radio voice** (on by default)
+  - A microphone AGC, limiter and 300-3000 Hz voice band, so quiet and loud talkers come through at a similar level without harsh clipping.
+  - Analog FM on plain channels and digital voice on encrypted channels, each failing the way the real thing does as the signal gets weaker.
+- **Walls and objects muffle** voices and radio loudspeakers (high frequencies are cut) instead of only turning them down.
+- **Vehicle cabins** give voices inside a vehicle a boxy, closed-in tone.
+- **Distance and facing:** voices get duller with distance and when the talker faces away from you.
 
-### Features
+### Gameplay
+
+- **Unconscious players cannot speak** (vanilla incapacitated, ACE and KAT). No direct speech, radio, intercom or Zeus camera talk; held talk keys are released, and speech comes back when they wake up. Spectators are not affected.
+- **Radios do not work underwater** or when your hands are tied or you are surrendering (ACE captives).
+- Earplugs, combat deafness and unconscious hearing from ACE keep working as they do with ACRE2.
+
+### TeamSpeak
+
+- **See who has TRE:** click a user and TeamSpeak's info panel shows whether they have TRE (or ACRE2 instead), their version, whether they are in Arma, and a warning when their version differs from yours.
+- **Check a whole channel:** right-click a channel and choose **Check who has TRE** (or **Plugins → Check who has TRE in my channel**). The chat tab lists everyone with a green, amber or red dot.
+
+### Everything from ACRE2
+
+<details>
+<summary>Radios, racks, antennas, intercoms, Babel and the frameworks</summary>
+<br>
 
 - Accurate simulations of AN/PRC-343, AN/PRC-77, AN/PRC-148, AN/PRC-117F, AN/PRC-152, SEM 52 SL, SEM 70, BF-888S.
 - Vehicle racks AN/VRC-64, AN/VRC-103, AN/VRC-110, AN/VRC-111, SEM90.
-- Deployable antennas.
+- Deployable antennas and a ground spike antenna for better signal.
 - Real time voice occlusion for world objects, including buildings.
-- Babel language system that allows you to implement virtual languages on other players.
-- Multi-channel audio, allowing people on the radio to be heard locally as well.
-- Radios with external speakers.
-- Possibility to share owned radios with other players.
-- Highly detailed radio signal simulation.
-- Zeus and spectator modes integration.
-- Multiple signal propagation models: Arcade, LOS Single path, LOS Multipath (default) and, experimentally, the Longley-Rice (ITM) model.
-- A highly customizable and documented framework for the creation of radios.
-- A highly customizable and documented framework for implementing different game modes (persistent world, replays, logging, external data storage, external radio control).
-- A highly customizable and documented framework for implementing intercom systems and infantry phones.
-- A highly customizable and documented framework for implementing vehicle racks and their integration into the intercom system.
-- Customizable sound configs that allow traditional patching of sounds played in TRE via Arma addons.
-- Customizable radio presets, allowing mission makers to define radio presets as well as an API to take advantage of (as an example see the ACRE2 implementation in the [TMF](https://github.com/TMF3/TMF)).
-- Enhanced and easily configurable vehicle sound occlusion.
-- Ground spike antenna for improved signal quality.
+- Babel language system for virtual languages between players.
+- Multi-channel audio, so people on the radio can be heard locally as well.
+- Radios with external speakers, and sharing your radios with other players.
+- Highly detailed radio signal simulation with several propagation models: Arcade, LOS Single path, LOS Multipath (default) and, experimentally, Longley-Rice (ITM).
+- Zeus and spectator integration.
+- Documented frameworks for creating radios, game modes (persistent world, replays, logging, external data storage, external radio control), intercom systems and infantry phones, and vehicle racks.
+- Sound configs that can be patched by other Arma addons.
+- Radio presets for mission makers, with an API (see the ACRE2 implementation in [TMF](https://github.com/TMF3/TMF) for an example).
+- Configurable vehicle sound occlusion.
 
-### Building and testing
+</details>
 
-- Addons: [HEMTT](https://github.com/BrettMayson/HEMTT) `hemtt check` and `hemtt build`.
-- Extensions and TeamSpeak plugin: CMake with Visual Studio 2022 in `extensions/`, for example `cmake -S extensions -B build -A x64` then `cmake --build build --config RelWithDebInfo`. Use `-A Win32` for the 32-bit DLLs. The old DirectX SDK is no longer needed; positional audio uses XAudio2 2.9 from Windows 10 and later.
-- Extension tests: configure a separate build folder with `-DTRE_TEST_BUILD=ON`, build `Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test`, then run `python extensions/tests/run_tests.py <build folder>`. Test builds use their own pipe names, so they can run next to a real game and TeamSpeak.
-- Audio: `tre_audio_lab test` checks the audio processing (radio voice, walls, direction); `tre_audio_lab render <voice.wav> <folder>` renders before/after WAV files from a 48 kHz 16-bit mono recording for listening.
-- Every push and pull request runs these on GitHub Actions (`.github/workflows/ci.yml`): addon validators, HEMTT check, 64-bit and 32-bit extension builds with tests, and a full mod build.
-- `python tools/check_paths.py` checks that every `\z\tre\addons\` file path in the addons exists.
+## TRE and ACRE2
 
-### License and credits
+| | ACRE2 | TRE |
+|---|:---:|:---:|
+| Radios, racks, antennas, intercoms, Babel | ✅ | ✅ |
+| ACRE2 missions, class names and `acre_api_fnc_*` | ✅ | ✅ |
+| Game → TeamSpeak messages | about 64 per second | as they arrive |
+| A stalled TeamSpeak can freeze the game | yes | no |
+| Disconnect detected after | 5 seconds | at once |
+| 3D headphone audio (HRTF) and room sound | ❌ | ✅ |
+| Analog and digital radio sound | hiss even at full signal | ✅ |
+| Walls muffle sound | volume only | ✅ |
+| Vehicle cabin sound | ❌ | ✅ |
+| Unconscious players muted | ❌ | ✅ |
+| No radio underwater or when restrained | ❌ | ✅ |
+| See who has TRE in TeamSpeak | ❌ | ✅ |
+| Needs the old DirectX SDK to build | yes | no |
 
-TRE is licensed under the GNU General Public License v3 ([LICENSE](LICENSE)), the same as ACRE2. All original work is by IDI-Systems and the ACRE2 Team and contributors; see the git history and [NOTICE.md](NOTICE.md). See NOTICE.md for files that were removed or replaced.
+<details>
+<summary>All fixes compared to ACRE2</summary>
+<br>
+
+- **Connection:** the Arma extension uses `RVExtensionArgs` / `RVExtensionRegisterCallback`, sends on a background thread and delivers incoming messages through the `ExtensionCallback` event instead of polling every frame. Oversized messages are reassembled instead of being split.
+- **Signal:** two of your radios receiving the same transmitter no longer share one signal result, and signal quality no longer lags one calculation behind (transmissions could start silent).
+- **Audio:** the lowered-headset volume no longer compounds per speaker, the radio sample cache is keyed correctly, and stale occlusion values no longer cause volume flicker near buildings.
+- **Plugin safety:** the number of radio channels sent from the game is bounds-checked, and buffer overflows, leaks and mismatched frees found by MSVC `/analyze` are fixed.
+- **More:** a memory leak in positional audio when 3D positioning is off, a `<null>` value in a message shifting all later values, and the radio loudspeaker setting being read only for the first radio.
+- **VIC-3 intercom panel:** new artwork, and the intercom knob now shows its real position.
+
+</details>
+
+## Settings
+
+All settings are in **Options → Addon Options → TRE**.
+
+| Setting | Default | Who sets it | What it does |
+|---|:---:|---|---|
+| Enhanced Audio | On | Each player | Realistic radio voice, muffling walls, distance and facing. Off gives the ACRE2 sound. |
+| 3D Headphone Audio | On | Each player | HRTF placement and room sound. Turn it off for loudspeakers or surround sound. |
+| Unconscious players cannot speak | On | Server | Mutes unconscious players. |
+| Radios do not work underwater | On | Server | Blocks radios when your head is underwater. |
+| Restrained players cannot use radios | On | Server | Blocks radios for handcuffed or surrendering players (ACE). |
+
+> [!TIP]
+> With 3D Headphone Audio on, turn off TeamSpeak's and Windows' own 3D sound (for example Windows Sonic) so it is not applied twice.
+
+## Moving from ACRE2
+
+TRE replaces ACRE2; do not load both (TRE shows an error if you do).
+
+**Keeps working:**
+- Radio, rack and antenna class names (`ACRE_PRC152`, ...), `CfgAcre*` configs and public events.
+- The `acre_api_fnc_*` functions and the other `acre_*` functions under their old names.
+- The ACRE2 addon names (`acre_main`, `acre_sys_radio`, ...) as required addons, provided by the `tre_compat_acre` addon.
+
+**Has to be set again:**
+- CBA settings and keybinds are stored under new names (`tre_*`), so server settings files that force `acre_sys_*` settings and personal keybinds have to be set again.
+- The TeamSpeak plugin is `tre_win64.dll`; disable the ACRE2 plugin in TeamSpeak.
+- Radio terrain data for some DLC/CDLC terrains is not included (see [NOTICE.md](NOTICE.md)). On those maps the signal ignores terrain.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Arma 3<br/>TRE addons (SQF)"] <--> B["tre_arma_x64.dll<br/>Arma extension"]
+    B <-- "named pipe" --> C["tre_win64.dll<br/>TeamSpeak plugin"]
+    C --> D["TeamSpeak 3<br/>voice and audio"]
+```
+
+The addons work out who can hear whom, over which radio and how well. The Arma extension passes this to the TeamSpeak plugin through a named pipe, and the plugin shapes every voice you hear: radio sound, muffling, 3D placement and room sound. `tre_steam_x64.dll` installs the TeamSpeak plugin when the game starts.
+
+## Troubleshooting
+
+<details>
+<summary><strong>"TRE is not connected to TeamSpeak"</strong></summary>
+<br>
+
+- Make sure TeamSpeak 3 is running and the **TRE** plugin is enabled in **Tools → Options → Addons**.
+- Run both Arma 3 (and Steam) and TeamSpeak 3 as administrator, or neither.
+- Make sure the ACRE2 plugin is disabled in TeamSpeak.
+
+</details>
+
+<details>
+<summary><strong>Nobody can hear each other</strong></summary>
+<br>
+
+- Everyone needs the same TRE version. Use **Check who has TRE** in TeamSpeak to compare.
+- Everyone has to be in the same TeamSpeak server and the TRE plugin has to be enabled for each of them.
+
+</details>
+
+<details>
+<summary><strong>The plugin was not installed automatically</strong></summary>
+<br>
+
+Close TeamSpeak 3 and copy `@tre\plugin\tre_win64.dll` to `%APPDATA%\TS3Client\plugins\` yourself, then start TeamSpeak and enable **TRE** in **Tools → Options → Addons**.
+
+</details>
+
+<details>
+<summary><strong>Radio beeps cannot be heard on a dedicated server</strong></summary>
+<br>
+
+If the `server.cfg` uses `allowedLoadFileExtensions[]` or `allowedPreprocessFileExtensions[]`, add `"b64"` to both.
+
+</details>
+
+<details>
+<summary><strong>Voices sound strange, doubled or too wide</strong></summary>
+<br>
+
+Turn off Windows Sonic, Dolby Atmos for Headphones or TeamSpeak's own 3D sound while 3D Headphone Audio is on. If you play on loudspeakers or a surround system, turn 3D Headphone Audio off.
+
+</details>
+
+<details>
+<summary><strong>"Insufficient client permissions (failed on i_channel_needed_subscribe_power)"</strong></summary>
+<br>
+
+This does not affect TRE. The plugin subscribes to all channels on the TeamSpeak server, and TeamSpeak shows this error for channels you are not allowed to subscribe to.
+
+</details>
+
+More guides, inherited from ACRE2, are in [`docs/wiki`](docs/wiki).
+
+## Building from source
+
+<details>
+<summary>Addons, extensions, TeamSpeak plugin and tests</summary>
+<br>
+
+- **Addons:** [HEMTT](https://github.com/BrettMayson/HEMTT), `hemtt check` and `hemtt build`.
+- **Extensions and TeamSpeak plugin:** CMake with Visual Studio 2022 in `extensions/`:
+  ```
+  cmake -S extensions -B build -A x64
+  cmake --build build --config RelWithDebInfo
+  ```
+  Use `-A Win32` for the 32-bit DLLs. The old DirectX SDK is not needed; positional audio uses XAudio2 2.9 from Windows 10 and later.
+- **Extension tests:** configure a separate build folder with `-DTRE_TEST_BUILD=ON`, build `Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test`, then run `python extensions/tests/run_tests.py <build folder>`. Test builds use their own pipe names, so they can run next to a real game and TeamSpeak.
+- **Audio lab:** `tre_audio_lab test` checks the audio processing (radio voice, walls, direction); `tre_audio_lab render <voice.wav> <folder>` renders before/after WAV files from a 48 kHz 16-bit mono recording for listening.
+- **Paths:** `python tools/check_paths.py` checks that every `\z\tre\addons\` file path in the addons exists.
+
+Every push and pull request runs addon validators, HEMTT check, 64-bit and 32-bit extension builds with tests, and a full mod build on GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)).
+
+</details>
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Before reporting a bug, try to reproduce it with only `@CBA_A3` and `@tre` loaded. See [CONTRIBUTING.md](.github/CONTRIBUTING.md) and open an [issue](https://github.com/ZsombiiHUN/tactical-radio-environment/issues/new/choose).
+
+## License and credits
+
+TRE is licensed under the GNU General Public License v3 ([LICENSE](LICENSE)), the same as ACRE2. Some folders contain their own LICENSE file for differently licensed parts.
+
+All original work is by **IDI-Systems, the ACRE2 Team and contributors**; see the git history and [NOTICE.md](NOTICE.md), which also lists the files that were removed or replaced. The 3D headphone audio uses the [SADIE II](https://www.york.ac.uk/sadie-project/database.html) database (University of York, Apache License 2.0).
