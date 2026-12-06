@@ -75,6 +75,8 @@ RPC_FUNCTION(updateSpeakingData) {
                 CSoundMonoEffect *occlusionEffect = speaker->channels[0]->getEffectInsert(OCCLUSION_INSERT);
                 if (occlusionEffect) {
                     occlusionEffect->setParam("occlusion", vMessage->getParameterCount() > 10 ? vMessage->getParameterAsFloat(10) : 1.0f);
+                    // Parameter 11: vehicle cabin (0 none .. 1 maximum), sent by TRE 0.3+; absent means none
+                    occlusionEffect->setParam("cabin", vMessage->getParameterCount() > 11 ? vMessage->getParameterAsFloat(11) : 0.0f);
                 }
 
                 speaker->channels[0]->getMixdownEffectInsert(0)->setParam("speakerPosX", vMessage->getParameterAsFloat(4));

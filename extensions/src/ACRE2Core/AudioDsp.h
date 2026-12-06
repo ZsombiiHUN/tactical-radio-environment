@@ -186,6 +186,28 @@ private:
     bool m_active = false;
 };
 
+// Vehicle cabin: the voice of someone in a closed vehicle heard from outside (or the other way round, or
+// between two compartments). Glass and sheet metal pass the low voice and drop the highs steeply, the small
+// cabin makes it boxy (low-mid boost, short reflections) and the panels ring a little. The amount is the
+// vehicle's attenuation value (0 = open vehicle or none: untouched, 0.5 = car, 0.6 = tank, 1 = maximum).
+float cabinCutoff(float amount);
+
+class CabinFilter {
+public:
+    void process(float *samples, int count, float amount);
+    void reset();
+    float currentAmount() const { return m_amount; }
+private:
+    static constexpr int kDelaySize = 512; // power of two, longer than the longest reflection
+    void design(float amount);
+    Biquad m_lowPass1, m_lowPass2, m_boxy, m_ring;
+    std::array<float, kDelaySize> m_delay{};
+    int m_writePos = 0;
+    float m_amount = 0.0f;
+    float m_designed = -1.0f;
+    float m_reflection1 = 0.0f, m_reflection2 = 0.0f, m_trim = 1.0f;
+};
+
 // Spatial tone: how bright a direct voice sounds for its distance and the directions involved.
 //  distance: metres
 //  talkerFacing: cosine of the angle between where the talker faces and the direction to the listener

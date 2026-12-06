@@ -238,6 +238,17 @@ Signal occluded(const Signal &input, const std::function<float(size_t)> &occlusi
     return s;
 }
 
+Signal cabined(const Signal &input, const std::function<float(size_t)> &amountAt) {
+    tre::dsp::CabinFilter filter;
+    Signal s = input;
+    const int block = 960;
+    for (size_t start = 0; start < s.size(); start += block) {
+        const int count = static_cast<int>(std::min<size_t>(block, s.size() - start));
+        filter.process(s.data() + start, count, amountAt(start));
+    }
+    return s;
+}
+
 // Mono to stereo: constant-power pan (stand-in for the X3DAudio matrix) then, optionally, SpatialPost.
 void spatialize(const Signal &mono, const float lateral, const float cutoff, const bool post, Signal &left, Signal &right) {
     const float angle = (std::min(1.0f, std::max(-1.0f, lateral)) + 1.0f) * 0.25f * kPi;
@@ -627,6 +638,58 @@ void testOcclusion() {
     const Signal switched = occluded(tone, [change](size_t at) { return at < change ? 1.0f : 0.2f; });
     const float step = maxStep(switched, 1, switched.size());
     check(step < 0.05f && allFinite(switched), "a sudden wall change does not click", fmt("largest step %.4f", step));
+}
+
+void testCabin() {
+    std::printf("\n-- vehicle cabin\n");
+    const size_t settle = static_cast<size_t>(0.2f * kSampleRate);
+    const Signal voice = speechLike(3.0f, 0.3f);
+    const Signal open = cabined(voice, [](size_t) { return 0.0f; });
+    bool identical = true;
+    for (size_t i = 0; i < voice.size(); ++i) {
+        identical = identical && open[i] == voice[i];
+    }
+    check(identical, "no closed vehicle in between leaves the voice untouched", "cabin 0");
+
+    auto through = [&](const float frequency, const float amount) {
+        const Signal tone = sine(frequency, 0.3f, 1.0f);
+        const Signal out = cabined(tone, [amount](size_t) { return amount; });
+        return db(rms(out, settle) / rms(tone, settle));
+    };
+    const float low = through(380.0f, 0.5f);
+    const float high = through(6000.0f, 0.5f);
+    check(low > -1.0f && high < -20.0f, "car (0.5): low voice passes (boxy), highs drop steeply",
+        fmt("380 Hz %+.1f dB, 6 kHz %.1f dB", low, high));
+    const float carMid = through(3000.0f, 0.5f);
+    const float tankMid = through(3000.0f, 0.6f);
+    const float maxMid = through(3000.0f, 1.0f);
+    check(tankMid < carMid - 1.0f && maxMid < tankMid - 3.0f, "heavier vehicles sound more muffled",
+        fmt("3 kHz: car %.1f dB, tank %.1f dB, maximum %.1f dB", carMid, tankMid, maxMid));
+    const float ring = through(1300.0f, 0.6f);
+    const float beside = through(1700.0f, 0.6f);
+    check(ring > beside + 3.0f, "panels ring a little (resonance around 1.3 kHz)", fmt("1300 Hz %+.1f dB, 1700 Hz %+.1f dB", ring, beside));
+
+    // Different from a wall with the same loss in the highs: a wall only low-passes
+    const Signal tone380 = sine(380.0f, 0.3f, 1.0f);
+    const float wallLow = db(rms(occluded(tone380, [](size_t) { return 0.35f; }), settle) / rms(tone380, settle));
+    check(low > wallLow + 2.0f, "sounds different from a wall: the cabin's low mids are boosted, a wall's are not",
+        fmt("380 Hz: cabin %+.1f dB, wall %+.1f dB", low, wallLow));
+
+    bool notLouder = true;
+    std::string levels;
+    for (const float amount : { 0.25f, 0.5f, 0.6f, 1.0f }) {
+        const float change = db(rms(cabined(voice, [amount](size_t) { return amount; }), settle) / rms(voice, settle));
+        notLouder = notLouder && change < 0.5f;
+        levels += fmt("%.2f: %+.1f dB  ", amount, change);
+    }
+    check(notLouder, "the cabin sound never makes the voice louder", levels);
+
+    const Signal tone = sine(200.0f, 0.5f, 2.0f);
+    const size_t change = tone.size() / 2;
+    const Signal closing = cabined(tone, [change](size_t at) { return at < change ? 0.0f : 0.6f; });
+    const Signal opening = cabined(tone, [change](size_t at) { return at < change ? 0.6f : 0.0f; });
+    const float step = std::max(maxStep(closing, 1, closing.size()), maxStep(opening, 1, opening.size()));
+    check(step < 0.05f && allFinite(closing) && allFinite(opening), "getting in or out does not click", fmt("largest step %.4f", step));
 }
 
 void testSpatial() {
@@ -1140,6 +1203,12 @@ void testMessages() {
             "direct speech update carries the occlusion value", fmt("%.0f parameters, occlusion %.2f", message.getParameterCount(), message.getParameterAsFloat(10)));
     }
     {
+        char text[] = "updateSpeakingData:d,5,0,0.5,1,2,3,0,1,0,0.4,0.6,";
+        CTextMessage message(text, std::strlen(text));
+        check(message.getParameterCount() == 12 && std::fabs(message.getParameterAsFloat(11) - 0.6f) < 1e-6f,
+            "direct speech update carries the vehicle cabin value", fmt("%.0f parameters, cabin %.2f", message.getParameterCount(), message.getParameterAsFloat(11)));
+    }
+    {
         char text[] = "test:1,<null>,3,";
         CTextMessage message(text, std::strlen(text));
         const unsigned char *second = message.getParameter(1);
@@ -1198,6 +1267,23 @@ int render(const std::string &input, const std::string &directory) {
     save("wall_none", voice);
     save("wall_one_wall_occlusion50", occluded(voice, [](size_t) { return 0.5f; }));
     save("wall_heavy_occlusion20", occluded(voice, [](size_t) { return 0.2f; }));
+
+    // Someone in a closed vehicle, heard from outside. The volume drop the mod applies (1 - attenuation) is
+    // included, so these compare directly with "wall_none" and the walls.
+    for (const auto &vehicle : { std::make_pair("car_50", 0.5f), std::make_pair("tank_60", 0.6f), std::make_pair("car_turned_out_25", 0.25f) }) {
+        const float amount = vehicle.second;
+        Signal inside = cabined(voice, [amount](size_t) { return amount; });
+        const float gain = (1.0f - amount) * (1.0f - amount) * (1.0f - amount); // volume^3 like fnc_processDirectSpeaker
+        for (float &sample : inside) {
+            sample *= gain;
+        }
+        save(std::string("vehicle_cabin_") + vehicle.first, inside);
+        Signal before = voice;
+        for (float &sample : before) {
+            sample *= gain;
+        }
+        save(std::string("vehicle_volume_only_") + vehicle.first, before);
+    }
 
     // Direct speech, stereo (headphones). "acre2" files: panning only; "tre" files: panning plus TRE filtering.
     struct Scene { const char *name; float distance; float talkerFacing; float listenerFacing; float lateral; };
@@ -1278,6 +1364,7 @@ int main(int argc, char **argv) {
         testRadioAnalog();
         testRadioDigital();
         testOcclusion();
+        testCabin();
         testSpatial();
         testBinaural();
         testRoom();
