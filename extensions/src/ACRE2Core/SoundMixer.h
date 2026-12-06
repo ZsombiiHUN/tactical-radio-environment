@@ -4,6 +4,7 @@
 
 #include "Lockable.h"
 #include "SoundMonoChannel.h"
+#include "AudioDsp.h"
 
 #include <set>
 #include <concurrent_unordered_set.h>
@@ -11,6 +12,9 @@
 class CSoundMixer : public CLockable {
 private:
     concurrency::concurrent_unordered_set<CSoundChannelMono *> channelList;
+    tre::dsp::Room room; // shared room sound of the 3D headphone audio
+    bool roomWasOn = false;
+    static thread_local tre::dsp::Room *activeRoomPtr;
 public:
     CSoundMixer() { };
     ~CSoundMixer() { };
@@ -20,5 +24,8 @@ public:
 
     bool releaseChannel(CSoundChannelMono *releaseChannel);
     void mixDown(short* samples, int sampleCount, int channels, const unsigned int speakerMask);
+
+    // The room voices can send to while this thread is mixing (null when the room sound is off).
+    static tre::dsp::Room *activeRoom() { return activeRoomPtr; }
 
 };

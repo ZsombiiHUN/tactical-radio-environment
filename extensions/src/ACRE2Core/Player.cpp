@@ -8,6 +8,8 @@ void CPlayer::init(acre::id_t id) {
     this->setAttenCount(1);
     this->setPreviousVolume(0);
     this->setSelectableCurveScale(1.0f);
+    this->setEnclosure(0.0f);
+    this->setRoomSize(40.0f);
     for (size_t i = 0; i < channels.size(); ++i) {
         this->channels[i] = NULL;
     }

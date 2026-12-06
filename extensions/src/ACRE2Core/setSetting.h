@@ -21,6 +21,10 @@ RPC_FUNCTION(setSetting) {
         if (CAcreSettings::getInstance()->getDisableEnhancedAudio() != (value != 1)) {
             CAcreSettings::getInstance()->setDisableEnhancedAudio(value != 1);
         }
+    } else if (name == "disableHrtf") {
+        if (CAcreSettings::getInstance()->getDisableHrtf() != (value != 1)) {
+            CAcreSettings::getInstance()->setDisableHrtf(value != 1);
+        }
     } else if (name == "disableUnmuteClients") {
         if (CAcreSettings::getInstance()->getDisableUnmuteClients() != (value != 1)) {
             CAcreSettings::getInstance()->setDisableUnmuteClients(value != 1);

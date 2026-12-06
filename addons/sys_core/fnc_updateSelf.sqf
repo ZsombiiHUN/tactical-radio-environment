@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Updates the position and viewing direction of the local player.
+ * Updates the position, viewing direction and surroundings of the local player.
  *
  * Arguments:
  * None
@@ -42,5 +42,6 @@ private _updateSelf = [];
 _updateSelf append ACRE_LISTENER_POS;
 _updateSelf append ACRE_LISTENER_DIR;
 _updateSelf append _additionalValues;
+_updateSelf append ([ACRE_LISTENER_POS] call FUNC(getSurroundings));
 
 ["updateSelf", _updateSelf] call EFUNC(sys_rpc,callRemoteProcedure);

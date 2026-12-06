@@ -27,6 +27,9 @@ public:
     DECLARE_MEMBER(acre::id_t, Id);
     DECLARE_MEMBER(acre::vec3_fp32_t, WorldPosition);
     DECLARE_MEMBER(acre::vec3_fp32_t, HeadVector);
+    // Listener surroundings for the room sound (own player only): 0 open .. 1 closed, typical wall distance (m)
+    DECLARE_MEMBER(float, Enclosure);
+    DECLARE_MEMBER(float, RoomSize);
     DECLARE_MEMBER(acre::Speaking, SpeakingType);
 
     DECLARE_MEMBER(acre::volume_t, Volume);

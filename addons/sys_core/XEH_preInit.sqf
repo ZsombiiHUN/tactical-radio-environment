@@ -51,6 +51,10 @@ DGVAR(threadedExtCalls) = [];
 
 DGVAR(nearRadios) = [];
 
+// Listener surroundings for the room sound (fnc_getSurroundings)
+DGVAR(surroundings) = [0, 2 * 30];
+DGVAR(surroundingsNextUpdate) = 0;
+
 DGVAR(pttKeyDown) = false;
 
 DGVAR(speaking_cache_valid) = false;

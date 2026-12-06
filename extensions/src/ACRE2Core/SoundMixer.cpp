@@ -5,8 +5,14 @@
 #include "SoundMixer.h"
 
 #include "AcreSettings.h"
+#include "Engine.h"
 
+#include <algorithm>
+#include <climits>
+#include <cmath>
 #include <vector>
+
+thread_local tre::dsp::Room *CSoundMixer::activeRoomPtr = nullptr;
 
 bool CSoundMixer::acquireChannel(CSoundChannelMono **returnChannel) { 
     return this->acquireChannel(returnChannel, 4800); 
@@ -41,6 +47,20 @@ void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const u
     CSoundMixdownEffect *mixdownEffect;
     std::set<CSoundChannelMono *> cleanUp;
     this->lock();
+
+    // 3D headphone audio: voices in the world send to the shared room sound while they are mixed.
+    const bool roomOn = channels == 2 && !CAcreSettings::getInstance()->getDisableHrtf()
+        && !CAcreSettings::getInstance()->getDisablePosition();
+    if (roomOn) {
+        CPlayer *const self = CEngine::getInstance()->getSelf();
+        if (self) {
+            this->room.setEnvironment(self->getEnclosure(), self->getRoomSize());
+        }
+        this->room.begin(sampleCount);
+        activeRoomPtr = &this->room;
+    } else {
+        activeRoomPtr = nullptr;
+    }
     for (auto it = channelList.begin(); it != channelList.end(); ++it) {
         memset(monoSamples, 0x00, sampleCount*sizeof(short) );
         memset(mixSamples, 0x00, sampleCount*channels*sizeof(short) );
@@ -100,6 +120,26 @@ void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const u
             this->releaseChannel((CSoundChannelMono *)*it);
         }
     }
+    activeRoomPtr = nullptr;
+
+    if (roomOn) {
+        thread_local std::vector<float> roomLeft;
+        thread_local std::vector<float> roomRight;
+        roomLeft.resize(static_cast<size_t>(sampleCount));
+        roomRight.resize(static_cast<size_t>(sampleCount));
+        if (this->room.process(roomLeft.data(), roomRight.data(), sampleCount)) {
+            for (int f = 0; f < sampleCount; ++f) {
+                for (int c = 0; c < 2; ++c) {
+                    const float wet = (c == 0 ? roomLeft[f] : roomRight[f]) * 32768.0f;
+                    const float mixed = static_cast<float>(samples[f * 2 + c]) + wet;
+                    samples[f * 2 + c] = static_cast<short>(std::lround(std::min(static_cast<float>(SHRT_MAX), std::max(static_cast<float>(SHRT_MIN), mixed))));
+                }
+            }
+        }
+    } else if (this->roomWasOn) {
+        this->room.reset();
+    }
+    this->roomWasOn = roomOn;
     this->unlock();
 }
 

@@ -430,6 +430,12 @@
             <Chinesesimp>戴上耳机</Chinesesimp>
             <Turkish>Kulaklık Takıldı</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_core_hrtf_description">
+            <English>For headphones: voices around you sound like they come from where the person is (in front, behind, above, below, right next to your ear) instead of only from the left or right, and the space around you (room, street, open field) adds its echo. Turn off for loudspeakers or surround sound, and turn off TeamSpeak's and Windows' own 3D sound (for example Windows Sonic).</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_hrtf_displayName">
+            <English>3D Headphone Audio</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_incomingTransmissionNotification">
             <English>Show incoming transmissions</English>
             <Czech>Zobrazit příchozí přenosy</Czech>
