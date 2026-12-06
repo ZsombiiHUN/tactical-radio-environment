@@ -55,6 +55,9 @@ DGVAR(nearRadios) = [];
 DGVAR(surroundings) = [0, 2 * 30];
 DGVAR(surroundingsNextUpdate) = 0;
 
+// Speakers whose start of speaking came in while they still looked unconscious (fnc_remoteStartSpeaking)
+DGVAR(pendingStartCount) = 0;
+
 DGVAR(pttKeyDown) = false;
 
 DGVAR(speaking_cache_valid) = false;

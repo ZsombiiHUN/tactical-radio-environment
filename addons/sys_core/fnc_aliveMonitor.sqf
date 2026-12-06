@@ -22,9 +22,21 @@ GVAR(waitTime) = diag_tickTime + 3;
     if (IS_MUTED(acre_player)) then {
         _isMuted = 1;
     };
-    // Muted (e.g. knocked unconscious) while holding a radio PTT: let go of it, the radio would stay keyed otherwise
-    if (_isMuted == 1 && {GVAR(oldMute) == 0} && {ACRE_ACTIVE_PTTKEY != -2}) then {
-        [] call FUNC(handleMultiPttKeyPressUp);
+    // Muted (e.g. knocked unconscious) while holding a talk key: let go of it, the radio, intercom or Zeus
+    // camera would stay keyed otherwise
+    if (_isMuted == 1 && {GVAR(oldMute) == 0}) then {
+        if (ACRE_ACTIVE_PTTKEY != -2) then {
+            [] call FUNC(handleMultiPttKeyPressUp);
+        };
+        if (acre_player getVariable [QEGVAR(sys_intercom,intercomPTT), false]) then {
+            [0] call EFUNC(sys_intercom,handlePttKeyPressUp); // ACTION_INTERCOM_PTT
+        };
+        if (EGVAR(sys_intercom,broadcastKey)) then {
+            [1] call EFUNC(sys_intercom,handlePttKeyPressUp); // ACTION_BROADCAST
+        };
+        if (!isNil QEGVAR(sys_zeus,speakFromZeusHandle)) then {
+            call EFUNC(sys_zeus,handleZeusSpeakPressUp);
+        };
     };
     if ((_isMuted != GVAR(oldMute)) || {diag_tickTime > GVAR(waitTime)}) then {
         GVAR(waitTime) = diag_tickTime + 3;

@@ -20,6 +20,8 @@
 
 params ["_vehicle", "_unit", "_intercomNetwork", "_isBroadcasting"];
 
+if (_isBroadcasting && {IS_MUTED(_unit)}) exitWith {}; // Unconscious: cannot broadcast on the intercom
+
 private _broadcastConfig = _vehicle getVariable [QGVAR(broadcasting), []];
 GVAR(broadcastKey) = _isBroadcasting;
 
