@@ -20,6 +20,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <string>
@@ -1557,14 +1558,21 @@ void testRadioModels() {
         const Signal input = speechLike(1.0f, 0.3f);
         auto cost = [&](const tre::dsp::RadioSetup &setup) {
             std::vector<tre::dsp::RadioVoice> voices(32);
-            const auto begin = std::chrono::steady_clock::now();
+            // Thread CPU time, so a busy machine pausing this test does not count.
+            const auto cpuSeconds = []() {
+                FILETIME created, exited, kernel, user;
+                GetThreadTimes(GetCurrentThread(), &created, &exited, &kernel, &user);
+                const auto value = [](const FILETIME &t) { return (static_cast<uint64_t>(t.dwHighDateTime) << 32) | t.dwLowDateTime; };
+                return static_cast<double>(value(kernel) + value(user)) * 1e-7;
+            };
+            const double begin = cpuSeconds();
             for (auto &v : voices) {
                 Signal s = input;
                 for (size_t start = 0; start < s.size(); start += 960) {
                     v.process(s.data() + start, static_cast<int>(std::min<size_t>(960, s.size() - start)), 0.25f, setup, true, true);
                 }
             }
-            return std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+            return cpuSeconds() - begin;
         };
         const double fm = cost(radios(RadioModel::prc148, RadioModel::prc148));
         const double cvsd = cost(radios(RadioModel::prc148, RadioModel::prc148, true));
@@ -1617,6 +1625,12 @@ int render(const std::string &input, const std::string &directory) {
     {
         using tre::dsp::RadioModel;
         static const char *codecNames[] = { "fm", "cvsd", "vocoder", "wired" };
+        std::error_code error;
+        std::filesystem::create_directories(std::filesystem::path(directory + "/radios"), error);
+        if (error) {
+            std::fprintf(stderr, "cannot create %s/radios: %s\n", directory.c_str(), error.message().c_str());
+            return 1;
+        }
         for (int m = 0; m <= static_cast<int>(RadioModel::intercom); ++m) {
             const RadioModel model = static_cast<RadioModel>(m);
             std::string name = tre::dsp::radioCharacter(model).name;

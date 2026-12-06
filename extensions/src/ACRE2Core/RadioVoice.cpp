@@ -737,10 +737,12 @@ void RadioVoice::configure(const RadioSetup &setup) {
     const RadioCharacter &receiver = radioCharacter(setup.receiver);
     if (linkChanged) {
         m_codec = codecFor(setup);
-        m_micBand.setup(transmitter.micLow, 5500.0f);
+        // digital: the transmitter's own microphone high cut before the codec (FM has it in its splatter filter)
+        const bool digital = m_codec == VoiceCodec::cvsd || m_codec == VoiceCodec::lpc;
+        m_micBand.setup(transmitter.micLow, digital ? transmitter.micHigh : 5500.0f);
         m_micPeak.peak(transmitter.micPeakHz, 1.0f, transmitter.micPeakDb);
         m_fm.configure(transmitter, receiver);
-        m_digitalBand.setup(std::max(200.0f, receiver.rxLow - 50.0f), 3500.0f);
+        m_digitalBand.setup(std::max(200.0f, receiver.rxLow - 50.0f), std::min(3500.0f, receiver.rxHigh + 200.0f));
         m_wiredBand.setup(transmitter.micLow, transmitter.micHigh);
         m_trim = transmitter.trim;
         m_micBand.reset();
