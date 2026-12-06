@@ -32,8 +32,11 @@ if (_radioId == "") exitWith { [] };
 // Probable source: https://github.com/IDI-Systems/acre2/blob/c03262be2190cd54c3cb5f27d7ca3eddf7270506/addons/sys_core/fnc_remoteStartSpeaking.sqf#L107
 if (isNil "_radioId") exitWith { [] };
 
-// @todo if Underwater Radios are implemented
-//if (ACRE_LISTENER_DIVE == 1) exitWith { false };
+// Radios do not work underwater: no reception while the listener's head is under (spectator cameras exempt)
+if (GVAR(underwaterRadio) && {!ACRE_IS_SPECTATOR} && {[acre_player] call FUNC(isHeadUnderwater)}) exitWith { [] };
+
+// Transmitter went underwater or got restrained while keyed: drop it until their own client releases the key
+if (([_unit] call FUNC(radioBlockedReason)) != "") exitWith { [] };
 
 private _params = [];
 #ifdef ENABLE_PERFORMANCE_COUNTERS

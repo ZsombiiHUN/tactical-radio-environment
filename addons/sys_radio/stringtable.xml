@@ -178,6 +178,12 @@
             <Chinesesimp>使用对讲机时停用无线电发送功能。</Chinesesimp>
             <Turkish>İnterkomda ileti için telsiz rafı devre dışı.</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_radio_noTransmitRestrained">
+            <English>Your hands are restrained. You cannot use the radio.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radio_noTransmitUnderwater">
+            <English>Radios do not work underwater.</English>
+        </Key>
         <Key ID="STR_TRE_sys_radio_radioSetTo">
             <English>Radio set to %1</English>
             <Czech>Rádio nastaveno na %1</Czech>
