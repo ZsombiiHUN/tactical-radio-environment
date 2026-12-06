@@ -25,7 +25,8 @@ namespace tre::presence {
     };
 
     // What this plugin writes between kStart and kEnd. The first two lines are the ones every TRE and ACRE2 version
-    // wrote, so older versions still show something sensible.
+    // wrote, so older versions still show something sensible. Keep it well under 127 characters: older TRE and ACRE2
+    // plugins copy it into a 128-byte buffer with _snprintf_s, which ends the TeamSpeak process when it does not fit.
     inline std::string buildMetadata(const std::string &version, const bool inArma, const bool headphoneAudio) {
         std::string text = "Version: " + version;
         text += inArma ? "\nArma Connected: Yes" : "\nArma Connected: No";
@@ -235,6 +236,12 @@ namespace tre::presence {
         }
         const int total = static_cast<int>(clients.size());
         std::vector<std::string> lines;
+        if (total == 0) {
+            // TeamSpeak only lists the clients of channels you are subscribed to.
+            lines.push_back("[b]TRE check" + std::string(kSeparator) + plain(channelName) + "[/b]: "
+                + colored(kGrey, "nobody to check. If people are in this channel, subscribe to it first."));
+            return lines;
+        }
         lines.push_back("[b]TRE check" + std::string(kSeparator) + plain(channelName) + "[/b]: "
             + colored(withTre == total ? kGreen : kAmber, std::to_string(withTre) + " of " + std::to_string(total) + " have TRE")
             + kSeparator + std::to_string(inArma) + " in Arma");
