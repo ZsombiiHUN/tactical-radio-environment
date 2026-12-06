@@ -103,8 +103,13 @@ if (_okRadios isNotEqualTo []) then {
             private _rxModel = [_receivingRadioid] call FUNC(radioSoundModel);
             private _speakerModel = _rxModel;
             if (_isLoudspeaker) then {
-                // a radio mounted in a vehicle plays through the vehicle's speaker
-                private _radioObject = [_receivingRadioid] call EFUNC(sys_radio,getRadioObject);
+                // a radio mounted in a vehicle (rack) plays through the vehicle's speaker
+                private _rackId = [_receivingRadioid] call EFUNC(sys_rack,getRackFromRadio);
+                private _radioObject = if (_rackId isEqualTo "") then {
+                    [_receivingRadioid] call EFUNC(sys_radio,getRadioObject)
+                } else {
+                    [_rackId] call EFUNC(sys_rack,getVehicleFromRack)
+                };
                 if (!isNil "_radioObject" && {_radioObject isEqualType objNull} && {!isNull _radioObject}
                     && {_radioObject isKindOf "AllVehicles"} && {!(_radioObject isKindOf "CAManBase")}) then {
                     _speakerModel = TRE_SOUND_VEHICLE_SPEAKER;
