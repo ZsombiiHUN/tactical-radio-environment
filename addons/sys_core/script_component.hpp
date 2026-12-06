@@ -23,6 +23,8 @@
 
 #define MAX_DIRECT_RANGE 300
 #define NEAR_RADIO_RANGE 150
+// Seconds to wait for a speaker who still looks unconscious to show up awake (fnc_remoteStartSpeaking)
+#define PENDING_START_TIMEOUT 3
 
 #define ZEUS_INTERFACE_DISPLAY 312
 

@@ -67,6 +67,15 @@ if (_zeusAdjustments) then {
         _emitterPos set [2, (_listenerPos select 2) - ((_zeusPos select 2) - (_unitPos select 2))];
         private _azimuth = abs ((direction player) - (direction _unit));
         _emitterDir = [sin _azimuth, cos _azimuth, 0];
+
+        // Heard at the camera, not at the Zeus player's body: only the talker's own vehicle muffles them
+        if (!_bothSpectating && {!_isIntercomAttenuate}) then {
+            _cabin = 0;
+            if (vehicle _unit isNotEqualTo _unit && {!isTurnedOut _unit}) then {
+                _cabin = ([_unit] call EFUNC(sys_attenuate,getVehicleAttenuation)) min 1;
+            };
+            _directVolume = 1 - _cabin;
+        };
     };
 };
 

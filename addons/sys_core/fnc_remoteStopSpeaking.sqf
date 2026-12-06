@@ -24,6 +24,9 @@ _speakingId = parseNumber _speakingId;
     if (!isNil "_unit") then {
 
         _found = true;
+        _unit setVariable [QGVAR(pendingStart), nil]; // Stopped before we saw them wake up: do not start them later
+
+
         _unit setRandomLip false;
 
         ["acre_remoteStoppedSpeaking", [_unit]] call CBA_fnc_localEvent; // [unit]

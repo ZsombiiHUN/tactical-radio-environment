@@ -156,6 +156,28 @@ private _result = false;
         };
     } else {
         TRACE_3("MUTED:",_unit,_isMuted,_netId);
+        // A player who just woke up unmutes on their own machine first: their start of speaking can come in
+        // through TeamSpeak before Arma tells us they are awake. Start them as soon as we see them awake,
+        // unless they stop speaking (or start again) before that.
+        if (alive _unit) then {
+            GVAR(pendingStartCount) = GVAR(pendingStartCount) + 1;
+            _unit setVariable [QGVAR(pendingStart), GVAR(pendingStartCount)];
+            [{
+                params ["_unit", "_token"];
+                (_unit getVariable [QGVAR(pendingStart), -1]) != _token || {!IS_MUTED(_unit)}
+            }, {
+                params ["_unit", "_token", "_args"];
+                if ((_unit getVariable [QGVAR(pendingStart), -1]) == _token) then {
+                    _unit setVariable [QGVAR(pendingStart), nil];
+                    _args call FUNC(remoteStartSpeaking);
+                };
+            }, [_unit, GVAR(pendingStartCount), +_this], PENDING_START_TIMEOUT, {
+                params ["_unit", "_token"];
+                if ((_unit getVariable [QGVAR(pendingStart), -1]) == _token) then {
+                    _unit setVariable [QGVAR(pendingStart), nil];
+                };
+            }] call CBA_fnc_waitUntilAndExecute;
+        };
     };
 
 

@@ -18,6 +18,8 @@
 
 params ["_unit", "_voiceActivation"];
 
+if (_voiceActivation && {IS_MUTED(_unit)}) exitWith {}; // Unconscious: cannot talk on the intercom
+
 // TODO: Remove synchronisation once intercom system has been converted to components and unique IDs.
 //       It will help in reduce the bandwith, since information will be exchanged through the TS plugin.
 _unit setVariable [QGVAR(intercomPTT), _voiceActivation, true];

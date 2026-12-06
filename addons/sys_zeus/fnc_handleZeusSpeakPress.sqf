@@ -21,6 +21,8 @@ if (ACRE_IS_SPECTATOR) exitWith {
     false
 };
 
+if (IS_MUTED(acre_player)) exitWith { false }; // Own body unconscious: cannot talk from the camera either
+
 if (call EFUNC(sys_core,inZeus) && {GVAR(zeusCommunicateViaCamera)}) then {
     GVAR(keyDownWait) = true;
     player setVariable [QGVAR(inZeus), true, true];
