@@ -4,14 +4,18 @@
 //   tre_audio_lab render <voice.wav> <dir>    render the scenarios from a 48 kHz 16-bit mono voice recording
 //
 // Uses the same code as the TeamSpeak plugin (ACRE2Core): tre::dsp (AudioDsp.h), computeSpatialCues
-// (SpatialCues.h), CFilterRadio (old ACRE2 radio sound, for comparison) and CTextMessage (message parsing).
+// (SpatialCues.h, including the 3D headphone audio), CFilterRadio (old ACRE2 radio sound, for comparison) and CTextMessage (message parsing).
 
 #include "AudioDsp.h"
 #include "FilterRadio.h"
 #include "SpatialCues.h"
 #include "TextMessage.h"
 
+#pragma comment(lib, "xaudio2.lib")
+
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -695,6 +699,395 @@ void testSpatial() {
     check(step < 0.03f, "source jumping sides does not click", fmt("largest step %.4f", step));
 }
 
+// ------------------------------------------------------------------------------- 3D headphone audio
+
+using tre::dsp::HeadVector;
+
+HeadVector headDirection(const float azimuthDegrees, const float elevationDegrees) {
+    // azimuth clockwise from the front (90 = right), elevation up
+    const float az = azimuthDegrees * kPi / 180.0f;
+    const float el = elevationDegrees * kPi / 180.0f;
+    return HeadVector{ std::cos(el) * std::sin(az), std::sin(el), std::cos(el) * std::cos(az) };
+}
+
+Signal whiteNoise(const float seconds, const float amplitude, const uint32_t seed) {
+    tre::dsp::Rng rng(seed);
+    Signal s(static_cast<size_t>(seconds * kSampleRate));
+    for (float &v : s) {
+        v = amplitude * rng.bipolar();
+    }
+    return s;
+}
+
+using tre::dsp::kBinauralLevel;
+
+// Renders like the plugin: 10 ms callbacks, the game updates direction and distance every 60 ms.
+// Optionally sends to a room and adds its output.
+void binauralRender(const Signal &mono, const std::function<HeadVector(size_t)> &directionAt, const std::function<float(size_t)> &distanceAt,
+    Signal &left, Signal &right, const float gain = 1.0f, const float cutoff = 20000.0f, tre::dsp::Room *room = nullptr,
+    tre::dsp::Binaural *state = nullptr) {
+    tre::dsp::Binaural local;
+    tre::dsp::Binaural &voice = state ? *state : local;
+    left.assign(mono.size(), 0.0f);
+    right.assign(mono.size(), 0.0f);
+    const size_t callback = 480;
+    const size_t update = 2880;
+    Signal roomLeft(callback), roomRight(callback);
+    for (size_t start = 0; start < mono.size(); start += callback) {
+        const int frames = static_cast<int>(std::min(callback, mono.size() - start));
+        const size_t updated = start - start % update;
+        voice.process(mono.data() + start, left.data() + start, right.data() + start, frames, directionAt(updated), distanceAt(updated), gain, cutoff);
+        if (room) {
+            room->begin(frames);
+            room->send(mono.data() + start, frames, std::sqrt(gain));
+            if (room->process(roomLeft.data(), roomRight.data(), frames)) {
+                for (int f = 0; f < frames; ++f) {
+                    left[start + f] += roomLeft[f];
+                    right[start + f] += roomRight[f];
+                }
+            }
+        }
+    }
+}
+
+Signal bandPassed(const Signal &s, const float low, const float high) {
+    return lowPassed(highPassed(s, low), high);
+}
+
+void testBinaural() {
+    std::printf("\n-- 3D headphone audio (HRTF)\n");
+    using namespace tre::dsp;
+    {
+        bool finite = true;
+        float weakest = 1e9f;
+        for (int i = 0; i < hrtf::kAzimuthSteps * hrtf::kElevationSteps; ++i) {
+            double energy = 0.0;
+            for (int t = 0; t < hrtf::kTaps; ++t) {
+                const float v = hrtf::kFilters[static_cast<size_t>(i) * hrtf::kTaps + t] * hrtf::kFilterScale;
+                finite = finite && std::isfinite(v);
+                energy += static_cast<double>(v) * v;
+            }
+            finite = finite && std::isfinite(hrtf::kItd[i]);
+            weakest = std::min(weakest, static_cast<float>(energy));
+        }
+        check(finite && weakest > 1e-4f, "HRTF table: every direction has a finite, audible filter", fmt("weakest filter energy %.4f", weakest));
+    }
+
+    const float itdRight = hrtfItd(headDirection(90.0f, 0.0f));
+    const float itdLeft = hrtfItd(headDirection(-90.0f, 0.0f));
+    const float itdFront = hrtfItd(headDirection(0.0f, 0.0f));
+    const float itdBack = hrtfItd(headDirection(180.0f, 0.0f));
+    check(itdRight > 0.00055f && itdRight < 0.0008f && std::fabs(itdLeft + itdRight) < 1e-6f && std::fabs(itdFront) < 0.00003f && std::fabs(itdBack) < 0.00003f,
+        "stored interaural delay: 0 in front and behind, largest at the side, symmetric",
+        fmt("right %.0f us, left %.0f us, front %.0f us, back %.0f us", itdRight * 1e6f, itdLeft * 1e6f, itdFront * 1e6f, itdBack * 1e6f));
+
+    const Signal noise = whiteNoise(2.0f, 0.2f, 1234u);
+    const size_t settle = static_cast<size_t>(0.1f * kSampleRate);
+    auto fixed = [](const HeadVector d) { return [d](size_t) { return d; }; };
+    auto at = [](const float metres) { return [metres](size_t) { return metres; }; };
+    Signal rl, rr;
+    binauralRender(noise, fixed(headDirection(90.0f, 0.0f)), at(5.0f), rl, rr);
+    {
+        const float low = db(rms(bandPassed(rr, 80.0f, 250.0f), settle) / rms(bandPassed(rl, 80.0f, 250.0f), settle));
+        const float mid = db(rms(bandPassed(rr, 500.0f, 4000.0f), settle) / rms(bandPassed(rl, 500.0f, 4000.0f), settle));
+        const float high = db(rms(bandPassed(rr, 4000.0f, 10000.0f), settle) / rms(bandPassed(rl, 4000.0f, 10000.0f), settle));
+        check(low < 4.0f && mid > 6.0f && high > 10.0f, "source on the right: head shadow grows with frequency (lows reach both ears)",
+            fmt("right ear louder by %.1f dB (80-250 Hz), %.1f dB (0.5-4 kHz), %.1f dB (4-10 kHz)", low, mid, high));
+        const Signal lowLeft = lowPassed(rl, 1500.0f);
+        const Signal lowRight = lowPassed(rr, 1500.0f);
+        const int lag = bestLag(lowRight, lowLeft, 60, settle, rl.size() - 64);
+        // Filters and delay together: the KU100's measured low-frequency ITD at the side is about 0.74 ms.
+        check(lag >= 32 && lag <= 39, "source on the right reaches the left ear about 0.7 ms later", fmt("left lags by %.0f samples (%.0f us)", lag, lag * 1e6 / kSampleRate));
+    }
+    {
+        Signal ll, lr;
+        binauralRender(noise, fixed(headDirection(-90.0f, 0.0f)), at(5.0f), ll, lr);
+        float difference = 0.0f;
+        for (size_t i = 0; i < noise.size(); ++i) {
+            difference = std::max(difference, std::max(std::fabs(ll[i] - rr[i]), std::fabs(lr[i] - rl[i])));
+        }
+        check(difference < 1e-4f, "left and right are mirror images", fmt("max difference %.6f", difference));
+    }
+    {
+        Signal fl, fr, bl, br, ul, ur, dl, dr;
+        binauralRender(noise, fixed(headDirection(30.0f, 0.0f)), at(5.0f), fl, fr);
+        binauralRender(noise, fixed(headDirection(150.0f, 0.0f)), at(5.0f), bl, br);
+        const float lowDiff = std::fabs(db(rms(bandPassed(fr, 100.0f, 500.0f), settle) / rms(bandPassed(br, 100.0f, 500.0f), settle)));
+        const float highDiff = db(rms(bandPassed(fr, 2000.0f, 8000.0f), settle) / rms(bandPassed(br, 2000.0f, 8000.0f), settle));
+        check(lowDiff < 2.0f && highDiff > 2.0f, "front and back sound different (same left/right cues, pinna cue in the highs)",
+            fmt("30 deg front vs 150 deg back: %.1f dB (0.1-0.5 kHz), front brighter by %.1f dB (2-8 kHz)", lowDiff, highDiff));
+        // Above and below: the pinna notches move. Mean difference of the spectra in third-octave bands, 2-14 kHz.
+        auto bands = [](const HeadVector &direction) {
+            std::array<float, hrtf::kTaps> filter{};
+            hrtfLeftEar(direction, filter.data());
+            std::vector<float> levels;
+            for (float centre = 2000.0f; centre <= 14000.0f; centre *= 1.26f) {
+                double power = 0.0;
+                for (float f = centre / 1.12f; f < centre * 1.12f; f += 50.0f) {
+                    double re = 0.0, im = 0.0;
+                    for (int t = 0; t < hrtf::kTaps; ++t) {
+                        re += filter[t] * std::cos(2.0 * kPi * f * t / kSampleRate);
+                        im -= filter[t] * std::sin(2.0 * kPi * f * t / kSampleRate);
+                    }
+                    power += re * re + im * im;
+                }
+                levels.push_back(10.0f * std::log10(static_cast<float>(power) + 1e-12f));
+            }
+            return levels;
+        };
+        auto spectralDistance = [](const std::vector<float> &a, const std::vector<float> &b) {
+            float sum = 0.0f;
+            for (size_t i = 0; i < a.size(); ++i) {
+                sum += std::fabs(a[i] - b[i]);
+            }
+            return sum / static_cast<float>(a.size());
+        };
+        const float upDown = spectralDistance(bands(headDirection(0.0f, 45.0f)), bands(headDirection(0.0f, -45.0f)));
+        const float neighbour = spectralDistance(bands(headDirection(0.0f, 0.0f)), bands(headDirection(0.0f, 10.0f)));
+        // The measured KU100 data has 3.5 dB between 45 degrees up and down (left ear, same measure); baking
+        // (minimum phase, left/right symmetry, grid) must keep most of it.
+        check(upDown > 2.8f && upDown > 2.0f * neighbour, "above and below sound different (keeps the measured elevation cues)",
+            fmt("45 deg up vs 45 deg down: %.1f dB average difference at 2-14 kHz (measured data 3.5 dB; 10 deg apart: %.1f dB)", upDown, neighbour));
+    }
+    {
+        // Loudness compared with the panning it replaces: X3DAudio pans by amplitude (left + right = distance gain).
+        const Signal voice = speechLike(2.0f, 0.3f);
+        double sumDifference = 0.0;
+        float worst = 0.0f;
+        int count = 0;
+        float frontDifference = 0.0f;
+        for (int azimuth = 0; azimuth < 360; azimuth += 30) {
+            Signal l, r;
+            binauralRender(voice, fixed(headDirection(static_cast<float>(azimuth), 0.0f)), at(5.0f), l, r, kBinauralLevel);
+            const float binauralPower = rms(l, settle) * rms(l, settle) + rms(r, settle) * rms(r, settle);
+            const float side = std::sin(static_cast<float>(azimuth) * kPi / 180.0f);
+            const float pannedPower = rms(voice, settle) * rms(voice, settle) * 0.5f * (1.0f + side * side); // ((1-s)/2)^2 + ((1+s)/2)^2
+            const float difference = 10.0f * std::log10(binauralPower / pannedPower);
+            sumDifference += difference;
+            worst = std::max(worst, std::fabs(difference));
+            if (azimuth == 0) {
+                frontDifference = difference;
+            }
+            ++count;
+        }
+        const float average = static_cast<float>(sumDifference / count);
+        check(std::fabs(average) < 1.0f && std::fabs(frontDifference) < 3.0f && worst < 5.0f, "loudness matches the panned voice (no volume jump)",
+            fmt("average %.1f dB, in front %.1f dB, largest %.1f dB around the horizon", average, frontDifference, worst));
+    }
+    {
+        Signal nl, nr, fl, fr;
+        binauralRender(noise, fixed(headDirection(90.0f, 0.0f)), at(0.2f), nl, nr);
+        binauralRender(noise, fixed(headDirection(90.0f, 0.0f)), at(3.0f), fl, fr);
+        const float nearIld = db(rms(nr, settle) / rms(nl, settle));
+        const float farIld = db(rms(fr, settle) / rms(fl, settle));
+        check(nearIld > farIld + 3.0f, "a voice right next to one ear is much louder in that ear", fmt("20 cm: %.1f dB, 3 m: %.1f dB between the ears", nearIld, farIld));
+    }
+    {
+        // Head turning: the direction jumps every 60 ms (like the game's updates), a full turn in 0.6 s.
+        const Signal tone = sine(500.0f, 0.4f, 2.0f);
+        Signal sl, sr, ml, mr, jl, jr;
+        binauralRender(tone, fixed(headDirection(0.0f, 0.0f)), at(2.0f), sl, sr);
+        binauralRender(tone, [](size_t i) { return headDirection(600.0f * static_cast<float>(i) / kSampleRate, 0.0f); }, at(2.0f), ml, mr);
+        binauralRender(tone, [&tone](size_t i) { return headDirection(i < tone.size() / 2 ? 0.0f : 180.0f, 0.0f); }, at(2.0f), jl, jr);
+        // A click is broadband: look above 4 kHz, where a 500 Hz tone has nothing, relative to the tone's peak.
+        auto clicks = [settle](const Signal &a, const Signal &b) {
+            float peak = 0.0f, high = 0.0f;
+            const Signal ha = highPassed(highPassed(a, 4000.0f), 4000.0f);
+            const Signal hb = highPassed(highPassed(b, 4000.0f), 4000.0f);
+            for (size_t i = settle; i < a.size(); ++i) {
+                peak = std::max(peak, std::max(std::fabs(a[i]), std::fabs(b[i])));
+                high = std::max(high, std::max(std::fabs(ha[i]), std::fabs(hb[i])));
+            }
+            return db(high / peak);
+        };
+        const float steady = clicks(sl, sr);
+        const float turning = clicks(ml, mr);
+        const float jump = clicks(jl, jr);
+        check(turning < -50.0f && jump < -50.0f, "turning the head and sudden direction changes do not click",
+            fmt("energy above 4 kHz: still %.0f dB, turning %.0f dB, front-to-back jump %.0f dB", steady, turning, jump));
+        // The jump must actually arrive behind the listener.
+        tre::dsp::Binaural turned;
+        Signal tl, tr;
+        binauralRender(tone, [&tone](size_t i) { return headDirection(i < tone.size() / 2 ? 0.0f : 180.0f, 0.0f); }, at(2.0f), tl, tr, 1.0f, 20000.0f, nullptr, &turned);
+        check(turned.filterUpdates() > 1 && std::fabs(hrtfItd(headDirection(180.0f, 0.0f))) < 0.00003f && std::fabs(turned.currentDelaySamples(0) - turned.currentDelaySamples(1)) < 1.0f,
+            "a voice that jumps from in front to behind gets there", fmt("%.0f filter updates", turned.filterUpdates()));
+    }
+    {
+        // Gain glides between the game's updates.
+        const Signal tone = sine(300.0f, 0.4f, 1.0f);
+        tre::dsp::Binaural voice;
+        Signal l(tone.size()), r(tone.size());
+        for (size_t start = 0; start < tone.size(); start += 480) {
+            const float gain = start < tone.size() / 2 ? 1.0f : 0.1f;
+            voice.process(tone.data() + start, l.data() + start, r.data() + start, static_cast<int>(std::min<size_t>(480, tone.size() - start)),
+                headDirection(0.0f, 0.0f), 3.0f, gain, 20000.0f);
+        }
+        Signal reference(tone.size()), unused(tone.size());
+        tre::dsp::Binaural still;
+        still.process(tone.data(), reference.data(), unused.data(), static_cast<int>(tone.size()), headDirection(0.0f, 0.0f), 3.0f, 1.0f, 20000.0f);
+        const float step = maxStep(l, settle, l.size());
+        const float normal = maxStep(reference, settle, reference.size());
+        check(step <= normal * 1.05f, "a sudden volume change glides (no click)", fmt("largest step %.4f (steady %.4f)", step, normal));
+    }
+    {
+        // CPU cost: 32 voices talking at once.
+        const Signal voice = speechLike(1.0f, 0.3f);
+        std::vector<tre::dsp::Binaural> voices(32);
+        Signal l(480), r(480);
+        const auto begin = std::chrono::steady_clock::now();
+        for (size_t start = 0; start + 480 <= voice.size(); start += 480) {
+            for (size_t v = 0; v < voices.size(); ++v) {
+                const float azimuth = static_cast<float>(v) * 11.0f + 300.0f * static_cast<float>(start) / kSampleRate;
+                voices[v].process(voice.data() + start, l.data(), r.data(), 480, headDirection(azimuth, 0.0f), 4.0f, 1.0f, 12000.0f);
+            }
+        }
+        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count();
+        check(seconds < 0.5, "32 moving voices at once run easily in real time", fmt("%.1f %% of one CPU core", seconds * 100.0));
+    }
+}
+
+void testRoom() {
+    std::printf("\n-- room sound\n");
+    using tre::dsp::Room;
+    const size_t callback = 480;
+    // Impulse response
+    auto impulse = [&](const float enclosure, const float size, Signal &left, Signal &right, float &rt60) {
+        Room room;
+        room.setEnvironment(enclosure, size);
+        room.reset(); // start at the target surroundings
+        const size_t length = static_cast<size_t>(3.0f * kSampleRate);
+        left.assign(length, 0.0f);
+        right.assign(length, 0.0f);
+        Signal pulse(callback, 0.0f);
+        pulse[0] = 1.0f;
+        for (size_t start = 0; start < length; start += callback) {
+            room.begin(static_cast<int>(callback));
+            if (start == 0) {
+                room.send(pulse.data(), static_cast<int>(callback), 1.0f);
+            }
+            room.process(left.data() + start, right.data() + start, static_cast<int>(callback));
+        }
+        rt60 = room.rt60();
+    };
+    Signal left, right;
+    float target = 0.0f;
+    impulse(1.0f, 8.0f, left, right, target);
+    // Decay rate from the energy envelope between -5 and -25 dB (Schroeder integration), extrapolated to 60 dB.
+    std::vector<double> schroeder(left.size());
+    double total = 0.0;
+    for (size_t i = left.size(); i-- > 0;) {
+        total += static_cast<double>(left[i]) * left[i] + static_cast<double>(right[i]) * right[i];
+        schroeder[i] = total;
+    }
+    size_t t5 = 0, t25 = 0;
+    for (size_t i = 0; i < schroeder.size(); ++i) {
+        const double level = 10.0 * std::log10(schroeder[i] / schroeder[0] + 1e-30);
+        if (t5 == 0 && level <= -5.0) {
+            t5 = i;
+        }
+        if (t25 == 0 && level <= -25.0) {
+            t25 = i;
+            break;
+        }
+    }
+    const float measured = t25 > t5 ? 3.0f * static_cast<float>(t25 - t5) / kSampleRate : 0.0f;
+    check(measured > target * 0.65f && measured < target * 1.35f, "room tail decays at the intended rate", fmt("RT60 %.2f s (intended %.2f s)", measured, target));
+    double lr = 0.0, ll = 0.0, rr = 0.0;
+    for (size_t i = 0; i < left.size(); ++i) {
+        lr += static_cast<double>(left[i]) * right[i];
+        ll += static_cast<double>(left[i]) * left[i];
+        rr += static_cast<double>(right[i]) * right[i];
+    }
+    const float correlation = static_cast<float>(lr / std::sqrt(ll * rr + 1e-30));
+    check(std::fabs(correlation) < 0.5f && allFinite(left) && allFinite(right), "room sound is different in each ear (wide, not in the head)",
+        fmt("left/right correlation %.2f", correlation));
+
+    // How loud the room is next to the voice itself
+    const Signal voice = speechLike(3.0f, 0.3f);
+    auto wetRatio = [&](const float enclosure, const float size) {
+        Room room;
+        room.setEnvironment(enclosure, size);
+        room.reset();
+        Signal l(voice.size(), 0.0f), r(voice.size(), 0.0f);
+        for (size_t start = 0; start < voice.size(); start += callback) {
+            const int frames = static_cast<int>(std::min(callback, voice.size() - start));
+            room.begin(frames);
+            room.send(voice.data() + start, frames, 1.0f);
+            room.process(l.data() + start, r.data() + start, frames);
+        }
+        const float wet = std::sqrt(0.5f * (rms(l, callback * 10) * rms(l, callback * 10) + rms(r, callback * 10) * rms(r, callback * 10)));
+        return db(wet / (rms(voice, callback * 10) * 0.7071f)); // per ear: the panned voice has half its power in each ear
+    };
+    const float indoor = wetRatio(1.0f, 6.0f);
+    const float street = wetRatio(0.3f, 25.0f);
+    const float field = wetRatio(0.0f, 60.0f);
+    check(indoor > -14.0f && indoor < -5.0f && field < -20.0f && field > -34.0f && street > field && street < indoor,
+        "room level: clear indoors, faint outdoors", fmt("room %.1f dB, street %.1f dB, open field %.1f dB below the voice", -indoor, -street, -field));
+
+    // Idle: after the tail nothing more is processed
+    {
+        Room room;
+        room.setEnvironment(1.0f, 10.0f);
+        room.reset();
+        Signal l(callback), r(callback);
+        room.begin(static_cast<int>(callback));
+        room.send(voice.data(), static_cast<int>(callback), 1.0f);
+        room.process(l.data(), r.data(), static_cast<int>(callback));
+        int active = 0;
+        for (int i = 0; i < 1000; ++i) {
+            room.begin(static_cast<int>(callback));
+            if (room.process(l.data(), r.data(), static_cast<int>(callback))) {
+                ++active;
+            }
+        }
+        const float activeSeconds = static_cast<float>(active) * callback / kSampleRate;
+        check(activeSeconds < room.rt60() + 0.4f, "room stops working once its tail has died away", fmt("%.2f s after the last voice (RT60 %.2f s)", activeSeconds, room.rt60()));
+    }
+}
+
+void testX3DAudioPower() {
+    std::printf("\n-- X3DAudio distance gain\n");
+    X3DAUDIO_HANDLE instance;
+    X3DAudioInitialize(SPEAKER_STEREO, X3DAUDIO_SPEED_OF_SOUND, instance);
+    float worst = 0.0f;
+    for (const float distance : { 0.5f, 1.0f, 2.5f, 5.0f, 20.0f }) {
+        float lowest = 1e9f, highest = 0.0f;
+        for (int azimuth = 0; azimuth < 360; azimuth += 15) {
+            X3DAUDIO_LISTENER listener = {};
+            listener.OrientFront = X3DAUDIO_VECTOR(0.0f, 0.0f, 1.0f);
+            listener.OrientTop = X3DAUDIO_VECTOR(0.0f, 1.0f, 0.0f);
+            X3DAUDIO_EMITTER emitter = {};
+            const float az = static_cast<float>(azimuth) * kPi / 180.0f;
+            emitter.Position = X3DAUDIO_VECTOR(distance * std::sin(az), 0.0f, distance * std::cos(az));
+            emitter.OrientFront = X3DAUDIO_VECTOR(-std::sin(az), 0.0f, -std::cos(az)); // facing the listener: same cone gain everywhere
+            emitter.OrientTop = X3DAUDIO_VECTOR(0.0f, 1.0f, 0.0f);
+            emitter.ChannelCount = 1;
+            emitter.CurveDistanceScaler = 1.0f;
+            emitter.DopplerScaler = 1.0f;
+            emitter.ChannelRadius = 1.0f;
+            emitter.InnerRadius = 2.0f;
+            emitter.InnerRadiusAngle = X3DAUDIO_PI / 4.0f;
+            X3DAUDIO_CONE cone = {};
+            cone.InnerAngle = X3DAUDIO_PI / 4;
+            cone.OuterAngle = X3DAUDIO_PI / 2;
+            cone.InnerVolume = 1.2f;
+            cone.OuterVolume = 1.0f;
+            emitter.pCone = &cone;
+            float matrix[2] = {};
+            X3DAUDIO_DSP_SETTINGS settings = {};
+            settings.SrcChannelCount = 1;
+            settings.DstChannelCount = 2;
+            settings.pMatrixCoefficients = matrix;
+            X3DAudioCalculate(instance, &listener, &emitter, X3DAUDIO_CALCULATE_MATRIX, &settings);
+            const float sum = matrix[0] + matrix[1];
+            lowest = std::min(lowest, sum);
+            highest = std::max(highest, sum);
+        }
+        worst = std::max(worst, 20.0f * std::log10(highest / lowest));
+    }
+    check(worst < 0.1f, "X3DAudio pans by amplitude: left + right is the voice's distance gain in every direction", fmt("varies by %.3f dB around the listener", worst));
+}
+
 void testMessages() {
     std::printf("\n-- plugin messages\n");
     {
@@ -776,6 +1169,57 @@ int render(const std::string &input, const std::string &directory) {
         spatialize(voice, scene.lateral, cutoff, true, left, right);
         saveStereo(std::string("direct_tre_") + scene.name, left, right);
     }
+
+    // 3D headphone audio. Listen with headphones. "hrtf_*": TRE's 3D audio; "pan_*": the panning it replaces
+    // (X3DAudio's amplitude panning), both at the same distance gain.
+    {
+        constexpr float distanceGain = 0.6f;
+        constexpr float hrtfGain = distanceGain * kBinauralLevel;
+        // The voice walks once around the listener at 2 m in 8 seconds (clockwise: front, right, back, left).
+        const size_t lap = static_cast<size_t>(8.0f * kSampleRate);
+        Signal long8;
+        while (long8.size() < lap) {
+            long8.insert(long8.end(), voice.begin(), voice.end());
+        }
+        long8.resize(lap);
+        auto around = [lap](size_t i) { return headDirection(360.0f * static_cast<float>(i) / static_cast<float>(lap), 0.0f); };
+        Signal left, right;
+        binauralRender(long8, around, [](size_t) { return 2.0f; }, left, right, hrtfGain);
+        saveStereo("hrtf_circle_2m", left, right);
+        Signal panLeft(lap), panRight(lap);
+        for (size_t i = 0; i < lap; ++i) {
+            const HeadVector d = around(i - i % 2880);
+            panLeft[i] = long8[i] * distanceGain * 0.5f * (1.0f - d.x);
+            panRight[i] = long8[i] * distanceGain * 0.5f * (1.0f + d.x);
+        }
+        saveStereo("pan_circle_2m", panLeft, panRight);
+
+        // Front, right, behind, left, above, below: 2 seconds each.
+        struct Spot { const char *name; float azimuth; float elevation; };
+        const Spot spots[] = { { "front", 0.0f, 0.0f }, { "right", 90.0f, 0.0f }, { "behind", 180.0f, 0.0f }, { "left", 270.0f, 0.0f },
+            { "above", 0.0f, 60.0f }, { "below", 0.0f, -50.0f } };
+        for (const Spot &spot : spots) {
+            Signal l, r;
+            binauralRender(voice, [&spot](size_t) { return headDirection(spot.azimuth, spot.elevation); }, [](size_t) { return 3.0f; }, l, r, hrtfGain);
+            saveStereo(std::string("hrtf_") + spot.name + "_3m", l, r);
+        }
+
+        // Whisper next to the right ear.
+        Signal l, r;
+        binauralRender(voice, [](size_t) { return headDirection(90.0f, 0.0f); }, [](size_t) { return 0.25f; }, l, r, 0.25f * kBinauralLevel);
+        saveStereo("hrtf_right_ear_25cm", l, r);
+
+        // With the room sound: indoors, street, open field (voice 4 m to the front left).
+        struct Place { const char *name; float enclosure; float size; };
+        const Place places[] = { { "room", 1.0f, 6.0f }, { "street", 0.35f, 25.0f }, { "field", 0.0f, 60.0f } };
+        for (const Place &place : places) {
+            tre::dsp::Room room;
+            room.setEnvironment(place.enclosure, place.size);
+            room.reset();
+            binauralRender(voice, [](size_t) { return headDirection(-40.0f, 0.0f); }, [](size_t) { return 4.0f; }, l, r, hrtfGain, 20000.0f, &room);
+            saveStereo(std::string("hrtf_with_room_") + place.name + "_4m", l, r);
+        }
+    }
     return 0;
 }
 
@@ -788,6 +1232,9 @@ int main(int argc, char **argv) {
         testRadioDigital();
         testOcclusion();
         testSpatial();
+        testBinaural();
+        testRoom();
+        testX3DAudioPower();
         testMessages();
         std::printf("\n%d of %d checks passed\n", g_checks - g_failures, g_checks);
         return g_failures == 0 ? 0 : 1;
