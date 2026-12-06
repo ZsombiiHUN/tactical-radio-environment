@@ -377,6 +377,69 @@ void OcclusionFilter::process(float *samples, const int count, const float occlu
     }
 }
 
+// -------------------------------------------------------------------------------------------- Cabin
+
+namespace {
+    constexpr int kCabinReflection1 = 110; // 2.3 ms: about 0.8 m, windscreen / roof
+    constexpr int kCabinReflection2 = 197; // 4.1 ms: about 1.4 m, the far side of the cabin
+    constexpr float kCabinBypass = 0.005f;
+}
+
+float cabinCutoff(const float amount) {
+    // 0 -> 9 kHz, 0.5 (car) -> about 3.3 kHz, 0.6 (tank) -> about 2.7 kHz, 1 -> 1.2 kHz
+    return 9000.0f * std::pow(1200.0f / 9000.0f, clamp01(amount));
+}
+
+void CabinFilter::reset() {
+    m_lowPass1.reset();
+    m_lowPass2.reset();
+    m_boxy.reset();
+    m_ring.reset();
+    m_delay.fill(0.0f);
+    m_writePos = 0;
+    m_amount = 0.0f;
+    design(0.0f);
+}
+
+void CabinFilter::design(const float amount) {
+    m_designed = amount;
+    const float cutoff = cabinCutoff(amount);
+    m_lowPass1.lowPass(cutoff, kButterworthQ1);
+    m_lowPass2.lowPass(cutoff, kButterworthQ2);
+    m_boxy.peak(380.0f, 1.1f, 5.0f * amount);  // small enclosed space: boxy low mids
+    m_ring.peak(1300.0f, 6.0f, 4.0f * amount); // panel / glass resonance (where the reflections add up, not cancel)
+    m_reflection1 = 0.30f * amount;
+    m_reflection2 = -0.20f * amount;            // opposite phase: the far wall is a different path, not a louder copy
+    m_trim = std::pow(10.0f, -2.5f * amount / 20.0f); // the boosts must not make the voice louder than before
+}
+
+void CabinFilter::process(float *samples, const int count, const float amount) {
+    const float target = clamp01(amount);
+    for (int start = 0; start < count; start += kSmoothBlock) {
+        m_amount += (target - m_amount) * kCutoffSmooth;
+        const bool bypass = m_amount < kCabinBypass && target < kCabinBypass;
+        if (std::fabs(m_amount - m_designed) > 1e-4f) {
+            design(m_amount);
+        }
+        // Blend in over the first tenth, so a door closing (0 -> 0.5) does not switch the filters in abruptly
+        const float wet = clamp01(m_amount * 10.0f);
+        const int end = std::min(count, start + kSmoothBlock);
+        for (int i = start; i < end; ++i) {
+            const float x = samples[i];
+            m_delay[static_cast<size_t>(m_writePos)] = x;
+            const float early = m_delay[static_cast<size_t>((m_writePos - kCabinReflection1) & (kDelaySize - 1))] * m_reflection1
+                + m_delay[static_cast<size_t>((m_writePos - kCabinReflection2) & (kDelaySize - 1))] * m_reflection2;
+            m_writePos = (m_writePos + 1) & (kDelaySize - 1);
+            // Keep the filter state running even when bypassed, so switching in does not click
+            float y = m_lowPass2.process(m_lowPass1.process(x + early));
+            y = m_ring.process(m_boxy.process(y)) * m_trim;
+            if (!bypass) {
+                samples[i] = x + (y - x) * wet;
+            }
+        }
+    }
+}
+
 // ------------------------------------------------------------------------------------------ Spatial
 
 float spatialCutoff(const float distance, const float talkerFacing, const float listenerFacing) {

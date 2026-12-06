@@ -24,6 +24,7 @@ private _bothSpectating = false;
 private _isIntercomAttenuate = false;
 private _directVolume = 1;
 private _occlusion = 1; // 1 clear line of sight .. 0 fully blocked, also muffles the voice in the plugin
+private _cabin = 0; // closed vehicle body between talker and listener: 0 none .. 1 maximum, cabin sound in the plugin
 private _speakingType = "d";
 
 if (_id in ACRE_SPECTATORS_LIST && {ACRE_IS_SPECTATOR}) then {
@@ -31,6 +32,7 @@ if (_id in ACRE_SPECTATORS_LIST && {ACRE_IS_SPECTATOR}) then {
 } else {
     private _attenuate = [_unit] call EFUNC(sys_attenuate,getUnitAttenuate);
     _directVolume = 1 - _attenuate;
+    _cabin = _attenuate;
     _isIntercomAttenuate = [_unit] call EFUNC(sys_attenuate,isIntercomAttenuate);
 };
 
@@ -85,6 +87,7 @@ private _underwater = (ACRE_LISTENER_DIVE == 1) || {_emitterHeight < -0.2};
 if (_isIntercomAttenuate) then {
     _speakingType = "i";
     _directVolume = [_unit] call EFUNC(sys_intercom,getVolumeIntercomUnit);
+    _cabin = 0;
     _underwater = false;
 };
 
@@ -93,6 +96,6 @@ if (GVAR(isDeaf) || {_unit getVariable [QGVAR(isDisabled), false]} || {_underwat
 };
 
 private _canUnderstand = [_unit] call FUNC(canUnderstand);
-private _params = [_speakingType, _id, !_canUnderstand, (_directVolume * GVAR(globalVolume))^3, _emitterPos, _emitterDir, _occlusion];
+private _params = [_speakingType, _id, !_canUnderstand, (_directVolume * GVAR(globalVolume))^3, _emitterPos, _emitterDir, _occlusion, _cabin];
 TRACE_1("SPEAKING UPDATE",_params);
 _params
