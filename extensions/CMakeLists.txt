@@ -51,6 +51,26 @@ if(TRE_TEST_BUILD)
     add_compile_definitions(ACRE_PIPE_SUFFIX="_tretest")
 endif()
 
+if(MSVC)
+    # Link-time code generation (/GL, /LTCG) for the optimized configurations: inlining and dead code removal across
+    # source files and the static libraries (ACRE2Core, ACRE2Shared) linked into each DLL.
+    include(CheckIPOSupported)
+    check_ipo_supported(RESULT TRE_IPO_SUPPORTED OUTPUT TRE_IPO_ERROR LANGUAGES CXX)
+    if(TRE_IPO_SUPPORTED)
+        message("INFO: Link-time code generation enabled")
+        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
+        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO ON)
+    else()
+        message(WARNING "Link-time code generation not supported: ${TRE_IPO_ERROR}")
+    endif()
+    # RelWithDebInfo links with /DEBUG, which turns off removal of unused code and folding of identical code, and
+    # links incrementally (ignored with /LTCG, with a warning). Restore what a release build does.
+    foreach(TRE_LINK_TYPE SHARED MODULE EXE)
+        set(CMAKE_${TRE_LINK_TYPE}_LINKER_FLAGS_RELWITHDEBINFO
+            "${CMAKE_${TRE_LINK_TYPE}_LINKER_FLAGS_RELWITHDEBINFO} /INCREMENTAL:NO /OPT:REF /OPT:ICF")
+    endforeach()
+endif()
+
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
