@@ -46,15 +46,13 @@ public:
         m_saved = _mm_getcsr();
         if ((m_saved & kFlushBits) != kFlushBits) {
             _mm_setcsr(m_saved | kFlushBits);
-            m_changed = true;
         }
 #endif
     }
     ~DenormalGuard() {
 #if TRE_DSP_MXCSR
-        if (m_changed) {
-            _mm_setcsr(m_saved);
-        }
+        // Always: also puts back the status flags our processing raised, so the caller gets its MXCSR unchanged
+        _mm_setcsr(m_saved);
 #endif
     }
     DenormalGuard(const DenormalGuard &) = delete;
@@ -62,7 +60,6 @@ public:
 private:
     static constexpr unsigned kFlushBits = 0x8040u; // MXCSR bit 15: flush to zero, bit 6: denormals are zero
     unsigned m_saved = 0u;
-    bool m_changed = false;
 };
 
 // Small, fast random generator (xorshift32). Each instance gets its own sequence.

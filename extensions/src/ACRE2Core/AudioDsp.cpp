@@ -1071,9 +1071,12 @@ void Binaural::process(const float *mono, float *left, float *right, const int f
         float gainFrom[2], gainTo[2];
         for (int ear = 0; ear < 2; ++ear) {
             gainFrom[ear] = m_gain[ear];
-            gainTo[ear] = m_gain[ear] + (m_targetGain * m_nearGain[ear] - m_gain[ear]) * kGainSmooth;
-            if (gainTo[ear] < kSilentGain) {
-                gainTo[ear] = 0.0f; // let a fading voice reach true silence, so the block below can skip it
+            const float target = m_targetGain * m_nearGain[ear];
+            gainTo[ear] = m_gain[ear] + (target - m_gain[ear]) * kGainSmooth;
+            if (target == 0.0f && gainTo[ear] < kSilentGain) {
+                // Let a voice fading to mute reach true silence, so the block below can skip it. Only when fading
+                // out: a voice coming back with a very small gain must be able to rise from zero.
+                gainTo[ear] = 0.0f;
             }
         }
         // Silent for the whole block (muted, deaf, out of range): the output is zero, so skip the convolution
