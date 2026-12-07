@@ -20,7 +20,11 @@ public:
     acre::Result shutdown(void);
 
     acre::Result sendMessage(IMessage *msg);
+    // A plugin command from another TeamSpeak client, sender unknown (plugin API older than 23)
     acre::Result handleMessage(unsigned char *msg);
+    // A plugin command from another TeamSpeak client. Commands TRE plugins do not send each other, and commands about
+    // a different client than the one that sent them (when invokerKnown), are ignored.
+    acre::Result handleRemoteMessage(const char *data, bool invokerKnown, uint32_t invokerId);
 
     acre::Result release(void);
 

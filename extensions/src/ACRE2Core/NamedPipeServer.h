@@ -37,10 +37,6 @@ public:
 
     acre::Result release( void ) { return acre::Result::ok; };
 
-    acre::Result checkServer( void ); // DRM
-
-    char *currentServerId;
-
     DECLARE_MEMBER(HANDLE, PipeHandleRead);
     DECLARE_MEMBER(HANDLE, PipeHandleWrite);
     DECLARE_MEMBER(std::string, FromPipeName);
@@ -70,6 +66,7 @@ protected:
 private:
     enum class IoResult { ok, moreData, timeout, stopped, failed };
 
+    static PSECURITY_DESCRIPTOR createPipeSecurity();
     HANDLE createPipe(const std::string &name, const char *label);
     bool waitForClient(HANDLE pipe, OVERLAPPED &overlapped);
     IoResult waitIo(HANDLE pipe, OVERLAPPED &overlapped, DWORD &bytes, DWORD timeoutMs);
@@ -81,6 +78,4 @@ private:
     std::thread m_sendThread;
     HANDLE m_shutdownEvent;  // manual reset, wakes both threads on shutdown
     HANDLE m_sendEvent;      // auto reset, set when a message is queued
-    PSECURITY_ATTRIBUTES m_PipeSecurity;
-    std::set<std::string> validTSServers;
 };
