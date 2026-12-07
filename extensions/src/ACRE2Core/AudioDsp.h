@@ -143,6 +143,20 @@ private:
     float m_gain = 1.0f;
 };
 
+// tanh for audio saturation: rational approximation (continued fraction, order 9/8), largest error 6.9e-6 (-103 dB,
+// below 16-bit resolution), exactly +-1 beyond |x| 6.3. Several times faster than std::tanh, and branch free.
+inline float fastTanh(float x) {
+    x = x < -7.0f ? -7.0f : (x > 7.0f ? 7.0f : x); // also keeps x^9 far from overflow
+    const float x2 = x * x;
+    const float numerator = x * (34459425.0f + x2 * (4729725.0f + x2 * (135135.0f + x2 * (990.0f + x2))));
+    const float denominator = 34459425.0f + x2 * (16216200.0f + x2 * (945945.0f + x2 * (13860.0f + x2 * 45.0f)));
+    const float y = numerator / denominator;
+    return y < -1.0f ? -1.0f : (y > 1.0f ? 1.0f : y);
+}
+
+// Dot product of two float arrays of any length, with the instruction set of activeSimdLevel().
+float dotProduct(const float *a, const float *b, int count);
+
 // Soft limiter: linear below 0.5, smooth saturation towards +-1 above.
 float softClip(float x);
 // Output safety limiter: linear below 0.9, so it only touches rare peaks.
