@@ -214,7 +214,7 @@ float softClip(const float x) {
     if (magnitude <= 0.5f) {
         return x;
     }
-    const float limited = 0.5f + 0.5f * std::tanh((magnitude - 0.5f) / 0.5f);
+    const float limited = 0.5f + 0.5f * fastTanh((magnitude - 0.5f) / 0.5f);
     return x < 0.0f ? -limited : limited;
 }
 
@@ -223,7 +223,7 @@ float safetyClip(const float x) {
     if (magnitude <= 0.9f) {
         return x;
     }
-    const float limited = 0.9f + 0.1f * std::tanh((magnitude - 0.9f) / 0.1f);
+    const float limited = 0.9f + 0.1f * fastTanh((magnitude - 0.9f) / 0.1f);
     return x < 0.0f ? -limited : limited;
 }
 
@@ -725,6 +725,112 @@ namespace {
                 convolveScalar(taps, previous, line, out, count);
                 return;
         }
+    }
+}
+
+// ---- Dot product of any length (the radio codecs' resamplers: 40, 120 and 240 taps)
+namespace {
+    float dotAnyScalar(const float *a, const float *b, const int count) {
+        float s0 = 0.0f, s1 = 0.0f, s2 = 0.0f, s3 = 0.0f;
+        int i = 0;
+        for (; i + 4 <= count; i += 4) {
+            s0 += a[i] * b[i];
+            s1 += a[i + 1] * b[i + 1];
+            s2 += a[i + 2] * b[i + 2];
+            s3 += a[i + 3] * b[i + 3];
+        }
+        for (; i < count; ++i) {
+            s0 += a[i] * b[i];
+        }
+        return (s0 + s1) + (s2 + s3);
+    }
+
+#if TRE_DSP_SSE
+    float dotAnySse(const float *a, const float *b, const int count) {
+        __m128 s0 = _mm_setzero_ps();
+        __m128 s1 = _mm_setzero_ps();
+        int i = 0;
+        for (; i + 8 <= count; i += 8) {
+            s0 = _mm_add_ps(s0, _mm_mul_ps(_mm_loadu_ps(a + i), _mm_loadu_ps(b + i)));
+            s1 = _mm_add_ps(s1, _mm_mul_ps(_mm_loadu_ps(a + i + 4), _mm_loadu_ps(b + i + 4)));
+        }
+        if (i + 4 <= count) {
+            s0 = _mm_add_ps(s0, _mm_mul_ps(_mm_loadu_ps(a + i), _mm_loadu_ps(b + i)));
+            i += 4;
+        }
+        float sum = sum128(_mm_add_ps(s0, s1));
+        for (; i < count; ++i) {
+            sum += a[i] * b[i];
+        }
+        return sum;
+    }
+#endif
+
+#if TRE_DSP_AVX2
+    TRE_TARGET_AVX2 float dotAnyAvx2(const float *a, const float *b, const int count) {
+        __m256 s0 = _mm256_setzero_ps();
+        __m256 s1 = _mm256_setzero_ps();
+        int i = 0;
+        for (; i + 16 <= count; i += 16) {
+            s0 = _mm256_fmadd_ps(_mm256_loadu_ps(a + i), _mm256_loadu_ps(b + i), s0);
+            s1 = _mm256_fmadd_ps(_mm256_loadu_ps(a + i + 8), _mm256_loadu_ps(b + i + 8), s1);
+        }
+        if (i + 8 <= count) {
+            s0 = _mm256_fmadd_ps(_mm256_loadu_ps(a + i), _mm256_loadu_ps(b + i), s0);
+            i += 8;
+        }
+        float sum = sum256(_mm256_add_ps(s0, s1));
+        _mm256_zeroupper();
+        for (; i < count; ++i) {
+            sum += a[i] * b[i];
+        }
+        return sum;
+    }
+#endif
+
+#if TRE_DSP_AVX512
+    TRE_TARGET_AVX512 float dotAnyAvx512(const float *a, const float *b, const int count) {
+        __m512 s0 = _mm512_setzero_ps();
+        __m512 s1 = _mm512_setzero_ps();
+        int i = 0;
+        for (; i + 32 <= count; i += 32) {
+            s0 = _mm512_fmadd_ps(_mm512_loadu_ps(a + i), _mm512_loadu_ps(b + i), s0);
+            s1 = _mm512_fmadd_ps(_mm512_loadu_ps(a + i + 16), _mm512_loadu_ps(b + i + 16), s1);
+        }
+        if (i + 16 <= count) {
+            s0 = _mm512_fmadd_ps(_mm512_loadu_ps(a + i), _mm512_loadu_ps(b + i), s0);
+            i += 16;
+        }
+        float sum = _mm512_reduce_add_ps(_mm512_add_ps(s0, s1));
+        if (i + 8 <= count) {
+            sum += sum256(_mm256_mul_ps(_mm256_loadu_ps(a + i), _mm256_loadu_ps(b + i)));
+            i += 8;
+        }
+        _mm256_zeroupper();
+        for (; i < count; ++i) {
+            sum += a[i] * b[i];
+        }
+        return sum;
+    }
+#endif
+}
+
+float dotProduct(const float *a, const float *b, const int count) {
+    switch (static_cast<SimdLevel>(simdState().active.load(std::memory_order_relaxed))) {
+#if TRE_DSP_AVX512
+        case SimdLevel::avx512:
+            return dotAnyAvx512(a, b, count);
+#endif
+#if TRE_DSP_AVX2
+        case SimdLevel::avx2:
+            return dotAnyAvx2(a, b, count);
+#endif
+#if TRE_DSP_SSE
+        case SimdLevel::sse:
+            return dotAnySse(a, b, count);
+#endif
+        default:
+            return dotAnyScalar(a, b, count);
     }
 }
 
