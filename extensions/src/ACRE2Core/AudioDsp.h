@@ -126,6 +126,7 @@ public:
 private:
     Biquad m_lowPass;
     float m_cutoff = 20000.0f;
+    float m_designedCutoff = -1.0f; // cutoff m_lowPass was last designed for (redesigned only when it changes)
     bool m_active = false;
 };
 
@@ -179,6 +180,7 @@ private:
     std::array<OnePole, kMaxChannels> m_lowPass{};
     int m_writePos = 0;
     float m_cutoff = 20000.0f;
+    float m_designedCutoff = -1.0f; // cutoff m_lowPass was last set to (set again only when it changes)
 };
 
 // ------------------------------------------------------------------------------- 3D headphone audio
@@ -241,6 +243,7 @@ private:
     float m_targetDelay[2] = { 0.0f, 0.0f };
     float m_delay[2] = { 0.0f, 0.0f };
     float m_cutoff = 20000.0f;
+    float m_toneCutoff = -1.0f; // cutoff m_tone was last set to (set again only when it changes)
     OnePole m_tone;
 
     std::array<float, kHistory> m_mono{};

@@ -41,6 +41,17 @@ namespace {
     constexpr int kSmoothBlock = 32;
     const float kCutoffSmooth = 1.0f - std::exp(-static_cast<float>(kSmoothBlock) / (0.05f * kSampleRate));
 
+    // Glides a cutoff frequency towards its target in equal steps on a log scale (one step per smoothing block).
+    // Snaps to the target once within 0.1 % (inaudible), so a steady cutoff stays bit-identical and the filter
+    // design below it can be skipped instead of being recomputed every block.
+    inline float glideCutoff(const float current, const float target) {
+        if (current == target) {
+            return target;
+        }
+        const float next = current * std::pow(target / current, kCutoffSmooth);
+        return std::fabs(next - target) <= target * 1e-3f ? target : next;
+    }
+
     constexpr float kHeadRadius = 0.0875f;
     constexpr float kSpeedOfSound = 343.0f;
     constexpr float kButterworthQ1 = 0.5412f;
@@ -201,15 +212,19 @@ float occlusionCutoff(const float occlusion) {
 void OcclusionFilter::reset() {
     m_lowPass.reset();
     m_cutoff = 20000.0f;
+    m_designedCutoff = -1.0f;
     m_active = false;
 }
 
 void OcclusionFilter::process(float *samples, const int count, const float occlusion) {
     const float target = occlusionCutoff(occlusion);
     for (int start = 0; start < count; start += kSmoothBlock) {
-        m_cutoff *= std::pow(target / m_cutoff, kCutoffSmooth);
+        m_cutoff = glideCutoff(m_cutoff, target);
         const bool bypass = (m_cutoff >= 16000.0f) && (target >= 16000.0f);
-        m_lowPass.lowPass(std::min(m_cutoff, 20000.0f), 0.6f);
+        if (m_cutoff != m_designedCutoff) {
+            m_lowPass.lowPass(std::min(m_cutoff, 20000.0f), 0.6f);
+            m_designedCutoff = m_cutoff;
+        }
         m_active = !bypass;
         const int end = std::min(count, start + kSmoothBlock);
         for (int i = start; i < end; ++i) {
@@ -318,6 +333,7 @@ void SpatialPost::reset() {
     }
     m_writePos = 0;
     m_cutoff = 20000.0f;
+    m_designedCutoff = -1.0f;
 }
 
 void SpatialPost::process(short *samples, const int frames, const int channels, const float cutoff, const float lateral) {
@@ -334,10 +350,14 @@ void SpatialPost::process(short *samples, const int frames, const int channels, 
     const float targetCutoff = std::min(20000.0f, std::max(200.0f, cutoff));
 
     for (int start = 0; start < frames; start += kSmoothBlock) {
-        m_cutoff *= std::pow(targetCutoff / m_cutoff, kCutoffSmooth);
+        m_cutoff = glideCutoff(m_cutoff, targetCutoff);
         const bool bypass = m_cutoff >= 15500.0f && targetCutoff >= 15500.0f;
-        for (int c = 0; c < channels; ++c) {
-            m_lowPass[c].setCutoff(m_cutoff);
+        if (m_cutoff != m_designedCutoff) {
+            // Set on every channel slot (not only the current count), so a change of channel count finds them up to date
+            for (auto &filter : m_lowPass) {
+                filter.setCutoff(m_cutoff);
+            }
+            m_designedCutoff = m_cutoff;
         }
         const int end = std::min(frames, start + kSmoothBlock);
         for (int f = start; f < end; ++f) {
@@ -454,6 +474,7 @@ namespace {
     const float kDirectionSmooth = timeCoefficient(0.025f, kSampleRate / static_cast<float>(Binaural::kBlock));
     const float kGainSmooth = timeCoefficient(0.020f, kSampleRate / static_cast<float>(Binaural::kBlock));
     constexpr float kDelayGlide = 0.02f;    // samples per sample
+    constexpr float kSilentGain = 1e-5f;    // -100 dB: a gain gliding below this is silence
     const float kFilterChange = std::cos(0.2f / kRadToDeg);
 
     // Dot product of two kTaps arrays (the HRTF convolution, most of the CPU time).
@@ -526,6 +547,7 @@ void Binaural::reset() {
     m_delay[0] = m_delay[1] = 0.0f;
     m_cutoff = 20000.0f;
     m_tone.setCutoff(kSampleRate);
+    m_toneCutoff = -1.0f;
     m_tone.reset();
     m_mono.fill(0.0f);
     m_monoPos = 0;
@@ -645,8 +667,11 @@ void Binaural::process(const float *mono, float *left, float *right, const int f
         // Glide towards the latest direction and distance (the game sends them about every 60 ms).
         m_direction = rotateTowards(m_direction, m_targetDirection, kDirectionSmooth);
         m_distance += (m_targetDistance - m_distance) * kDirectionSmooth;
-        m_cutoff *= std::pow(targetCutoff / m_cutoff, kCutoffSmooth);
-        m_tone.setCutoff(m_cutoff);
+        m_cutoff = glideCutoff(m_cutoff, targetCutoff);
+        if (m_cutoff != m_toneCutoff) {
+            m_tone.setCutoff(m_cutoff);
+            m_toneCutoff = m_cutoff;
+        }
         const bool bypassTone = m_cutoff >= 15500.0f && targetCutoff >= 15500.0f;
 
         updateFilters(false);
@@ -657,13 +682,21 @@ void Binaural::process(const float *mono, float *left, float *right, const int f
         for (int ear = 0; ear < 2; ++ear) {
             gainFrom[ear] = m_gain[ear];
             gainTo[ear] = m_gain[ear] + (m_targetGain * m_nearGain[ear] - m_gain[ear]) * kGainSmooth;
+            if (gainTo[ear] < kSilentGain) {
+                gainTo[ear] = 0.0f; // let a fading voice reach true silence, so the block below can skip it
+            }
         }
+        // Silent for the whole block (muted, deaf, out of range): the output is zero, so skip the convolution
+        // (most of the CPU time). The delay lines and histories keep running, so the voice comes back cleanly.
+        const bool silent = gainFrom[0] == 0.0f && gainTo[0] == 0.0f && gainFrom[1] == 0.0f && gainTo[1] == 0.0f;
         for (int f = start; f < end; ++f) {
             const float t = static_cast<float>(f - start + 1) / count;
             const float toned = m_tone.process(mono[f]);
             m_monoPos = (m_monoPos + 1) & (kHistory - 1);
             m_mono[m_monoPos] = bypassTone ? mono[f] : toned;
-            m_historyPos = (m_historyPos + 1) % hrtf::kTaps;
+            if (++m_historyPos == hrtf::kTaps) {
+                m_historyPos = 0;
+            }
 
             float out[2];
             for (int ear = 0; ear < 2; ++ear) {
@@ -673,6 +706,10 @@ void Binaural::process(const float *mono, float *left, float *right, const int f
                 auto &history = m_history[ear];
                 history[m_historyPos] = value;
                 history[m_historyPos + hrtf::kTaps] = value;
+                if (silent) {
+                    out[ear] = 0.0f;
+                    continue;
+                }
                 const float *window = history.data() + m_historyPos + 1;
                 float y = dotTaps(m_filter[ear].taps.data(), window);
                 if (m_crossfade) {
@@ -818,21 +855,30 @@ bool Room::process(float *left, float *right, const int frames) {
     const float wet = wetLevel();
     const float earlyLevel = 0.5f + 0.5f * m_enclosure;
     const float earlyScale = std::min(4.5f, std::max(0.3f, m_size / 10.0f)) * kSampleRate / 1000.0f;
-    float tapLeft[kEarlyTaps];
-    float tapRight[kEarlyTaps];
-    for (int k = 0; k < kEarlyTaps; ++k) {
-        tapLeft[k] = kEarlyLeft[k][0] * earlyScale;
-        tapRight[k] = kEarlyRight[k][0] * earlyScale;
-    }
-    const auto readInput = [this](const float delay) {
-        constexpr int mask = kInputLength - 1;
-        const float position = static_cast<float>(m_inputPos) - delay;
+    // The early reflection delays are fixed for this callback: split each into a whole number of samples behind the
+    // write position and a fraction once here, instead of a floor and a conversion per tap per sample.
+    struct EarlyTap {
+        int offset;     // read position = write position + offset (negative: in the past)
+        float fraction; // linear interpolation towards the next newer sample
+        float gain;
+    };
+    EarlyTap tapLeft[kEarlyTaps];
+    EarlyTap tapRight[kEarlyTaps];
+    const auto makeTap = [](const float delay, const float gain) {
+        const float position = -delay;
         const float floorPosition = std::floor(position);
-        const float fraction = position - floorPosition;
-        const int i0 = static_cast<int>(floorPosition);
+        return EarlyTap{ static_cast<int>(floorPosition), position - floorPosition, gain };
+    };
+    for (int k = 0; k < kEarlyTaps; ++k) {
+        tapLeft[k] = makeTap(kEarlyLeft[k][0] * earlyScale, kEarlyLeft[k][1]);
+        tapRight[k] = makeTap(kEarlyRight[k][0] * earlyScale, kEarlyRight[k][1]);
+    }
+    const auto readInput = [this](const EarlyTap &tap) {
+        constexpr int mask = kInputLength - 1;
+        const int i0 = m_inputPos + tap.offset;
         const float a = m_input[static_cast<size_t>(i0 & mask)];
         const float b = m_input[static_cast<size_t>((i0 + 1) & mask)];
-        return a + (b - a) * fraction;
+        return a + (b - a) * tap.fraction;
     };
 
     constexpr int inputMask = kInputLength - 1;
@@ -848,8 +894,8 @@ bool Room::process(float *left, float *right, const int frames) {
         float earlyLeft = 0.0f;
         float earlyRight = 0.0f;
         for (int k = 0; k < kEarlyTaps; ++k) {
-            earlyLeft += kEarlyLeft[k][1] * readInput(tapLeft[k]);
-            earlyRight += kEarlyRight[k][1] * readInput(tapRight[k]);
+            earlyLeft += tapLeft[k].gain * readInput(tapLeft[k]);
+            earlyRight += tapRight[k].gain * readInput(tapRight[k]);
         }
 
         // Late reverb: 8-line feedback delay network, Hadamard mixing, high frequencies decay faster.
