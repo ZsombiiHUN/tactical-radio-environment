@@ -15,7 +15,4 @@ if (hasInterface) then {
     DGVAR(omnidirectionalRadios) = 0;
 };
 
-// CBA Settings
-#include "initSettings.inc.sqf"
-
 ADDON = true;

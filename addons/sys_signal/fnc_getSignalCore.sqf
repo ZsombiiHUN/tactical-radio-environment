@@ -1,7 +1,8 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Core function for calling the signal calculation (extension) with support for multiple signal models.
+ * Core function for calling the signal calculation (extension): every antenna pair of the two radios, with the
+ * surroundings of each antenna (fnc_getAntennaEnvironment).
  *
  * Arguments:
  * 0: Frequency <NUMBER>
@@ -29,22 +30,17 @@ if (_count == 0) then {
 
     {
         private _txAntenna = _x;
+        private _txEnvironment = [_txAntenna select 1, _txAntenna select 2] call FUNC(getAntennaEnvironment);
         {
             private _rxAntenna = _x;
-            private _model = GVAR(signalModel); // TODO: Change models on the fly if compatible (underwater, better frequency matching)
-
-            // Make sure ITWOM is not used for the moment
-            if (_model > SIGNAL_MODEL_ITWOM || {_model < SIGNAL_MODEL_CASUAL}) then {
-                _model = SIGNAL_MODEL_LOS_MULTIPATH;  // Default to LOS Multipath if the model is out of range
-                GVAR(signalModel) = _model;           // And make sure we do not use an invalid mode next time
-            };
+            private _rxEnvironment = [_rxAntenna select 1, _rxAntenna select 2] call FUNC(getAntennaEnvironment);
 
             _count = _count + 1;
             private _id = format ["%1_%2_%3_%4", _transmitterClass, (_txAntenna select 0), _receiverClass, (_rxAntenna select 0)];
             [
                 "process_signal",
                 [
-                    _model,
+                    0, // propagation model: there is only one now, the argument is kept for the layout
                     _id,
                     (_txAntenna select 2),
                     (_txAntenna select 3),
@@ -58,7 +54,7 @@ if (_count == 0) then {
                     diag_tickTime,
                     ACRE_SIGNAL_DEBUGGING,
                     GVAR(omnidirectionalRadios)
-                ],
+                ] + _txEnvironment + _rxEnvironment,
                 2,
                 FUNC(handleSignalReturn),
                 [_transmitterClass, _receiverClass]

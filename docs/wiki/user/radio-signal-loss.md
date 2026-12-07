@@ -2,11 +2,22 @@
 title: Radio Signal Loss
 ---
 
-ACRE2 seeks to provide a realistic fidelity when it comes to radio signal. The signal model is customisable and should able to fit the desired gameplay for most communities. See the 'Configuration' section below for further details.
+TRE works out the strength of every radio link from published radio propagation methods of the International Telecommunication Union (ITU-R), on the map's real terrain. For performance this runs in the extension, not in SQF. A receiver hears a transmission when the signal is above its squelch; how clean it sounds follows how far the signal is above the receiver's sensitivity (about 30 dB from the noise floor to a fully quiet signal).
 
-The radio model in ACRE uses the terrain height map to calculate [multiple possible pathways the radiowaves travel](https://en.wikipedia.org/wiki/Multipath_propagation). For performance reasons this is carried out with an extension and is not handled in SQF. Constructive and destructive interference from the multipath pathways is calculated.
+### What changes the signal
 
-Every radio also has its own transmission power which determines the initial strength of the radiowave. Antennas also play an important role in determining the [directional strength of radiowaves being sent and received](https://en.wikipedia.org/wiki/Radiation_pattern) and are modelled in ACRE. The frequency of a radiowave determines the wavelength and every antenna has its own properties for the ideal frequencies it can pick up. The strength of a radiowave is calculated by the receiving radio and if isn't strong enough you will either not hear it or may hear some distortion.
+- **Distance and frequency**: free-space loss.
+- **Terrain**: hills, ridges and the curvature of the Earth, with [ITU-R P.452](https://www.itu.int/rec/R-REC-P.452/en)'s "delta-Bullington" diffraction model on the map's height data. Paths over the sea are better than over land at low VHF.
+- **Height**: the higher the antenna, the further it reaches. A soldier on a hill, a roof or a tower, or a vehicle or ground spike mast antenna, does much better than one in a valley. Standing, kneeling and prone change the height of a worn radio's antenna.
+- **Ground near the antennas**: low antennas lose signal to the ground ([ITU-R P.2108](https://www.itu.int/rec/R-REC-P.2108/en) height gain). On short paths two-ray ground reflection is used instead, so soldiers close together always hear each other.
+- **Woodland**: an antenna inside a forest loses signal on the way out of it ([ITU-R P.833](https://www.itu.int/rec/R-REC-P.833/en)). This hurts the 2.4 GHz AN/PRC-343 a lot and VHF radios only a little, as in real life.
+- **Towns**: an antenna below the surrounding buildings loses signal ([ITU-R P.2108](https://www.itu.int/rec/R-REC-P.2108/en)), and towns are noisy for radios ([ITU-R P.372](https://www.itu.int/rec/R-REC-P.372/en)), which matters most on low VHF. Out in empty countryside the radio noise is lowest.
+- **Inside buildings**: building entry loss ([ITU-R P.2109](https://www.itu.int/rec/R-REC-P.2109/en)).
+- **Inside vehicles**: a radio carried inside a closed vehicle loses about 9 dB, 20 dB in armoured vehicles. Vehicle radios use the vehicle's outside antenna and are not affected.
+- **Location**: small, smooth differences from place to place ([ITU-R P.1812](https://www.itu.int/rec/R-REC-P.1812/en) location variability, about 2 dB). Moving a few metres can help; standing still the signal does not flicker.
+- **Antennas and power**: every radio has its own transmission power, and every antenna its own [radiation pattern](https://en.wikipedia.org/wiki/Radiation_pattern) by frequency and direction.
+
+Typical ranges on open, flat ground between two standing soldiers (until the signal is lost; clear speech to about 60 % of that): AN/PRC-343 about 0.7 km, AN/PRC-152 and AN/PRC-148 about 13 km, AN/PRC-117F about 19 km. Prone, in woods, in towns and indoors the ranges are shorter, and hills change everything.
 
 The antenna direction for infantry is simulated as being relative to the direction of their back. If radio antenna direction is not ignored (see below) this can be observed by having difficulties receiving transmissions from other players who are prone if you are standing and vice versa as the antennas will be out of alignment.
 
@@ -14,10 +25,9 @@ However it is possible to manually align the antenna by bending it in order to i
 
 {% include image.html file="user/antenna_indicator.png" alt="Antenna Alignment shown in Stance Indicator" %}
 
+The radios by default are set up to use maximum transmission power and the frequencies their antennas are best suited for.
 
-The radios in ACRE2 by default are setup to use maximum transmission power and the frequencies their antennas are best suited for.
-
-Note: In the present simulation model buildings and terrain objects do not effect radio signals due to technical limitations but this may change in future versions of ACRE2.
+On maps whose terrain data cannot be read (encrypted terrains), the ground is taken as running straight between the two radios: everything above still applies except hills.
 
 ## Configuration
 
@@ -25,9 +35,9 @@ These can be setup via [CBA Settings](https://github.com/CBATeam/CBA_A3/wiki/CBA
 
 ### Terrain Loss
 
-This setting effects the signal loss that occurs due to terrain. The CBA Setting can be used to change the simulation model on the fly.
+This setting scales the signal loss that occurs due to terrain (0 = terrain is ignored, 1 = as calculated).
 
-Default value: Enabled (0.5)
+Default value: 1
 
 ### Interference
 
@@ -54,14 +64,3 @@ This setting enables an automatic antenna alignment to improve signal strength e
 Default value: Disabled (antenna needs to be aligned manually)
 
 Note: _If the antenna direction is ignored, this setting will have no effect._
-
-###  Radio Wave Propagation Models
-
-This setting allows selecting the propagation model and it can be changed mid-mission with a global effect. For the moment the following models are supported:
-
-- *Arcade*: This model is the simplest and it is targeted for a casual gameplay. It is a largely based on [free-space path loss](https://en.wikipedia.org/wiki/Free-space_path_loss) over the distance which does not take into account terrain. It is also provides a bit of a boost to the signal strength of the AN/PRC-343: the range of a AN/PRC-343 is around 500m and virtually all other radios will have no problems with Arma terrains (40km+). The terrain loss and antenna direction settings will have no effect in this model.
-- *LOS Simple*: This model is based on free-space path loss but without multi-path capabilities.
-- *LOS Multipath*: Is the default model in ACRE2.
-- *Longley-Rice (ITM)*: also known as the [irregular terrain model (ITM)](https://en.wikipedia.org/wiki/Longley%E2%80%93Rice_model) is as of 2.7.0 an experimental model in ACRE2. It is a model valid for radio waves between 20MHz and 20GHz. The terrain loss and antenna direction settings will have no effect in this model.
-
-Default value: LOS Multipath.

@@ -10,7 +10,7 @@ class CfgAcreComponents {
         name = QUOTE(NAME_PRC148);
         sinadRating = -116; // SINAD rating for radio
         sensitivityMin = -116;
-        sensitivityMax = -50;
+        sensitivityMax = -86; // sensitivityMin + 30 dB: the plugin's radio sound goes from the noise floor to fully quieted over 30 dB
         isPackRadio = 0;
         isDeployable = 0;
 

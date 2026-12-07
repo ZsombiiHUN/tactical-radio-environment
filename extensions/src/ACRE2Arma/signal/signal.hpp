@@ -6,9 +6,7 @@
 #include <sstream>
 #include "map/map.hpp"
 
-#include "models/arcade.hpp"
-#include "models/longleyRice.hpp"
-#include "models/los_simple.hpp"
+#include "models/propagation.hpp"
 
 #include "antenna/antenna_library.hpp"
 #include "lodepng.h"
@@ -19,15 +17,6 @@
 
 namespace acre {
     namespace signal {
-        enum class PropagationModel {
-             arcade,
-             los,
-             losMultipath,
-             longleyRice_itm,
-             longleyRice_itwom,
-             underwater
-        };
-
         struct signal_map_result {
             signal_map_result() { }
             signal_map_result(const signal_map_result &copy_) {
@@ -67,10 +56,7 @@ namespace acre {
             uint32_t _debug_id;
             acre::signal::map_p _map;
 
-            acre::signal::model::Arcade      _signalProcessor_arcade;
-            acre::signal::model::los_simple  _signalProcessor_los;
-            acre::signal::model::multipath   _signalProcessor_multipath;
-            acre::signal::model::longleyRice _signalProcessor_longleyRice;
+            acre::signal::model::propagation _propagation;
 
             uint32_t _total_signal_map_steps;
             volatile uint32_t _signal_map_progress;
@@ -105,8 +91,39 @@ namespace acre {
                 acre_signalArgument_tickTime,
                 acre_signalArgument_debugEnabled,
                 acre_signalArgument_omnidirectionalRadios,
+                // Surroundings of each antenna (tre_sys_signal_fnc_getAntennaEnvironment)
+                acre_signalArgument_txGround,
+                acre_signalArgument_txClutter,
+                acre_signalArgument_txClutterHeight,
+                acre_signalArgument_txCoverDepth,
+                acre_signalArgument_txIndoor,
+                acre_signalArgument_txVehicleLoss,
+                acre_signalArgument_txNoise,
+                acre_signalArgument_rxGround,
+                acre_signalArgument_rxClutter,
+                acre_signalArgument_rxClutterHeight,
+                acre_signalArgument_rxCoverDepth,
+                acre_signalArgument_rxIndoor,
+                acre_signalArgument_rxVehicleLoss,
+                acre_signalArgument_rxNoise,
                 acre_signalArgument_numArguments
             } acre_signalArgument_t;
+
+            // One end of a link from the process_signal arguments, starting at that end's ground argument
+            static tre::propagation::Terminal terminal_from_args(const arguments &args_, const glm::vec3 &pos_, const uint32_t first_) {
+                tre::propagation::Terminal terminal;
+                terminal.x = pos_.x;
+                terminal.y = pos_.y;
+                terminal.antennaAsl = pos_.z;
+                terminal.groundAsl = args_.as_float(first_);
+                terminal.clutter = tre::propagation::clutterFromInt(args_.as_int(first_ + 1));
+                terminal.clutterHeight = args_.as_float(first_ + 2);
+                terminal.coverDepth = args_.as_float(first_ + 3);
+                terminal.indoor = args_.as_int(first_ + 4) != 0;
+                terminal.vehicleLoss = args_.as_float(first_ + 5);
+                terminal.noise = tre::propagation::noiseEnvironmentFromInt(args_.as_int(first_ + 6));
+                return terminal;
+            }
 
             controller() {
                 acre::controller::get().add("load_map", std::bind(&controller::load, this, std::placeholders::_1, std::placeholders::_2));
@@ -131,9 +148,7 @@ namespace acre {
                         LOG(INFO) << "Adding signal processing to map...";
                         _map->setMapClimate(static_cast<acre::signal::MapClimate>(args_.as_int(1)));
 
-                        _signalProcessor_multipath = acre::signal::model::multipath(_map);
-                        _signalProcessor_los = acre::signal::model::los_simple(_map);
-                        _signalProcessor_longleyRice = acre::signal::model::longleyRice(_map);
+                        _propagation = acre::signal::model::propagation(_map);
                         LOG(INFO) << "Finished adding signal processor to map.";
                     } else {
                         LOG(INFO) << "Reloaded current map.";
@@ -150,8 +165,6 @@ namespace acre {
                     result = "[]";
                     return true;
                 }
-
-                const PropagationModel model = (_map) ? static_cast<PropagationModel>(args_.as_int(acre_signalArgument_signalPropagationModel)) : PropagationModel::arcade;
 
                 const int32_t logging = args_.as_int(acre_signalArgument_debugEnabled);
                 const bool omnidirectional = args_.as_int(acre_signalArgument_omnidirectionalRadios);
@@ -191,32 +204,17 @@ namespace acre {
                 const float32_t power_mW = args_.as_float(acre_signalArgument_power);
                 const float32_t scale = args_.as_float(acre_signalArgument_terrainScaling);
 
-                acre::signal::result signal_result;
+                const tre::propagation::Terminal tx = terminal_from_args(args_, tx_pos, acre_signalArgument_txGround);
+                const tre::propagation::Terminal rx = terminal_from_args(args_, rx_pos, acre_signalArgument_rxGround);
 
-                switch (model) {
-                    case PropagationModel::arcade: {
-                        _signalProcessor_arcade.process(&signal_result, tx_pos, rx_pos, rx_antenna_name, frequency_MHz, power_mW);
-                        break;
-                    }
-                    case PropagationModel::los: {
-                        _signalProcessor_los.process(&signal_result, tx_pos, tx_dir, rx_pos, rx_dir, tx_antenna, rx_antenna, frequency_MHz, power_mW, scale, omnidirectional);
-                        break;
-                    }
-                    case PropagationModel::losMultipath: {
-                        _signalProcessor_multipath.process(&signal_result, tx_pos, tx_dir, rx_pos, rx_dir, tx_antenna, rx_antenna, frequency_MHz, power_mW, scale, omnidirectional);
-                        break;
-                    }
-                    case PropagationModel::longleyRice_itm: {
-                        _signalProcessor_longleyRice.process(&signal_result, tx_pos, tx_dir, rx_pos, rx_dir, tx_antenna, rx_antenna, frequency_MHz, power_mW, false, omnidirectional, true);
-                        break;
-                    }
-                    case PropagationModel::longleyRice_itwom: {
-                        _signalProcessor_longleyRice.process(&signal_result, tx_pos, tx_dir, rx_pos, rx_dir, tx_antenna, rx_antenna, frequency_MHz, power_mW, true, omnidirectional, true);
-                        break;
-                    }
-                    default: {
-                        _signalProcessor_multipath.process(&signal_result, tx_pos, tx_dir, rx_pos, rx_dir, tx_antenna, rx_antenna, frequency_MHz, power_mW, scale, omnidirectional);
-                    }
+                acre::signal::result signal_result;
+                tre::propagation::LinkLoss breakdown;
+                _propagation.process(&signal_result, tx, tx_dir, rx, rx_dir, tx_antenna, rx_antenna, frequency_MHz, power_mW, scale, omnidirectional, &breakdown);
+
+                if (logging >= 1) {
+                    LOG(INFO) << "SIGNAL LOSS " << id << ": free space " << breakdown.freeSpace << ", terrain " << breakdown.terrain
+                              << ", ground cover " << breakdown.clutter << ", woodland " << breakdown.vegetation << ", building " << breakdown.building
+                              << ", vehicle " << breakdown.vehicle << ", location " << breakdown.location << ", noise " << breakdown.noise << " dB";
                 }
 
                 // Sanatize numbers as arma will not be able to parse bad values (can remove if no more errors are reported)
@@ -460,7 +458,18 @@ namespace acre {
                         signal_map_result result;
                         result.rx_pos = glm::vec3(rx_x_pos, rx_y_pos, z);
                         result.tx_pos = glm::vec3(tx_pos_);
-                        _signalProcessor_multipath.process(&result.result, tx_pos_, tx_dir_, result.rx_pos, glm::vec3(0.0f, 1.0f, 0.0f), tx_antenna_, rx_antenna_, frequency_, power_, 1.0f, omnidirectional_);
+                        // Open ground at both ends, as the map tool knows nothing about the surroundings
+                        tre::propagation::Terminal tx;
+                        tx.x = tx_pos_.x;
+                        tx.y = tx_pos_.y;
+                        tx.antennaAsl = tx_pos_.z;
+                        tx.groundAsl = _map->elevation(tx_pos_.x, tx_pos_.y);
+                        tre::propagation::Terminal rx;
+                        rx.x = rx_x_pos;
+                        rx.y = rx_y_pos;
+                        rx.antennaAsl = z;
+                        rx.groundAsl = z - rx_antenna_height;
+                        _propagation.process(&result.result, tx, tx_dir_, rx, glm::vec3(0.0f, 1.0f, 0.0f), tx_antenna_, rx_antenna_, frequency_, power_, 1.0f, omnidirectional_);
                         {
                             std::lock_guard<std::mutex> lock(_signal_lock);
                             results->at(y_val * x_size + x) = result;
