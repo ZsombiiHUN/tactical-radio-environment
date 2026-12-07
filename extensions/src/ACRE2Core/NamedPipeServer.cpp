@@ -52,8 +52,8 @@ CNamedPipeServer::~CNamedPipeServer( void ) {
 
 // Security descriptor of the game pipes: only the current Windows user (elevated or not), SYSTEM and elevated
 // administrators may open them. The default integrity label (medium) keeps sandboxed low integrity processes out.
-// Returns null when it cannot be built; the caller then uses the default security, which is also restricted to the
-// user, SYSTEM and administrators. Free with LocalFree.
+// Returns null when it cannot be built. The caller must then not create the pipe: the default security of a named pipe
+// lets Everyone read it. Free with LocalFree.
 PSECURITY_DESCRIPTOR CNamedPipeServer::createPipeSecurity() {
     HANDLE token = nullptr;
     if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) {
@@ -89,6 +89,15 @@ PSECURITY_DESCRIPTOR CNamedPipeServer::createPipeSecurity() {
 
 HANDLE CNamedPipeServer::createPipe(const std::string &name, const char *label) {
     const PSECURITY_DESCRIPTOR descriptor = createPipeSecurity();
+    if (descriptor == nullptr) {
+        // Never fall back to the default security: it grants Everyone read access to the game's traffic
+        char errstr[512];
+        _snprintf_s(errstr, sizeof(errstr), "Could not set up the access rights of the game %s pipe, so it was not "
+            "created and TRE cannot talk to Arma 3.\nRestart TeamSpeak. See the TeamSpeak client log for the cause.", label);
+        LOG("Game %s pipe not created: no security descriptor", label);
+        MessageBoxA(NULL, errstr, "TRE Error", MB_OK | MB_ICONEXCLAMATION);
+        return INVALID_HANDLE_VALUE;
+    }
     SECURITY_ATTRIBUTES sa = { sizeof(SECURITY_ATTRIBUTES), descriptor, FALSE };
 
     while (true) {
@@ -106,7 +115,7 @@ HANDLE CNamedPipeServer::createPipe(const std::string &name, const char *label) 
                 PIPE_BUFFER_SIZE,
                 PIPE_BUFFER_SIZE,
                 0,
-                (descriptor != nullptr) ? &sa : nullptr
+                &sa
             );
             if (handle != INVALID_HANDLE_VALUE) {
                 break;
@@ -118,9 +127,7 @@ HANDLE CNamedPipeServer::createPipe(const std::string &name, const char *label) 
             Sleep(PIPE_CREATE_RETRY_MS);
         }
         if (handle != INVALID_HANDLE_VALUE) {
-            if (descriptor != nullptr) {
-                LocalFree(descriptor);
-            }
+            LocalFree(descriptor);
             return handle;
         }
 
@@ -129,9 +136,7 @@ HANDLE CNamedPipeServer::createPipe(const std::string &name, const char *label) 
             "Another program (or a second TeamSpeak) is using it. Close it and click Retry.\nERROR CODE: %d", label, error);
         const int ret = MessageBoxA(NULL, errstr, "TRE Error", MB_RETRYCANCEL | MB_ICONEXCLAMATION);
         if (ret != IDRETRY) {
-            if (descriptor != nullptr) {
-                LocalFree(descriptor);
-            }
+            LocalFree(descriptor);
             TerminateProcess(GetCurrentProcess(), 0);
             return INVALID_HANDLE_VALUE;
         }
@@ -148,7 +153,15 @@ acre::Result CNamedPipeServer::initialize() {
     ResetEvent(this->m_shutdownEvent);
 
     const HANDLE writeHandle = this->createPipe(this->getFromPipeName(), "write");
-    const HANDLE readHandle = this->createPipe(this->getToPipeName(), "read");
+    const HANDLE readHandle = (writeHandle != INVALID_HANDLE_VALUE)
+        ? this->createPipe(this->getToPipeName(), "read") : INVALID_HANDLE_VALUE;
+    if ((writeHandle == INVALID_HANDLE_VALUE) || (readHandle == INVALID_HANDLE_VALUE)) {
+        if (writeHandle != INVALID_HANDLE_VALUE) {
+            CloseHandle(writeHandle);
+        }
+        LOG("Game pipe opening failed");
+        return acre::Result::error;
+    }
 
     this->setPipeHandleRead(readHandle);
     this->setPipeHandleWrite(writeHandle);
