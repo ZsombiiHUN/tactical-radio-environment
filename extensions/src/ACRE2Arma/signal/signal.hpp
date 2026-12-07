@@ -109,6 +109,31 @@ namespace acre {
                 acre_signalArgument_numArguments
             } acre_signalArgument_t;
 
+            // process_jamming: level of one jammer at one receiving antenna (tre_sys_jamming_fnc_getJamming)
+            typedef enum {
+                tre_jamArgument_id,
+                tre_jamArgument_jammerPositionX,
+                tre_jamArgument_jammerPositionY,
+                tre_jamArgument_jammerPositionZ,
+                tre_jamArgument_rxPositionX,
+                tre_jamArgument_rxPositionY,
+                tre_jamArgument_rxPositionZ,
+                tre_jamArgument_rxDirectionX,
+                tre_jamArgument_rxDirectionY,
+                tre_jamArgument_rxDirectionZ,
+                tre_jamArgument_rxAntennaName,
+                tre_jamArgument_frequency,
+                tre_jamArgument_power,          // whole jammer, mW
+                tre_jamArgument_bandMin,        // MHz
+                tre_jamArgument_bandMax,        // MHz
+                tre_jamArgument_terrainScaling,
+                tre_jamArgument_debugEnabled,
+                tre_jamArgument_omnidirectionalRadios,
+                tre_jamArgument_jammerGround,   // 7 values: jammer surroundings (fnc_getAntennaEnvironment)
+                tre_jamArgument_rxGround = tre_jamArgument_jammerGround + 7,
+                tre_jamArgument_numArguments = tre_jamArgument_rxGround + 7
+            } tre_jamArgument_t;
+
             // One end of a link from the process_signal arguments, starting at that end's ground argument
             static tre::propagation::Terminal terminal_from_args(const arguments &args_, const glm::vec3 &pos_, const uint32_t first_) {
                 tre::propagation::Terminal terminal;
@@ -128,6 +153,7 @@ namespace acre {
             controller() {
                 acre::controller::get().add("load_map", std::bind(&controller::load, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("process_signal", std::bind(&controller::process, this, std::placeholders::_1, std::placeholders::_2));
+                acre::controller::get().add("process_jamming", std::bind(&controller::process_jamming, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("peaks", std::bind(&controller::peaks, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("load_antenna", std::bind(&controller::load_antenna, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("signal_map", std::bind(&controller::signal_map, this, std::placeholders::_1, std::placeholders::_2));
@@ -256,6 +282,61 @@ namespace acre {
                 demo_file << "[" << ss.str() << "]";
                 demo_file.close();
 #endif
+                return true;
+            }
+
+            // Returns ["id", level in dBm inside the receiver's channel], or [] for bad arguments
+            bool process_jamming(const arguments & args_, std::string & result) {
+                if (args_.size() != tre_jamArgument_numArguments) {
+                    result = "[]";
+                    return true;
+                }
+
+                const std::string id = args_.as_string(tre_jamArgument_id);
+                const glm::vec3 jammer_pos = glm::vec3(args_.as_float(tre_jamArgument_jammerPositionX),
+                                                       args_.as_float(tre_jamArgument_jammerPositionY),
+                                                       args_.as_float(tre_jamArgument_jammerPositionZ));
+                const glm::vec3 rx_pos = glm::vec3(args_.as_float(tre_jamArgument_rxPositionX),
+                                                   args_.as_float(tre_jamArgument_rxPositionY),
+                                                   args_.as_float(tre_jamArgument_rxPositionZ));
+                const glm::vec3 rx_dir = glm::vec3(args_.as_float(tre_jamArgument_rxDirectionX),
+                                                   args_.as_float(tre_jamArgument_rxDirectionY),
+                                                   args_.as_float(tre_jamArgument_rxDirectionZ));
+                const std::string rx_antenna_name = args_.as_string(tre_jamArgument_rxAntennaName);
+
+                acre::signal::antenna_p rx_antenna;
+                if (!acre::signal::antenna_library::get().get_antenna(rx_antenna_name, rx_antenna)) {
+                    result = "[]";
+                    LOG(INFO) << "MISSING ANTENNA FROM LIBRARY: " << rx_antenna_name;
+                    return true;
+                }
+
+                const float32_t frequency_MHz = args_.as_float(tre_jamArgument_frequency);
+                const float32_t channel_mW = static_cast<float32_t>(tre::propagation::inChannelPowerMw(args_.as_float(tre_jamArgument_power), frequency_MHz,
+                                                                                                         args_.as_float(tre_jamArgument_bandMin),
+                                                                                                         args_.as_float(tre_jamArgument_bandMax)));
+                const tre::propagation::Terminal jammer = terminal_from_args(args_, jammer_pos, tre_jamArgument_jammerGround);
+                const tre::propagation::Terminal rx = terminal_from_args(args_, rx_pos, tre_jamArgument_rxGround);
+
+                acre::signal::result jam_result;
+                tre::propagation::LinkLoss breakdown;
+                _propagation.process_jammer(&jam_result, jammer, rx, rx_dir, rx_antenna, frequency_MHz, channel_mW,
+                                            args_.as_float(tre_jamArgument_terrainScaling), args_.as_int(tre_jamArgument_omnidirectionalRadios) != 0, &breakdown);
+
+                float32_t level = jam_result.result_dbm;
+                if (!isfinite(level)) {
+                    level = -1000.0f;
+                }
+                if (args_.as_int(tre_jamArgument_debugEnabled) >= 1) {
+                    LOG(INFO) << "JAMMING " << id << ": " << channel_mW << " mW in channel, " << level << " dBm; free space " << breakdown.freeSpace
+                              << ", terrain " << breakdown.terrain << ", ground cover " << breakdown.clutter << ", woodland " << breakdown.vegetation
+                              << ", building " << breakdown.building << ", vehicle " << breakdown.vehicle << ", noise " << breakdown.noise << " dB";
+                }
+
+                std::stringstream ss;
+                ss.precision(16);
+                ss << "[\"" << id << "\"," << std::fixed << level << "]";
+                result = ss.str();
                 return true;
             }
 
