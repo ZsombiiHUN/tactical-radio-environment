@@ -192,6 +192,22 @@ struct HeadVector {
     float z = 1.0f;
 };
 
+// Instruction set used for the HRTF convolution. The best one the CPU and operating system support is picked on first
+// use (AVX-512 in 64-bit builds only); every level gives the same sound, apart from float rounding.
+enum class SimdLevel : int {
+    scalar = 0,
+    sse = 1,
+    avx2 = 2,   // AVX2 + FMA
+    avx512 = 3  // AVX-512F
+};
+// Best level of this CPU, operating system and build.
+SimdLevel detectedSimdLevel();
+// Level in use.
+SimdLevel activeSimdLevel();
+// For tests and benchmarks: use the given level, at most detectedSimdLevel(). Returns the level now in use.
+SimdLevel setSimdLevel(SimdLevel level);
+const char *simdLevelName(SimdLevel level);
+
 // Interaural time difference from the HRTF table (seconds, positive: the left ear hears it later).
 float hrtfItd(const HeadVector &direction);
 // Left ear HRTF filter (hrtf::kTaps taps, minimum phase) for a direction, blended from the 4 nearest grid points.
@@ -248,9 +264,9 @@ private:
 
     std::array<float, kHistory> m_mono{};
     int m_monoPos = 0;
-    // Per ear: delayed input history written twice so a contiguous window of kTaps samples is always available.
-    std::array<std::array<float, 2 * hrtf::kTaps>, 2> m_history{};
-    int m_historyPos = 0;
+    // Per ear: the delayed input, oldest first. The first kTaps - 1 samples are the end of the previous block, the
+    // current block follows, so every output sample of the block has its kTaps window in one contiguous run.
+    std::array<std::array<float, hrtf::kTaps - 1 + kBlock>, 2> m_line{};
     // Per ear: current and previous filters, stored reversed (oldest sample first) for a straight dot product.
     // 16-byte aligned for SSE.
     struct alignas(16) Filter {
