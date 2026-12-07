@@ -245,6 +245,14 @@ public:
     float currentDelaySamples(int ear) const { return m_delay[ear]; }
     int filterUpdates() const { return m_filterUpdates; }
 private:
+    // A delay that stays the same for a block: whole-sample offset from m_monoPos and the 4 interpolation weights.
+    struct FixedDelay {
+        int offset = 0;
+        float weight[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
+    };
+    static FixedDelay fixedDelay(float delay);
+    float readFixed(const FixedDelay &fixed) const;
+
     void updateFilters(bool snap);
     float readDelayed(float delay) const;
 
@@ -276,6 +284,10 @@ private:
     std::array<Filter, 2> m_previous{};
     HeadVector m_filterDirection[2];
     bool m_crossfade = false;
+    // Direction and distance updateFilters last worked from (it does nothing while they stay the same)
+    bool m_updated = false;
+    HeadVector m_updatedDirection;
+    float m_updatedDistance = 0.0f;
     int m_filterUpdates = 0;
 };
 
