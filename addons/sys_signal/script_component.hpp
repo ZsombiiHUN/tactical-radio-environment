@@ -16,11 +16,42 @@
 
 #include "\z\tre\addons\main\script_macros.hpp"
 
-#define SIGNAL_MODEL_CASUAL        0
-#define SIGNAL_MODEL_LOS_SIMPLE    1
-#define SIGNAL_MODEL_LOS_MULTIPATH 2
-#define SIGNAL_MODEL_ITM           3
-#define SIGNAL_MODEL_ITWOM         4  // This model is for now disabled.
+// Ground cover around an antenna (tre::propagation::Clutter)
+#define CLUTTER_OPEN        0
+#define CLUTTER_SUBURBAN    1
+#define CLUTTER_URBAN       2
+#define CLUTTER_DENSE_URBAN 3
+#define CLUTTER_TREES       4
 
-#define SIGNAL_ENUMS SIGNAL_MODEL_CASUAL, SIGNAL_MODEL_LOS_SIMPLE, SIGNAL_MODEL_LOS_MULTIPATH, SIGNAL_MODEL_ITM
-#define SIGNAL_NAMES "Arcade", "LOS Simple", "LOS Multipath", "Longley-Rice (ITM) Experimental"
+// Radio noise environment, ITU-R P.372 categories (tre::propagation::NoiseEnvironment)
+#define NOISE_QUIET_RURAL 0
+#define NOISE_RURAL       1
+#define NOISE_RESIDENTIAL 2
+#define NOISE_CITY        3
+
+// Buildings within BUILDING_RADIUS m make a place suburban, urban or dense urban
+#define BUILDING_TYPES ["HOUSE", "BUILDING", "CHURCH", "CHAPEL", "BUNKER", "FORTRESS", "FUELSTATION", "HOSPITAL", "LIGHTHOUSE", "VIEW-TOWER", "WATERTOWER", "TRANSMITTER", "TOURISM", "RUIN"]
+#define BUILDING_RADIUS 50
+#define BUILDINGS_SUBURBAN 3
+#define BUILDINGS_URBAN 10
+#define BUILDINGS_DENSE_URBAN 25
+
+// Woodland: at least WOODLAND_TREES trees within WOODLAND_RADIUS m; it extends to larger radii while the tree density
+// stays above WOODLAND_EXTENT_DENSITY of that
+#define WOODLAND_RADIUS 30
+#define WOODLAND_TREES 15
+#define WOODLAND_EXTENT_DENSITY 0.6
+
+// Fewer buildings than this within NOISE_RADIUS m: quiet rural radio noise
+#define NOISE_RADIUS 300
+#define NOISE_RURAL_BUILDINGS 5
+
+// Loss of a radio inside a closed vehicle, 3GPP TR 38.901 section 7.4.3.2: car penetration loss 9 dB, 20 dB for
+// metallised vehicles (used for tanks and MRAPs); scaled by how closed the cabin is
+#define VEHICLE_LOSS_CAR 9
+#define VEHICLE_LOSS_ARMOR 20
+#define CLOSED_CABIN_ATTENUATION 0.5
+
+#define ENVIRONMENT_CACHE_TIME 5
+#define ENVIRONMENT_CACHE_GRID 5
+#define ENVIRONMENT_CACHE_MAX 20

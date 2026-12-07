@@ -1,3 +1,4 @@
+PREP(getAntennaEnvironment);
 PREP(getRadioClimateCode);
 PREP(getSignal);
 PREP(getSignalCacheEntry);

@@ -128,8 +128,8 @@ if ([findDisplay 0] isNotEqualTo allDisplays) then {
                 if (_result == -1) then {
                     WARNING_1("Map Load [%1] (WRP) parsing error - TRE will now assume the terrain is flat and all at elevation 0m.",_wrpLocation);
                 } else {
-                    // Encrypted terrains (many DLCs) cannot be read; the Arcade model ignores terrain
-                    WARNING_1("Map Load [%1] (WRP) not readable - TRE will use the Arcade signal propagation model, which ignores terrain.",_wrpLocation);
+                    // Encrypted terrains (many DLCs) cannot be read; the propagation model then takes the ground as straight
+                    WARNING_1("Map Load [%1] (WRP) not readable - TRE will take the ground as running straight between radios (no hills).",_wrpLocation);
                     if (hasInterface) then {
                         systemChat localize LSTRING(noTerrainData);
                     };

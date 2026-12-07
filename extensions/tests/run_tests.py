@@ -2,7 +2,7 @@
 """Runs the extension tests against a TRE_TEST_BUILD build.
 
   cmake -S extensions -B <build dir> -A x64 -DTRE_TEST_BUILD=ON
-  cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test
+  cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test tre_propagation_test
   python -I extensions/tests/run_tests.py <build dir>
 
 The test DLLs use pipe names ending in _tretest, so this can run next to a real game and TeamSpeak.
@@ -35,6 +35,7 @@ def main():
     steam_dll = find(build_dir, "ACRE2Steam.dll")
     presence_test = find(build_dir, "tre_presence_test.exe")
     message_test = find(build_dir, "tre_message_test.exe")
+    propagation_test = find(build_dir, "tre_propagation_test.exe")
 
     results = {}
     print("== Audio processing checks")
@@ -45,6 +46,9 @@ def main():
     print()
     print("== Plugin commands from other TeamSpeak clients, malformed messages")
     results["tre_message_test"] = subprocess.call([message_test])
+    print()
+    print("== Radio propagation model")
+    results["tre_propagation_test"] = subprocess.call([propagation_test])
     print()
     results["test_steam_dll"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_steam_dll.py"), steam_dll])
     print()

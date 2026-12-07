@@ -10,7 +10,7 @@ class CfgAcreComponents {
         name = QUOTE(NAME_SEM52SL);
         sinadRating = -117;
         sensitivityMin = -117;
-        sensitivityMax = -50;
+        sensitivityMax = -87; // sensitivityMin + 30 dB: the plugin's radio sound goes from the noise floor to fully quieted over 30 dB
         isPackRadio = 0;
         isDeployable = 0;
 

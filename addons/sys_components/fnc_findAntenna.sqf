@@ -47,6 +47,10 @@ private _searchFunction = {
                                 };
                             };
                             private _antennaPos = getPosASL _componentObject;
+                            if (_componentObject isKindOf "CAManBase" && {isNull objectParent _componentObject}) then {
+                                // Worn radios: the antenna starts at the upper back, so standing, kneeling and prone differ
+                                _antennaPos = _componentObject modelToWorldWorld (_componentObject selectionPosition "Spine3");
+                            };
                             if (!(_componentObject isKindOf "CAManBase") && {!(_componentObject isKindOf "House")}) then { // Do not add bounding center to GSA
                                 _antennaPos = _antennaPos vectorAdd [0, 0, (boundingCenter _componentObject) select 2];
                             };

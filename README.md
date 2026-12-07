@@ -114,6 +114,13 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 - **Vehicle cabins** give voices inside a vehicle a boxy, closed-in tone.
 - **Distance and facing:** voices get duller with distance and when the talker faces away from you.
 
+### Radio signal
+
+- **One realistic propagation model** built from ITU-R Recommendations instead of four to choose from: terrain and Earth curvature (P.452 delta-Bullington), ground near the antennas (P.2108), woodland (P.833), towns and buildings (P.2108, P.2109), radio noise (P.372) and location variability (P.1812).
+- **Height matters:** hills, roofs, towers and masts reach further; standing, kneeling and prone change the height of a worn radio's antenna.
+- **Surroundings matter:** forests block the 2.4 GHz AN/PRC-343 but barely VHF, towns are noisy for low VHF, radios lose signal indoors and inside closed vehicles.
+- **Ranges checked against real radios:** about 0.7 km for the AN/PRC-343 (real: about 500 m) and 13 km for a 5 W VHF manpack on open ground (planning range: 5-10 km). Soldiers close together always hear each other, and the signal changes smoothly as you move, never flickers.
+
 ### Gameplay
 
 - **Unconscious players cannot speak** (vanilla incapacitated, ACE and KAT). No direct speech, radio, intercom or Zeus camera talk; held talk keys are released, and speech comes back when they wake up. Spectators are not affected.
@@ -138,7 +145,6 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 - Babel language system for virtual languages between players.
 - Multi-channel audio, so people on the radio can be heard locally as well.
 - Radios with external speakers, and sharing your radios with other players.
-- Highly detailed radio signal simulation with several propagation models: Arcade, LOS Single path, LOS Multipath (default) and, experimentally, Longley-Rice (ITM).
 - Zeus and spectator integration.
 - Documented frameworks for creating radios, game modes (persistent world, replays, logging, external data storage, external radio control), intercom systems and infantry phones, and vehicle racks.
 - Sound configs that can be patched by other Arma addons.
@@ -158,6 +164,7 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 | Disconnect detected after | 5 seconds | at once |
 | 3D headphone audio (HRTF) and room sound | ❌ | ✅ |
 | Analog and digital radio sound | hiss even at full signal | ✅ |
+| Signal model | 4 models, terrain only | 1 model: terrain, woods, towns, buildings, vehicles, noise |
 | Walls muffle sound | volume only | ✅ |
 | Vehicle cabin sound | ❌ | ✅ |
 | Unconscious players muted | ❌ | ✅ |
@@ -205,7 +212,7 @@ TRE replaces ACRE2; do not load both (TRE shows an error if you do).
 **Has to be set again:**
 - CBA settings and keybinds are stored under new names (`tre_*`), so server settings files that force `acre_sys_*` settings and personal keybinds have to be set again.
 - The TeamSpeak plugin is `tre_win64.dll`; disable the ACRE2 plugin in TeamSpeak.
-- Radio terrain data for some DLC/CDLC terrains is not included (see [NOTICE.md](NOTICE.md)). On those maps the signal ignores terrain.
+- Radio terrain data for some DLC/CDLC terrains is not included (see [NOTICE.md](NOTICE.md)). On those maps the signal ignores hills.
 
 ## How it works
 

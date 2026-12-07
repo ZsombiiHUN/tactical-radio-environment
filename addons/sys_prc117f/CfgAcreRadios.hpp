@@ -10,7 +10,7 @@ class CfgAcreComponents {
         name = QUOTE(NAME_PRC117F);
         sinadRating = -118;
         sensitivityMin = -118;
-        sensitivityMax = -50;
+        sensitivityMax = -88; // sensitivityMin + 30 dB: the plugin's radio sound goes from the noise floor to fully quieted over 30 dB
         isPackRadio = 1;
         isDeployable = 0;
 
