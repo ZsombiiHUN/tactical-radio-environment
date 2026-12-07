@@ -500,6 +500,7 @@ namespace {
     const float kGainSmooth = timeCoefficient(0.020f, kSampleRate / static_cast<float>(Binaural::kBlock));
     constexpr float kDelayGlide = 0.02f;    // samples per sample
     constexpr float kSilentGain = 1e-5f;    // -100 dB: a gain gliding below this is silence
+    constexpr float kDelaySettled = 1e-5f;  // samples: an interaural delay this close to its target has arrived
     const float kFilterChange = std::cos(0.2f / kRadToDeg);
 
     // ---- HRTF convolution kernels (most of the CPU time)
@@ -807,6 +808,31 @@ void Binaural::reset() {
     m_filterDirection[0] = m_filterDirection[1] = HeadVector{};
     m_crossfade = false;
     m_filterUpdates = 0;
+    m_updated = false;
+}
+
+Binaural::FixedDelay Binaural::fixedDelay(const float delay) {
+    // The read position is m_monoPos - delay with a whole m_monoPos, so floor(m_monoPos - delay) = m_monoPos + floor(-delay)
+    // and the fraction is the same for every sample: the Catmull-Rom polynomial becomes 4 fixed weights.
+    const float position = -delay;
+    const float floorPosition = std::floor(position);
+    const float t = position - floorPosition;
+    const float t2 = t * t;
+    const float t3 = t2 * t;
+    FixedDelay fixed;
+    fixed.offset = static_cast<int>(floorPosition);
+    fixed.weight[0] = -0.5f * t + t2 - 0.5f * t3;      // x[-1]
+    fixed.weight[1] = 1.0f - 2.5f * t2 + 1.5f * t3;    // x[0]
+    fixed.weight[2] = 0.5f * t + 2.0f * t2 - 1.5f * t3; // x[1]
+    fixed.weight[3] = -0.5f * t2 + 0.5f * t3;          // x[2]
+    return fixed;
+}
+
+float Binaural::readFixed(const FixedDelay &fixed) const {
+    constexpr int mask = kHistory - 1;
+    const int i0 = m_monoPos + fixed.offset;
+    return fixed.weight[0] * m_mono[(i0 - 1) & mask] + fixed.weight[1] * m_mono[i0 & mask]
+        + fixed.weight[2] * m_mono[(i0 + 1) & mask] + fixed.weight[3] * m_mono[(i0 + 2) & mask];
 }
 
 float Binaural::readDelayed(const float delay) const {
@@ -827,6 +853,18 @@ float Binaural::readDelayed(const float delay) const {
 }
 
 void Binaural::updateFilters(const bool snap) {
+    // Everything below follows from the direction and the distance only: nothing to do while neither moves
+    // (a still voice), which saves the table lookups, trigonometry and square roots every block. Both stop
+    // changing once they have glided to their target (or as close as float rounding gets), so this also holds
+    // shortly after a voice stops moving.
+    if (!snap && m_updated && m_direction.x == m_updatedDirection.x && m_direction.y == m_updatedDirection.y
+        && m_direction.z == m_updatedDirection.z && m_distance == m_updatedDistance) {
+        return;
+    }
+    m_updated = true;
+    m_updatedDirection = m_direction;
+    m_updatedDistance = m_distance;
+
     const float distance = std::max(kMinDistance, m_distance);
     const HeadVector &centre = m_direction;
 
@@ -932,6 +970,17 @@ void Binaural::process(const float *mono, float *left, float *right, const int f
         // (most of the CPU time). The delay lines keep running, so the voice comes back cleanly.
         const bool silent = gainFrom[0] == 0.0f && gainTo[0] == 0.0f && gainFrom[1] == 0.0f && gainTo[1] == 0.0f;
 
+        // A delay that has reached its target stays put for the whole block: read it with fixed weights
+        bool steady[2];
+        FixedDelay fixed[2];
+        for (int ear = 0; ear < 2; ++ear) {
+            steady[ear] = std::fabs(m_targetDelay[ear] - m_delay[ear]) <= kDelaySettled;
+            if (steady[ear]) {
+                m_delay[ear] = m_targetDelay[ear];
+                fixed[ear] = fixedDelay(m_delay[ear] + kBaseDelay);
+            }
+        }
+
         // Tone and interaural delay per sample, into each ear's line after the kTaps - 1 samples kept from before
         for (int j = 0; j < count; ++j) {
             const float x = mono[start + j];
@@ -939,9 +988,15 @@ void Binaural::process(const float *mono, float *left, float *right, const int f
             m_monoPos = (m_monoPos + 1) & (kHistory - 1);
             m_mono[m_monoPos] = bypassTone ? x : toned;
             for (int ear = 0; ear < 2; ++ear) {
-                const float step = std::min(kDelayGlide, std::max(-kDelayGlide, m_targetDelay[ear] - m_delay[ear]));
-                m_delay[ear] += step;
-                m_line[ear][static_cast<size_t>(hrtf::kTaps - 1 + j)] = readDelayed(m_delay[ear] + kBaseDelay);
+                float value;
+                if (steady[ear]) {
+                    value = readFixed(fixed[ear]);
+                } else {
+                    const float step = std::min(kDelayGlide, std::max(-kDelayGlide, m_targetDelay[ear] - m_delay[ear]));
+                    m_delay[ear] += step;
+                    value = readDelayed(m_delay[ear] + kBaseDelay);
+                }
+                m_line[ear][static_cast<size_t>(hrtf::kTaps - 1 + j)] = value;
             }
         }
 
