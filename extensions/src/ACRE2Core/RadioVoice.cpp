@@ -802,6 +802,7 @@ void RadioVoice::process(float *samples, const int count, const float quality, c
 }
 
 void RadioVoice::process(float *samples, const int count, const float quality, const RadioSetup &setup, const bool noise, const bool loudSpeaker) {
+    const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     if (!m_configured || setup != m_setup) {
         configure(setup);
     }

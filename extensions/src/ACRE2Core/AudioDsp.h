@@ -21,11 +21,49 @@
 #include <cstdint>
 #include <vector>
 
+#if defined(_M_X64) || defined(_M_AMD64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1) || defined(__SSE__)
+#include <xmmintrin.h>
+#define TRE_DSP_MXCSR 1
+#else
+#define TRE_DSP_MXCSR 0
+#endif
+
 namespace tre {
 namespace dsp {
 
 constexpr float kSampleRate = 48000.0f;
 constexpr float kPi = 3.14159265358979323846f;
+
+// Flushes denormal floats to zero while in scope (SSE FTZ and DAZ), and puts the thread's previous setting back after.
+// IIR filters and delay lines fading out in a pause between words reach denormal values (below about 1e-38), and
+// many CPUs (Intel in particular) handle those 50-100 times slower: without this a radio voice costs over ten times
+// more CPU during pauses. Flushing them changes the sound by nothing audible (they are about -750 dB).
+// Used at every audio entry point; it is cheap and nests (the audio thread belongs to TeamSpeak, so it is restored).
+class DenormalGuard {
+public:
+    DenormalGuard() {
+#if TRE_DSP_MXCSR
+        m_saved = _mm_getcsr();
+        if ((m_saved & kFlushBits) != kFlushBits) {
+            _mm_setcsr(m_saved | kFlushBits);
+            m_changed = true;
+        }
+#endif
+    }
+    ~DenormalGuard() {
+#if TRE_DSP_MXCSR
+        if (m_changed) {
+            _mm_setcsr(m_saved);
+        }
+#endif
+    }
+    DenormalGuard(const DenormalGuard &) = delete;
+    DenormalGuard &operator=(const DenormalGuard &) = delete;
+private:
+    static constexpr unsigned kFlushBits = 0x8040u; // MXCSR bit 15: flush to zero, bit 6: denormals are zero
+    unsigned m_saved = 0u;
+    bool m_changed = false;
+};
 
 // Small, fast random generator (xorshift32). Each instance gets its own sequence.
 class Rng {

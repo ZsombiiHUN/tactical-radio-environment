@@ -242,6 +242,7 @@ void OcclusionFilter::reset() {
 }
 
 void OcclusionFilter::process(float *samples, const int count, const float occlusion) {
+    const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     const float target = occlusionCutoff(occlusion);
     for (int start = 0; start < count; start += kSmoothBlock) {
         m_cutoff = glideCutoff(m_cutoff, target);
@@ -298,6 +299,7 @@ void CabinFilter::design(const float amount) {
 }
 
 void CabinFilter::process(float *samples, const int count, const float amount) {
+    const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     const float target = clamp01(amount);
     for (int start = 0; start < count; start += kSmoothBlock) {
         m_amount += (target - m_amount) * kCutoffSmooth;
@@ -362,6 +364,7 @@ void SpatialPost::reset() {
 }
 
 void SpatialPost::process(short *samples, const int frames, const int channels, const float cutoff, const float lateral) {
+    const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     if (channels <= 0 || channels > kMaxChannels || samples == nullptr) {
         return;
     }
@@ -920,6 +923,7 @@ void Binaural::updateFilters(const bool snap) {
 
 void Binaural::process(const float *mono, float *left, float *right, const int frames, const HeadVector &direction,
     const float distance, const float gain, const float cutoff) {
+    const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     if (frames <= 0 || mono == nullptr || left == nullptr || right == nullptr) {
         return;
     }
@@ -1124,6 +1128,7 @@ float Room::wetLevel() const {
 }
 
 bool Room::process(float *left, float *right, const int frames) {
+    const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     if (frames <= 0 || left == nullptr || right == nullptr) {
         return false;
     }
