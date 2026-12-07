@@ -5,10 +5,35 @@
 #include <cmath>
 
 #if defined(_M_X64) || defined(_M_AMD64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1) || defined(__SSE__)
-#include <xmmintrin.h>
 #define TRE_DSP_SSE 1
 #else
 #define TRE_DSP_SSE 0
+#endif
+
+// AVX2 + FMA and AVX-512 kernels for the HRTF convolution, picked at run time from what the CPU and the operating
+// system support (the build itself targets SSE2 only, so TRE still runs on any x86 CPU). AVX-512 only in 64-bit builds.
+#if TRE_DSP_SSE
+#define TRE_DSP_AVX2 1
+#if defined(_M_X64) || defined(_M_AMD64) || defined(__x86_64__)
+#define TRE_DSP_AVX512 1
+#else
+#define TRE_DSP_AVX512 0
+#endif
+#include <immintrin.h>
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+// MSVC compiles any intrinsic in any function
+#define TRE_TARGET_AVX2
+#define TRE_TARGET_AVX512
+#else
+#include <cpuid.h>
+// GCC and Clang need the instruction set enabled per function
+#define TRE_TARGET_AVX2 __attribute__((target("avx2,fma")))
+#define TRE_TARGET_AVX512 __attribute__((target("avx512f,avx2,fma")))
+#endif
+#else
+#define TRE_DSP_AVX2 0
+#define TRE_DSP_AVX512 0
 #endif
 
 namespace tre {
@@ -477,21 +502,17 @@ namespace {
     constexpr float kSilentGain = 1e-5f;    // -100 dB: a gain gliding below this is silence
     const float kFilterChange = std::cos(0.2f / kRadToDeg);
 
-    // Dot product of two kTaps arrays (the HRTF convolution, most of the CPU time).
-    // Unaligned loads: heap objects are only 8-byte aligned on 32-bit Windows.
-    inline float dotTaps(const float *a, const float *b) {
-#if TRE_DSP_SSE
-        __m128 s0 = _mm_setzero_ps();
-        __m128 s1 = _mm_setzero_ps();
-        for (int i = 0; i < hrtf::kTaps; i += 8) {
-            s0 = _mm_add_ps(s0, _mm_mul_ps(_mm_loadu_ps(a + i), _mm_loadu_ps(b + i)));
-            s1 = _mm_add_ps(s1, _mm_mul_ps(_mm_loadu_ps(a + i + 4), _mm_loadu_ps(b + i + 4)));
-        }
-        __m128 sum = _mm_add_ps(s0, s1);
-        sum = _mm_add_ps(sum, _mm_movehl_ps(sum, sum));
-        sum = _mm_add_ss(sum, _mm_shuffle_ps(sum, sum, 1));
-        return _mm_cvtss_f32(sum);
-#else
+    // ---- HRTF convolution kernels (most of the CPU time)
+    // Each computes, for j in [0, count): out[j] = dot(taps, line + j) over kTaps samples. With `previous`, the output
+    // crossfades from the previous filter to the new one across the block: old + (new - old) * (j + 1) / count.
+    // Unaligned loads throughout: heap objects are only 8-byte aligned on 32-bit Windows.
+    static_assert(hrtf::kTaps % 32 == 0, "the convolution kernels need a multiple of 32 taps");
+
+    inline float crossfade(const float old, const float current, const int j, const int count) {
+        return old + (current - old) * (static_cast<float>(j + 1) / static_cast<float>(count));
+    }
+
+    inline float dotScalar(const float *a, const float *b) {
         float s0 = 0.0f, s1 = 0.0f, s2 = 0.0f, s3 = 0.0f;
         for (int i = 0; i < hrtf::kTaps; i += 4) {
             s0 += a[i] * b[i];
@@ -500,9 +521,232 @@ namespace {
             s3 += a[i + 3] * b[i + 3];
         }
         return (s0 + s1) + (s2 + s3);
+    }
+
+    void convolveScalar(const float *taps, const float *previous, const float *line, float *out, const int count) {
+        for (int j = 0; j < count; ++j) {
+            const float y = dotScalar(taps, line + j);
+            out[j] = previous ? crossfade(dotScalar(previous, line + j), y, j, count) : y;
+        }
+    }
+
+#if TRE_DSP_SSE
+    inline float sum128(__m128 v) {
+        v = _mm_add_ps(v, _mm_movehl_ps(v, v));
+        v = _mm_add_ss(v, _mm_shuffle_ps(v, v, 1));
+        return _mm_cvtss_f32(v);
+    }
+
+    inline float dotSse(const float *a, const float *b) {
+        __m128 s0 = _mm_setzero_ps();
+        __m128 s1 = _mm_setzero_ps();
+        for (int i = 0; i < hrtf::kTaps; i += 8) {
+            s0 = _mm_add_ps(s0, _mm_mul_ps(_mm_loadu_ps(a + i), _mm_loadu_ps(b + i)));
+            s1 = _mm_add_ps(s1, _mm_mul_ps(_mm_loadu_ps(a + i + 4), _mm_loadu_ps(b + i + 4)));
+        }
+        return sum128(_mm_add_ps(s0, s1));
+    }
+
+    void convolveSse(const float *taps, const float *previous, const float *line, float *out, const int count) {
+        for (int j = 0; j < count; ++j) {
+            const float y = dotSse(taps, line + j);
+            out[j] = previous ? crossfade(dotSse(previous, line + j), y, j, count) : y;
+        }
+    }
+#endif
+
+#if TRE_DSP_AVX2
+    TRE_TARGET_AVX2 inline float sum256(const __m256 v) {
+        __m128 s = _mm_add_ps(_mm256_castps256_ps128(v), _mm256_extractf128_ps(v, 1));
+        s = _mm_add_ps(s, _mm_movehl_ps(s, s));
+        s = _mm_add_ss(s, _mm_shuffle_ps(s, s, 1));
+        return _mm_cvtss_f32(s);
+    }
+
+    TRE_TARGET_AVX2 void convolveAvx2(const float *taps, const float *previous, const float *line, float *out, const int count) {
+        if (previous == nullptr) {
+            for (int j = 0; j < count; ++j) {
+                const float *window = line + j;
+                __m256 s0 = _mm256_setzero_ps();
+                __m256 s1 = _mm256_setzero_ps();
+                for (int i = 0; i < hrtf::kTaps; i += 16) {
+                    s0 = _mm256_fmadd_ps(_mm256_loadu_ps(taps + i), _mm256_loadu_ps(window + i), s0);
+                    s1 = _mm256_fmadd_ps(_mm256_loadu_ps(taps + i + 8), _mm256_loadu_ps(window + i + 8), s1);
+                }
+                out[j] = sum256(_mm256_add_ps(s0, s1));
+            }
+        } else {
+            // Both filters in one pass: each window sample is loaded once for the two of them
+            for (int j = 0; j < count; ++j) {
+                const float *window = line + j;
+                __m256 s0 = _mm256_setzero_ps(), s1 = _mm256_setzero_ps();
+                __m256 p0 = _mm256_setzero_ps(), p1 = _mm256_setzero_ps();
+                for (int i = 0; i < hrtf::kTaps; i += 16) {
+                    const __m256 x0 = _mm256_loadu_ps(window + i);
+                    const __m256 x1 = _mm256_loadu_ps(window + i + 8);
+                    s0 = _mm256_fmadd_ps(_mm256_loadu_ps(taps + i), x0, s0);
+                    s1 = _mm256_fmadd_ps(_mm256_loadu_ps(taps + i + 8), x1, s1);
+                    p0 = _mm256_fmadd_ps(_mm256_loadu_ps(previous + i), x0, p0);
+                    p1 = _mm256_fmadd_ps(_mm256_loadu_ps(previous + i + 8), x1, p1);
+                }
+                out[j] = crossfade(sum256(_mm256_add_ps(p0, p1)), sum256(_mm256_add_ps(s0, s1)), j, count);
+            }
+        }
+        _mm256_zeroupper(); // no AVX-SSE transition penalty in the SSE2 code that follows
+    }
+#endif
+
+#if TRE_DSP_AVX512
+    TRE_TARGET_AVX512 void convolveAvx512(const float *taps, const float *previous, const float *line, float *out, const int count) {
+        if (previous == nullptr) {
+            for (int j = 0; j < count; ++j) {
+                const float *window = line + j;
+                __m512 s0 = _mm512_setzero_ps();
+                __m512 s1 = _mm512_setzero_ps();
+                for (int i = 0; i < hrtf::kTaps; i += 32) {
+                    s0 = _mm512_fmadd_ps(_mm512_loadu_ps(taps + i), _mm512_loadu_ps(window + i), s0);
+                    s1 = _mm512_fmadd_ps(_mm512_loadu_ps(taps + i + 16), _mm512_loadu_ps(window + i + 16), s1);
+                }
+                out[j] = _mm512_reduce_add_ps(_mm512_add_ps(s0, s1));
+            }
+        } else {
+            for (int j = 0; j < count; ++j) {
+                const float *window = line + j;
+                __m512 s0 = _mm512_setzero_ps(), s1 = _mm512_setzero_ps();
+                __m512 p0 = _mm512_setzero_ps(), p1 = _mm512_setzero_ps();
+                for (int i = 0; i < hrtf::kTaps; i += 32) {
+                    const __m512 x0 = _mm512_loadu_ps(window + i);
+                    const __m512 x1 = _mm512_loadu_ps(window + i + 16);
+                    s0 = _mm512_fmadd_ps(_mm512_loadu_ps(taps + i), x0, s0);
+                    s1 = _mm512_fmadd_ps(_mm512_loadu_ps(taps + i + 16), x1, s1);
+                    p0 = _mm512_fmadd_ps(_mm512_loadu_ps(previous + i), x0, p0);
+                    p1 = _mm512_fmadd_ps(_mm512_loadu_ps(previous + i + 16), x1, p1);
+                }
+                out[j] = crossfade(_mm512_reduce_add_ps(_mm512_add_ps(p0, p1)), _mm512_reduce_add_ps(_mm512_add_ps(s0, s1)), j, count);
+            }
+        }
+        _mm256_zeroupper();
+    }
+#endif
+
+    // ---- CPU feature detection
+#if TRE_DSP_SSE
+    void cpuid(const unsigned leaf, const unsigned subleaf, unsigned (&registers)[4]) {
+#if defined(_MSC_VER) && !defined(__clang__)
+        int values[4];
+        __cpuidex(values, static_cast<int>(leaf), static_cast<int>(subleaf));
+        for (int i = 0; i < 4; ++i) {
+            registers[i] = static_cast<unsigned>(values[i]);
+        }
+#else
+        if (!__get_cpuid_count(leaf, subleaf, &registers[0], &registers[1], &registers[2], &registers[3])) {
+            registers[0] = registers[1] = registers[2] = registers[3] = 0u;
+        }
 #endif
     }
-    static_assert(hrtf::kTaps % 8 == 0, "dotTaps needs a multiple of 8 taps");
+
+    // Register state the operating system saves on a context switch (XCR0). Only valid when OSXSAVE is set.
+    uint64_t enabledRegisterState() {
+#if defined(_MSC_VER) && !defined(__clang__)
+        return static_cast<uint64_t>(_xgetbv(0));
+#else
+        uint32_t low = 0, high = 0;
+        __asm__ volatile("xgetbv" : "=a"(low), "=d"(high) : "c"(0));
+        return (static_cast<uint64_t>(high) << 32) | low;
+#endif
+    }
+#endif
+
+    SimdLevel detectSimdLevel() {
+#if TRE_DSP_SSE
+        unsigned r[4];
+        cpuid(0, 0, r);
+        const unsigned maxLeaf = r[0];
+        cpuid(1, 0, r);
+        const bool fma = (r[2] & (1u << 12)) != 0;
+        const bool osxsave = (r[2] & (1u << 27)) != 0;
+        const bool avx = (r[2] & (1u << 28)) != 0;
+        if (maxLeaf < 7 || !fma || !osxsave || !avx) {
+            return SimdLevel::sse;
+        }
+        const uint64_t state = enabledRegisterState();
+        if ((state & 0x6u) != 0x6u) { // XMM and YMM state
+            return SimdLevel::sse;
+        }
+        cpuid(7, 0, r);
+        if ((r[1] & (1u << 5)) == 0) { // AVX2
+            return SimdLevel::sse;
+        }
+#if TRE_DSP_AVX512
+        // AVX-512F, with the opmask and both halves of the ZMM registers saved by the OS
+        if ((r[1] & (1u << 16)) != 0 && (state & 0xE6u) == 0xE6u) {
+            return SimdLevel::avx512;
+        }
+#endif
+        return SimdLevel::avx2;
+#else
+        return SimdLevel::scalar;
+#endif
+    }
+
+    struct SimdState {
+        SimdState() : detected(detectSimdLevel()), active(static_cast<int>(detected)) {}
+        const SimdLevel detected;
+        std::atomic<int> active;
+    };
+
+    SimdState &simdState() {
+        static SimdState state; // detected once, thread-safe
+        return state;
+    }
+
+    void convolve(const float *taps, const float *previous, const float *line, float *out, const int count) {
+        switch (static_cast<SimdLevel>(simdState().active.load(std::memory_order_relaxed))) {
+#if TRE_DSP_AVX512
+            case SimdLevel::avx512:
+                convolveAvx512(taps, previous, line, out, count);
+                return;
+#endif
+#if TRE_DSP_AVX2
+            case SimdLevel::avx2:
+                convolveAvx2(taps, previous, line, out, count);
+                return;
+#endif
+#if TRE_DSP_SSE
+            case SimdLevel::sse:
+                convolveSse(taps, previous, line, out, count);
+                return;
+#endif
+            default:
+                convolveScalar(taps, previous, line, out, count);
+                return;
+        }
+    }
+}
+
+SimdLevel detectedSimdLevel() {
+    return simdState().detected;
+}
+
+SimdLevel activeSimdLevel() {
+    return static_cast<SimdLevel>(simdState().active.load(std::memory_order_relaxed));
+}
+
+SimdLevel setSimdLevel(const SimdLevel level) {
+    const int requested = std::max(static_cast<int>(SimdLevel::scalar), static_cast<int>(level));
+    const SimdLevel chosen = static_cast<SimdLevel>(std::min(requested, static_cast<int>(detectedSimdLevel())));
+    simdState().active.store(static_cast<int>(chosen), std::memory_order_relaxed);
+    return chosen;
+}
+
+const char *simdLevelName(const SimdLevel level) {
+    switch (level) {
+        case SimdLevel::sse: return "SSE";
+        case SimdLevel::avx2: return "AVX2+FMA";
+        case SimdLevel::avx512: return "AVX-512";
+        case SimdLevel::scalar:
+        default: return "scalar";
+    }
 }
 
 float hrtfItd(const HeadVector &direction) {
@@ -551,10 +795,9 @@ void Binaural::reset() {
     m_tone.reset();
     m_mono.fill(0.0f);
     m_monoPos = 0;
-    for (auto &history : m_history) {
-        history.fill(0.0f);
+    for (auto &line : m_line) {
+        line.fill(0.0f);
     }
-    m_historyPos = 0;
     for (auto &filter : m_filter) {
         filter.taps.fill(0.0f);
     }
@@ -676,8 +919,7 @@ void Binaural::process(const float *mono, float *left, float *right, const int f
 
         updateFilters(false);
 
-        const int end = std::min(frames, start + kBlock);
-        const float count = static_cast<float>(end - start);
+        const int count = std::min(frames - start, kBlock);
         float gainFrom[2], gainTo[2];
         for (int ear = 0; ear < 2; ++ear) {
             gainFrom[ear] = m_gain[ear];
@@ -687,39 +929,38 @@ void Binaural::process(const float *mono, float *left, float *right, const int f
             }
         }
         // Silent for the whole block (muted, deaf, out of range): the output is zero, so skip the convolution
-        // (most of the CPU time). The delay lines and histories keep running, so the voice comes back cleanly.
+        // (most of the CPU time). The delay lines keep running, so the voice comes back cleanly.
         const bool silent = gainFrom[0] == 0.0f && gainTo[0] == 0.0f && gainFrom[1] == 0.0f && gainTo[1] == 0.0f;
-        for (int f = start; f < end; ++f) {
-            const float t = static_cast<float>(f - start + 1) / count;
-            const float toned = m_tone.process(mono[f]);
-            m_monoPos = (m_monoPos + 1) & (kHistory - 1);
-            m_mono[m_monoPos] = bypassTone ? mono[f] : toned;
-            if (++m_historyPos == hrtf::kTaps) {
-                m_historyPos = 0;
-            }
 
-            float out[2];
+        // Tone and interaural delay per sample, into each ear's line after the kTaps - 1 samples kept from before
+        for (int j = 0; j < count; ++j) {
+            const float x = mono[start + j];
+            const float toned = m_tone.process(x);
+            m_monoPos = (m_monoPos + 1) & (kHistory - 1);
+            m_mono[m_monoPos] = bypassTone ? x : toned;
             for (int ear = 0; ear < 2; ++ear) {
                 const float step = std::min(kDelayGlide, std::max(-kDelayGlide, m_targetDelay[ear] - m_delay[ear]));
                 m_delay[ear] += step;
-                const float value = readDelayed(m_delay[ear] + kBaseDelay);
-                auto &history = m_history[ear];
-                history[m_historyPos] = value;
-                history[m_historyPos + hrtf::kTaps] = value;
-                if (silent) {
-                    out[ear] = 0.0f;
-                    continue;
-                }
-                const float *window = history.data() + m_historyPos + 1;
-                float y = dotTaps(m_filter[ear].taps.data(), window);
-                if (m_crossfade) {
-                    const float old = dotTaps(m_previous[ear].taps.data(), window);
-                    y = old + (y - old) * t;
-                }
-                out[ear] = y * (gainFrom[ear] + (gainTo[ear] - gainFrom[ear]) * t);
+                m_line[ear][static_cast<size_t>(hrtf::kTaps - 1 + j)] = readDelayed(m_delay[ear] + kBaseDelay);
             }
-            left[f] = out[0];
-            right[f] = out[1];
+        }
+
+        float *out[2] = { left + start, right + start };
+        for (int ear = 0; ear < 2; ++ear) {
+            if (silent) {
+                std::fill(out[ear], out[ear] + count, 0.0f);
+            } else {
+                // HRTF for the whole block at once (with the crossfade from the previous filter when it changed)
+                convolve(m_filter[ear].taps.data(), m_crossfade ? m_previous[ear].taps.data() : nullptr, m_line[ear].data(),
+                    out[ear], count);
+                const float gainStep = gainTo[ear] - gainFrom[ear];
+                for (int j = 0; j < count; ++j) {
+                    out[ear][j] *= gainFrom[ear] + gainStep * (static_cast<float>(j + 1) / static_cast<float>(count));
+                }
+            }
+            // Keep the newest kTaps - 1 samples at the front for the next block
+            auto &line = m_line[ear];
+            std::copy(line.begin() + count, line.begin() + count + (hrtf::kTaps - 1), line.begin());
         }
         m_gain[0] = gainTo[0];
         m_gain[1] = gainTo[1];

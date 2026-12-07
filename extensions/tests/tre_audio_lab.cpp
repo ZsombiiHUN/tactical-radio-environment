@@ -1147,6 +1147,45 @@ void testBinaural() {
         check(std::fabs(settled + 20.0f) < 0.5f, "a volume change reaches its new level", fmt("%.2f dB (intended -20 dB)", settled));
     }
     {
+        // Every instruction set this CPU supports (SSE, AVX2 + FMA, AVX-512) gives the same sound as the plain C++ one:
+        // a moving voice (filter crossfades), a near voice, volume changes and silent stretches.
+        const Signal voice = speechLike(1.0f, 0.3f);
+        auto renderAt = [&](const tre::dsp::SimdLevel level, Signal &l, Signal &r) {
+            tre::dsp::setSimdLevel(level);
+            tre::dsp::Binaural state;
+            l.assign(voice.size(), 0.0f);
+            r.assign(voice.size(), 0.0f);
+            for (size_t start = 0; start < voice.size(); start += 480) {
+                const int frames = static_cast<int>(std::min<size_t>(480, voice.size() - start));
+                const size_t callback = start / 480;
+                const float azimuth = 200.0f * static_cast<float>(start) / kSampleRate;
+                const float gain = (callback % 20 < 3) ? 0.0f : (callback % 7 < 4 ? 1.0f : 0.3f);
+                state.process(voice.data() + start, l.data() + start, r.data() + start, frames, headDirection(azimuth, 15.0f),
+                    callback < 50 ? 4.0f : 0.4f, gain, callback < 30 ? 20000.0f : 5000.0f);
+            }
+        };
+        const tre::dsp::SimdLevel best = tre::dsp::detectedSimdLevel();
+        Signal refLeft, refRight;
+        renderAt(tre::dsp::SimdLevel::scalar, refLeft, refRight);
+        float peak = 1e-6f;
+        for (size_t i = 0; i < refLeft.size(); ++i) {
+            peak = std::max(peak, std::max(std::fabs(refLeft[i]), std::fabs(refRight[i])));
+        }
+        for (int level = static_cast<int>(tre::dsp::SimdLevel::sse); level <= static_cast<int>(best); ++level) {
+            Signal l, r;
+            renderAt(static_cast<tre::dsp::SimdLevel>(level), l, r);
+            float difference = 0.0f;
+            for (size_t i = 0; i < l.size(); ++i) {
+                difference = std::max(difference, std::max(std::fabs(l[i] - refLeft[i]), std::fabs(r[i] - refRight[i])));
+            }
+            const std::string name = std::string("HRTF with ") + tre::dsp::simdLevelName(static_cast<tre::dsp::SimdLevel>(level))
+                + " sounds the same as without";
+            check(difference <= peak * 1e-4f, name, fmt("largest difference %.1f dB below the peak", -db(difference / peak)));
+        }
+        tre::dsp::setSimdLevel(best);
+        std::printf("       (HRTF instruction set on this CPU: %s)\n", tre::dsp::simdLevelName(tre::dsp::activeSimdLevel()));
+    }
+    {
         // CPU cost: 32 voices talking at once.
         const Signal voice = speechLike(1.0f, 0.3f);
         std::vector<tre::dsp::Binaural> voices(32);
