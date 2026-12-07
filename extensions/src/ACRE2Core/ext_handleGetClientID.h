@@ -12,11 +12,15 @@
 #include "TextMessage.h"
 
 RPC_FUNCTION(ext_handleGetClientID) {
+    const std::string netId = vMessage->getParameterAsString(1);
+    if (netId.empty()) {
+        return acre::Result::error;
+    }
     CEngine::getInstance()->getGameServer()->sendMessage(
         CTextMessage::formatNewMessage("handleGetClientID",
             "%d,%s,",
             vMessage->getParameterAsInt(0),
-            vMessage->getParameter(1)
+            netId.c_str()
         )
     );
     return acre::Result::ok;

@@ -13,24 +13,33 @@
 
 
 
-//
-// Handle a command event
-//
-void ts3plugin_onPluginCommandEvent(uint64 serverConnectionHandlerID, const char* pluginName, const char* pluginCommand) {
-    //LOG("[%s], [%s]", pluginName, pluginCommand);
-
-    if (pluginName && pluginCommand) {
-        // this we pass to a custom TS3 IServer to handle the damn messages
-        if (strstr(pluginName, "tre") != NULL && CEngine::getInstance()->getExternalServer() ) {
-            CEngine::getInstance()->getExternalServer()->handleMessage((unsigned char *)pluginCommand);
+namespace {
+    // Plugin commands from other clients' TRE plugins (tre_win64 / tre_win32). CCommandServer only runs the commands
+    // TRE plugins send each other, and with a known sender only those about the sender.
+    void handlePluginCommand(const char *const pluginName, const char *const pluginCommand, const bool invokerKnown, const anyID invokerClientID) {
+        if (pluginName == nullptr || pluginCommand == nullptr || strstr(pluginName, "tre") == nullptr) {
+            return;
+        }
+        CCommandServer *const server = static_cast<CCommandServer *>(CEngine::getInstance()->getExternalServer());
+        if (server != nullptr) {
+            server->handleRemoteMessage(pluginCommand, invokerKnown, static_cast<uint32_t>(invokerClientID));
         }
     }
+}
+
+//
+// Handle a command event (TeamSpeak plugin API before 23: the sender is not known)
+//
+void ts3plugin_onPluginCommandEvent(uint64 serverConnectionHandlerID, const char* pluginName, const char* pluginCommand) {
+    (void) serverConnectionHandlerID;
+    handlePluginCommand(pluginName, pluginCommand, false, 0);
 }
 
 // API Compatibility
 // v23
 void ts3plugin_onPluginCommandEvent_v23(uint64 serverConnectionHandlerID, const char* pluginName, const char* pluginCommand, anyID invokerClientID, const char* invokerName, const char* invokerUniqueIdentity) {
-    //LOG("[%s], [%s]", invokerName, invokerUniqueIdentity);
-
-    ts3plugin_onPluginCommandEvent(serverConnectionHandlerID, pluginName, pluginCommand);
+    (void) serverConnectionHandlerID;
+    (void) invokerName;
+    (void) invokerUniqueIdentity;
+    handlePluginCommand(pluginName, pluginCommand, true, invokerClientID);
 }
