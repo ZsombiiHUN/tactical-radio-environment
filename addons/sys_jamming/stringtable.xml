@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project name="TRE">
+    <Package name="sys_jamming">
+        <Key ID="STR_TRE_sys_jamming_affectOwnSide_description">
+            <English>Realistic: a jammer jams every radio on its band, its own side's too. Off: each jammer spares the sides it was given (by default the side of its crew or carrier).</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_affectOwnSide_displayName">
+            <English>Jammers affect every side</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_bandMax_displayName">
+            <English>Band to (MHz)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_bandMin_displayName">
+            <English>Band from (MHz)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_band_all">
+            <English>Everything, 30-2500 MHz</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_band_bf888s">
+            <English>UHF civilian, 400-470 MHz (BF-888S)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_band_description">
+            <English>Frequencies the jammer covers. Radios tuned outside the band are not affected. A narrower band jams each channel harder.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_band_displayName">
+            <English>Band</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_band_prc343">
+            <English>2.4 GHz (PRC-343)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_band_uhf">
+            <English>UHF, 225-512 MHz</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_band_vhfLow">
+            <English>VHF low, 30-88 MHz (SINCGARS, PRC-77, SEM 52/70)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_band_vhfUhf">
+            <English>VHF and UHF, 30-512 MHz (all military radios but the PRC-343)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_category">
+            <English>Jamming</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_cutoff_description">
+            <English>Jammers farther away than this from a radio are not computed. They fade out over the last 20 % of this distance.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_cutoff_displayName">
+            <English>Jammer cut-off distance (m)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_enabled_description">
+            <English>Jammers placed by the mission or Zeus degrade radios near them. Off: jammers do nothing.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_enabled_displayName">
+            <English>Jamming</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_height_description">
+            <English>Height of the jammer's antenna above the top of its object. -1: 1 m.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_height_displayName">
+            <English>Antenna height (m)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_moduleJammer_description">
+            <English>Puts a radio jammer on every synchronised object (vehicle, tower, any object), or on the module itself when nothing is synchronised. Radios near it on the jammed band lose range; analog radios hiss, digital ones drop out.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_moduleJammer_displayName">
+            <English>Radio Jammer</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_on_description">
+            <English>The jammer starts switched on. Scripts can switch it with tre_api_fnc_setJammerState.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_on_displayName">
+            <English>On</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_power_description">
+            <English>Transmit power of the jammer. A barrage jammer spreads it over its whole band.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_power_displayName">
+            <English>Power (W)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_rangeHandheld_displayName">
+            <English>Range under jamming: handheld radios</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_rangeManpack_displayName">
+            <English>Range under jamming: manpack radios</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_rangeVehicle_displayName">
+            <English>Range under jamming: vehicle radios</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_range_description">
+            <English>Multiplies the distance a transmission from this kind of radio still gets through near a jammer. 1 = as computed (about 0.2, 0.35 and 0.6 times the listener's distance to a 2 kW tower jammer for a handheld, a manpack and a vehicle radio).</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_sides_description">
+            <English>Side whose radios the jammer leaves alone (unless the server makes jammers affect every side).</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_sides_displayName">
+            <English>Not affected</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_sides_nobody">
+            <English>Nobody</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_sides_owner">
+            <English>Its crew's or carrier's side</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_strength_description">
+            <English>Multiplies the power of every jammer. Twice the power shortens the range a jammed radio keeps by about 16 %.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_strength_displayName">
+            <English>Jammer strength</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_zeusModuleJammer_displayName">
+            <English>Radio Jammer</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_zeus_added">
+            <English>Radio jammer added</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_zeus_placeOnObject">
+            <English>Place the radio jammer on an object</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_zeus_removed">
+            <English>Radio jammer removed</English>
+        </Key>
+    </Package>
+</Project>

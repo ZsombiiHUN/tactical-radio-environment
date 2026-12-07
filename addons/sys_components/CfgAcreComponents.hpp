@@ -13,6 +13,10 @@ class CfgAcreComponents {
 
         sensitivityMin = -116;
         sensitivityMax = -86; // sensitivityMin + 30 dB: the plugin's radio sound goes from the noise floor to fully quieted over 30 dB
+        // Jamming (sys_jamming): the squelch level is tre_squelchBase (dBm) plus the squelch value of the current
+        // channel ("channel"), of the radio's state ("state") or nothing ("none")
+        tre_squelchBase = -116;
+        tre_squelchSource = "channel";
 
         isDeployable = 0;
         deployedVehicleClass = "";

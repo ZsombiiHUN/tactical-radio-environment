@@ -1,0 +1,17 @@
+PREP(addJammer);
+PREP(applyJamming);
+PREP(getActiveJammers);
+PREP(getJamming);
+PREP(getJammingAt);
+PREP(getSquelchLevel);
+PREP(handleJammingReturn);
+PREP(jammedSignal);
+PREP(jammerAntennaPosition);
+PREP(moduleJammer);
+PREP(noisePFH);
+PREP(radioRangeFactor);
+PREP(removeJammer);
+PREP(serverCleanup);
+PREP(serverSetJammer);
+PREP(setJammerState);
+PREP(zeusModuleJammer);

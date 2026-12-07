@@ -141,6 +141,11 @@ class CfgFunctions {
             PATHTO_FNC(getVOIPServerUID);
             PATHTO_FNC(isVOIPConnected);
         };
+        class Jamming {
+            PATHTO_FNC(addJammer);
+            PATHTO_FNC(removeJammer);
+            PATHTO_FNC(setJammerState);
+        };
     };
 
 

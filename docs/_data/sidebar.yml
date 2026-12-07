@@ -201,6 +201,10 @@ entries:
       url: /wiki/frameworks/custom-signal-processing
       output: web, pdf
 
+    - title: Radio Jamming
+      url: /wiki/frameworks/radio-jamming
+      output: web, pdf
+
     - title: Spectator Displays
       url: /wiki/frameworks/spectator-displays
       output: web, pdf
