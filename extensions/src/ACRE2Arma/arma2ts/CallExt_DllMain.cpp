@@ -203,7 +203,9 @@ namespace {
 
     private:
         static std::string openPipe(const char *name, const char *label, HANDLE &handle) {
-            handle = CreateFileA(name, GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr);
+            // SECURITY_IDENTIFICATION: whoever serves the pipe may see who we are, but cannot act as us
+            handle = CreateFileA(name, GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+                FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr);
             if (handle == INVALID_HANDLE_VALUE) {
                 const std::string what = std::string(label) + " CreateFileA";
                 return winError(what.c_str(), GetLastError());

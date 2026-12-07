@@ -288,19 +288,8 @@ Resampler::Resampler(const int factor) : m_factor(factor), m_length(kTapsPerPhas
 }
 
 float Resampler::dot(const float *a, const float *b, const int count) {
-    // four independent sums so the compiler can vectorise
-    float s0 = 0.0f, s1 = 0.0f, s2 = 0.0f, s3 = 0.0f;
-    int k = 0;
-    for (; k + 4 <= count; k += 4) {
-        s0 += a[k] * b[k];
-        s1 += a[k + 1] * b[k + 1];
-        s2 += a[k + 2] * b[k + 2];
-        s3 += a[k + 3] * b[k + 3];
-    }
-    for (; k < count; ++k) {
-        s0 += a[k] * b[k];
-    }
-    return (s0 + s1) + (s2 + s3);
+    // SSE / AVX2 / AVX-512 as the CPU allows (MSVC does not vectorise a float sum by itself without /fp:fast)
+    return dotProduct(a, b, count);
 }
 
 void Resampler::reset() {
@@ -802,6 +791,7 @@ void RadioVoice::process(float *samples, const int count, const float quality, c
 }
 
 void RadioVoice::process(float *samples, const int count, const float quality, const RadioSetup &setup, const bool noise, const bool loudSpeaker) {
+    const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     if (!m_configured || setup != m_setup) {
         configure(setup);
     }
@@ -837,7 +827,7 @@ void RadioVoice::process(float *samples, const int count, const float quality, c
         if (loudSpeaker) {
             y = m_speakerHigh.process(m_speakerPeak.process(m_speakerLow2.process(m_speakerLow1.process(y))));
             if (m_speakerDrive > 0.0f) {
-                y = std::tanh(m_speakerDrive * y) / m_speakerDrive;
+                y = fastTanh(m_speakerDrive * y) / m_speakerDrive;
             }
             y *= kSpeakerGain * m_speakerNorm;
         }

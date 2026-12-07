@@ -1,4 +1,5 @@
 #include "SoundEngine.h"
+#include "AudioDsp.h"
 #include "AcreSettings.h"
 #include "Engine.h"
 
@@ -9,6 +10,7 @@ CSoundEngine::CSoundEngine( void ) {
 }
 
 acre::Result CSoundEngine::onEditPlaybackVoiceDataEvent(acre::id_t id, short* samples, int sampleCount, int channels) {
+    const tre::dsp::DenormalGuard denormals; // all audio processing below, restored for TeamSpeak on return
     if (CEngine::getInstance()->getSoundSystemOverride())
         return acre::Result::ok;
     if (!CEngine::getInstance()->getGameServer())
@@ -68,6 +70,7 @@ acre::Result CSoundEngine::onEditPostProcessVoiceDataEvent(acre::id_t id, short*
 }
 
 acre::Result CSoundEngine::onEditMixedPlaybackVoiceDataEvent(short* samples, int sampleCount, int channels, const unsigned int speakerMask) {
+    const tre::dsp::DenormalGuard denormals; // all audio processing below, restored for TeamSpeak on return
     if (CEngine::getInstance()->getSoundSystemOverride())
         return acre::Result::ok;
     if (!CEngine::getInstance()->getGameServer())

@@ -5,10 +5,35 @@
 #include <cmath>
 
 #if defined(_M_X64) || defined(_M_AMD64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1) || defined(__SSE__)
-#include <xmmintrin.h>
 #define TRE_DSP_SSE 1
 #else
 #define TRE_DSP_SSE 0
+#endif
+
+// AVX2 + FMA and AVX-512 kernels for the HRTF convolution, picked at run time from what the CPU and the operating
+// system support (the build itself targets SSE2 only, so TRE still runs on any x86 CPU). AVX-512 only in 64-bit builds.
+#if TRE_DSP_SSE
+#define TRE_DSP_AVX2 1
+#if defined(_M_X64) || defined(_M_AMD64) || defined(__x86_64__)
+#define TRE_DSP_AVX512 1
+#else
+#define TRE_DSP_AVX512 0
+#endif
+#include <immintrin.h>
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+// MSVC compiles any intrinsic in any function
+#define TRE_TARGET_AVX2
+#define TRE_TARGET_AVX512
+#else
+#include <cpuid.h>
+// GCC and Clang need the instruction set enabled per function
+#define TRE_TARGET_AVX2 __attribute__((target("avx2,fma")))
+#define TRE_TARGET_AVX512 __attribute__((target("avx512f,avx2,fma")))
+#endif
+#else
+#define TRE_DSP_AVX2 0
+#define TRE_DSP_AVX512 0
 #endif
 
 namespace tre {
@@ -40,6 +65,17 @@ namespace {
 
     constexpr int kSmoothBlock = 32;
     const float kCutoffSmooth = 1.0f - std::exp(-static_cast<float>(kSmoothBlock) / (0.05f * kSampleRate));
+
+    // Glides a cutoff frequency towards its target in equal steps on a log scale (one step per smoothing block).
+    // Snaps to the target once within 0.1 % (inaudible), so a steady cutoff stays bit-identical and the filter
+    // design below it can be skipped instead of being recomputed every block.
+    inline float glideCutoff(const float current, const float target) {
+        if (current == target) {
+            return target;
+        }
+        const float next = current * std::pow(target / current, kCutoffSmooth);
+        return std::fabs(next - target) <= target * 1e-3f ? target : next;
+    }
 
     constexpr float kHeadRadius = 0.0875f;
     constexpr float kSpeedOfSound = 343.0f;
@@ -178,7 +214,7 @@ float softClip(const float x) {
     if (magnitude <= 0.5f) {
         return x;
     }
-    const float limited = 0.5f + 0.5f * std::tanh((magnitude - 0.5f) / 0.5f);
+    const float limited = 0.5f + 0.5f * fastTanh((magnitude - 0.5f) / 0.5f);
     return x < 0.0f ? -limited : limited;
 }
 
@@ -187,7 +223,7 @@ float safetyClip(const float x) {
     if (magnitude <= 0.9f) {
         return x;
     }
-    const float limited = 0.9f + 0.1f * std::tanh((magnitude - 0.9f) / 0.1f);
+    const float limited = 0.9f + 0.1f * fastTanh((magnitude - 0.9f) / 0.1f);
     return x < 0.0f ? -limited : limited;
 }
 
@@ -201,15 +237,20 @@ float occlusionCutoff(const float occlusion) {
 void OcclusionFilter::reset() {
     m_lowPass.reset();
     m_cutoff = 20000.0f;
+    m_designedCutoff = -1.0f;
     m_active = false;
 }
 
 void OcclusionFilter::process(float *samples, const int count, const float occlusion) {
+    const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     const float target = occlusionCutoff(occlusion);
     for (int start = 0; start < count; start += kSmoothBlock) {
-        m_cutoff *= std::pow(target / m_cutoff, kCutoffSmooth);
+        m_cutoff = glideCutoff(m_cutoff, target);
         const bool bypass = (m_cutoff >= 16000.0f) && (target >= 16000.0f);
-        m_lowPass.lowPass(std::min(m_cutoff, 20000.0f), 0.6f);
+        if (m_cutoff != m_designedCutoff) {
+            m_lowPass.lowPass(std::min(m_cutoff, 20000.0f), 0.6f);
+            m_designedCutoff = m_cutoff;
+        }
         m_active = !bypass;
         const int end = std::min(count, start + kSmoothBlock);
         for (int i = start; i < end; ++i) {
@@ -258,6 +299,7 @@ void CabinFilter::design(const float amount) {
 }
 
 void CabinFilter::process(float *samples, const int count, const float amount) {
+    const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     const float target = clamp01(amount);
     for (int start = 0; start < count; start += kSmoothBlock) {
         m_amount += (target - m_amount) * kCutoffSmooth;
@@ -318,9 +360,11 @@ void SpatialPost::reset() {
     }
     m_writePos = 0;
     m_cutoff = 20000.0f;
+    m_designedCutoff = -1.0f;
 }
 
 void SpatialPost::process(short *samples, const int frames, const int channels, const float cutoff, const float lateral) {
+    const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     if (channels <= 0 || channels > kMaxChannels || samples == nullptr) {
         return;
     }
@@ -334,10 +378,14 @@ void SpatialPost::process(short *samples, const int frames, const int channels, 
     const float targetCutoff = std::min(20000.0f, std::max(200.0f, cutoff));
 
     for (int start = 0; start < frames; start += kSmoothBlock) {
-        m_cutoff *= std::pow(targetCutoff / m_cutoff, kCutoffSmooth);
+        m_cutoff = glideCutoff(m_cutoff, targetCutoff);
         const bool bypass = m_cutoff >= 15500.0f && targetCutoff >= 15500.0f;
-        for (int c = 0; c < channels; ++c) {
-            m_lowPass[c].setCutoff(m_cutoff);
+        if (m_cutoff != m_designedCutoff) {
+            // Set on every channel slot (not only the current count), so a change of channel count finds them up to date
+            for (auto &filter : m_lowPass) {
+                filter.setCutoff(m_cutoff);
+            }
+            m_designedCutoff = m_cutoff;
         }
         const int end = std::min(frames, start + kSmoothBlock);
         for (int f = start; f < end; ++f) {
@@ -454,23 +502,21 @@ namespace {
     const float kDirectionSmooth = timeCoefficient(0.025f, kSampleRate / static_cast<float>(Binaural::kBlock));
     const float kGainSmooth = timeCoefficient(0.020f, kSampleRate / static_cast<float>(Binaural::kBlock));
     constexpr float kDelayGlide = 0.02f;    // samples per sample
+    constexpr float kSilentGain = 1e-5f;    // -100 dB: a gain gliding below this is silence
+    constexpr float kDelaySettled = 1e-5f;  // samples: an interaural delay this close to its target has arrived
     const float kFilterChange = std::cos(0.2f / kRadToDeg);
 
-    // Dot product of two kTaps arrays (the HRTF convolution, most of the CPU time).
-    // Unaligned loads: heap objects are only 8-byte aligned on 32-bit Windows.
-    inline float dotTaps(const float *a, const float *b) {
-#if TRE_DSP_SSE
-        __m128 s0 = _mm_setzero_ps();
-        __m128 s1 = _mm_setzero_ps();
-        for (int i = 0; i < hrtf::kTaps; i += 8) {
-            s0 = _mm_add_ps(s0, _mm_mul_ps(_mm_loadu_ps(a + i), _mm_loadu_ps(b + i)));
-            s1 = _mm_add_ps(s1, _mm_mul_ps(_mm_loadu_ps(a + i + 4), _mm_loadu_ps(b + i + 4)));
-        }
-        __m128 sum = _mm_add_ps(s0, s1);
-        sum = _mm_add_ps(sum, _mm_movehl_ps(sum, sum));
-        sum = _mm_add_ss(sum, _mm_shuffle_ps(sum, sum, 1));
-        return _mm_cvtss_f32(sum);
-#else
+    // ---- HRTF convolution kernels (most of the CPU time)
+    // Each computes, for j in [0, count): out[j] = dot(taps, line + j) over kTaps samples. With `previous`, the output
+    // crossfades from the previous filter to the new one across the block: old + (new - old) * (j + 1) / count.
+    // Unaligned loads throughout: heap objects are only 8-byte aligned on 32-bit Windows.
+    static_assert(hrtf::kTaps % 32 == 0, "the convolution kernels need a multiple of 32 taps");
+
+    inline float crossfade(const float old, const float current, const int j, const int count) {
+        return old + (current - old) * (static_cast<float>(j + 1) / static_cast<float>(count));
+    }
+
+    inline float dotScalar(const float *a, const float *b) {
         float s0 = 0.0f, s1 = 0.0f, s2 = 0.0f, s3 = 0.0f;
         for (int i = 0; i < hrtf::kTaps; i += 4) {
             s0 += a[i] * b[i];
@@ -479,9 +525,338 @@ namespace {
             s3 += a[i + 3] * b[i + 3];
         }
         return (s0 + s1) + (s2 + s3);
+    }
+
+    void convolveScalar(const float *taps, const float *previous, const float *line, float *out, const int count) {
+        for (int j = 0; j < count; ++j) {
+            const float y = dotScalar(taps, line + j);
+            out[j] = previous ? crossfade(dotScalar(previous, line + j), y, j, count) : y;
+        }
+    }
+
+#if TRE_DSP_SSE
+    inline float sum128(__m128 v) {
+        v = _mm_add_ps(v, _mm_movehl_ps(v, v));
+        v = _mm_add_ss(v, _mm_shuffle_ps(v, v, 1));
+        return _mm_cvtss_f32(v);
+    }
+
+    inline float dotSse(const float *a, const float *b) {
+        __m128 s0 = _mm_setzero_ps();
+        __m128 s1 = _mm_setzero_ps();
+        for (int i = 0; i < hrtf::kTaps; i += 8) {
+            s0 = _mm_add_ps(s0, _mm_mul_ps(_mm_loadu_ps(a + i), _mm_loadu_ps(b + i)));
+            s1 = _mm_add_ps(s1, _mm_mul_ps(_mm_loadu_ps(a + i + 4), _mm_loadu_ps(b + i + 4)));
+        }
+        return sum128(_mm_add_ps(s0, s1));
+    }
+
+    void convolveSse(const float *taps, const float *previous, const float *line, float *out, const int count) {
+        for (int j = 0; j < count; ++j) {
+            const float y = dotSse(taps, line + j);
+            out[j] = previous ? crossfade(dotSse(previous, line + j), y, j, count) : y;
+        }
+    }
+#endif
+
+#if TRE_DSP_AVX2
+    TRE_TARGET_AVX2 inline float sum256(const __m256 v) {
+        __m128 s = _mm_add_ps(_mm256_castps256_ps128(v), _mm256_extractf128_ps(v, 1));
+        s = _mm_add_ps(s, _mm_movehl_ps(s, s));
+        s = _mm_add_ss(s, _mm_shuffle_ps(s, s, 1));
+        return _mm_cvtss_f32(s);
+    }
+
+    TRE_TARGET_AVX2 void convolveAvx2(const float *taps, const float *previous, const float *line, float *out, const int count) {
+        if (previous == nullptr) {
+            for (int j = 0; j < count; ++j) {
+                const float *window = line + j;
+                __m256 s0 = _mm256_setzero_ps();
+                __m256 s1 = _mm256_setzero_ps();
+                for (int i = 0; i < hrtf::kTaps; i += 16) {
+                    s0 = _mm256_fmadd_ps(_mm256_loadu_ps(taps + i), _mm256_loadu_ps(window + i), s0);
+                    s1 = _mm256_fmadd_ps(_mm256_loadu_ps(taps + i + 8), _mm256_loadu_ps(window + i + 8), s1);
+                }
+                out[j] = sum256(_mm256_add_ps(s0, s1));
+            }
+        } else {
+            // Both filters in one pass: each window sample is loaded once for the two of them
+            for (int j = 0; j < count; ++j) {
+                const float *window = line + j;
+                __m256 s0 = _mm256_setzero_ps(), s1 = _mm256_setzero_ps();
+                __m256 p0 = _mm256_setzero_ps(), p1 = _mm256_setzero_ps();
+                for (int i = 0; i < hrtf::kTaps; i += 16) {
+                    const __m256 x0 = _mm256_loadu_ps(window + i);
+                    const __m256 x1 = _mm256_loadu_ps(window + i + 8);
+                    s0 = _mm256_fmadd_ps(_mm256_loadu_ps(taps + i), x0, s0);
+                    s1 = _mm256_fmadd_ps(_mm256_loadu_ps(taps + i + 8), x1, s1);
+                    p0 = _mm256_fmadd_ps(_mm256_loadu_ps(previous + i), x0, p0);
+                    p1 = _mm256_fmadd_ps(_mm256_loadu_ps(previous + i + 8), x1, p1);
+                }
+                out[j] = crossfade(sum256(_mm256_add_ps(p0, p1)), sum256(_mm256_add_ps(s0, s1)), j, count);
+            }
+        }
+        _mm256_zeroupper(); // no AVX-SSE transition penalty in the SSE2 code that follows
+    }
+#endif
+
+#if TRE_DSP_AVX512
+    TRE_TARGET_AVX512 void convolveAvx512(const float *taps, const float *previous, const float *line, float *out, const int count) {
+        if (previous == nullptr) {
+            for (int j = 0; j < count; ++j) {
+                const float *window = line + j;
+                __m512 s0 = _mm512_setzero_ps();
+                __m512 s1 = _mm512_setzero_ps();
+                for (int i = 0; i < hrtf::kTaps; i += 32) {
+                    s0 = _mm512_fmadd_ps(_mm512_loadu_ps(taps + i), _mm512_loadu_ps(window + i), s0);
+                    s1 = _mm512_fmadd_ps(_mm512_loadu_ps(taps + i + 16), _mm512_loadu_ps(window + i + 16), s1);
+                }
+                out[j] = _mm512_reduce_add_ps(_mm512_add_ps(s0, s1));
+            }
+        } else {
+            for (int j = 0; j < count; ++j) {
+                const float *window = line + j;
+                __m512 s0 = _mm512_setzero_ps(), s1 = _mm512_setzero_ps();
+                __m512 p0 = _mm512_setzero_ps(), p1 = _mm512_setzero_ps();
+                for (int i = 0; i < hrtf::kTaps; i += 32) {
+                    const __m512 x0 = _mm512_loadu_ps(window + i);
+                    const __m512 x1 = _mm512_loadu_ps(window + i + 16);
+                    s0 = _mm512_fmadd_ps(_mm512_loadu_ps(taps + i), x0, s0);
+                    s1 = _mm512_fmadd_ps(_mm512_loadu_ps(taps + i + 16), x1, s1);
+                    p0 = _mm512_fmadd_ps(_mm512_loadu_ps(previous + i), x0, p0);
+                    p1 = _mm512_fmadd_ps(_mm512_loadu_ps(previous + i + 16), x1, p1);
+                }
+                out[j] = crossfade(_mm512_reduce_add_ps(_mm512_add_ps(p0, p1)), _mm512_reduce_add_ps(_mm512_add_ps(s0, s1)), j, count);
+            }
+        }
+        _mm256_zeroupper();
+    }
+#endif
+
+    // ---- CPU feature detection
+#if TRE_DSP_SSE
+    void cpuid(const unsigned leaf, const unsigned subleaf, unsigned (&registers)[4]) {
+#if defined(_MSC_VER) && !defined(__clang__)
+        int values[4];
+        __cpuidex(values, static_cast<int>(leaf), static_cast<int>(subleaf));
+        for (int i = 0; i < 4; ++i) {
+            registers[i] = static_cast<unsigned>(values[i]);
+        }
+#else
+        if (!__get_cpuid_count(leaf, subleaf, &registers[0], &registers[1], &registers[2], &registers[3])) {
+            registers[0] = registers[1] = registers[2] = registers[3] = 0u;
+        }
 #endif
     }
-    static_assert(hrtf::kTaps % 8 == 0, "dotTaps needs a multiple of 8 taps");
+
+    // Register state the operating system saves on a context switch (XCR0). Only valid when OSXSAVE is set.
+    uint64_t enabledRegisterState() {
+#if defined(_MSC_VER) && !defined(__clang__)
+        return static_cast<uint64_t>(_xgetbv(0));
+#else
+        uint32_t low = 0, high = 0;
+        __asm__ volatile("xgetbv" : "=a"(low), "=d"(high) : "c"(0));
+        return (static_cast<uint64_t>(high) << 32) | low;
+#endif
+    }
+#endif
+
+    SimdLevel detectSimdLevel() {
+#if TRE_DSP_SSE
+        unsigned r[4];
+        cpuid(0, 0, r);
+        const unsigned maxLeaf = r[0];
+        cpuid(1, 0, r);
+        const bool fma = (r[2] & (1u << 12)) != 0;
+        const bool osxsave = (r[2] & (1u << 27)) != 0;
+        const bool avx = (r[2] & (1u << 28)) != 0;
+        if (maxLeaf < 7 || !fma || !osxsave || !avx) {
+            return SimdLevel::sse;
+        }
+        const uint64_t state = enabledRegisterState();
+        if ((state & 0x6u) != 0x6u) { // XMM and YMM state
+            return SimdLevel::sse;
+        }
+        cpuid(7, 0, r);
+        if ((r[1] & (1u << 5)) == 0) { // AVX2
+            return SimdLevel::sse;
+        }
+#if TRE_DSP_AVX512
+        // AVX-512F, with the opmask and both halves of the ZMM registers saved by the OS
+        if ((r[1] & (1u << 16)) != 0 && (state & 0xE6u) == 0xE6u) {
+            return SimdLevel::avx512;
+        }
+#endif
+        return SimdLevel::avx2;
+#else
+        return SimdLevel::scalar;
+#endif
+    }
+
+    struct SimdState {
+        SimdState() : detected(detectSimdLevel()), active(static_cast<int>(detected)) {}
+        const SimdLevel detected;
+        std::atomic<int> active;
+    };
+
+    SimdState &simdState() {
+        static SimdState state; // detected once, thread-safe
+        return state;
+    }
+
+    void convolve(const float *taps, const float *previous, const float *line, float *out, const int count) {
+        switch (static_cast<SimdLevel>(simdState().active.load(std::memory_order_relaxed))) {
+#if TRE_DSP_AVX512
+            case SimdLevel::avx512:
+                convolveAvx512(taps, previous, line, out, count);
+                return;
+#endif
+#if TRE_DSP_AVX2
+            case SimdLevel::avx2:
+                convolveAvx2(taps, previous, line, out, count);
+                return;
+#endif
+#if TRE_DSP_SSE
+            case SimdLevel::sse:
+                convolveSse(taps, previous, line, out, count);
+                return;
+#endif
+            default:
+                convolveScalar(taps, previous, line, out, count);
+                return;
+        }
+    }
+}
+
+// ---- Dot product of any length (the radio codecs' resamplers: 40, 120 and 240 taps)
+namespace {
+    float dotAnyScalar(const float *a, const float *b, const int count) {
+        float s0 = 0.0f, s1 = 0.0f, s2 = 0.0f, s3 = 0.0f;
+        int i = 0;
+        for (; i + 4 <= count; i += 4) {
+            s0 += a[i] * b[i];
+            s1 += a[i + 1] * b[i + 1];
+            s2 += a[i + 2] * b[i + 2];
+            s3 += a[i + 3] * b[i + 3];
+        }
+        for (; i < count; ++i) {
+            s0 += a[i] * b[i];
+        }
+        return (s0 + s1) + (s2 + s3);
+    }
+
+#if TRE_DSP_SSE
+    float dotAnySse(const float *a, const float *b, const int count) {
+        __m128 s0 = _mm_setzero_ps();
+        __m128 s1 = _mm_setzero_ps();
+        int i = 0;
+        for (; i + 8 <= count; i += 8) {
+            s0 = _mm_add_ps(s0, _mm_mul_ps(_mm_loadu_ps(a + i), _mm_loadu_ps(b + i)));
+            s1 = _mm_add_ps(s1, _mm_mul_ps(_mm_loadu_ps(a + i + 4), _mm_loadu_ps(b + i + 4)));
+        }
+        if (i + 4 <= count) {
+            s0 = _mm_add_ps(s0, _mm_mul_ps(_mm_loadu_ps(a + i), _mm_loadu_ps(b + i)));
+            i += 4;
+        }
+        float sum = sum128(_mm_add_ps(s0, s1));
+        for (; i < count; ++i) {
+            sum += a[i] * b[i];
+        }
+        return sum;
+    }
+#endif
+
+#if TRE_DSP_AVX2
+    TRE_TARGET_AVX2 float dotAnyAvx2(const float *a, const float *b, const int count) {
+        __m256 s0 = _mm256_setzero_ps();
+        __m256 s1 = _mm256_setzero_ps();
+        int i = 0;
+        for (; i + 16 <= count; i += 16) {
+            s0 = _mm256_fmadd_ps(_mm256_loadu_ps(a + i), _mm256_loadu_ps(b + i), s0);
+            s1 = _mm256_fmadd_ps(_mm256_loadu_ps(a + i + 8), _mm256_loadu_ps(b + i + 8), s1);
+        }
+        if (i + 8 <= count) {
+            s0 = _mm256_fmadd_ps(_mm256_loadu_ps(a + i), _mm256_loadu_ps(b + i), s0);
+            i += 8;
+        }
+        float sum = sum256(_mm256_add_ps(s0, s1));
+        _mm256_zeroupper();
+        for (; i < count; ++i) {
+            sum += a[i] * b[i];
+        }
+        return sum;
+    }
+#endif
+
+#if TRE_DSP_AVX512
+    TRE_TARGET_AVX512 float dotAnyAvx512(const float *a, const float *b, const int count) {
+        __m512 s0 = _mm512_setzero_ps();
+        __m512 s1 = _mm512_setzero_ps();
+        int i = 0;
+        for (; i + 32 <= count; i += 32) {
+            s0 = _mm512_fmadd_ps(_mm512_loadu_ps(a + i), _mm512_loadu_ps(b + i), s0);
+            s1 = _mm512_fmadd_ps(_mm512_loadu_ps(a + i + 16), _mm512_loadu_ps(b + i + 16), s1);
+        }
+        if (i + 16 <= count) {
+            s0 = _mm512_fmadd_ps(_mm512_loadu_ps(a + i), _mm512_loadu_ps(b + i), s0);
+            i += 16;
+        }
+        float sum = _mm512_reduce_add_ps(_mm512_add_ps(s0, s1));
+        if (i + 8 <= count) {
+            sum += sum256(_mm256_mul_ps(_mm256_loadu_ps(a + i), _mm256_loadu_ps(b + i)));
+            i += 8;
+        }
+        _mm256_zeroupper();
+        for (; i < count; ++i) {
+            sum += a[i] * b[i];
+        }
+        return sum;
+    }
+#endif
+}
+
+float dotProduct(const float *a, const float *b, const int count) {
+    switch (static_cast<SimdLevel>(simdState().active.load(std::memory_order_relaxed))) {
+#if TRE_DSP_AVX512
+        case SimdLevel::avx512:
+            return dotAnyAvx512(a, b, count);
+#endif
+#if TRE_DSP_AVX2
+        case SimdLevel::avx2:
+            return dotAnyAvx2(a, b, count);
+#endif
+#if TRE_DSP_SSE
+        case SimdLevel::sse:
+            return dotAnySse(a, b, count);
+#endif
+        default:
+            return dotAnyScalar(a, b, count);
+    }
+}
+
+SimdLevel detectedSimdLevel() {
+    return simdState().detected;
+}
+
+SimdLevel activeSimdLevel() {
+    return static_cast<SimdLevel>(simdState().active.load(std::memory_order_relaxed));
+}
+
+SimdLevel setSimdLevel(const SimdLevel level) {
+    const int requested = std::max(static_cast<int>(SimdLevel::scalar), static_cast<int>(level));
+    const SimdLevel chosen = static_cast<SimdLevel>(std::min(requested, static_cast<int>(detectedSimdLevel())));
+    simdState().active.store(static_cast<int>(chosen), std::memory_order_relaxed);
+    return chosen;
+}
+
+const char *simdLevelName(const SimdLevel level) {
+    switch (level) {
+        case SimdLevel::sse: return "SSE";
+        case SimdLevel::avx2: return "AVX2+FMA";
+        case SimdLevel::avx512: return "AVX-512";
+        case SimdLevel::scalar:
+        default: return "scalar";
+    }
 }
 
 float hrtfItd(const HeadVector &direction) {
@@ -526,13 +901,13 @@ void Binaural::reset() {
     m_delay[0] = m_delay[1] = 0.0f;
     m_cutoff = 20000.0f;
     m_tone.setCutoff(kSampleRate);
+    m_toneCutoff = -1.0f;
     m_tone.reset();
     m_mono.fill(0.0f);
     m_monoPos = 0;
-    for (auto &history : m_history) {
-        history.fill(0.0f);
+    for (auto &line : m_line) {
+        line.fill(0.0f);
     }
-    m_historyPos = 0;
     for (auto &filter : m_filter) {
         filter.taps.fill(0.0f);
     }
@@ -542,6 +917,31 @@ void Binaural::reset() {
     m_filterDirection[0] = m_filterDirection[1] = HeadVector{};
     m_crossfade = false;
     m_filterUpdates = 0;
+    m_updated = false;
+}
+
+Binaural::FixedDelay Binaural::fixedDelay(const float delay) {
+    // The read position is m_monoPos - delay with a whole m_monoPos, so floor(m_monoPos - delay) = m_monoPos + floor(-delay)
+    // and the fraction is the same for every sample: the Catmull-Rom polynomial becomes 4 fixed weights.
+    const float position = -delay;
+    const float floorPosition = std::floor(position);
+    const float t = position - floorPosition;
+    const float t2 = t * t;
+    const float t3 = t2 * t;
+    FixedDelay fixed;
+    fixed.offset = static_cast<int>(floorPosition);
+    fixed.weight[0] = -0.5f * t + t2 - 0.5f * t3;      // x[-1]
+    fixed.weight[1] = 1.0f - 2.5f * t2 + 1.5f * t3;    // x[0]
+    fixed.weight[2] = 0.5f * t + 2.0f * t2 - 1.5f * t3; // x[1]
+    fixed.weight[3] = -0.5f * t2 + 0.5f * t3;          // x[2]
+    return fixed;
+}
+
+float Binaural::readFixed(const FixedDelay &fixed) const {
+    constexpr int mask = kHistory - 1;
+    const int i0 = m_monoPos + fixed.offset;
+    return fixed.weight[0] * m_mono[(i0 - 1) & mask] + fixed.weight[1] * m_mono[i0 & mask]
+        + fixed.weight[2] * m_mono[(i0 + 1) & mask] + fixed.weight[3] * m_mono[(i0 + 2) & mask];
 }
 
 float Binaural::readDelayed(const float delay) const {
@@ -562,6 +962,18 @@ float Binaural::readDelayed(const float delay) const {
 }
 
 void Binaural::updateFilters(const bool snap) {
+    // Everything below follows from the direction and the distance only: nothing to do while neither moves
+    // (a still voice), which saves the table lookups, trigonometry and square roots every block. Both stop
+    // changing once they have glided to their target (or as close as float rounding gets), so this also holds
+    // shortly after a voice stops moving.
+    if (!snap && m_updated && m_direction.x == m_updatedDirection.x && m_direction.y == m_updatedDirection.y
+        && m_direction.z == m_updatedDirection.z && m_distance == m_updatedDistance) {
+        return;
+    }
+    m_updated = true;
+    m_updatedDirection = m_direction;
+    m_updatedDistance = m_distance;
+
     const float distance = std::max(kMinDistance, m_distance);
     const HeadVector &centre = m_direction;
 
@@ -617,6 +1029,7 @@ void Binaural::updateFilters(const bool snap) {
 
 void Binaural::process(const float *mono, float *left, float *right, const int frames, const HeadVector &direction,
     const float distance, const float gain, const float cutoff) {
+    const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     if (frames <= 0 || mono == nullptr || left == nullptr || right == nullptr) {
         return;
     }
@@ -645,44 +1058,77 @@ void Binaural::process(const float *mono, float *left, float *right, const int f
         // Glide towards the latest direction and distance (the game sends them about every 60 ms).
         m_direction = rotateTowards(m_direction, m_targetDirection, kDirectionSmooth);
         m_distance += (m_targetDistance - m_distance) * kDirectionSmooth;
-        m_cutoff *= std::pow(targetCutoff / m_cutoff, kCutoffSmooth);
-        m_tone.setCutoff(m_cutoff);
+        m_cutoff = glideCutoff(m_cutoff, targetCutoff);
+        if (m_cutoff != m_toneCutoff) {
+            m_tone.setCutoff(m_cutoff);
+            m_toneCutoff = m_cutoff;
+        }
         const bool bypassTone = m_cutoff >= 15500.0f && targetCutoff >= 15500.0f;
 
         updateFilters(false);
 
-        const int end = std::min(frames, start + kBlock);
-        const float count = static_cast<float>(end - start);
+        const int count = std::min(frames - start, kBlock);
         float gainFrom[2], gainTo[2];
         for (int ear = 0; ear < 2; ++ear) {
             gainFrom[ear] = m_gain[ear];
-            gainTo[ear] = m_gain[ear] + (m_targetGain * m_nearGain[ear] - m_gain[ear]) * kGainSmooth;
-        }
-        for (int f = start; f < end; ++f) {
-            const float t = static_cast<float>(f - start + 1) / count;
-            const float toned = m_tone.process(mono[f]);
-            m_monoPos = (m_monoPos + 1) & (kHistory - 1);
-            m_mono[m_monoPos] = bypassTone ? mono[f] : toned;
-            m_historyPos = (m_historyPos + 1) % hrtf::kTaps;
-
-            float out[2];
-            for (int ear = 0; ear < 2; ++ear) {
-                const float step = std::min(kDelayGlide, std::max(-kDelayGlide, m_targetDelay[ear] - m_delay[ear]));
-                m_delay[ear] += step;
-                const float value = readDelayed(m_delay[ear] + kBaseDelay);
-                auto &history = m_history[ear];
-                history[m_historyPos] = value;
-                history[m_historyPos + hrtf::kTaps] = value;
-                const float *window = history.data() + m_historyPos + 1;
-                float y = dotTaps(m_filter[ear].taps.data(), window);
-                if (m_crossfade) {
-                    const float old = dotTaps(m_previous[ear].taps.data(), window);
-                    y = old + (y - old) * t;
-                }
-                out[ear] = y * (gainFrom[ear] + (gainTo[ear] - gainFrom[ear]) * t);
+            const float target = m_targetGain * m_nearGain[ear];
+            gainTo[ear] = m_gain[ear] + (target - m_gain[ear]) * kGainSmooth;
+            if (target == 0.0f && gainTo[ear] < kSilentGain) {
+                // Let a voice fading to mute reach true silence, so the block below can skip it. Only when fading
+                // out: a voice coming back with a very small gain must be able to rise from zero.
+                gainTo[ear] = 0.0f;
             }
-            left[f] = out[0];
-            right[f] = out[1];
+        }
+        // Silent for the whole block (muted, deaf, out of range): the output is zero, so skip the convolution
+        // (most of the CPU time). The delay lines keep running, so the voice comes back cleanly.
+        const bool silent = gainFrom[0] == 0.0f && gainTo[0] == 0.0f && gainFrom[1] == 0.0f && gainTo[1] == 0.0f;
+
+        // A delay that has reached its target stays put for the whole block: read it with fixed weights
+        bool steady[2];
+        FixedDelay fixed[2];
+        for (int ear = 0; ear < 2; ++ear) {
+            steady[ear] = std::fabs(m_targetDelay[ear] - m_delay[ear]) <= kDelaySettled;
+            if (steady[ear]) {
+                m_delay[ear] = m_targetDelay[ear];
+                fixed[ear] = fixedDelay(m_delay[ear] + kBaseDelay);
+            }
+        }
+
+        // Tone and interaural delay per sample, into each ear's line after the kTaps - 1 samples kept from before
+        for (int j = 0; j < count; ++j) {
+            const float x = mono[start + j];
+            const float toned = m_tone.process(x);
+            m_monoPos = (m_monoPos + 1) & (kHistory - 1);
+            m_mono[m_monoPos] = bypassTone ? x : toned;
+            for (int ear = 0; ear < 2; ++ear) {
+                float value;
+                if (steady[ear]) {
+                    value = readFixed(fixed[ear]);
+                } else {
+                    const float step = std::min(kDelayGlide, std::max(-kDelayGlide, m_targetDelay[ear] - m_delay[ear]));
+                    m_delay[ear] += step;
+                    value = readDelayed(m_delay[ear] + kBaseDelay);
+                }
+                m_line[ear][static_cast<size_t>(hrtf::kTaps - 1 + j)] = value;
+            }
+        }
+
+        float *out[2] = { left + start, right + start };
+        for (int ear = 0; ear < 2; ++ear) {
+            if (silent) {
+                std::fill(out[ear], out[ear] + count, 0.0f);
+            } else {
+                // HRTF for the whole block at once (with the crossfade from the previous filter when it changed)
+                convolve(m_filter[ear].taps.data(), m_crossfade ? m_previous[ear].taps.data() : nullptr, m_line[ear].data(),
+                    out[ear], count);
+                const float gainStep = gainTo[ear] - gainFrom[ear];
+                for (int j = 0; j < count; ++j) {
+                    out[ear][j] *= gainFrom[ear] + gainStep * (static_cast<float>(j + 1) / static_cast<float>(count));
+                }
+            }
+            // Keep the newest kTaps - 1 samples at the front for the next block
+            auto &line = m_line[ear];
+            std::copy(line.begin() + count, line.begin() + count + (hrtf::kTaps - 1), line.begin());
         }
         m_gain[0] = gainTo[0];
         m_gain[1] = gainTo[1];
@@ -791,6 +1237,7 @@ float Room::wetLevel() const {
 }
 
 bool Room::process(float *left, float *right, const int frames) {
+    const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     if (frames <= 0 || left == nullptr || right == nullptr) {
         return false;
     }
@@ -818,21 +1265,30 @@ bool Room::process(float *left, float *right, const int frames) {
     const float wet = wetLevel();
     const float earlyLevel = 0.5f + 0.5f * m_enclosure;
     const float earlyScale = std::min(4.5f, std::max(0.3f, m_size / 10.0f)) * kSampleRate / 1000.0f;
-    float tapLeft[kEarlyTaps];
-    float tapRight[kEarlyTaps];
-    for (int k = 0; k < kEarlyTaps; ++k) {
-        tapLeft[k] = kEarlyLeft[k][0] * earlyScale;
-        tapRight[k] = kEarlyRight[k][0] * earlyScale;
-    }
-    const auto readInput = [this](const float delay) {
-        constexpr int mask = kInputLength - 1;
-        const float position = static_cast<float>(m_inputPos) - delay;
+    // The early reflection delays are fixed for this callback: split each into a whole number of samples behind the
+    // write position and a fraction once here, instead of a floor and a conversion per tap per sample.
+    struct EarlyTap {
+        int offset;     // read position = write position + offset (negative: in the past)
+        float fraction; // linear interpolation towards the next newer sample
+        float gain;
+    };
+    EarlyTap tapLeft[kEarlyTaps];
+    EarlyTap tapRight[kEarlyTaps];
+    const auto makeTap = [](const float delay, const float gain) {
+        const float position = -delay;
         const float floorPosition = std::floor(position);
-        const float fraction = position - floorPosition;
-        const int i0 = static_cast<int>(floorPosition);
+        return EarlyTap{ static_cast<int>(floorPosition), position - floorPosition, gain };
+    };
+    for (int k = 0; k < kEarlyTaps; ++k) {
+        tapLeft[k] = makeTap(kEarlyLeft[k][0] * earlyScale, kEarlyLeft[k][1]);
+        tapRight[k] = makeTap(kEarlyRight[k][0] * earlyScale, kEarlyRight[k][1]);
+    }
+    const auto readInput = [this](const EarlyTap &tap) {
+        constexpr int mask = kInputLength - 1;
+        const int i0 = m_inputPos + tap.offset;
         const float a = m_input[static_cast<size_t>(i0 & mask)];
         const float b = m_input[static_cast<size_t>((i0 + 1) & mask)];
-        return a + (b - a) * fraction;
+        return a + (b - a) * tap.fraction;
     };
 
     constexpr int inputMask = kInputLength - 1;
@@ -848,8 +1304,8 @@ bool Room::process(float *left, float *right, const int frames) {
         float earlyLeft = 0.0f;
         float earlyRight = 0.0f;
         for (int k = 0; k < kEarlyTaps; ++k) {
-            earlyLeft += kEarlyLeft[k][1] * readInput(tapLeft[k]);
-            earlyRight += kEarlyRight[k][1] * readInput(tapRight[k]);
+            earlyLeft += tapLeft[k].gain * readInput(tapLeft[k]);
+            earlyRight += tapRight[k].gain * readInput(tapRight[k]);
         }
 
         // Late reverb: 8-line feedback delay network, Hadamard mixing, high frequencies decay faster.

@@ -11,16 +11,11 @@
 
 
 RPC_FUNCTION(setMuted) {
-    for (DWORD index = 0; index < vMessage->getParameterCount(); -1) {
-        if (vMessage->getParameter(index) == nullptr) {
-            break;
-        }
-
-        const acre::id_t id = static_cast<acre::id_t>(atoi((char *)vMessage->getParameter(index)));
-        index++;
-        const bool status = atoi((char *)vMessage->getParameter(index)) != 0;
-        index++;
-
+    // Pairs of client ID and mute state; an unpaired last value is ignored
+    const uint32_t count = vMessage->getParameterCount();
+    for (uint32_t index = 0; index + 1 < count; index += 2) {
+        const acre::id_t id = static_cast<acre::id_t>(vMessage->getParameterAsInt(index));
+        const bool status = vMessage->getParameterAsInt(index + 1) != 0;
         CEngine::getInstance()->getClient()->setMuted(id, status);
     }
 

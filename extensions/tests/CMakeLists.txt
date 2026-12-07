@@ -18,6 +18,14 @@ target_include_directories(tre_presence_test PRIVATE ${PROJECT_SOURCE_DIR}/src/A
 target_compile_features(tre_presence_test PRIVATE cxx_std_17)
 set_target_properties(tre_presence_test PROPERTIES FOLDER Tests)
 
+# Plugin commands from other TeamSpeak clients and messages with missing parameters (ACRE2Shared)
+set(ACRE_NAME "tre_message_test")
+acre_set_linker_options()
+add_executable(tre_message_test tre_message_test.cpp)
+target_link_libraries(tre_message_test ACRE2Shared)
+target_compile_features(tre_message_test PRIVATE cxx_std_17)
+set_target_properties(tre_message_test PROPERTIES FOLDER Tests)
+
 # TRE's radio propagation model against values worked out from the ITU-R Recommendations, and a range table
 add_executable(tre_propagation_test tre_propagation_test.cpp ${PROJECT_SOURCE_DIR}/src/ACRE2Arma/signal/models/propagation_core.cpp)
 target_include_directories(tre_propagation_test PRIVATE ${PROJECT_SOURCE_DIR}/src/ACRE2Arma/signal/models)

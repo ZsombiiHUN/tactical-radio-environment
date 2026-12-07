@@ -21,11 +21,46 @@
 #include <cstdint>
 #include <vector>
 
+#if defined(_M_X64) || defined(_M_AMD64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 1) || defined(__SSE__)
+#include <xmmintrin.h>
+#define TRE_DSP_MXCSR 1
+#else
+#define TRE_DSP_MXCSR 0
+#endif
+
 namespace tre {
 namespace dsp {
 
 constexpr float kSampleRate = 48000.0f;
 constexpr float kPi = 3.14159265358979323846f;
+
+// Flushes denormal floats to zero while in scope (SSE FTZ and DAZ), and puts the thread's previous setting back after.
+// IIR filters and delay lines fading out in a pause between words reach denormal values (below about 1e-38), and
+// many CPUs (Intel in particular) handle those 50-100 times slower: without this a radio voice costs over ten times
+// more CPU during pauses. Flushing them changes the sound by nothing audible (they are about -750 dB).
+// Used at every audio entry point; it is cheap and nests (the audio thread belongs to TeamSpeak, so it is restored).
+class DenormalGuard {
+public:
+    DenormalGuard() {
+#if TRE_DSP_MXCSR
+        m_saved = _mm_getcsr();
+        if ((m_saved & kFlushBits) != kFlushBits) {
+            _mm_setcsr(m_saved | kFlushBits);
+        }
+#endif
+    }
+    ~DenormalGuard() {
+#if TRE_DSP_MXCSR
+        // Always: also puts back the status flags our processing raised, so the caller gets its MXCSR unchanged
+        _mm_setcsr(m_saved);
+#endif
+    }
+    DenormalGuard(const DenormalGuard &) = delete;
+    DenormalGuard &operator=(const DenormalGuard &) = delete;
+private:
+    static constexpr unsigned kFlushBits = 0x8040u; // MXCSR bit 15: flush to zero, bit 6: denormals are zero
+    unsigned m_saved = 0u;
+};
 
 // Small, fast random generator (xorshift32). Each instance gets its own sequence.
 class Rng {
@@ -105,6 +140,20 @@ private:
     float m_gain = 1.0f;
 };
 
+// tanh for audio saturation: rational approximation (continued fraction, order 9/8), largest error 6.9e-6 (-103 dB,
+// below 16-bit resolution), exactly +-1 beyond |x| 6.3. Several times faster than std::tanh, and branch free.
+inline float fastTanh(float x) {
+    x = x < -7.0f ? -7.0f : (x > 7.0f ? 7.0f : x); // also keeps x^9 far from overflow
+    const float x2 = x * x;
+    const float numerator = x * (34459425.0f + x2 * (4729725.0f + x2 * (135135.0f + x2 * (990.0f + x2))));
+    const float denominator = 34459425.0f + x2 * (16216200.0f + x2 * (945945.0f + x2 * (13860.0f + x2 * 45.0f)));
+    const float y = numerator / denominator;
+    return y < -1.0f ? -1.0f : (y > 1.0f ? 1.0f : y);
+}
+
+// Dot product of two float arrays of any length, with the instruction set of activeSimdLevel().
+float dotProduct(const float *a, const float *b, int count);
+
 // Soft limiter: linear below 0.5, smooth saturation towards +-1 above.
 float softClip(float x);
 // Output safety limiter: linear below 0.9, so it only touches rare peaks.
@@ -126,6 +175,7 @@ public:
 private:
     Biquad m_lowPass;
     float m_cutoff = 20000.0f;
+    float m_designedCutoff = -1.0f; // cutoff m_lowPass was last designed for (redesigned only when it changes)
     bool m_active = false;
 };
 
@@ -179,6 +229,7 @@ private:
     std::array<OnePole, kMaxChannels> m_lowPass{};
     int m_writePos = 0;
     float m_cutoff = 20000.0f;
+    float m_designedCutoff = -1.0f; // cutoff m_lowPass was last set to (set again only when it changes)
 };
 
 // ------------------------------------------------------------------------------- 3D headphone audio
@@ -189,6 +240,22 @@ struct HeadVector {
     float y = 0.0f;
     float z = 1.0f;
 };
+
+// Instruction set used for the HRTF convolution. The best one the CPU and operating system support is picked on first
+// use (AVX-512 in 64-bit builds only); every level gives the same sound, apart from float rounding.
+enum class SimdLevel : int {
+    scalar = 0,
+    sse = 1,
+    avx2 = 2,   // AVX2 + FMA
+    avx512 = 3  // AVX-512F
+};
+// Best level of this CPU, operating system and build.
+SimdLevel detectedSimdLevel();
+// Level in use.
+SimdLevel activeSimdLevel();
+// For tests and benchmarks: use the given level, at most detectedSimdLevel(). Returns the level now in use.
+SimdLevel setSimdLevel(SimdLevel level);
+const char *simdLevelName(SimdLevel level);
 
 // Interaural time difference from the HRTF table (seconds, positive: the left ear hears it later).
 float hrtfItd(const HeadVector &direction);
@@ -227,6 +294,14 @@ public:
     float currentDelaySamples(int ear) const { return m_delay[ear]; }
     int filterUpdates() const { return m_filterUpdates; }
 private:
+    // A delay that stays the same for a block: whole-sample offset from m_monoPos and the 4 interpolation weights.
+    struct FixedDelay {
+        int offset = 0;
+        float weight[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
+    };
+    static FixedDelay fixedDelay(float delay);
+    float readFixed(const FixedDelay &fixed) const;
+
     void updateFilters(bool snap);
     float readDelayed(float delay) const;
 
@@ -241,13 +316,14 @@ private:
     float m_targetDelay[2] = { 0.0f, 0.0f };
     float m_delay[2] = { 0.0f, 0.0f };
     float m_cutoff = 20000.0f;
+    float m_toneCutoff = -1.0f; // cutoff m_tone was last set to (set again only when it changes)
     OnePole m_tone;
 
     std::array<float, kHistory> m_mono{};
     int m_monoPos = 0;
-    // Per ear: delayed input history written twice so a contiguous window of kTaps samples is always available.
-    std::array<std::array<float, 2 * hrtf::kTaps>, 2> m_history{};
-    int m_historyPos = 0;
+    // Per ear: the delayed input, oldest first. The first kTaps - 1 samples are the end of the previous block, the
+    // current block follows, so every output sample of the block has its kTaps window in one contiguous run.
+    std::array<std::array<float, hrtf::kTaps - 1 + kBlock>, 2> m_line{};
     // Per ear: current and previous filters, stored reversed (oldest sample first) for a straight dot product.
     // 16-byte aligned for SSE.
     struct alignas(16) Filter {
@@ -257,6 +333,10 @@ private:
     std::array<Filter, 2> m_previous{};
     HeadVector m_filterDirection[2];
     bool m_crossfade = false;
+    // Direction and distance updateFilters last worked from (it does nothing while they stay the same)
+    bool m_updated = false;
+    HeadVector m_updatedDirection;
+    float m_updatedDistance = 0.0f;
     int m_filterUpdates = 0;
 };
 

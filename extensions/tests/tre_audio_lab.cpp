@@ -14,6 +14,8 @@
 
 #pragma comment(lib, "xaudio2.lib")
 
+#include <intrin.h>
+
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -1147,6 +1149,64 @@ void testBinaural() {
         check(std::fabs(settled + 20.0f) < 0.5f, "a volume change reaches its new level", fmt("%.2f dB (intended -20 dB)", settled));
     }
     {
+        // Every instruction set this CPU supports (SSE, AVX2 + FMA, AVX-512) gives the same sound as the plain C++ one:
+        // a moving voice (filter crossfades), a near voice, volume changes and silent stretches.
+        const Signal voice = speechLike(1.0f, 0.3f);
+        auto renderAt = [&](const tre::dsp::SimdLevel level, Signal &l, Signal &r) {
+            tre::dsp::setSimdLevel(level);
+            tre::dsp::Binaural state;
+            l.assign(voice.size(), 0.0f);
+            r.assign(voice.size(), 0.0f);
+            for (size_t start = 0; start < voice.size(); start += 480) {
+                const int frames = static_cast<int>(std::min<size_t>(480, voice.size() - start));
+                const size_t callback = start / 480;
+                const float azimuth = 200.0f * static_cast<float>(start) / kSampleRate;
+                const float gain = (callback % 20 < 3) ? 0.0f : (callback % 7 < 4 ? 1.0f : 0.3f);
+                state.process(voice.data() + start, l.data() + start, r.data() + start, frames, headDirection(azimuth, 15.0f),
+                    callback < 50 ? 4.0f : 0.4f, gain, callback < 30 ? 20000.0f : 5000.0f);
+            }
+        };
+        const tre::dsp::SimdLevel best = tre::dsp::detectedSimdLevel();
+        Signal refLeft, refRight;
+        renderAt(tre::dsp::SimdLevel::scalar, refLeft, refRight);
+        float peak = 1e-6f;
+        for (size_t i = 0; i < refLeft.size(); ++i) {
+            peak = std::max(peak, std::max(std::fabs(refLeft[i]), std::fabs(refRight[i])));
+        }
+        for (int level = static_cast<int>(tre::dsp::SimdLevel::sse); level <= static_cast<int>(best); ++level) {
+            Signal l, r;
+            renderAt(static_cast<tre::dsp::SimdLevel>(level), l, r);
+            float difference = 0.0f;
+            for (size_t i = 0; i < l.size(); ++i) {
+                difference = std::max(difference, std::max(std::fabs(l[i] - refLeft[i]), std::fabs(r[i] - refRight[i])));
+            }
+            // std::max drops a NaN difference, so non-finite output must fail on its own
+            const bool finite = allFinite(l) && allFinite(r) && allFinite(refLeft) && allFinite(refRight);
+            const std::string name = std::string("HRTF with ") + tre::dsp::simdLevelName(static_cast<tre::dsp::SimdLevel>(level))
+                + " sounds the same as without";
+            check(finite && difference <= peak * 1e-4f, name, fmt("largest difference %.1f dB below the peak", -db(difference / peak)));
+        }
+        tre::dsp::setSimdLevel(best);
+        std::printf("       (HRTF instruction set on this CPU: %s)\n", tre::dsp::simdLevelName(tre::dsp::activeSimdLevel()));
+    }
+    {
+        // A muted voice that comes back very quiet (far away, -74 dB) must be heard, not stay stuck at silence
+        const Signal voice = speechLike(1.0f, 0.3f);
+        tre::dsp::Binaural state;
+        Signal l(480), r(480);
+        float peak = 0.0f;
+        for (size_t start = 0; start + 480 <= voice.size(); start += 480) {
+            const float gain = start < 480 * 20 ? 0.0f : 0.0002f;
+            state.process(voice.data() + start, l.data(), r.data(), 480, headDirection(30.0f, 0.0f), 4.0f, gain, 12000.0f);
+            if (start >= 480 * 40) {
+                for (size_t i = 0; i < 480; ++i) {
+                    peak = std::max(peak, std::max(std::fabs(l[i]), std::fabs(r[i])));
+                }
+            }
+        }
+        check(peak > 1e-6f, "a muted voice coming back very quiet is heard", fmt("peak %.2g", peak));
+    }
+    {
         // CPU cost: 32 voices talking at once.
         const Signal voice = speechLike(1.0f, 0.3f);
         std::vector<tre::dsp::Binaural> voices(32);
@@ -1792,6 +1852,80 @@ int analyze(const std::string &input) {
     return 0;
 }
 
+// CPU cost of each audio path, for comparing builds. Printed: wall time, best of 3 (precise, for comparing builds).
+// Checked: thread CPU time against a generous real-time budget, so a busy machine pausing this test does not fail it.
+void testPerformance() {
+    std::printf("\n-- performance (32 voices at once, %% of one CPU core, lower is better)\n");
+    {
+        int brand[12] = {};
+        __cpuid(brand, static_cast<int>(0x80000000u));
+        if (static_cast<unsigned>(brand[0]) >= 0x80000004u) {
+            __cpuid(brand, static_cast<int>(0x80000002u));
+            __cpuid(brand + 4, static_cast<int>(0x80000003u));
+            __cpuid(brand + 8, static_cast<int>(0x80000004u));
+        }
+        char name[49] = {};
+        std::memcpy(name, brand, 48);
+        std::printf("       CPU: %s, HRTF instruction set: %s\n", name, tre::dsp::simdLevelName(tre::dsp::activeSimdLevel()));
+    }
+    constexpr size_t kCallback = 480;
+    constexpr int kVoices = 32;
+    const Signal voice = speechLike(3.0f, 0.3f);
+    const double audioSeconds = static_cast<double>(voice.size() / kCallback * kCallback) / kSampleRate;
+    auto measure = [&](const char *name, const std::function<void()> &body) {
+        auto cpuSeconds = []() {
+            FILETIME created, exited, kernel, user;
+            GetThreadTimes(GetCurrentThread(), &created, &exited, &kernel, &user);
+            const auto value = [](const FILETIME &t) { return (static_cast<uint64_t>(t.dwHighDateTime) << 32) | t.dwLowDateTime; };
+            return static_cast<double>(value(kernel) + value(user)) * 1e-7;
+        };
+        double best = 1e9;
+        double bestCpu = 1e9;
+        for (int run = 0; run < 3; ++run) {
+            const double cpuBegin = cpuSeconds();
+            const auto begin = std::chrono::steady_clock::now();
+            body();
+            best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count());
+            bestCpu = std::min(bestCpu, cpuSeconds() - cpuBegin);
+        }
+        const double percent = 100.0 * best / audioSeconds;
+        const double cpuPercent = 100.0 * bestCpu / audioSeconds;
+        check(cpuPercent < 50.0, std::string(name) + " runs in real time",
+            fmt("%.2f %% of one CPU core, thread CPU time %.1f %%", percent, cpuPercent));
+    };
+
+    Signal l(kCallback), r(kCallback);
+    auto binaural = [&](const bool moving, const float gain) {
+        std::vector<tre::dsp::Binaural> voices(kVoices);
+        for (size_t start = 0; start + kCallback <= voice.size(); start += kCallback) {
+            for (int v = 0; v < kVoices; ++v) {
+                const float azimuth = static_cast<float>(v) * 11.0f + (moving ? 300.0f * static_cast<float>(start) / kSampleRate : 0.0f);
+                voices[static_cast<size_t>(v)].process(voice.data() + start, l.data(), r.data(), static_cast<int>(kCallback),
+                    headDirection(azimuth, 0.0f), 4.0f, gain, 12000.0f);
+            }
+        }
+    };
+    measure("HRTF, moving voices", [&]() { binaural(true, 1.0f); });
+    measure("HRTF, still voices", [&]() { binaural(false, 1.0f); });
+    measure("HRTF, muted voices", [&]() { binaural(false, 0.0f); });
+
+    using tre::dsp::RadioModel;
+    auto radio = [&](const tre::dsp::RadioSetup &setup, const bool loudSpeaker) {
+        std::vector<tre::dsp::RadioVoice> voices(kVoices);
+        Signal block(kCallback);
+        for (size_t start = 0; start + kCallback <= voice.size(); start += kCallback) {
+            for (auto &radioVoice : voices) {
+                std::copy(voice.begin() + static_cast<std::ptrdiff_t>(start), voice.begin() + static_cast<std::ptrdiff_t>(start + kCallback), block.begin());
+                radioVoice.process(block.data(), static_cast<int>(kCallback), 0.5f, setup, true, loudSpeaker);
+            }
+        }
+    };
+    measure("radio, FM (PRC-148)", [&]() { radio(radios(RadioModel::prc148, RadioModel::prc148), false); });
+    measure("radio, FM + loudspeaker", [&]() { radio(radios(RadioModel::prc148, RadioModel::prc148), true); });
+    measure("radio, CVSD (PRC-148 encrypted)", [&]() { radio(radios(RadioModel::prc148, RadioModel::prc148, true), false); });
+    measure("radio, LPC (PRC-152 encrypted)", [&]() { radio(radios(RadioModel::prc152, RadioModel::prc152, true), false); });
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -1807,6 +1941,7 @@ int main(int argc, char **argv) {
         testRoom();
         testX3DAudioPower();
         testMessages();
+        testPerformance();
         std::printf("\n%d of %d checks passed\n", g_checks - g_failures, g_checks);
         return g_failures == 0 ? 0 : 1;
     }

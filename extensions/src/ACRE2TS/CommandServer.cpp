@@ -3,7 +3,11 @@
 #include "TsFunctions.h"
 
 #include "TextMessage.h"
+#include "RemoteCommand.h"
 #include "Log.h"
+
+#include <cstring>
+#include <string>
 
 #include "TS3Client.h"
 
@@ -38,14 +42,27 @@ acre::Result CCommandServer::sendMessage(IMessage *msg){
     return acre::Result::ok;
 }
 
-acre::Result CCommandServer::handleMessage(unsigned char *data){
-    CTextMessage *msg;
-    //LOG("recv: [%s]", data);
-    msg = new CTextMessage((char *)data, strlen((char *)data));
-    if (CEngine::getInstance()->getRpcEngine() && (msg != nullptr)) {
-        CEngine::getInstance()->getRpcEngine()->runProcedure((IServer *)this, (IMessage *)msg);
+acre::Result CCommandServer::handleMessage(unsigned char *data) {
+    return this->handleRemoteMessage(reinterpret_cast<const char *>(data), false, 0U);
+}
+
+acre::Result CCommandServer::handleRemoteMessage(const char *const data, const bool invokerKnown, const uint32_t invokerId) {
+    if (data == nullptr) {
+        return acre::Result::error;
     }
-    return acre::Result::ok;
+    // Only the commands TRE plugins send each other, about their sender (tre::remote)
+    if (!tre::remote::accept(data, invokerKnown, invokerId)) {
+        TRACE("Ignored plugin command from client %u", invokerId);
+        return acre::Result::error;
+    }
+    CRpcEngine *const rpcEngine = CEngine::getInstance()->getRpcEngine();
+    if (rpcEngine == nullptr) {
+        return acre::Result::error;
+    }
+    const size_t length = strlen(data);
+    std::string copy(data, length); // CTextMessage takes a mutable buffer
+    // runProcedure takes ownership of the message
+    return rpcEngine->runProcedure(static_cast<IServer *>(this), new CTextMessage(&copy[0], length));
 }
 
 

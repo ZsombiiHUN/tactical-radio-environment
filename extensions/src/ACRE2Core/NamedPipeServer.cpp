@@ -14,6 +14,9 @@ namespace {
     constexpr size_t MAX_MESSAGE_SIZE = 1024U * 1024U;
     // Pipe buffer sizes (advisory), large enough to absorb bursts of speaking updates.
     constexpr DWORD PIPE_BUFFER_SIZE = 65536U;
+    // Creating a pipe whose name is still held is retried for this long (attempts x delay) before asking the user.
+    constexpr int PIPE_CREATE_ATTEMPTS = 30;
+    constexpr DWORD PIPE_CREATE_RETRY_MS = 100U;
 
     using clock_type = std::chrono::steady_clock;
 
@@ -47,32 +50,93 @@ CNamedPipeServer::~CNamedPipeServer( void ) {
     }
 }
 
+// Security descriptor of the game pipes: only the current Windows user (elevated or not), SYSTEM and elevated
+// administrators may open them. The default integrity label (medium) keeps sandboxed low integrity processes out.
+// Returns null when it cannot be built. The caller must then not create the pipe: the default security of a named pipe
+// lets Everyone read it. Free with LocalFree.
+PSECURITY_DESCRIPTOR CNamedPipeServer::createPipeSecurity() {
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) {
+        LOG("OpenProcessToken failed: %u", GetLastError());
+        return nullptr;
+    }
+    DWORD size = 0;
+    GetTokenInformation(token, TokenUser, nullptr, 0, &size);
+    std::vector<unsigned char> userBuffer(size);
+    const bool gotUser = (size != 0) && GetTokenInformation(token, TokenUser, userBuffer.data(), size, &size);
+    CloseHandle(token);
+    if (!gotUser) {
+        LOG("GetTokenInformation failed: %u", GetLastError());
+        return nullptr;
+    }
+
+    LPSTR userSid = nullptr;
+    if (!ConvertSidToStringSidA(reinterpret_cast<TOKEN_USER *>(userBuffer.data())->User.Sid, &userSid)) {
+        LOG("ConvertSidToStringSid failed: %u", GetLastError());
+        return nullptr;
+    }
+    // D:P protected DACL, GA generic all for the user, SY local system, BA administrators
+    const std::string sddl = std::string("D:P(A;;GA;;;") + userSid + ")(A;;GA;;;SY)(A;;GA;;;BA)";
+    LocalFree(userSid);
+
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    if (!ConvertStringSecurityDescriptorToSecurityDescriptorA(sddl.c_str(), SDDL_REVISION_1, &descriptor, nullptr)) {
+        LOG("ConvertStringSecurityDescriptorToSecurityDescriptor failed: %u", GetLastError());
+        return nullptr;
+    }
+    return descriptor;
+}
+
 HANDLE CNamedPipeServer::createPipe(const std::string &name, const char *label) {
-    SECURITY_DESCRIPTOR sd;
-    if (!InitializeSecurityDescriptor(&sd, SECURITY_DESCRIPTOR_REVISION)) { LOG("InitializeSecurityDescriptor Error : %u", GetLastError()); }
-    if (!SetSecurityDescriptorDacl(&sd, TRUE, nullptr, FALSE)) { LOG("SetSecurityDescriptorDacl Error : %u", GetLastError()); }
-    if (!SetSecurityDescriptorControl(&sd, SE_DACL_PROTECTED, SE_DACL_PROTECTED)) { LOG("SetSecurityDescriptorControl Error : %u", GetLastError()); }
-    SECURITY_ATTRIBUTES sa = { sizeof(SECURITY_ATTRIBUTES), &sd, true };
+    const PSECURITY_DESCRIPTOR descriptor = createPipeSecurity();
+    if (descriptor == nullptr) {
+        // Never fall back to the default security: it grants Everyone read access to the game's traffic
+        char errstr[512];
+        _snprintf_s(errstr, sizeof(errstr), "Could not set up the access rights of the game %s pipe, so it was not "
+            "created and TRE cannot talk to Arma 3.\nRestart TeamSpeak. See the TeamSpeak client log for the cause.", label);
+        LOG("Game %s pipe not created: no security descriptor", label);
+        MessageBoxA(NULL, errstr, "TRE Error", MB_OK | MB_ICONEXCLAMATION);
+        return INVALID_HANDLE_VALUE;
+    }
+    SECURITY_ATTRIBUTES sa = { sizeof(SECURITY_ATTRIBUTES), descriptor, FALSE };
 
     while (true) {
-        const HANDLE handle = CreateNamedPipeA(
-            name.c_str(),
-            PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED,
-            PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT,
-            PIPE_UNLIMITED_INSTANCES,
-            PIPE_BUFFER_SIZE,
-            PIPE_BUFFER_SIZE,
-            0,
-            &sa
-        );
+        // One instance, created by us before anyone else (FILE_FLAG_FIRST_PIPE_INSTANCE fails if another process
+        // already holds the name), and only for clients on this computer. When the plugin is restarted while the game
+        // is running, the game's old connection keeps the name for a moment until it notices: retry quietly first.
+        HANDLE handle = INVALID_HANDLE_VALUE;
+        DWORD error = ERROR_SUCCESS;
+        for (int attempt = 0; attempt < PIPE_CREATE_ATTEMPTS; ++attempt) {
+            handle = CreateNamedPipeA(
+                name.c_str(),
+                PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
+                PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+                1,
+                PIPE_BUFFER_SIZE,
+                PIPE_BUFFER_SIZE,
+                0,
+                &sa
+            );
+            if (handle != INVALID_HANDLE_VALUE) {
+                break;
+            }
+            error = GetLastError();
+            if ((error != ERROR_ACCESS_DENIED) && (error != ERROR_PIPE_BUSY)) {
+                break;
+            }
+            Sleep(PIPE_CREATE_RETRY_MS);
+        }
         if (handle != INVALID_HANDLE_VALUE) {
+            LocalFree(descriptor);
             return handle;
         }
 
         char errstr[1024];
-        _snprintf_s(errstr, sizeof(errstr), "Conflicting game %s pipe detected, could not create pipe!\nERROR CODE: %d", label, GetLastError());
+        _snprintf_s(errstr, sizeof(errstr), "Conflicting game %s pipe detected, could not create pipe!\n"
+            "Another program (or a second TeamSpeak) is using it. Close it and click Retry.\nERROR CODE: %d", label, error);
         const int ret = MessageBoxA(NULL, errstr, "TRE Error", MB_RETRYCANCEL | MB_ICONEXCLAMATION);
         if (ret != IDRETRY) {
+            LocalFree(descriptor);
             TerminateProcess(GetCurrentProcess(), 0);
             return INVALID_HANDLE_VALUE;
         }
@@ -89,7 +153,15 @@ acre::Result CNamedPipeServer::initialize() {
     ResetEvent(this->m_shutdownEvent);
 
     const HANDLE writeHandle = this->createPipe(this->getFromPipeName(), "write");
-    const HANDLE readHandle = this->createPipe(this->getToPipeName(), "read");
+    const HANDLE readHandle = (writeHandle != INVALID_HANDLE_VALUE)
+        ? this->createPipe(this->getToPipeName(), "read") : INVALID_HANDLE_VALUE;
+    if ((writeHandle == INVALID_HANDLE_VALUE) || (readHandle == INVALID_HANDLE_VALUE)) {
+        if (writeHandle != INVALID_HANDLE_VALUE) {
+            CloseHandle(writeHandle);
+        }
+        LOG("Game pipe opening failed");
+        return acre::Result::error;
+    }
 
     this->setPipeHandleRead(readHandle);
     this->setPipeHandleWrite(writeHandle);
@@ -418,13 +490,4 @@ acre::Result CNamedPipeServer::sendMessage( IMessage *message ) {
     } else {
         return acre::Result::error;
     }
-}
-
-acre::Result CNamedPipeServer::checkServer( void ) {
-    std::string uniqueId = CEngine::getInstance()->getClient()->getUniqueId();
-    if (uniqueId != "" && this->validTSServers.find(uniqueId) == this->validTSServers.end()) {
-        MessageBoxA(NULL, "This server is NOT registered for TRE testing! Please remove the plugin! Teamspeak will now close.", "TRE Error", MB_OK | MB_ICONEXCLAMATION);
-        TerminateProcess(GetCurrentProcess(), 0);
-    }
-    return acre::Result::ok;
 }
