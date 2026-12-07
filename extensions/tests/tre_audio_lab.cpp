@@ -14,6 +14,8 @@
 
 #pragma comment(lib, "xaudio2.lib")
 
+#include <intrin.h>
+
 #include <algorithm>
 #include <array>
 #include <chrono>
@@ -1831,6 +1833,68 @@ int analyze(const std::string &input) {
     return 0;
 }
 
+// CPU cost of each audio path, for comparing builds (printed, plus a generous real-time check). Wall time, best of 3.
+void testPerformance() {
+    std::printf("\n-- performance (32 voices at once, %% of one CPU core, lower is better)\n");
+    {
+        int brand[12] = {};
+        __cpuid(brand, static_cast<int>(0x80000000u));
+        if (static_cast<unsigned>(brand[0]) >= 0x80000004u) {
+            __cpuid(brand, static_cast<int>(0x80000002u));
+            __cpuid(brand + 4, static_cast<int>(0x80000003u));
+            __cpuid(brand + 8, static_cast<int>(0x80000004u));
+        }
+        char name[49] = {};
+        std::memcpy(name, brand, 48);
+        std::printf("       CPU: %s, HRTF instruction set: %s\n", name, tre::dsp::simdLevelName(tre::dsp::activeSimdLevel()));
+    }
+    constexpr size_t kCallback = 480;
+    constexpr int kVoices = 32;
+    const Signal voice = speechLike(3.0f, 0.3f);
+    const double audioSeconds = static_cast<double>(voice.size() / kCallback * kCallback) / kSampleRate;
+    auto measure = [&](const char *name, const std::function<void()> &body) {
+        double best = 1e9;
+        for (int run = 0; run < 3; ++run) {
+            const auto begin = std::chrono::steady_clock::now();
+            body();
+            best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count());
+        }
+        const double percent = 100.0 * best / audioSeconds;
+        check(percent < 50.0, std::string(name) + " runs in real time", fmt("%.2f %% of one CPU core", percent));
+    };
+
+    Signal l(kCallback), r(kCallback);
+    auto binaural = [&](const bool moving, const float gain) {
+        std::vector<tre::dsp::Binaural> voices(kVoices);
+        for (size_t start = 0; start + kCallback <= voice.size(); start += kCallback) {
+            for (int v = 0; v < kVoices; ++v) {
+                const float azimuth = static_cast<float>(v) * 11.0f + (moving ? 300.0f * static_cast<float>(start) / kSampleRate : 0.0f);
+                voices[static_cast<size_t>(v)].process(voice.data() + start, l.data(), r.data(), static_cast<int>(kCallback),
+                    headDirection(azimuth, 0.0f), 4.0f, gain, 12000.0f);
+            }
+        }
+    };
+    measure("HRTF, moving voices", [&]() { binaural(true, 1.0f); });
+    measure("HRTF, still voices", [&]() { binaural(false, 1.0f); });
+    measure("HRTF, muted voices", [&]() { binaural(false, 0.0f); });
+
+    using tre::dsp::RadioModel;
+    auto radio = [&](const tre::dsp::RadioSetup &setup, const bool loudSpeaker) {
+        std::vector<tre::dsp::RadioVoice> voices(kVoices);
+        Signal block(kCallback);
+        for (size_t start = 0; start + kCallback <= voice.size(); start += kCallback) {
+            for (auto &radioVoice : voices) {
+                std::copy(voice.begin() + static_cast<std::ptrdiff_t>(start), voice.begin() + static_cast<std::ptrdiff_t>(start + kCallback), block.begin());
+                radioVoice.process(block.data(), static_cast<int>(kCallback), 0.5f, setup, true, loudSpeaker);
+            }
+        }
+    };
+    measure("radio, FM (PRC-148)", [&]() { radio(radios(RadioModel::prc148, RadioModel::prc148), false); });
+    measure("radio, FM + loudspeaker", [&]() { radio(radios(RadioModel::prc148, RadioModel::prc148), true); });
+    measure("radio, CVSD (PRC-148 encrypted)", [&]() { radio(radios(RadioModel::prc148, RadioModel::prc148, true), false); });
+    measure("radio, LPC (PRC-152 encrypted)", [&]() { radio(radios(RadioModel::prc152, RadioModel::prc152, true), false); });
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -1846,6 +1910,7 @@ int main(int argc, char **argv) {
         testRoom();
         testX3DAudioPower();
         testMessages();
+        testPerformance();
         std::printf("\n%d of %d checks passed\n", g_checks - g_failures, g_checks);
         return g_failures == 0 ? 0 : 1;
     }
