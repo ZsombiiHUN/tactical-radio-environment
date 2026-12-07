@@ -1180,12 +1180,31 @@ void testBinaural() {
             for (size_t i = 0; i < l.size(); ++i) {
                 difference = std::max(difference, std::max(std::fabs(l[i] - refLeft[i]), std::fabs(r[i] - refRight[i])));
             }
+            // std::max drops a NaN difference, so non-finite output must fail on its own
+            const bool finite = allFinite(l) && allFinite(r) && allFinite(refLeft) && allFinite(refRight);
             const std::string name = std::string("HRTF with ") + tre::dsp::simdLevelName(static_cast<tre::dsp::SimdLevel>(level))
                 + " sounds the same as without";
-            check(difference <= peak * 1e-4f, name, fmt("largest difference %.1f dB below the peak", -db(difference / peak)));
+            check(finite && difference <= peak * 1e-4f, name, fmt("largest difference %.1f dB below the peak", -db(difference / peak)));
         }
         tre::dsp::setSimdLevel(best);
         std::printf("       (HRTF instruction set on this CPU: %s)\n", tre::dsp::simdLevelName(tre::dsp::activeSimdLevel()));
+    }
+    {
+        // A muted voice that comes back very quiet (far away, -74 dB) must be heard, not stay stuck at silence
+        const Signal voice = speechLike(1.0f, 0.3f);
+        tre::dsp::Binaural state;
+        Signal l(480), r(480);
+        float peak = 0.0f;
+        for (size_t start = 0; start + 480 <= voice.size(); start += 480) {
+            const float gain = start < 480 * 20 ? 0.0f : 0.0002f;
+            state.process(voice.data() + start, l.data(), r.data(), 480, headDirection(30.0f, 0.0f), 4.0f, gain, 12000.0f);
+            if (start >= 480 * 40) {
+                for (size_t i = 0; i < 480; ++i) {
+                    peak = std::max(peak, std::max(std::fabs(l[i]), std::fabs(r[i])));
+                }
+            }
+        }
+        check(peak > 1e-6f, "a muted voice coming back very quiet is heard", fmt("peak %.2g", peak));
     }
     {
         // CPU cost: 32 voices talking at once.
@@ -1833,7 +1852,8 @@ int analyze(const std::string &input) {
     return 0;
 }
 
-// CPU cost of each audio path, for comparing builds (printed, plus a generous real-time check). Wall time, best of 3.
+// CPU cost of each audio path, for comparing builds. Printed: wall time, best of 3 (precise, for comparing builds).
+// Checked: thread CPU time against a generous real-time budget, so a busy machine pausing this test does not fail it.
 void testPerformance() {
     std::printf("\n-- performance (32 voices at once, %% of one CPU core, lower is better)\n");
     {
@@ -1853,14 +1873,25 @@ void testPerformance() {
     const Signal voice = speechLike(3.0f, 0.3f);
     const double audioSeconds = static_cast<double>(voice.size() / kCallback * kCallback) / kSampleRate;
     auto measure = [&](const char *name, const std::function<void()> &body) {
+        auto cpuSeconds = []() {
+            FILETIME created, exited, kernel, user;
+            GetThreadTimes(GetCurrentThread(), &created, &exited, &kernel, &user);
+            const auto value = [](const FILETIME &t) { return (static_cast<uint64_t>(t.dwHighDateTime) << 32) | t.dwLowDateTime; };
+            return static_cast<double>(value(kernel) + value(user)) * 1e-7;
+        };
         double best = 1e9;
+        double bestCpu = 1e9;
         for (int run = 0; run < 3; ++run) {
+            const double cpuBegin = cpuSeconds();
             const auto begin = std::chrono::steady_clock::now();
             body();
             best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count());
+            bestCpu = std::min(bestCpu, cpuSeconds() - cpuBegin);
         }
         const double percent = 100.0 * best / audioSeconds;
-        check(percent < 50.0, std::string(name) + " runs in real time", fmt("%.2f %% of one CPU core", percent));
+        const double cpuPercent = 100.0 * bestCpu / audioSeconds;
+        check(cpuPercent < 50.0, std::string(name) + " runs in real time",
+            fmt("%.2f %% of one CPU core, thread CPU time %.1f %%", percent, cpuPercent));
     };
 
     Signal l(kCallback), r(kCallback);
