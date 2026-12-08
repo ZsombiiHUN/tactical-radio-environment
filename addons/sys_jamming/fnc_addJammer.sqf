@@ -7,8 +7,7 @@
  * 0: Object the jammer is on: a vehicle, a unit carrying it, a radio tower or any object <OBJECT>
  * 1: Transmit power (W), 1 to 100000 <NUMBER> (default: 2000)
  * 2: Band [lowest, highest] (MHz), within 1 to 10000 <ARRAY> (default: [30, 88])
- * 3: Sides it does not affect, or -1 for the side of whoever is in the object or carries it (followed when the object
- *    changes hands; when nobody is in it, the last side seen with it) <ARRAY, NUMBER> (default: -1)
+ * 3: Sides it does not affect, or -1 for the owner's side, followed when it changes hands <ARRAY, NUMBER> (default: -1)
  * 4: Global: every machine (true, sent to the server, see fnc_serverRequest), or only this one (false) <BOOL> (default: true)
  * 5: Antenna height above the top of the object (m), 0 to 200, -1 for 1 m <NUMBER> (default: -1)
  * 6: On <BOOL> (default: true)

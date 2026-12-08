@@ -9,7 +9,7 @@
  * 1: On <BOOL>
  *
  * Return Value:
- * Done, or on a client: switching a global jammer requested (false: no such jammer) <BOOL>
+ * Done or change requested (false: no such jammer) <BOOL>
  *
  * Example:
  * ["tre_jammer_2_1_123456", false] call tre_sys_jamming_fnc_setJammerState

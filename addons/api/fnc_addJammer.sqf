@@ -12,14 +12,15 @@
  * (server setting, 5 km).
  *
  * Jamming acts on the listener. Sides in the unaffected list are not jammed (unless the server setting makes jamming
- * affect everyone). A destroyed jammer is off; a deleted one is forgotten.
+ * affect everyone). With -1 as sides the jammer follows its owner: a captured jammer spares its captors, an abandoned one
+ * the last side seen with it (none for an object nobody has been in). A destroyed jammer is off; a deleted one is
+ * forgotten.
  *
  * Arguments:
  * 0: Object the jammer is on: a vehicle, a unit carrying it, a radio tower or any object <OBJECT>
  * 1: Transmit power (W), 1 to 100000 <NUMBER> (default: 2000)
  * 2: Band [lowest, highest] (MHz), within 1 to 10000 <ARRAY> (default: [30, 88])
- * 3: Sides it does not affect, or -1 for the side of whoever is in the object or carries it, followed when it changes
- *    hands (none for an object nobody has been in) <ARRAY, NUMBER> (default: -1)
+ * 3: Sides it does not affect, or -1 for the side of whoever is in the object or carries it <ARRAY, NUMBER> (default: -1)
  * 4: Global: on every machine, joining players included (true), or only on this machine (false) <BOOL> (default: true)
  * 5: Antenna height above the top of the object (m), 0 to 200, -1 for 1 m <NUMBER> (default: -1)
  * 6: On <BOOL> (default: true)

@@ -8,7 +8,7 @@
  * 0: Jammer ID <STRING>
  *
  * Return Value:
- * Removed, or on a client: removal of a global jammer requested (false: no such jammer) <BOOL>
+ * Removed or removal requested (false: no such jammer) <BOOL>
  *
  * Example:
  * ["tre_jammer_2_1_123456"] call tre_sys_jamming_fnc_removeJammer
