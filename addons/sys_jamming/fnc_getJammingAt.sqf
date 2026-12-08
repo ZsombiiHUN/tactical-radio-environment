@@ -26,8 +26,8 @@ private _jammers = [] call FUNC(getActiveJammers);
 
 private _cache = GVAR(jamCache) get _radioId;
 if (isNil "_cache") then {
-    // frequency, level, time, position, version, running, sum (mW), round
-    _cache = [-1, JAM_NONE, -1e9, _antennaPos, -1, 0, 0, -1];
+    // frequency, level, time, position, version, running, sum (mW), round, antenna object, its position
+    _cache = [-1, JAM_NONE, -1e9, _antennaPos, -1, 0, 0, -1, objNull, [0, 0, 0]];
     GVAR(jamCache) set [_radioId, _cache];
 };
 _cache params ["_cachedF", "_level", "_time", "_cachedPos", "_version", "_running"];
@@ -37,7 +37,6 @@ private _stale = _cachedF != _f || {_version != GVAR(version)} || {diag_tickTime
 if (!_stale || {_running > 0 && {diag_tickTime - _time < 5 * JAM_CACHE_TIME}}) exitWith { _level };
 
 private _cutoff = GVAR(cutoff);
-private _fadeStart = _cutoff * (1 - JAM_FADE_PART);
 private _rxEnvironment = [_antennaObject, _antennaPos] call EFUNC(sys_signal,getAntennaEnvironment);
 
 GVAR(jamRound) = GVAR(jamRound) + 1;
@@ -48,22 +47,20 @@ _cache set [3, _antennaPos];
 _cache set [4, GVAR(version)];
 _cache set [6, 0];
 _cache set [7, _round];
+_cache set [8, _antennaObject];
+_cache set [9, getPosASL _antennaObject];
 // One for this function until every jammer is sent, so results that arrive in between cannot finish the round early
 _cache set [5, 1];
 
 {
-    _x params ["_id", "_entry"];
-    _entry params ["_object", "_power", "_band", "_sides", "", "_height"];
+    _x params ["_id", "_entry", "_sides"];
+    _entry params ["_object", "_power", "_band", "", "", "_height"];
     _band params ["_low", "_high"];
 
     if (_f + CHANNEL_BANDWIDTH / 2 >= _low && {_f - CHANNEL_BANDWIDTH / 2 <= _high} && {GVAR(affectOwnSide) || {!(_listenerSide in _sides)}}) then {
         private _jammerPos = [_object, _height] call FUNC(jammerAntennaPosition);
-        private _distance = _jammerPos distance2D _antennaPos;
-        if (_distance <= _cutoff) then {
-            private _mW = _power * 1000 * GVAR(strength);
-            if (_distance > _fadeStart) then {
-                _mW = _mW * 10 ^ (-JAM_FADE_DB * (_distance - _fadeStart) / (_cutoff - _fadeStart) / 10);
-            };
+        // Straight distance, as the extension measures it (it also fades the jammer out before the cut-off)
+        if ((_jammerPos distance _antennaPos) <= _cutoff) then {
             private _jammerEnvironment = [_object, _jammerPos] call EFUNC(sys_signal,getAntennaEnvironment);
             _cache set [5, (_cache select 5) + 1];
             [
@@ -75,9 +72,10 @@ _cache set [5, 1];
                     _antennaDir,
                     _antennaName,
                     _f,
-                    _mW,
+                    _power * 1000 * GVAR(strength),
                     _low,
                     _high,
+                    _cutoff,
                     EGVAR(sys_signal,terrainScaling),
                     ACRE_SIGNAL_DEBUGGING,
                     EGVAR(sys_signal,omnidirectionalRadios)

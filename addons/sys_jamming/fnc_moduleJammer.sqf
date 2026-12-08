@@ -32,10 +32,18 @@ if (_objects isEqualTo []) then {
     _objects = [_logic];
 };
 
-private _ids = _objects apply {
+private _ids = [];
+{
     private _id = [_x, _power, _band, _sides, true, _height, _on] call FUNC(addJammer);
-    _x setVariable [QGVAR(jammerId), _id, true];
-    _id
-};
+    if (_id == "") then {
+        // addJammer logged why; shown so the mission maker sees it when testing
+        ERROR_MSG_2("Radio Jammer module %1: no jammer on %2, check its settings (see the RPT)",_logic,_x);
+    } else {
+        _x setVariable [QGVAR(jammerId), _id, true];
+        // So the module's list is kept up to date when the jammer is removed (fnc_serverForget)
+        GVAR(modules) set [_id, _logic];
+        _ids pushBack _id;
+    };
+} forEach _objects;
 _logic setVariable [QGVAR(jammerIds), _ids, true];
 INFO_2("Jamming module: %1 jammer(s) %2",count _ids,_ids);

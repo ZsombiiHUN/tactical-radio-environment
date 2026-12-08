@@ -1,7 +1,8 @@
 #include "script_component.hpp"
 /*
  * Author: TRE
- * Zeus module, placed on an object: adds a global jammer to it, or removes the jammer it already has. With Zeus
+ * Zeus module, placed on an object: adds a global jammer to it, or removes the jammer it already has (the server
+ * lets a Zeus remove any jammer, Eden ones included, and updates the Eden module's list, fnc_serverForget). With Zeus
  * Enhanced loaded, a dialog asks for power, band and the side that is not affected; otherwise a barrage tower jammer
  * (JAMMER_DEFAULT_POWER W, JAMMER_DEFAULT_BAND) that spares the object's own side.
  *

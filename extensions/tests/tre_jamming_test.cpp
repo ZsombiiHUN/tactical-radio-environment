@@ -1,6 +1,10 @@
 // Checks of TRE's jamming model (extensions/src/ACRE2Arma/signal/models/jamming.cpp) on top of the propagation model:
-// the noise floor maths, barrage jammer bands, and the range a radio keeps near a jammer (issue #15's k table) on flat
-// ground, with a ridge in the way, and off the jammed band.
+// the noise floor maths, barrage jammer bands, the jammer level process_jamming computes (jammingLevelDbm, the same
+// function the extension calls once it has the receiving antenna's gain), the fade-out at the cut-off, and the range
+// a radio keeps near a jammer (issue #15's k table) on flat ground, with a ridge in the way, and off the jammed band.
+//
+// Not covered here (SQF, checked by the engine harness tre-tests/run-jam-test.ps1): fnc_jammedSignal, the round and
+// cache logic of fnc_getJammingAt, sides, the server's jammer registry and the Eden/Zeus modules.
 //
 // Usage: tre_jamming_test             run the checks (exit code = number of failures)
 //        tre_jamming_test table       also print the k table for a range of jammer powers (for tuning)
@@ -8,6 +12,7 @@
 #include "jamming.hpp"
 #include "propagation_core.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -45,7 +50,9 @@ private:
 };
 
 // These mirror the game (addons/sys_jamming): keep them in step
-constexpr double kTowerHeight = 40.0;        // JAMMER_TOWER_HEIGHT: antenna on top of a radio tower
+constexpr double kTowerHeight = 40.0;        // a radio tower's antenna: the game takes the tower's top from its
+                                             // boundingBoxReal plus 1 m (fnc_jammerAntennaPosition), about 40 m for
+                                             // Land_TTowerBig_2_F
 constexpr double kTowerPowerW = 2000.0;      // JAMMER_DEFAULT_POWER: barrage tower jammer
 constexpr double kBandMin = 30.0;            // JAMMER_DEFAULT_BAND: VHF low band
 constexpr double kBandMax = 88.0;
@@ -53,6 +60,8 @@ constexpr double kUsableQuality = 0.27;      // the FM threshold of the radio so
 constexpr double kQualitySpanDb = 30.0;      // sensitivityMax - sensitivityMin
 constexpr double kInternalLossDb = 3.0;      // per antenna (.aba files)
 constexpr double kFrequency = 59.4;
+constexpr double kNoCutoff = 1e9;            // the k table is physics: no gameplay cut-off
+constexpr double kDefaultCutoff = 5000.0;    // tre_sys_jamming_cutoff default
 
 struct RadioClass {
     const char *name;
@@ -83,24 +92,40 @@ double withoutLocation(const LinkLoss &loss) {
     return loss.total() - loss.location;
 }
 
-// Wanted signal at the listener as the game computes it (sys_signal + process_signal)
+// Wanted signal at the listener as process_signal computes it (propagation.cpp: linkBudgetDbm over linkLoss)
 double wanted(const RadioClass &radio, const Terminal &talker, const Terminal &listener, const Terrain *terrain) {
     const LinkLoss loss = linkLoss(talker, listener, kFrequency, terrain, 1.0);
-    return 10.0 * std::log10(radio.powerMw) + 2.0 * (radio.gainDbi - kGroundImageGainDb) - 2.0 * kInternalLossDb - withoutLocation(loss);
+    return linkBudgetDbm(radio.powerMw, radio.gainDbi - kGroundImageGainDb, kInternalLossDb, radio.gainDbi - kGroundImageGainDb, kInternalLossDb,
+                         withoutLocation(loss));
 }
 
-// Jammer level at the listener (process_jamming)
+JammerLink jammerLink(const RadioClass &radio, const double powerW, const Terminal &jammer, const Terminal &listener, const double fMHz,
+                      const double cutoff) {
+    JammerLink link;
+    link.jammer = jammer;
+    link.rx = listener;
+    link.fMHz = fMHz;
+    link.powerMw = powerW * 1000.0;
+    link.bandMinMHz = kBandMin;
+    link.bandMaxMHz = kBandMax;
+    link.rxGainDbi = radio.gainDbi - kGroundImageGainDb;
+    link.rxInternalLossDb = kInternalLossDb;
+    link.cutoffM = cutoff;
+    link.terrainScale = 1.0;
+    return link;
+}
+
+// Jammer level at the listener as process_jamming computes it (jammingLevelDbm), without the location variability
+// (position noise the k table is not about)
 double jamming(const RadioClass &radio, const double powerW, const Terminal &jammer, const Terminal &listener, const Terrain *terrain,
-               const double fMHz = kFrequency) {
-    const double channelMw = inChannelPowerMw(powerW * 1000.0, fMHz, kBandMin, kBandMax);
-    if (channelMw <= 0.0) {
-        return -1000.0;
-    }
-    const LinkLoss loss = linkLoss(jammer, listener, fMHz, terrain, 1.0);
-    return 10.0 * std::log10(channelMw) + kJammerAntennaGainDbi + (radio.gainDbi - kGroundImageGainDb) - kInternalLossDb - withoutLocation(loss);
+               const double fMHz = kFrequency, const double cutoff = kNoCutoff) {
+    LinkLoss loss;
+    const double level = jammingLevelDbm(jammerLink(radio, powerW, jammer, listener, fMHz, cutoff), terrain, &loss);
+    return level > kNoJammingDbm ? level + loss.location : level;
 }
 
-// Signal quality the game ends up with (fnc_getSignal: received level lowered by the noise floor rise)
+// Signal quality the game ends up with: fnc_jammedSignal lowers the received level by the noise floor rise (this is
+// its formula for a range factor of 1; the engine harness checks the SQF itself)
 double quality(const RadioClass &radio, const double signalDbm, const double jamDbm) {
     const double jammed = signalDbm - noiseFloorRise(radio.sensitivityMin, jamDbm);
     return (std::min)(1.0, (std::max)(0.0, (jammed - radio.sensitivityMin) / kQualitySpanDb));
@@ -151,14 +176,8 @@ void mathChecks() {
     near(noiseFloorRise(-118.0, -78.0), 40.0, 1e-3, "jamming 40 dB above the noise floor: rise 40 dB");
     near(noiseFloorRise(-118.0, -1000.0), 0.0, 1e-12, "no jammer: no rise");
 
-    // Power sum: two equal jammers are 3 dB more than one; nothing plus something is that something
-    {
-        const double two[] = {-90.0, -90.0};
-        near(powerSumDbm(two, 2), -86.9897, 1e-3, "two equal jammers add 3 dB");
-        const double one[] = {-1000.0, -75.0};
-        near(powerSumDbm(one, 2), -75.0, 1e-9, "a missing jammer adds nothing");
-        near(powerSumDbm(one, 1), -1000.0, 1e-9, "no jammers sum to nothing");
-    }
+    // Link budget: 1 W (30 dBm), +2 dBi and +3 dBi antennas, 1 dB internal loss each, 100 dB path loss
+    near(linkBudgetDbm(1000.0, 2.0, 1.0, 3.0, 1.0, 100.0), -67.0, 1e-9, "link budget: 30 + 2 - 1 + 3 - 1 - 100 = -67 dBm");
 
     // Bands: a 30-88 MHz barrage covers 30 and 88, not 88.5 or 120; a 400-470 MHz jammer does not touch VHF
     check(jammerCovers(30.0, 30.0, 88.0) && jammerCovers(88.0, 30.0, 88.0), "band edges are covered", 0.0);
@@ -171,6 +190,88 @@ void mathChecks() {
     near(inChannelPowerMw(1000.0, 50.0, 49.99, 50.01), 1000.0, 1e-9, "a spot jammer puts all its power in the channel");
     near(inChannelPowerMw(1000.0, 120.0, 30.0, 88.0), 0.0, 1e-12, "off band: no power");
     near(inChannelPowerMw(-5.0, 50.0, 30.0, 88.0), 0.0, 1e-12, "negative power counts as off");
+    near(inChannelPowerMw(INFINITY, 50.0, 30.0, 88.0), 0.0, 1e-12, "infinite power counts as off");
+}
+
+// process_jamming's level is the link budget of the in-channel power over the path loss: checked part by part on
+// flat ground, so a sign or argument mix-up in jammingLevelDbm shows
+void levelChecks() {
+    const RadioClass &radio = kClasses[0];
+    const Terminal jammer = at(0.0, 0.0, kTowerHeight);
+    const Terminal listener = at(1500.0, 0.0, radio.antennaHeight);
+    JammerLink link = jammerLink(radio, kTowerPowerW, jammer, listener, kFrequency, kDefaultCutoff);
+    LinkLoss loss;
+    const double level = jammingLevelDbm(link, nullptr, &loss);
+    const double expected = 10.0 * std::log10(kTowerPowerW * 1000.0 * kChannelBandwidthMHz / (kBandMax - kBandMin)) + kJammerAntennaGainDbi
+                            + link.rxGainDbi - link.rxInternalLossDb - loss.total();
+    std::printf("  2 kW barrage tower 1.5 km away on flat ground: %.2f dBm (path loss %.1f dB)\n", level, loss.total());
+    near(level, expected, 1e-9, "jammer level = in-channel power + jammer gain + rx gain - rx loss - path loss");
+    check(loss.total() > 60.0 && loss.freeSpace > 60.0, "the path loss of the jammer link was computed", loss.total());
+
+    JammerLink changed = link;
+    changed.powerMw *= 2.0;
+    near(jammingLevelDbm(changed, nullptr) - level, 3.0103, 1e-6, "twice the power: +3 dB");
+    changed = link;
+    changed.rxGainDbi += 4.0;
+    near(jammingLevelDbm(changed, nullptr) - level, 4.0, 1e-6, "4 dB more receiving antenna gain: +4 dB");
+    changed = link;
+    changed.rxInternalLossDb += 2.0;
+    near(jammingLevelDbm(changed, nullptr) - level, -2.0, 1e-6, "2 dB more receiver internal loss: -2 dB");
+    changed = link;
+    changed.bandMinMHz = kBandMax;
+    changed.bandMaxMHz = kBandMin;
+    near(jammingLevelDbm(changed, nullptr), level, 1e-9, "a band given high to low gives the same level");
+    changed = link;
+    changed.bandMinMHz = kBandMax - (kBandMax - kBandMin) / 2.0;
+    near(jammingLevelDbm(changed, nullptr) - level, 3.0103, 1e-6, "half the band width: +3 dB in the channel");
+    changed = link;
+    changed.fMHz = 120.0;
+    near(jammingLevelDbm(changed, nullptr), kNoJammingDbm, 1e-9, "off band: no jamming");
+    changed = link;
+    changed.powerMw = 0.0;
+    near(jammingLevelDbm(changed, nullptr), kNoJammingDbm, 1e-9, "no power: no jamming");
+}
+
+// Cut-off: a strong spot jammer fades out to far below any noise floor before the cut-off, so crossing it is silent
+void fadeChecks() {
+    const RadioClass &radio = kClasses[0];
+    const Terminal jammer = at(0.0, 0.0, kTowerHeight);
+    const auto level = [&](const double x, const double cutoff = kDefaultCutoff) {
+        JammerLink link = jammerLink(radio, 10000.0, jammer, at(x, 0.0, radio.antennaHeight), 59.4, cutoff);
+        link.bandMinMHz = 59.39;
+        link.bandMaxMHz = 59.41;
+        return jammingLevelDbm(link, nullptr);
+    };
+    const double unfaded = level(4900.0, kNoCutoff);
+    const double faded = level(4900.0);
+    std::printf("  10 kW spot jammer 4.9 km away: %.1f dBm without a cut-off, %.1f dBm fading out\n", unfaded, faded);
+    check(unfaded > radio.sensitivityMin + 20.0, "a 10 kW spot jammer is far above the noise floor at 4.9 km", unfaded - radio.sensitivityMin);
+    check(faded < unfaded && faded > kNoJammingDbm, "4.9 km: fading out, not gone", faded);
+    near(level(5100.0), kNoJammingDbm, 1e-9, "5.1 km: beyond the cut-off, no jamming");
+    const double edge = level(4999.0);
+    check(noiseFloorRise(radio.sensitivityMin, edge) < 0.01, "1 m before the cut-off the jammer raises the noise floor by under 0.01 dB",
+          noiseFloorRise(radio.sensitivityMin, edge));
+    near(level(3900.0), level(3900.0, kNoCutoff), 1e-9, "before the fade zone the cut-off changes nothing");
+
+    // Falls through the fade zone (checked every 250 m: the location variability moves the level by a few dB
+    // between nearby points), without a big step anywhere
+    bool falling = true;
+    for (double x = 4000.0; x < 4999.0; x += 250.0) {
+        falling = falling && level((std::min)(x + 250.0, 4999.0)) < level(x);
+    }
+    check(falling, "the level falls through the fade zone", level(4999.0));
+    double previous = level(3990.0);
+    double worstStep = 0.0;
+    for (double x = 4000.0; x <= 4999.0; x += 10.0) {
+        const double now = level(x);
+        worstStep = (std::max)(worstStep, std::fabs(previous - now));
+        previous = now;
+    }
+    check(worstStep < 3.0, "no step over 3 dB per 10 m in the fade zone", worstStep);
+
+    // The cut-off is the straight (3D) distance: a jammer 400 m above a receiver 4.99 km away horizontally is past it
+    JammerLink high = jammerLink(radio, 10000.0, at(0.0, 0.0, 400.0), at(4990.0, 0.0, radio.antennaHeight), 59.4, kDefaultCutoff);
+    near(jammingLevelDbm(high, nullptr), kNoJammingDbm, 1e-9, "the cut-off counts height too (3D distance)");
 }
 
 void tableChecks() {
@@ -198,7 +299,7 @@ void tableChecks() {
 
     // The rule of thumb: k barely changes with the distance to the jammer (ground waves fall off with the 4th power of
     // distance for both signals), so at 5 km it is still about the 1 km value. Past the cut-off the game stops
-    // computing a jammer (sys_jamming), which is a gameplay limit, not physics.
+    // computing a jammer (sys_jamming, jammingLevelDbm's cutoffM), which is a gameplay limit, not physics.
     for (const RadioClass &radio : kClasses) {
         const double k1 = survivingRange(radio, kTowerPowerW, 1000.0) / 1000.0;
         const double k5 = survivingRange(radio, kTowerPowerW, 5000.0) / 5000.0;
@@ -266,6 +367,8 @@ void printTable() {
 
 int main(int argc, char **argv) {
     mathChecks();
+    levelChecks();
+    fadeChecks();
     tableChecks();
     terrainChecks();
     analogDigitalChecks();

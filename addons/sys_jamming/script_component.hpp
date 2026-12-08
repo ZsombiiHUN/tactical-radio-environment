@@ -16,14 +16,32 @@
 
 #include "\z\tre\addons\main\script_macros.hpp"
 
-// Jammer entry (fnc_addJammer): object, power (W), band [min, max] (MHz), sides it does not affect (-1: the owner's
-// side, resolved when it is added), on, antenna height above the object's top (m, -1: automatic)
+// Jammer entry (fnc_addJammer, checked by fnc_validateJammer): object, power (W), band [min, max] (MHz), sides it does
+// not affect, on, antenna height above the object's top (m, -1: automatic), follow the owner (true: the sides are
+// those of whoever is in or carries the object now, JAMMER_SIDES when nobody is)
 #define JAMMER_OBJECT 0
 #define JAMMER_POWER 1
 #define JAMMER_BAND 2
 #define JAMMER_SIDES 3
 #define JAMMER_ON 4
 #define JAMMER_HEIGHT 5
+#define JAMMER_FOLLOW_OWNER 6
+#define JAMMER_ENTRY_SIZE 7
+
+// Accepted values (fnc_validateJammer, on the adding machine and again on the server)
+#define JAMMER_POWER_MIN 1
+#define JAMMER_POWER_MAX 100000
+#define JAMMER_BAND_LOWEST 1
+#define JAMMER_BAND_HIGHEST 10000
+#define JAMMER_HEIGHT_MAX 200
+#define JAMMER_SIDES_MAX 8
+
+// Server: requests of one client (fnc_serverRequest) per REQUEST_WINDOW s, and global jammers one client may own
+#define REQUEST_WINDOW 10
+#define REQUEST_MAX 30
+#define OWNED_MAX 32
+// Owner ID of the server (remoteExecutedOwner, clientOwner)
+#define SERVER_OWNER 2
 
 // Defaults of the modules, a barrage jammer on a radio tower (tre_jamming_test checks the range rule of issue #15
 // with these values; keep them in step with that test)
@@ -42,10 +60,11 @@
 #define JAM_CACHE_TIME 2
 #define JAM_CACHE_MOVE 25
 
-// Jammers fade out over the last JAM_FADE_PART of the cut-off distance, by up to JAM_FADE_DB, instead of stopping
-// at the cut-off
-#define JAM_FADE_PART 0.2
-#define JAM_FADE_DB 40
+// Jammers further than the cut-off distance are not computed; the extension fades them out before it
+// (tre::propagation::cutoffFadeDbm)
+
+// Cache entries of radios not asked about for this many seconds are dropped (fnc_cleanup)
+#define JAM_CACHE_FORGET 60
 
 // Idle receiver noise (squelch held open by jamming): update interval, and how far (dB) the noise floor has to be
 // above the squelch for the full hiss
@@ -54,7 +73,7 @@
 // Radios that received a transmission within this many seconds are busy (no idle noise)
 #define NOISE_RECEIVE_HOLD 1
 
-// Server: drop jammers whose object was deleted, every so many seconds
+// Every machine: drop jammers whose object was deleted and old cache entries, every so many seconds
 #define CLEANUP_INTERVAL 30
 
 #define TRE_SOUND_VEHICLE_SPEAKER 10

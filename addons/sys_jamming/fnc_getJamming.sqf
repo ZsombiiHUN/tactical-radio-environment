@@ -5,7 +5,7 @@
  * distance, whose sides do not include the listener's, through the same propagation model as radio signals (so
  * distance, terrain, buildings and trees count). Computed in the extension (process_jamming), one call per jammer;
  * the result is cached per radio (JAM_CACHE_TIME s, JAM_CACHE_MOVE m) and the previous level is returned while a new
- * one is computed (fnc_getJammingAt).
+ * one is computed (fnc_getJammingAt). The listener's side comes from whoever holds the radio (fnc_listenerSide).
  *
  * Arguments:
  * 0: Receiving radio ID <STRING>
@@ -29,13 +29,16 @@ if (([] call FUNC(getActiveJammers)) isEqualTo []) exitWith {
     JAM_NONE
 };
 
-// Fresh enough: no need to look for the antenna (this runs for every signal update)
+// Fresh enough and the radio's holder has not moved far: no need to look for the antenna (this runs for every signal
+// update)
 private _cache = GVAR(jamCache) getOrDefault [_radioId, []];
-if (_cache isNotEqualTo [] && {(_cache select 0) == _f} && {(_cache select 4) == GVAR(version)} && {diag_tickTime - (_cache select 2) <= JAM_CACHE_TIME / 2}) exitWith {
+if (_cache isNotEqualTo [] && {(_cache select 0) == _f} && {(_cache select 4) == GVAR(version)} && {diag_tickTime - (_cache select 2) <= JAM_CACHE_TIME / 2}
+    && {!isNull (_cache select 8)} && {((getPosASL (_cache select 8)) distance (_cache select 9)) <= JAM_CACHE_MOVE}) exitWith {
     _cache select 1
 };
 
 private _antennas = [_radioId] call EFUNC(sys_components,findAntenna);
 if (_antennas isEqualTo []) exitWith { JAM_NONE };
 
-[_radioId, _f, _antennas select 0, side group acre_player] call FUNC(getJammingAt)
+private _antenna = _antennas select 0;
+[_radioId, _f, _antenna, [_antenna select 1] call FUNC(listenerSide)] call FUNC(getJammingAt)

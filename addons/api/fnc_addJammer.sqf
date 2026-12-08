@@ -16,15 +16,19 @@
  *
  * Arguments:
  * 0: Object the jammer is on: a vehicle, a unit carrying it, a radio tower or any object <OBJECT>
- * 1: Transmit power (W) <NUMBER> (default: 2000)
- * 2: Band [lowest, highest] (MHz) <ARRAY> (default: [30, 88])
- * 3: Sides it does not affect, or -1 for the side of the object's crew or carrier (none if empty) <ARRAY, NUMBER> (default: -1)
+ * 1: Transmit power (W), 1 to 100000 <NUMBER> (default: 2000)
+ * 2: Band [lowest, highest] (MHz), within 1 to 10000 <ARRAY> (default: [30, 88])
+ * 3: Sides it does not affect, or -1 for the side of whoever is in the object or carries it, followed when it changes
+ *    hands (none for an object nobody has been in) <ARRAY, NUMBER> (default: -1)
  * 4: Global: on every machine, joining players included (true), or only on this machine (false) <BOOL> (default: true)
- * 5: Antenna height above the top of the object (m), -1 for 1 m <NUMBER> (default: -1)
+ * 5: Antenna height above the top of the object (m), 0 to 200, -1 for 1 m <NUMBER> (default: -1)
  * 6: On <BOOL> (default: true)
  *
  * Return Value:
- * Jammer ID, "" on bad arguments <STRING>
+ * Jammer ID, "" on bad arguments (logged) <STRING>
+ *
+ * A global jammer added by a client is checked again by the server, and only that client, the server, a logged-in
+ * admin or a Zeus can switch it or remove it.
  *
  * Example:
  * [tower1] call tre_api_fnc_addJammer

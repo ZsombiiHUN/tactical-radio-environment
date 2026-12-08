@@ -154,7 +154,7 @@ void CSoundMixer::setRadioNoise(const std::string &id, const float quality, cons
                                 const bool isWorld, const float radioSetup, const bool loudSpeaker) {
     this->lock();
     auto found = this->radioNoise.find(id);
-    if (quality < 0.0f) {
+    if (quality < 0.0f || CAcreSettings::getInstance()->getDisableRadioNoise()) {
         if (found != this->radioNoise.end()) {
             this->releaseChannel(found->second->channel);
             this->radioNoise.erase(found);
@@ -163,9 +163,22 @@ void CSoundMixer::setRadioNoise(const std::string &id, const float quality, cons
         return;
     }
     if (found == this->radioNoise.end()) {
+        // Radio noise switched off: nothing to play, and no entry the game keeps alive by refreshing it
+        if (CAcreSettings::getInstance()->getDisableRadioNoise()) {
+            this->unlock();
+            return;
+        }
         auto source = std::make_unique<RadioNoiseSource>();
         // Room for a few audio callbacks; filled one callback ahead (feedRadioNoise)
-        this->acquireChannel(&source->channel, 4800 * 2, false);
+        if (!this->acquireChannel(&source->channel, 4800 * 2, false) || source->channel == nullptr) {
+            static bool logged = false;
+            if (!logged) {
+                logged = true;
+                LOG("setRadioNoise: no sound channel for the receiver noise of %s", id.c_str());
+            }
+            this->unlock();
+            return;
+        }
         source->channel->setEffectInsert(0, "acre_volume");
         source->channel->setMixdownEffectInsert(0, "acre_positional");
         found = this->radioNoise.emplace(id, std::move(source)).first;

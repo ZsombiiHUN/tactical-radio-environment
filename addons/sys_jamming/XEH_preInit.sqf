@@ -18,14 +18,22 @@ GVAR(nextId) = 0;
 // Goes up whenever a jammer changes, so cached jamming levels are recomputed
 GVAR(version) = 0;
 
-// Receiving radio ID -> [frequency, level (dBm), time, position, version, running, sum (mW), round]
+// Receiving radio ID -> [frequency, level (dBm), time, position, version, running, sum (mW), round, antenna object,
+// its position]
 GVAR(jamCache) = createHashMap;
 GVAR(jamRound) = 0;
 // Radios playing receiver noise -> true
 GVAR(noisyRadios) = createHashMap;
 
+// Jammer ID -> sides last seen with a jammer that follows its owner (fnc_getActiveJammers)
+GVAR(lastOwnerSides) = createHashMap;
+
 if (isServer) then {
-    [QGVAR(setJammer), LINKFUNC(serverSetJammer)] call CBA_fnc_addEventHandler;
+    // Global jammer ID -> owner ID of the machine that added it; -> Eden module that added it; client owner ID ->
+    // [window start, requests] (fnc_serverRequest)
+    GVAR(owners) = createHashMap;
+    GVAR(modules) = createHashMap;
+    GVAR(requests) = createHashMap;
 };
 
 ADDON = true;

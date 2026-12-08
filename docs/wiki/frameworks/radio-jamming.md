@@ -26,7 +26,7 @@ So 1 km from the tower a handheld only reaches about 200 m. A bigger radio helps
 
 A **barrage** jammer spreads its power over its whole band, so a narrower band jams each channel harder. A jammer with a band narrower than one channel (25 kHz) is a **spot** jammer on one frequency: changing frequency defeats it.
 
-Jamming acts on the **listener**: it is computed on each player's machine for the jammers near them (up to the cut-off distance, 5 km by default; jammers fade out over the last 20 %).
+Jamming acts on the **listener**: it is computed on each player's machine for the jammers near them (up to the cut-off distance, 5 km by default, measured straight between the antennas; over the last 20 % jammers fade out to far below any radio's noise floor, so nothing changes audibly at the cut-off). The listener's side is the side of whoever holds the radio, so AI radios on a server or headless client are spared by their own side's jammers too.
 
 **Counter-play:** change to a frequency outside the jammed band, move behind terrain, move away, or find and destroy the jammer (a destroyed jammer is off).
 
@@ -61,12 +61,20 @@ private _truckJammer = [ewTruck, 500, [30, 512]] call tre_api_fnc_addJammer;
 `tre_api_fnc_addJammer` arguments:
 
 0. Object the jammer is on.
-1. Power in W (default 2000).
-2. Band `[lowest, highest]` in MHz (default `[30, 88]`).
-3. Sides it does not affect, or `-1` for the side of the object's crew or carrier (default `-1`).
+1. Power in W, 1 to 100000 (default 2000).
+2. Band `[lowest, highest]` in MHz, within 1 to 10000 (default `[30, 88]`).
+3. Sides it does not affect, or `-1` for the side of whoever is in the object or carries it (default `-1`). With `-1` the jammer follows its owner: a captured jammer spares its captors; an abandoned one keeps sparing the last side seen with it.
 4. Global: on every machine, joining players included (`true`, default), or only on this machine (`false`).
-5. Antenna height above the top of the object in m (`-1`, default: 1 m).
+5. Antenna height above the top of the object in m, 0 to 200 (`-1`, default: 1 m).
 6. On (default `true`).
+
+Bad arguments give `""` and an error in the RPT.
+
+### Multiplayer
+
+Global jammers live on the server. A client's new jammer is checked again there, and only the client that added it, the server (its scripts and the Eden module), a logged-in admin or a Zeus can switch it off or remove it. On a client, `tre_api_fnc_removeJammer` and `tre_api_fnc_setJammerState` return `true` once the request is sent; the change shows up when the server publishes the list. A client can own up to 32 global jammers.
+
+Clients reach the server through `remoteExecCall` of `tre_sys_jamming_fnc_serverRequest`. A mission that whitelists remote execution in its `description.ext` (`CfgRemoteExec`) has to allow that function with `allowedTargets = 2`, or clients cannot add global jammers (server scripts, the Eden module and local jammers are not affected).
 
 Jamming is applied after the signal calculation, also after a [custom signal function](custom-signal-processing), so a mission's own signal function and TRE's jammers stack.
 

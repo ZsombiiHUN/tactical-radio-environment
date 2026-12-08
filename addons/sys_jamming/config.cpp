@@ -13,5 +13,16 @@ class CfgPatches {
     };
 };
 
+// Clients change global jammers only through fnc_serverRequest, which checks every request (missions that whitelist
+// remote execution in their description.ext have to list it there too)
+class CfgRemoteExec {
+    class Functions {
+        class DFUNC(serverRequest) {
+            allowedTargets = 2;
+            jip = 0;
+        };
+    };
+};
+
 #include "CfgEventHandlers.hpp"
 #include "CfgVehicles.hpp"

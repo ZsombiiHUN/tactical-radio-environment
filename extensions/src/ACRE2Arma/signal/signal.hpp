@@ -126,6 +126,7 @@ namespace acre {
                 tre_jamArgument_power,          // whole jammer, mW
                 tre_jamArgument_bandMin,        // MHz
                 tre_jamArgument_bandMax,        // MHz
+                tre_jamArgument_cutoff,         // m, straight distance between the antennas (fades out before it)
                 tre_jamArgument_terrainScaling,
                 tre_jamArgument_debugEnabled,
                 tre_jamArgument_omnidirectionalRadios,
@@ -312,23 +313,22 @@ namespace acre {
                 }
 
                 const float32_t frequency_MHz = args_.as_float(tre_jamArgument_frequency);
-                const float32_t channel_mW = static_cast<float32_t>(tre::propagation::inChannelPowerMw(args_.as_float(tre_jamArgument_power), frequency_MHz,
-                                                                                                         args_.as_float(tre_jamArgument_bandMin),
-                                                                                                         args_.as_float(tre_jamArgument_bandMax)));
                 const tre::propagation::Terminal jammer = terminal_from_args(args_, jammer_pos, tre_jamArgument_jammerGround);
                 const tre::propagation::Terminal rx = terminal_from_args(args_, rx_pos, tre_jamArgument_rxGround);
 
                 acre::signal::result jam_result;
                 tre::propagation::LinkLoss breakdown;
-                _propagation.process_jammer(&jam_result, jammer, rx, rx_dir, rx_antenna, frequency_MHz, channel_mW,
-                                            args_.as_float(tre_jamArgument_terrainScaling), args_.as_int(tre_jamArgument_omnidirectionalRadios) != 0, &breakdown);
+                _propagation.process_jammer(&jam_result, jammer, rx, rx_dir, rx_antenna, frequency_MHz, args_.as_float(tre_jamArgument_power),
+                                            args_.as_float(tre_jamArgument_bandMin), args_.as_float(tre_jamArgument_bandMax),
+                                            args_.as_float(tre_jamArgument_cutoff), args_.as_float(tre_jamArgument_terrainScaling),
+                                            args_.as_int(tre_jamArgument_omnidirectionalRadios) != 0, &breakdown);
 
                 float32_t level = jam_result.result_dbm;
                 if (!isfinite(level)) {
                     level = -1000.0f;
                 }
                 if (args_.as_int(tre_jamArgument_debugEnabled) >= 1) {
-                    LOG(INFO) << "JAMMING " << id << ": " << channel_mW << " mW in channel, " << level << " dBm; free space " << breakdown.freeSpace
+                    LOG(INFO) << "JAMMING " << id << ": " << level << " dBm in channel; free space " << breakdown.freeSpace
                               << ", terrain " << breakdown.terrain << ", ground cover " << breakdown.clutter << ", woodland " << breakdown.vegetation
                               << ", building " << breakdown.building << ", vehicle " << breakdown.vehicle << ", noise " << breakdown.noise << " dB";
                 }

@@ -5,11 +5,12 @@
  *
  * Arguments:
  * 0: Object the jammer is on: a vehicle, a unit carrying it, a radio tower or any object <OBJECT>
- * 1: Transmit power (W) <NUMBER> (default: 2000)
- * 2: Band [lowest, highest] (MHz) <ARRAY> (default: [30, 88])
- * 3: Sides it does not affect, or -1 for the side of the object's crew or carrier <ARRAY, NUMBER> (default: -1)
- * 4: Global: every machine (true), or only this one (false) <BOOL> (default: true)
- * 5: Antenna height above the top of the object (m), -1 for 1 m <NUMBER> (default: -1)
+ * 1: Transmit power (W), 1 to 100000 <NUMBER> (default: 2000)
+ * 2: Band [lowest, highest] (MHz), within 1 to 10000 <ARRAY> (default: [30, 88])
+ * 3: Sides it does not affect, or -1 for the side of whoever is in the object or carries it (followed when the object
+ *    changes hands; when nobody is in it, the last side seen with it) <ARRAY, NUMBER> (default: -1)
+ * 4: Global: every machine (true, sent to the server, see fnc_serverRequest), or only this one (false) <BOOL> (default: true)
+ * 5: Antenna height above the top of the object (m), 0 to 200, -1 for 1 m <NUMBER> (default: -1)
  * 6: On <BOOL> (default: true)
  *
  * Return Value:
@@ -31,34 +32,35 @@ params [
     ["_on", true, [true]]
 ];
 
-if (isNull _object) exitWith {
-    ERROR("addJammer: no object");
+if (_sides isEqualType 0 && {_sides != -1}) exitWith {
+    ERROR_1("addJammer: sides must be an array of sides or -1 (the owner's side), got %1",_sides);
     ""
 };
-if (_power <= 0) exitWith {
-    ERROR_1("addJammer: power must be above 0 W, got %1",_power);
-    ""
+private _followOwner = _sides isEqualTo -1;
+if (_followOwner) then {
+    // Whoever is in it or carries it now (an empty object has none); fnc_getActiveJammers follows later changes
+    _sides = [_object] call FUNC(ownerSides);
 };
-if !(_band isEqualTypeArray [0, 0]) exitWith {
-    ERROR_1("addJammer: band must be [lowest MHz, highest MHz], got %1",_band);
-    ""
-};
-_band = [(_band select 0) min (_band select 1), (_band select 0) max (_band select 1)];
 
-if (_sides isEqualType 0) then {
-    // The owner's side: whoever is in it or carries it (an empty object has none)
-    private _owner = [effectiveCommander _object, _object] select (_object isKindOf "CAManBase");
-    _sides = [[], [side group _owner]] select (!isNull _owner && {alive _owner});
+([[_object, _power, _band, _sides, _on, _height, _followOwner]] call FUNC(validateJammer)) params ["_error", "_entry"];
+if (_error != "") exitWith {
+    ERROR_1("addJammer: %1",_error);
+    ""
 };
-_sides = _sides select {_x isEqualType west};
 
 GVAR(nextId) = GVAR(nextId) + 1;
-// Unique across machines (clientOwner) and across rejoins of the same machine (random part)
-private _id = format ["tre_jammer_%1_%2_%3", clientOwner, GVAR(nextId), floor random 1e6];
-private _entry = [_object, _power, _band, _sides, _on, _height];
+// Unique across machines (clientOwner, which the server also checks) and across rejoins of the same machine (random
+// part)
+private _id = format ["tre_jammer_%1_%2_%3%4", clientOwner, GVAR(nextId), floor random 1e6, floor random 1e6];
 
 if (_global) then {
-    [QGVAR(setJammer), [_id, _entry]] call CBA_fnc_serverEvent;
+    if (isServer) then {
+        if !(["add", _id, _entry] call FUNC(serverRequest)) then {
+            _id = "";
+        };
+    } else {
+        ["add", _id, _entry] remoteExecCall [QFUNC(serverRequest), SERVER_OWNER];
+    };
 } else {
     GVAR(localJammers) set [_id, _entry];
     GVAR(version) = GVAR(version) + 1;

@@ -1,15 +1,13 @@
 #include "script_component.hpp"
 
-if (isServer) then {
-    [FUNC(serverCleanup), CLEANUP_INTERVAL] call CBA_fnc_addPerFrameHandler;
-};
+[FUNC(cleanup), CLEANUP_INTERVAL] call CBA_fnc_addPerFrameHandler;
 
-if (!hasInterface) exitWith {};
-
-// The server's list of jammers changed
+// The server's list of jammers changed (headless clients compute jamming for their AI too)
 QGVAR(globalJammers) addPublicVariableEventHandler {
     GVAR(version) = GVAR(version) + 1;
 };
+
+if (!hasInterface) exitWith {};
 
 [{
     [FUNC(noisePFH), NOISE_INTERVAL] call CBA_fnc_addPerFrameHandler;
