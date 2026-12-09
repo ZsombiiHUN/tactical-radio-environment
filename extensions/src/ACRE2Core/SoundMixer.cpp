@@ -67,6 +67,7 @@ void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const u
     } else {
         activeRoomPtr = nullptr;
     }
+    this->feedRadioNoise(sampleCount);
     for (auto it = channelList.begin(); it != channelList.end(); ++it) {
         memset(monoSamples, 0x00, sampleCount*sizeof(short) );
         memset(mixSamples, 0x00, sampleCount*channels*sizeof(short) );
@@ -147,6 +148,102 @@ void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const u
     }
     this->roomWasOn = roomOn;
     this->unlock();
+}
+
+void CSoundMixer::setRadioNoise(const std::string &id, const float quality, const float volume, const acre::vec3_fp32_t &position,
+                                const bool isWorld, const float radioSetup, const bool loudSpeaker) {
+    this->lock();
+    auto found = this->radioNoise.find(id);
+    if (quality < 0.0f || CAcreSettings::getInstance()->getDisableRadioNoise()) {
+        if (found != this->radioNoise.end()) {
+            this->releaseChannel(found->second->channel);
+            this->radioNoise.erase(found);
+        }
+        this->unlock();
+        return;
+    }
+    if (found == this->radioNoise.end()) {
+        // Radio noise switched off: nothing to play, and no entry the game keeps alive by refreshing it
+        if (CAcreSettings::getInstance()->getDisableRadioNoise()) {
+            this->unlock();
+            return;
+        }
+        auto source = std::make_unique<RadioNoiseSource>();
+        // Room for a few audio callbacks; filled one callback ahead (feedRadioNoise)
+        if (!this->acquireChannel(&source->channel, 4800 * 2, false) || source->channel == nullptr) {
+            static bool logged = false;
+            if (!logged) {
+                logged = true;
+                LOG("setRadioNoise: no sound channel for the receiver noise of %s", id.c_str());
+            }
+            this->unlock();
+            return;
+        }
+        source->channel->setEffectInsert(0, "acre_volume");
+        source->channel->setMixdownEffectInsert(0, "acre_positional");
+        found = this->radioNoise.emplace(id, std::move(source)).first;
+    }
+    RadioNoiseSource &source = *found->second;
+    const tre::dsp::RadioSetup setup = tre::dsp::unpackRadioSetup(radioSetup);
+    if (setup != source.setup) {
+        source.noise.reset();
+    }
+    source.setup = setup;
+    source.quality = quality;
+    source.loudSpeaker = loudSpeaker;
+    source.updated = std::chrono::steady_clock::now();
+
+    CSoundChannelMono *const channel = source.channel;
+    channel->lock();
+    channel->getEffectInsert(0)->setParam("volume", volume);
+    CSoundMixdownEffect *const positional = channel->getMixdownEffectInsert(0);
+    positional->setParam("speakerPosX", position.x);
+    positional->setParam("speakerPosY", position.y);
+    positional->setParam("speakerPosZ", position.z);
+    positional->setParam("headVectorX", 0.0f);
+    positional->setParam("headVectorY", 1.0f);
+    positional->setParam("headVectorZ", 0.0f);
+    if (isWorld) {
+        positional->setParam("isWorld", 0x00000001);
+        positional->setParam("speakingType", static_cast<float32_t>(acre::Speaking::radio));
+    } else {
+        positional->setParam("isWorld", 0x00000000);
+    }
+    channel->unlock();
+    this->unlock();
+}
+
+// Called by mixDown with the mixer locked: renders one callback of noise into each radio's channel, and drops radios
+// the game stopped updating (game closed, radio removed)
+void CSoundMixer::feedRadioNoise(const int sampleCount) {
+    if (this->radioNoise.empty()) {
+        return;
+    }
+    thread_local std::vector<float> noiseBuffer;
+    thread_local std::vector<short> noiseSamples;
+    noiseBuffer.resize(static_cast<size_t>(sampleCount));
+    noiseSamples.resize(static_cast<size_t>(sampleCount));
+    const bool noiseOn = !CAcreSettings::getInstance()->getDisableRadioNoise();
+    const auto now = std::chrono::steady_clock::now();
+    for (auto it = this->radioNoise.begin(); it != this->radioNoise.end();) {
+        RadioNoiseSource &source = *it->second;
+        if (now - source.updated > kRadioNoiseTimeout) {
+            this->releaseChannel(source.channel);
+            it = this->radioNoise.erase(it);
+            continue;
+        }
+        if (noiseOn) {
+            source.noise.process(noiseBuffer.data(), sampleCount, source.quality, source.setup, source.loudSpeaker);
+            for (int i = 0; i < sampleCount; ++i) {
+                const float clamped = std::min(1.0f, std::max(-1.0f, noiseBuffer[static_cast<size_t>(i)]));
+                noiseSamples[static_cast<size_t>(i)] = static_cast<short>(std::lround(clamped * 32767.0f));
+            }
+            source.channel->lock();
+            source.channel->In(noiseSamples.data(), sampleCount, 1);
+            source.channel->unlock();
+        }
+        ++it;
+    }
 }
 
 bool CSoundMixer::releaseChannel(CSoundChannelMono *releaseChannel) { 

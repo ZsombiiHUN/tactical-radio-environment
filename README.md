@@ -125,6 +125,7 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 
 - **Unconscious players cannot speak** (vanilla incapacitated, ACE and KAT). No direct speech, radio, intercom or Zeus camera talk; held talk keys are released, and speech comes back when they wake up. Spectators are not affected.
 - **Radios do not work underwater** or when your hands are tied or you are surrendering (ACE captives).
+- **Radio jammers** (Eden and Zeus modules, `tre_api_fnc_addJammer`): radios near a jammer on its band lose range through the same propagation model, so terrain shields you. Analog radios hiss even with nobody talking, digital ones drop out; change frequency, get behind a hill or destroy the jammer. See [Radio Jamming](https://github.com/ZsombiiHUN/tactical-radio-environment/blob/main/docs/wiki/frameworks/radio-jamming.md).
 - Earplugs, combat deafness and unconscious hearing from ACE keep working as they do with ACRE2.
 
 ### TeamSpeak
@@ -196,6 +197,7 @@ All settings are in **Options → Addon Options → TRE**.
 | Unconscious players cannot speak | On | Server | Mutes unconscious players. |
 | Radios do not work underwater | On | Server | Blocks radios when your head is underwater. |
 | Restrained players cannot use radios | On | Server | Blocks radios for handcuffed or surrendering players (ACE). |
+| Jamming | On | Server | Jammers placed by the mission or Zeus degrade radios. Also: jammer strength, cut-off distance (5 km), whether jammers affect every side, range of each kind of radio under jamming. |
 
 > [!TIP]
 > With 3D Headphone Audio on, turn off TeamSpeak's and Windows' own 3D sound (for example Windows Sonic) so it is not applied twice.

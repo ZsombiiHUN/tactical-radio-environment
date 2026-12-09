@@ -80,7 +80,7 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
     else if (command == "stop") {
         _threaded = false;
     }
-    else if (command == "process_signal") {
+    else if (command == "process_signal" || command == "process_jamming") {
         _threaded = true;
     }
     else if (command == "load_map") {
@@ -103,7 +103,7 @@ int __stdcall RVExtensionArgs(char* output, int outputSize, const char* function
     std::string command(function);
     acre::arguments _args(argv, argc);
 
-    if (command != "process_signal") { EXTENSION_RETURN_VALUE(-3); } // only supported command for now
+    if (command != "process_signal" && command != "process_jamming") { EXTENSION_RETURN_VALUE(-3); } // only supported commands for now
 
     std::string result_string;
     std::int32_t result_code = 0;

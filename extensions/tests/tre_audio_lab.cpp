@@ -8,6 +8,7 @@
 
 #include "AudioDsp.h"
 #include "RadioVoice.h"
+#include "RadioNoise.h"
 #include "FilterRadio.h"
 #include "SpatialCues.h"
 #include "TextMessage.h"
@@ -1423,6 +1424,65 @@ void testMessages() {
     }
 }
 
+// Receiver noise of a jammed radio with nobody transmitting (tre::dsp::ReceiverNoise), rendered in 10 ms blocks
+// like the mixer callback.
+Signal receiverNoise(const float seconds, const float quality, const tre::dsp::RadioSetup &setup, const bool loudSpeaker = false) {
+    tre::dsp::ReceiverNoise noise;
+    Signal s(static_cast<size_t>(seconds * kSampleRate), 0.0f);
+    const int block = 480;
+    for (size_t start = 0; start < s.size(); start += block) {
+        const int count = static_cast<int>(std::min<size_t>(block, s.size() - start));
+        noise.process(s.data() + start, count, quality, setup, loudSpeaker);
+    }
+    return s;
+}
+
+void testJammingNoise() {
+    std::printf("\n== Receiver noise of a jammed radio (squelch held open, nobody transmitting)\n");
+    using tre::dsp::RadioModel;
+    const size_t settle = static_cast<size_t>(0.3f * kSampleRate);
+    const tre::dsp::RadioSetup prc152 = radios(RadioModel::prc152, RadioModel::prc152);
+    const tre::dsp::RadioSetup prc77 = radios(RadioModel::prc77, RadioModel::prc77);
+
+    // A received voice at full quality, for the level comparison
+    const Signal voice = speechLike(3.0f, 0.5f);
+    const float voiceLevel = db(rms(radioWith(voice, 1.0f, prc152, true), settle));
+
+    const Signal jammed = receiverNoise(3.0f, 0.0f, prc152);
+    const float hiss = db(rms(jammed, settle));
+    check(allFinite(jammed), "receiver noise is finite", "");
+    check(hiss > voiceLevel - 8.0f && hiss < voiceLevel, "full jamming: clear hiss, a little below a received voice",
+        fmt("hiss %.1f dBFS, voice %.1f dBFS", hiss, voiceLevel));
+
+    // No gaps: every 100 ms of it is noise
+    float quietest = 0.0f;
+    const size_t window = static_cast<size_t>(0.1f * kSampleRate);
+    for (size_t start = settle; start + window <= jammed.size(); start += window) {
+        quietest = std::min(quietest, db(rms(jammed, start, start + window)) - hiss);
+    }
+    check(quietest > -6.0f, "the hiss is continuous (no dropouts between mixer callbacks)", fmt("quietest 100 ms %.1f dB below the mean", quietest));
+
+    float peak = 0.0f;
+    for (const float v : jammed) {
+        peak = std::max(peak, std::fabs(v));
+    }
+    check(peak <= 1.0f, "receiver noise never clips", fmt("peak %.2f", peak));
+
+    // Some quieting left (weaker jamming): clearly less noise
+    const float lighter = db(rms(receiverNoise(3.0f, 0.6f, prc152), settle));
+    check(lighter < hiss - 10.0f, "less jamming, less hiss", fmt("q=0 %.1f dBFS, q=0.6 %.1f dBFS", hiss, lighter));
+
+    // Every analog radio has it, through its own receiver and speaker
+    const float old = db(rms(receiverNoise(3.0f, 0.0f, prc77), settle));
+    const float speaker = db(rms(receiverNoise(3.0f, 0.0f, radios(RadioModel::prc152, RadioModel::prc152, false, RadioModel::vehicleSpeaker), true), settle));
+    check(old > voiceLevel - 8.0f && speaker > voiceLevel - 12.0f, "PRC-77 and a vehicle loudspeaker hiss too",
+        fmt("PRC-77 %.1f dBFS, rack speaker %.1f dBFS", old, speaker));
+
+    // An encrypted (digital) setup is still played as analog noise: only analog radios are asked for it
+    const float digitalAsked = db(rms(receiverNoise(1.0f, 0.0f, radios(RadioModel::prc152, RadioModel::prc152, true)), settle));
+    check(std::fabs(digitalAsked - hiss) < 3.0f, "the profile is ignored (always analog FM noise)", fmt("%.1f dBFS", digitalAsked));
+}
+
 void testRadioModels() {
     std::printf("\n-- radios\n");
     using tre::dsp::RadioModel;
@@ -1676,6 +1736,11 @@ int render(const std::string &input, const std::string &directory) {
             std::printf("wrote %s\n", path.c_str());
         }
     };
+
+    // Jammed radios with nobody transmitting: the squelch is held open by the jamming
+    save("jammed_idle_prc152", receiverNoise(4.0f, 0.0f, radios(tre::dsp::RadioModel::prc152, tre::dsp::RadioModel::prc152)));
+    save("jammed_idle_prc77", receiverNoise(4.0f, 0.0f, radios(tre::dsp::RadioModel::prc77, tre::dsp::RadioModel::prc77)));
+    save("jammed_idle_prc152_light", receiverNoise(4.0f, 0.4f, radios(tre::dsp::RadioModel::prc152, tre::dsp::RadioModel::prc152)));
 
     for (const float q : { 1.0f, 0.6f, 0.35f, 0.15f }) {
         const std::string suffix = "_q" + std::to_string(static_cast<int>(std::lround(q * 100.0f)));
@@ -1934,6 +1999,7 @@ int main(int argc, char **argv) {
         testRadioAnalog();
         testRadioDigital();
         testRadioModels();
+        testJammingNoise();
         testOcclusion();
         testCabin();
         testSpatial();

@@ -31,3 +31,9 @@ add_executable(tre_propagation_test tre_propagation_test.cpp ${PROJECT_SOURCE_DI
 target_include_directories(tre_propagation_test PRIVATE ${PROJECT_SOURCE_DIR}/src/ACRE2Arma/signal/models)
 target_compile_features(tre_propagation_test PRIVATE cxx_std_17)
 set_target_properties(tre_propagation_test PROPERTIES FOLDER Tests)
+
+# Jamming (issue #15) on top of the propagation model: noise floor maths, bands, and the range left near a jammer
+add_executable(tre_jamming_test tre_jamming_test.cpp ${PROJECT_SOURCE_DIR}/src/ACRE2Arma/signal/models/propagation_core.cpp ${PROJECT_SOURCE_DIR}/src/ACRE2Arma/signal/models/jamming.cpp)
+target_include_directories(tre_jamming_test PRIVATE ${PROJECT_SOURCE_DIR}/src/ACRE2Arma/signal/models)
+target_compile_features(tre_jamming_test PRIVATE cxx_std_17)
+set_target_properties(tre_jamming_test PROPERTIES FOLDER Tests)

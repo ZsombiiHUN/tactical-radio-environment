@@ -2,7 +2,8 @@
 /*
  * Author: ACRE2Team
  * Wrapper function for calling the signal calculation (extension).
- * Calls custom signal function if defined, core (default) signal function otherwise.
+ * Calls custom signal function if defined, core (default) signal function otherwise, then applies jamming
+ * (sys_jamming) to either, so a mission's custom signal function and TRE's jammers stack.
  *
  * Arguments:
  * 0: Frequency <NUMBER> (passed-through)
@@ -19,8 +20,10 @@
  * Public: No
  */
 
-if (!isNil QGVAR(customSignalFunc)) exitWith {
-    _this call GVAR(customSignalFunc);
+private _signal = if (isNil QGVAR(customSignalFunc)) then {
+    _this call FUNC(getSignalCore)
+} else {
+    _this call GVAR(customSignalFunc)
 };
 
-_this call FUNC(getSignalCore)
+[_this, _signal] call EFUNC(sys_jamming,applyJamming)

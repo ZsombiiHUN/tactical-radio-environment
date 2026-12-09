@@ -11,6 +11,9 @@ class CfgAcreComponents {
         sinadRating = -117;
         sensitivityMin = -117;
         sensitivityMax = -87; // sensitivityMin + 30 dB: the plugin's radio sound goes from the noise floor to fully quieted over 30 dB
+        // sys_jamming idle noise: the squelch level of fnc_handleMultipleTransmissions, -117 + the channel squelch (dBm)
+        tre_squelchBase = -117;
+        tre_squelchSource = "channel";
         isPackRadio = 0;
         isDeployable = 0;
 

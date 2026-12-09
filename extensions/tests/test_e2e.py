@@ -157,6 +157,21 @@ for cycle in range(5):
     call("close")
     connect()
 
+# 6. Receiver noise of a jammed radio (tre_sys_jamming_fnc_noisePFH): start, update, stop, a malformed one; the
+#    plugin keeps answering
+with lock:
+    base = len(pongs)
+send_all([
+    "setRadioNoise:acre_prc152_id_1,0,0.8,-2,0,0,0,98,0,",
+    "setRadioNoise:acre_prc152_id_1,0.2,0.8,-2,0,0,0,98,0,",
+    "setRadioNoise:acre_prc77_id_1,0,0.5,1200.5,3400.2,12.5,1,5290,1,",
+    "setRadioNoise:acre_prc152_id_1,-1,0,0,0,0,0,0,0,",
+    "setRadioNoise:",
+    "setRadioNoise:acre_prc77_id_1,-1,",
+    "ping:",
+])
+check("receiver noise messages are handled", wait_pongs(base + 1, 5))
+
 call("close")
 out, _ = host.communicate(timeout=90)
 with lock:
