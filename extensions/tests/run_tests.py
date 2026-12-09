@@ -14,6 +14,7 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
 
 
 def find(build_dir, name):
@@ -53,6 +54,10 @@ def main():
     print()
     print("== Jamming")
     results["tre_jamming_test"] = subprocess.call([jamming_test])
+    print()
+    print("== Radio arsenal ranges against the propagation model")
+    results["radio_stats_checker"] = subprocess.call([sys.executable, "-I", os.path.join(ROOT, "tools", "radio_stats_checker.py"),
+                                                      "--propagation-test", propagation_test])
     print()
     results["test_steam_dll"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_steam_dll.py"), steam_dll])
     print()

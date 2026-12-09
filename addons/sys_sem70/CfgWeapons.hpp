@@ -24,10 +24,14 @@ class CfgWeapons {
             libTextDesc = QUOTE(NAME_SEM70);
         };
 
-        EGVAR(arsenalStats,frequencyMin) = 46e3;
-        EGVAR(arsenalStats,frequencyMax) = 65.975e6;
-        EGVAR(arsenalStats,transmitPower) = 4000;
-        EGVAR(arsenalStats,effectiveRange) = "3-5km (1-3km)"; // not sure?
+        // Arsenal stats (ACE Arsenal and the Virtual Arsenal, see addons/arsenal), checked by tools/radio_stats_checker.py
+        EGVAR(arsenalStats,frequencyMin) = 30e6; // Hz
+        EGVAR(arsenalStats,frequencyMax) = 79.975e6; // Hz
+        EGVAR(arsenalStats,transmitPower) = 4000; // mW, highest
+        EGVAR(arsenalStats,rackPower) = 40000; // mW, in its vehicle rack (SEM 90, 10x)
+        EGVAR(arsenalStats,range)[] = {6400, 11100, 4800, 8600}; // m, flat ground: open clear, open max, town clear, town max (propagation model)
+        EGVAR(arsenalStats,voice) = 0; // analog FM only
+        EGVAR(arsenalStats,modes)[] = {"singleChannel", "sem70AKW"}; // CfgAcreRadioModes it talks in
         EGVAR(arsenalStats,externalSpeaker) = 1;
     };
 

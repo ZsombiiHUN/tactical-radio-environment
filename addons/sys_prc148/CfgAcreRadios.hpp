@@ -93,12 +93,4 @@ class CfgAcreComponents {
             };
         };
     };
-    /*
-    class ACRE_PRC148_UHF: ACRE_PRC148 {
-        name = QUOTE(NAME_PRC148_UHF);
-        defaultAntennas[] = {
-            {0, "ACRE_14IN_UHF_TNC"}
-        };
-    };
-    */
 };

@@ -3,6 +3,8 @@
 //
 // Usage: tre_propagation_test            run the checks (exit code = number of failures)
 //        tre_propagation_test ranges     also print the range table
+//        tre_propagation_test arsenal    also print the ranges the arsenal shows, one "arsenal ..." line per radio
+//                                        (read by tools/radio_stats_checker.py)
 
 #include "propagation_core.hpp"
 
@@ -59,6 +61,7 @@ double withoutLocation(const LinkLoss &loss) {
 
 struct Radio {
     const char *name;
+    const char *className;  // CfgWeapons class, for the arsenal ranges
     double fMHz;
     double powerMw;
     double gainDbi;        // antenna gain at the horizon from the radio's .aba file
@@ -269,16 +272,23 @@ void checks() {
     }
 }
 
+// Each radio at its default (first preset) power, on a frequency in its band. Checked against the radio's config by
+// tools/radio_stats_checker.py.
 const Radio kRadios[] = {
-    {"AN/PRC-343 (2.4 GHz, 100 mW)",   2440.0,   100.0, 6.8, -110.0, 0.06},
-    {"AN/PRC-152 (VHF 59 MHz, 5 W)",     59.4,  5000.0, 4.9, -118.0, 1.0},
-    {"AN/PRC-148 (VHF 59 MHz, 5 W)",     59.4,  5000.0, 5.0, -116.0, 1.2},
-    {"AN/PRC-117F (VHF 59 MHz, 20 W)",   59.4, 20000.0, 5.0, -118.0, 1.2},
-    {"AN/PRC-77 (VHF 41 MHz, 3.5 W)",    41.2,  3500.0, 7.1, -118.0, 2.88},
-    {"SEM 52 SL (VHF 50 MHz, 1 W)",      50.0,  1000.0, 4.8, -117.0, 0.9},
-    {"SEM 70 (VHF 50 MHz, 4 W)",         50.0,  4000.0, 4.9, -117.0, 1.03},
-    {"BF-888S (UHF 450 MHz, 5 W)",      450.0,  5000.0, 5.5, -116.0, 0.2},
+    {"AN/PRC-343 (2.4 GHz, 100 mW)",   "ACRE_PRC343",  2440.0,   100.0, 6.8, -110.0, 0.06},
+    {"AN/PRC-152 (VHF 59 MHz, 5 W)",   "ACRE_PRC152",    59.4,  5000.0, 4.9, -118.0, 1.0},
+    {"AN/PRC-148 (VHF 59 MHz, 5 W)",   "ACRE_PRC148",    59.4,  5000.0, 5.0, -116.0, 1.2},
+    {"AN/PRC-117F (VHF 59 MHz, 20 W)", "ACRE_PRC117F",   59.4, 20000.0, 5.0, -118.0, 1.2},
+    {"AN/PRC-77 (VHF 41 MHz, 3.5 W)",  "ACRE_PRC77",     41.2,  3500.0, 7.1, -118.0, 2.88},
+    {"SEM 52 SL (VHF 50 MHz, 1 W)",    "ACRE_SEM52SL",   50.0,  1000.0, 4.8, -117.0, 0.9},
+    {"SEM 70 (VHF 50 MHz, 4 W)",       "ACRE_SEM70",     50.0,  4000.0, 4.9, -117.0, 1.03},
+    {"BF-888S (UHF 450 MHz, 5 W)",     "ACRE_BF888S",   450.0,  5000.0, 5.5, -116.0, 0.2},
 };
+
+// Signal quality (0 at sensitivityMin, 1 at sensitivityMax, 30 dB above) down to which speech stays clear: digital
+// voice is clean down to about 0.34 (extensions/src/ACRE2Core/RadioVoice.cpp), analog FM is readable through the hiss
+constexpr double kClearQuality = 0.34;
+constexpr double kSensitivitySpan = 30.0; // sensitivityMax - sensitivityMin
 
 void ranges() {
     std::printf("\nRange (km) to the receiver's sensitivity limit, flat ground, both soldiers alike, no location variability\n");
@@ -287,14 +297,14 @@ void ranges() {
     for (const Radio &radio : kRadios) {
         const double standing = 1.4 + radio.antennaLength;
         const double prone = 0.35 + radio.antennaLength * 0.8;
-        const double span = 30.0; // sensitivityMax - sensitivityMin
+        const double span = kSensitivitySpan;
         std::printf("%-34s %8.2f %8.2f %8.2f %8.2f %8.2f %8.2f\n", radio.name,
                     rangeTo(radio, radio.sensitivityMin, standing, Clutter::open, 0.0, NoiseEnvironment::rural) / 1000.0,
                     rangeTo(radio, radio.sensitivityMin, prone, Clutter::open, 0.0, NoiseEnvironment::rural) / 1000.0,
                     rangeTo(radio, radio.sensitivityMin, standing, Clutter::trees, 15.0, NoiseEnvironment::rural, false, 150.0) / 1000.0,
                     rangeTo(radio, radio.sensitivityMin, standing, Clutter::urban, 10.0, NoiseEnvironment::residential) / 1000.0,
                     rangeTo(radio, radio.sensitivityMin, standing, Clutter::urban, 10.0, NoiseEnvironment::residential, true) / 1000.0,
-                    rangeTo(radio, radio.sensitivityMin + 0.34 * span, standing, Clutter::open, 0.0, NoiseEnvironment::rural) / 1000.0);
+                    rangeTo(radio, radio.sensitivityMin + kClearQuality * span, standing, Clutter::open, 0.0, NoiseEnvironment::rural) / 1000.0);
     }
 
     // Loss breakdown of one example link
@@ -306,12 +316,30 @@ void ranges() {
                 loss.freeSpace, loss.terrain, loss.clutter, loss.building, loss.noise, loss.location);
 }
 
+// The ranges the arsenal shows (CfgWeapons tre_arsenalStats_range[]): a standing soldier talking to another on flat
+// ground, in the open (rural noise) and in town (10 m buildings at both ends, residential noise), to clear speech and to
+// the sensitivity limit. Metres, as "arsenal <class> <open clear> <open max> <town clear> <town max>".
+void arsenal() {
+    for (const Radio &radio : kRadios) {
+        const double standing = 1.4 + radio.antennaLength;
+        const double clear = radio.sensitivityMin + kClearQuality * kSensitivitySpan;
+        std::printf("arsenal %s %.0f %.0f %.0f %.0f\n", radio.className,
+                    rangeTo(radio, clear, standing, Clutter::open, 0.0, NoiseEnvironment::rural),
+                    rangeTo(radio, radio.sensitivityMin, standing, Clutter::open, 0.0, NoiseEnvironment::rural),
+                    rangeTo(radio, clear, standing, Clutter::urban, 10.0, NoiseEnvironment::residential),
+                    rangeTo(radio, radio.sensitivityMin, standing, Clutter::urban, 10.0, NoiseEnvironment::residential));
+    }
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
     checks();
     if (argc > 1 && std::strcmp(argv[1], "ranges") == 0) {
         ranges();
+    }
+    if (argc > 1 && std::strcmp(argv[1], "arsenal") == 0) {
+        arsenal();
     }
     std::printf("\n%d/%d checks passed\n", g_checks - g_failures, g_checks);
     return g_failures;

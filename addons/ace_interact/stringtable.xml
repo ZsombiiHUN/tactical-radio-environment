@@ -1,50 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project name="TRE">
     <Package name="ace_interact">
-        <Key ID="STR_TRE_ace_interact_arsenalStats_effectiveRange">
-            <English>Effective Range (Urban)</English>
-            <French>Portée pratique (zone urbaine)</French>
-            <Spanish>Rango efectivo (Urbano)</Spanish>
-            <Italian>Portata effettiva (urbana)</Italian>
-            <Portuguese>Alcance Efetivo (Urbano)</Portuguese>
-            <German>Effektive Reichweite (Städte)</German>
-            <Japanese>有効範囲距離 (市街地)</Japanese>
-            <Chinesesimp>有效距离(城市)</Chinesesimp>
-            <Turkish>Gerçek Güç (Şehir İçi)</Turkish>
-        </Key>
-        <Key ID="STR_TRE_ace_interact_arsenalStats_externalSpeaker">
-            <English>External Speaker</English>
-            <French>Haut-parleur externe</French>
-            <Spanish>Altavoz externo</Spanish>
-            <Italian>Altoparlante esterno</Italian>
-            <Portuguese>Alto-falante Externo</Portuguese>
-            <German>Externer Lautsprecher</German>
-            <Japanese>外部スピーカー</Japanese>
-            <Chinesesimp>扬声器</Chinesesimp>
-            <Turkish>Dış Hoparlör</Turkish>
-        </Key>
-        <Key ID="STR_TRE_ace_interact_arsenalStats_frequencyRange">
-            <English>Frequency Range</English>
-            <French>Bande de fréquences</French>
-            <Spanish>Rango de frecuencias</Spanish>
-            <Italian>Intervallo di frequenze</Italian>
-            <Portuguese>Alcance de Frequência</Portuguese>
-            <German>Frequenzband</German>
-            <Japanese>周波数範囲</Japanese>
-            <Chinesesimp>频率范围</Chinesesimp>
-            <Turkish>Frekans Aralığı</Turkish>
-        </Key>
-        <Key ID="STR_TRE_ace_interact_arsenalStats_transmitPower">
-            <English>Transmit Power</English>
-            <French>Puissance d'émission</French>
-            <Spanish>Potencia de transmisión</Spanish>
-            <Italian>Potenza di trasmissione</Italian>
-            <Portuguese>Poder de Transmissão</Portuguese>
-            <German>Sendeleistung</German>
-            <Japanese>発信出力</Japanese>
-            <Chinesesimp>传输功率</Chinesesimp>
-            <Turkish>İletim Gücü</Turkish>
-        </Key>
         <Key ID="STR_TRE_ace_interact_bendAntenna">
             <English>Bend antenna upwards</English>
             <French>Courber l'antenne vers le haut</French>

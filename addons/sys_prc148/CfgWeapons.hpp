@@ -22,26 +22,16 @@ class CfgWeapons {
             libTextDesc = QUOTE(NAME_PRC148);
         };
 
-        EGVAR(arsenalStats,frequencyMin) = 30e6;
-        EGVAR(arsenalStats,frequencyMax) = 512e6;
-        EGVAR(arsenalStats,transmitPower) = 5000;
-        EGVAR(arsenalStats,effectiveRange) = "5-7km (3-5km)";
+        // Arsenal stats (ACE Arsenal and the Virtual Arsenal, see addons/arsenal), checked by tools/radio_stats_checker.py
+        EGVAR(arsenalStats,frequencyMin) = 30e6; // Hz
+        EGVAR(arsenalStats,frequencyMax) = 512e6; // Hz
+        EGVAR(arsenalStats,transmitPower) = 5000; // mW, highest
+        EGVAR(arsenalStats,rackPower) = 20000; // mW, in its vehicle rack (AN/VRC-111)
+        EGVAR(arsenalStats,range)[] = {7200, 12500, 5600, 9900}; // m, flat ground: open clear, open max, town clear, town max (propagation model)
+        EGVAR(arsenalStats,voice) = 1; // analog FM, digital on encrypted channels
+        EGVAR(arsenalStats,modes)[] = {"singleChannel"}; // CfgAcreRadioModes it talks in
         EGVAR(arsenalStats,externalSpeaker) = 1;
     };
-    /*
-    class ACRE_PRC148_UHF: ACRE_BaseRadio {
-        displayName = QUOTE(NAME_PRC148_UHF);
-        useActionTitle = QUOTE(NAME_PRC148_UHF);
-        model = QPATHTOF(Data\Models\prc148.p3d);
-        picture = QPATHTOF(Data\148_icon.paa);
-
-        descriptionShort = "AN/PRC-148 UHF Radio";
-        class Library {
-            libTextDesc = QUOTE(NAME_PRC148_UHF);
-        };
-    };
-    */
     RADIO_ID_LIST(ACRE_PRC148)
-    // RADIO_ID_LIST(ACRE_PRC148_UHF)
 
 };
