@@ -98,6 +98,8 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 > [!IMPORTANT]
 > Everyone on the server, and the server itself, should run the same TRE version. In TeamSpeak, right-click your channel and choose **Check who has TRE** to see who is on which version.
 
+**Servers that verify signatures** (`verifySignatures = 2`): copy the `.bikey` from `@tre\keys\` into the server's `keys` folder. Every release is signed with a new key, so replace the old one when you update.
+
 ## Features
 
 ### Sound

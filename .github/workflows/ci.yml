@@ -103,10 +103,22 @@ jobs:
       uses: arma-actions/hemtt@v1
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    - name: HEMTT build
-      run: hemtt build
-    - name: Rename build folder
-      run: mv .hemttout/build .hemttout/@tre
+    - name: HEMTT release (signed)
+      run: hemtt release --no-archive
+    - name: Check signatures
+      run: |
+        ls .hemttout/release/keys/*.bikey
+        pbos=$(ls .hemttout/release/addons/*.pbo | wc -l)
+        signs=$(ls .hemttout/release/addons/*.bisign | wc -l)
+        echo "$pbos PBOs, $signs signatures"
+        test "$pbos" -gt 0 && test "$pbos" -eq "$signs"
+    - name: Check Workshop ID
+      run: |
+        if grep -q '751965892' .hemttout/release/meta.cpp; then
+          echo "meta.cpp carries ACRE2's Workshop ID"; exit 1
+        fi
+    - name: Rename release folder
+      run: mv .hemttout/release .hemttout/@tre
     - name: Upload mod
       uses: actions/upload-artifact@v4
       with:
