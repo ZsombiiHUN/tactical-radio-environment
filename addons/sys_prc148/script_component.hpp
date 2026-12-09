@@ -17,7 +17,6 @@
 #include "\z\tre\addons\main\script_macros.hpp"
 
 #define NAME_PRC148 AN/PRC-148
-//#define NAME_PRC148_UHF AN/PRC-148 UHF
 
 #include "\z\tre\addons\sys_components\script_acre_component_defines.hpp"
 #include "\z\tre\addons\sys_rack\script_acre_rack_defines.hpp"

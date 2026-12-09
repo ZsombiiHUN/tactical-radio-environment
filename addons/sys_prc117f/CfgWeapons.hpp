@@ -23,10 +23,15 @@ class CfgWeapons {
             libTextDesc = QUOTE(NAME_PRC117F);
         };
         
-        EGVAR(arsenalStats,frequencyMin) = 30e6;
-        EGVAR(arsenalStats,frequencyMax) = 512e6;
-        EGVAR(arsenalStats,transmitPower) = 20000;
-        EGVAR(arsenalStats,effectiveRange) = "20+km (10-20km)";
+        // Arsenal stats (ACE Arsenal and the Virtual Arsenal, see addons/arsenal), checked by tools/radio_stats_checker.py
+        EGVAR(arsenalStats,frequencyMin) = 30e6; // Hz
+        EGVAR(arsenalStats,frequencyMax) = 512e6; // Hz
+        EGVAR(arsenalStats,transmitPowerMin) = 1000; // mW
+        EGVAR(arsenalStats,transmitPower) = 20000; // mW, highest
+        EGVAR(arsenalStats,rackPower) = 50000; // mW, in its vehicle rack (AN/VRC-103)
+        EGVAR(arsenalStats,range)[] = {11100, 18600, 8800, 15000}; // m, flat ground: open clear, open max, town clear, town max (propagation model)
+        EGVAR(arsenalStats,voice) = 1; // analog FM, digital on encrypted channels
+        EGVAR(arsenalStats,modes)[] = {"singleChannel"}; // CfgAcreRadioModes it talks in
     };
 
     RADIO_ID_LIST(ACRE_PRC117F)

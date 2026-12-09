@@ -1,0 +1,10 @@
+PREP(formatDistance);
+PREP(formatFrequency);
+PREP(formatNumber);
+PREP(formatPower);
+PREP(getCompatibleRadios);
+PREP(getRadioStats);
+PREP(radioTooltip);
+PREP(sortStatement);
+PREP(statText);
+PREP(vanillaArsenalTooltips);

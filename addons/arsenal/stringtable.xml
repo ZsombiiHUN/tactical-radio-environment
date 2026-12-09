@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project name="TRE">
+    <Package name="arsenal">
+        <Key ID="STR_TRE_arsenal_compatible">
+            <English>Works With</English>
+            <German>Kompatibel mit</German>
+            <French>Compatible avec</French>
+            <Spanish>Compatible con</Spanish>
+            <Italian>Compatibile con</Italian>
+            <Portuguese>Compatível com</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_compatibleAll">
+            <English>All radios</English>
+            <German>Alle Funkgeräte</German>
+            <French>Toutes les radios</French>
+            <Spanish>Todas las radios</Spanish>
+            <Italian>Tutte le radio</Italian>
+            <Portuguese>Todos os rádios</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_compatibleAllExcept">
+            <English>All except %1</English>
+            <German>Alle außer %1</German>
+            <French>Toutes sauf %1</French>
+            <Spanish>Todas excepto %1</Spanish>
+            <Italian>Tutte tranne %1</Italian>
+            <Portuguese>Todos exceto %1</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_compatibleSameOnly">
+            <English>Same model only</English>
+            <German>Nur gleiches Modell</German>
+            <French>Même modèle uniquement</French>
+            <Spanish>Solo el mismo modelo</Spanish>
+            <Italian>Solo lo stesso modello</Italian>
+            <Portuguese>Somente o mesmo modelo</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_effectiveRange">
+            <English>Effective Range (Urban)</English>
+            <French>Portée pratique (zone urbaine)</French>
+            <Spanish>Rango efectivo (Urbano)</Spanish>
+            <Italian>Portata effettiva (urbana)</Italian>
+            <Portuguese>Alcance Efetivo (Urbano)</Portuguese>
+            <German>Effektive Reichweite (Städte)</German>
+            <Japanese>有効範囲距離 (市街地)</Japanese>
+            <Chinesesimp>有效距离(城市)</Chinesesimp>
+            <Turkish>Gerçek Güç (Şehir İçi)</Turkish>
+        </Key>
+        <Key ID="STR_TRE_arsenal_externalSpeaker">
+            <English>External Speaker</English>
+            <French>Haut-parleur externe</French>
+            <Spanish>Altavoz externo</Spanish>
+            <Italian>Altoparlante esterno</Italian>
+            <Portuguese>Alto-falante Externo</Portuguese>
+            <German>Externer Lautsprecher</German>
+            <Japanese>外部スピーカー</Japanese>
+            <Chinesesimp>扬声器</Chinesesimp>
+            <Turkish>Dış Hoparlör</Turkish>
+        </Key>
+        <Key ID="STR_TRE_arsenal_frequencyRange">
+            <English>Frequency Range</English>
+            <French>Bande de fréquences</French>
+            <Spanish>Rango de frecuencias</Spanish>
+            <Italian>Intervallo di frequenze</Italian>
+            <Portuguese>Alcance de Frequência</Portuguese>
+            <German>Frequenzband</German>
+            <Japanese>周波数範囲</Japanese>
+            <Chinesesimp>频率范围</Chinesesimp>
+            <Turkish>Frekans Aralığı</Turkish>
+        </Key>
+        <Key ID="STR_TRE_arsenal_listMore">
+            <English>%1 +%2 more</English>
+            <German>%1 +%2 weitere</German>
+            <French>%1 +%2 autres</French>
+            <Spanish>%1 +%2 más</Spanish>
+            <Italian>%1 +%2 altre</Italian>
+            <Portuguese>%1 +%2 outros</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_rackPower">
+            <English>In a Vehicle Rack</English>
+            <German>Im Fahrzeugeinbausatz</German>
+            <French>Dans un rack de véhicule</French>
+            <Spanish>En un rack de vehículo</Spanish>
+            <Italian>In un rack del veicolo</Italian>
+            <Portuguese>Em um rack de veículo</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_rangeNote">
+            <English>Ranges: flat ground, standing, from the propagation model</English>
+            <German>Reichweiten: flaches Gelände, stehend, aus dem Ausbreitungsmodell</German>
+            <French>Portées : terrain plat, debout, selon le modèle de propagation</French>
+            <Spanish>Alcances: terreno llano, de pie, según el modelo de propagación</Spanish>
+            <Italian>Portate: terreno piano, in piedi, dal modello di propagazione</Italian>
+            <Portuguese>Alcances: terreno plano, em pé, pelo modelo de propagação</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_rangeOpen">
+            <English>Range, Open Ground</English>
+            <German>Reichweite, offenes Gelände</German>
+            <French>Portée, terrain découvert</French>
+            <Spanish>Alcance, terreno abierto</Spanish>
+            <Italian>Portata, terreno aperto</Italian>
+            <Portuguese>Alcance, terreno aberto</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_rangeTown">
+            <English>Range in Town</English>
+            <German>Reichweite in Ortschaften</German>
+            <French>Portée en ville</French>
+            <Spanish>Alcance en ciudad</Spanish>
+            <Italian>Portata in città</Italian>
+            <Portuguese>Alcance na cidade</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_rangeValue">
+            <English>%1 clear, up to %2</English>
+            <German>%1 klar, bis %2</German>
+            <French>%1 clair, jusqu'à %2</French>
+            <Spanish>%1 claro, hasta %2</Spanish>
+            <Italian>%1 chiaro, fino a %2</Italian>
+            <Portuguese>%1 claro, até %2</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_sortByFrequency">
+            <English>Sort by frequency</English>
+            <German>Nach Frequenz sortieren</German>
+            <French>Trier par fréquence</French>
+            <Spanish>Ordenar por frecuencia</Spanish>
+            <Italian>Ordina per frequenza</Italian>
+            <Portuguese>Ordenar por frequência</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_sortByPower">
+            <English>Sort by transmit power</English>
+            <German>Nach Sendeleistung sortieren</German>
+            <French>Trier par puissance d'émission</French>
+            <Spanish>Ordenar por potencia de transmisión</Spanish>
+            <Italian>Ordina per potenza di trasmissione</Italian>
+            <Portuguese>Ordenar por potência de transmissão</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_sortByRange">
+            <English>Sort by range</English>
+            <German>Nach Reichweite sortieren</German>
+            <French>Trier par portée</French>
+            <Spanish>Ordenar por alcance</Spanish>
+            <Italian>Ordina per portata</Italian>
+            <Portuguese>Ordenar por alcance</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_transmitPower">
+            <English>Transmit Power</English>
+            <French>Puissance d'émission</French>
+            <Spanish>Potencia de transmisión</Spanish>
+            <Italian>Potenza di trasmissione</Italian>
+            <Portuguese>Poder de Transmissão</Portuguese>
+            <German>Sendeleistung</German>
+            <Japanese>発信出力</Japanese>
+            <Chinesesimp>传输功率</Chinesesimp>
+            <Turkish>İletim Gücü</Turkish>
+        </Key>
+        <Key ID="STR_TRE_arsenal_voice">
+            <English>Voice</English>
+            <German>Sprache</German>
+            <French>Voix</French>
+            <Spanish>Voz</Spanish>
+            <Italian>Voce</Italian>
+            <Portuguese>Voz</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_voiceAnalog">
+            <English>Analog (FM)</English>
+            <German>Analog (FM)</German>
+            <French>Analogique (FM)</French>
+            <Spanish>Analógica (FM)</Spanish>
+            <Italian>Analogica (FM)</Italian>
+            <Portuguese>Analógica (FM)</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_voiceAnalogDigital">
+            <English>Analog (FM), digital when encrypted</English>
+            <German>Analog (FM), digital wenn verschlüsselt</German>
+            <French>Analogique (FM), numérique si chiffrée</French>
+            <Spanish>Analógica (FM), digital si está cifrada</Spanish>
+            <Italian>Analogica (FM), digitale se cifrata</Italian>
+            <Portuguese>Analógica (FM), digital quando criptografada</Portuguese>
+        </Key>
+        <Key ID="STR_TRE_arsenal_voiceDigital">
+            <English>Digital</English>
+            <German>Digital</German>
+            <French>Numérique</French>
+            <Spanish>Digital</Spanish>
+            <Italian>Digitale</Italian>
+            <Portuguese>Digital</Portuguese>
+        </Key>
+    </Package>
+</Project>
