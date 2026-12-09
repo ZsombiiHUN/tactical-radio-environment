@@ -23,10 +23,13 @@ class CfgWeapons {
             libTextDesc = QUOTE(NAME_BF888S);
         };
 
-        EGVAR(arsenalStats,frequencyMin) = 400e6;
-        EGVAR(arsenalStats,frequencyMax) = 470e6;
-        EGVAR(arsenalStats,transmitPower) = 5000;
-        EGVAR(arsenalStats,effectiveRange) = "3-5km (2-3km)";
+        // Arsenal stats (ACE Arsenal and the Virtual Arsenal, see addons/arsenal), checked by tools/radio_stats_checker.py
+        EGVAR(arsenalStats,frequencyMin) = 400e6; // Hz
+        EGVAR(arsenalStats,frequencyMax) = 470e6; // Hz
+        EGVAR(arsenalStats,transmitPower) = 5000; // mW, highest
+        EGVAR(arsenalStats,range)[] = {5900, 10300, 5800, 10100}; // m, flat ground: open clear, open max, town clear, town max (propagation model)
+        EGVAR(arsenalStats,voice) = 0; // analog FM only
+        EGVAR(arsenalStats,modes)[] = {"singleChannel"}; // CfgAcreRadioModes it talks in
     };
 
     RADIO_ID_LIST(ACRE_BF888S)

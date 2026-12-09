@@ -130,3 +130,36 @@ BEGIN_CONTROL(CONTROL_CLICKABLE_PART_NAME, RADIO_RscButton, 201)
     tooltip = "Change channel"; // Tool tip this text
 END_CONTROL
 ```
+
+## Arsenal stats
+
+TRE shows a radio's stats in the ACE Arsenal (as stats, with sorting by range, transmit power and frequency) and in the
+Virtual Arsenal (as the tooltip of the radio in its item lists). They come from the radio's `CfgWeapons` class:
+
+```cpp
+class CfgWeapons {
+    class ACRE_BaseRadio;
+    class My_Radio: ACRE_BaseRadio {
+        tre_arsenalStats_frequencyMin = 30e6;       // Hz: write MHz as e6, GHz as e9
+        tre_arsenalStats_frequencyMax = 87.975e6;   // Hz
+        tre_arsenalStats_transmitPowerMin = 500;    // mW, optional: the lowest power it can be set to
+        tre_arsenalStats_transmitPower = 5000;      // mW, the highest
+        tre_arsenalStats_rackPower = 50000;         // mW, optional: its power in a vehicle rack
+        tre_arsenalStats_range[] = {7600, 13100, 5900, 10300}; // m: open ground clear, open max, town clear, town max
+        tre_arsenalStats_voice = 0;                 // 0 analog (FM), 1 analog and digital when encrypted, 2 digital
+        tre_arsenalStats_modes[] = {"singleChannel"}; // CfgAcreRadioModes it talks in
+        tre_arsenalStats_externalSpeaker = 1;       // optional: 1 if it has a loudspeaker
+    };
+};
+```
+
+- **Works with** is worked out from `modes[]` and the frequency band: the radio talks to every other radio that shares
+  one of its modes on an overlapping band.
+- **Ranges** are a standing soldier talking to another on flat ground, to clear speech and to the receiver's
+  sensitivity limit. For TRE's own radios they come from the propagation model: add the radio to the `kRadios` table
+  in `extensions/tests/tre_propagation_test.cpp`, give it `tre_arsenalStats_range[] = {0, 0, 0, 0};` and run
+  `python tools/radio_stats_checker.py --propagation-test <tre_propagation_test executable> --fix`.
+- A stat without data is hidden. Radios that only have the old free-text `tre_arsenalStats_effectiveRange` still show it.
+
+`tools/radio_stats_checker.py` runs in CI and catches unit mix-ups (MHz written as Hz, W written as mW), missing stats
+and ranges that no longer match the propagation model.

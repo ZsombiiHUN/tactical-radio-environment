@@ -1,7 +1,4 @@
 PREP(actionSetMTT);
-PREP(arsenalStats_externalSpeaker);
-PREP(arsenalStats_frequencyRange);
-PREP(arsenalStats_transmitPower);
 PREP(generateConnectors);
 PREP(generateConnectorActions);
 PREP(generateConnectorList);
