@@ -11,7 +11,7 @@
 #include "antenna/antenna_library.hpp"
 #include "antenna/antenna.hpp"
 
-#include "models/los_simple.hpp"
+#include "models/propagation.hpp"
 
 #include "glm/geometric.hpp"
 
@@ -43,7 +43,7 @@ typedef std::shared_ptr<signal_map_result> signal_map_result_p;
 
 acre::signal::map_p map;
 
-acre::signal::model::multipath *signal_processor;
+acre::signal::model::propagation *signal_processor;
 
 std::mutex signal_lock;
 
@@ -71,7 +71,18 @@ void signal_map_chunk(std::vector<signal_map_result_p> *results, const float32_t
             signal_map_result_p result = std::make_shared<signal_map_result>();
             result->rx_pos = glm::vec3(rx_x_pos, rx_y_pos, z);
             result->tx_pos = glm::vec3(tx_pos_);
-            signal_processor->process(&result->result, tx_pos_, tx_dir_, result->rx_pos, glm::vec3(0.0f, 1.0f, 0.0f), tx_antenna_, rx_antenna_, frequency_, power_, 12.0f, omnidirectional_);
+            // Open ground at both ends, as the map tool knows nothing about the surroundings
+            tre::propagation::Terminal tx;
+            tx.x = tx_pos_.x;
+            tx.y = tx_pos_.y;
+            tx.antennaAsl = tx_pos_.z;
+            tx.groundAsl = map->elevation(tx_pos_.x, tx_pos_.y);
+            tre::propagation::Terminal rx;
+            rx.x = rx_x_pos;
+            rx.y = rx_y_pos;
+            rx.antennaAsl = z;
+            rx.groundAsl = z - rx_antenna_height;
+            signal_processor->process(&result->result, tx, tx_dir_, rx, glm::vec3(0.0f, 1.0f, 0.0f), tx_antenna_, rx_antenna_, frequency_, power_, 1.0f, omnidirectional_);
             {
                 std::lock_guard<std::mutex> lock(signal_lock);
                 results->at(y * x_size + x) = result;
@@ -311,7 +322,7 @@ int main(int argc, char **argv) {
     acre::wrp::LandscapeResult ok = acre::signal::map_loader::get().get_map(config["asc_header_file"], map, loaded);
     //map = std::make_shared<acre::signal::map>(config["bin_map_file"]);
     //map->load_asc_header(config["asc_header_file"]);
-    signal_processor = new acre::signal::model::multipath(map);
+    signal_processor = new acre::signal::model::propagation(map);
 
     const float64_t tx_pos_lat = std::stod(config["tx_pos_lat"]);
     const float64_t tx_pos_long = std::stod(config["tx_pos_long"]);

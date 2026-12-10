@@ -8,7 +8,6 @@
 #include <thread>
 
 #include "antenna\antenna_library.hpp"
-#include "models\los_simple.hpp"
 #include "glm\geometric.hpp"
 #include "glm\gtx\vector_angle.hpp"
 #include "wrp\landscape.hpp"
