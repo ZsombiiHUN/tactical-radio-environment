@@ -21,7 +21,9 @@ if (ACRE_IS_SPECTATOR) exitWith {
     false
 };
 
-if (IS_MUTED(acre_player)) exitWith { false }; // Own body unconscious: cannot talk from the camera either
+// Dead players cannot talk from the camera. An unconscious body is fine: the voice comes from the camera, and
+// isMuted does not mute a unit while its inZeus flag is set.
+if (([acre_player] call EFUNC(sys_core,getAlive)) != 1) exitWith { false };
 
 if (call EFUNC(sys_core,inZeus) && {GVAR(zeusCommunicateViaCamera)}) then {
     GVAR(keyDownWait) = true;
