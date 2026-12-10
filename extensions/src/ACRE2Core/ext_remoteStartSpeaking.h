@@ -28,6 +28,11 @@ RPC_FUNCTION(ext_remoteStartSpeaking) {
     const  acre::Speaking speakingType = static_cast<acre::Speaking>(vMessage->getParameterAsInt(3));
     const std::string radio_id = vMessage->getParameterAsString(4);
     const acre::volume_t curveScale = vMessage->getParameterAsFloat(5);
+    // Another client cannot speak as our own unit
+    if (isOwnUnitClaimedByOther(id, netId)) {
+        LOG("Ignored start of speaking from %d as our own unit", id);
+        return acre::Result::error;
+    }
 
     CEngine::getInstance()->remoteStartSpeaking(id, languageId, netId, speakingType, radio_id, curveScale);
 

@@ -53,3 +53,16 @@ public:
     
     
 };
+
+// True when a plugin command from another TeamSpeak client (TeamSpeak ID remoteId) names our own unit (netId): only
+// our own plugin speaks for it, anyone else would take over our identity in the game
+inline bool isOwnUnitClaimedByOther(const acre::id_t remoteId, const std::string &netId) {
+    CSelf *const self = CEngine::getInstance()->getSelf();
+    if (self == nullptr) {
+        return false;
+    }
+    self->lock();
+    const bool claimed = remoteId != self->getId() && !self->getNetId().empty() && netId == self->getNetId();
+    self->unlock();
+    return claimed;
+}

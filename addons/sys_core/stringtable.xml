@@ -348,22 +348,6 @@
             <Chinesesimp>默认无线电音量</Chinesesimp>
             <Turkish>Varsayılan Radyo Sesi</Turkish>
         </Key>
-        <Key ID="STR_TRE_sys_core_disableDesyncHint_displayName">
-            <English>Disable Gear Desync Hint</English>
-            <Czech>Vypnout upozornění o desynchronizaci vybavení</Czech>
-            <French>Désactiver la notification de désynchronisation d'équipement</French>
-            <Spanish>Desactiva la notificación de desincronización del equipaje</Spanish>
-            <Italian>Disattiva le Notifiche della Desincronizzazione dell'Equipaggiamento</Italian>
-            <Polish>Wyłącz hinta o desynchro</Polish>
-            <Portuguese>Desabilitar Dica de Dessincronização do Equipamento</Portuguese>
-            <Russian>Выключить подсказку о рассинхронизации инвентаря</Russian>
-            <German>Desyncronisierungshinweis ausschalten</German>
-            <Korean>장비 디싱크 힌트 해제</Korean>
-            <Japanese>装備の非同期時のヒントを無効化</Japanese>
-            <Chinese>關閉裝備不同步提示</Chinese>
-            <Chinesesimp>关闭装备不同步提示</Chinesesimp>
-            <Turkish>Ekipman Desenkronize Uyarısını Gösterme</Turkish>
-        </Key>
         <Key ID="STR_TRE_sys_core_enhancedAudio_description">
             <English>Realistic radio voice (analog and encrypted digital channels sound different, weak signals fade and crackle), walls muffle voices, and distance and direction change how voices sound. Independent of 3D Headphone Audio: for the original ACRE2 sound, turn off both.</English>
         </Key>

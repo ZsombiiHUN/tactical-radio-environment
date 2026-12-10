@@ -14,6 +14,7 @@ PREP(noisePFH);
 PREP(ownerSides);
 PREP(radioRangeFactor);
 PREP(removeJammer);
+PREP(requestRefused);
 PREP(serverForget);
 PREP(serverMayChange);
 PREP(serverRequest);

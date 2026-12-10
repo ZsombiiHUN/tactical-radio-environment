@@ -37,6 +37,8 @@ if (_id in ACRE_SPECTATORS_LIST && {ACRE_IS_SPECTATOR}) then {
 };
 
 private _listenerPos = ACRE_LISTENER_POS;
+// Talker's head under the water surface (waves included, see fnc_isHeadUnderwater)
+private _emitterUnderwater = false;
 if (_bothSpectating || {_isIntercomAttenuate}) then {
     _emitterPos = ACRE_LISTENER_POS;
     _emitterDir = ACRE_LISTENER_DIR;
@@ -46,9 +48,11 @@ if (_bothSpectating || {_isIntercomAttenuate}) then {
         private _zeusPosition = _unit getVariable [QEGVAR(sys_zeus,zeusPosition), [[0, 0, 0], [0, 0, 0]]];
         _emitterPos = _zeusPosition select 0;
         _emitterDir = _zeusPosition select 1;
+        _emitterUnderwater = surfaceIsWater _emitterPos && {(_emitterPos select 2) < -0.2};
     } else {
         _emitterPos = AGLToASL (_unit modelToWorldVisual (_unit selectionPosition "head")); //; eyePos _unit;
         _emitterDir = eyeDirection _unit;
+        _emitterUnderwater = [_unit] call FUNC(isHeadUnderwater);
     };
 };
 
@@ -90,8 +94,7 @@ if (ACRE_TEST_OCCLUSION && {!_bothSpectating} && {!_isIntercomAttenuate}) then {
     _occlusion = _result;
 };
 
-private _emitterHeight = _emitterPos param [2, 1];
-private _underwater = (ACRE_LISTENER_DIVE == 1) || {_emitterHeight < -0.2};
+private _underwater = (ACRE_LISTENER_DIVE == 1) || {_emitterUnderwater};
 
 if (_isIntercomAttenuate) then {
     _speakingType = "i";

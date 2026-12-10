@@ -199,7 +199,7 @@ All settings are in **Options → Addon Options → TRE**.
 | Unconscious players cannot speak | On | Server | Mutes unconscious players. |
 | Radios do not work underwater | On | Server | Blocks radios when your head is underwater. |
 | Restrained players cannot use radios | On | Server | Blocks radios for handcuffed or surrendering players (ACE). |
-| Jamming | On | Server | Jammers placed by the mission or Zeus degrade radios. Also: jammer strength, cut-off distance (5 km), whether jammers affect every side, range of each kind of radio under jamming. |
+| Jamming | On | Server | Jammers placed by the mission or Zeus degrade radios. Also: jammer strength, cut-off distance (5 km), whether jammers affect every side, range of each kind of radio under jamming, which players may add jammers. |
 
 > [!TIP]
 > With 3D Headphone Audio on, turn off TeamSpeak's and Windows' own 3D sound (for example Windows Sonic) so it is not applied twice.

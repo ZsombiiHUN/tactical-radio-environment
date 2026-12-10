@@ -135,22 +135,6 @@
             <Chinesesimp>装载</Chinesesimp>
             <Turkish>Tak</Turkish>
         </Key>
-        <Key ID="STR_TRE_sys_rack_mountedRadio">
-            <English>Mounted (%1)</English>
-            <Czech>Namontovaný (%1)</Czech>
-            <French>%1 montée</French>
-            <Spanish>Montada (%1)</Spanish>
-            <Italian>Montata (%1)</Italian>
-            <Polish>Zamontowane (%1)</Polish>
-            <Portuguese>Montado (%1)</Portuguese>
-            <Russian>Установлено (%1)</Russian>
-            <German>%1 installiert</German>
-            <Korean>설치 (%1)</Korean>
-            <Japanese>マウントした (%1)</Japanese>
-            <Chinese>裝載 (%1)</Chinese>
-            <Chinesesimp>装载 (%1)</Chinesesimp>
-            <Turkish>Takıldı (%1)</Turkish>
-        </Key>
         <Key ID="STR_TRE_sys_rack_stopUsingAllRacks">
             <English>Stop Using All</English>
             <Czech>Přestat používat všechny</Czech>

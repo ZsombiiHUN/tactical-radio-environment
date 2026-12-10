@@ -11,24 +11,31 @@ namespace acre {
     public:
         argument_accessor(const uint32_t index, const std::vector<std::string> & ar) : _index(index), _args(ar) { }
 
-        const std::string & as_string() const { return _args[_index]; }
+        // Missing arguments (a malformed call) read as "" / 0 instead of past the end
+        const std::string & as_string() const { return _index < _args.size() ? _args[_index] : empty_argument(); }
         operator const std::string &() const { return as_string(); }
 
         float to_float(const std::string & val) const { float res = 0.0f; std::istringstream iss(val); iss >> res; return res; }
-        float as_float() const { return to_float(_args[_index]); }
+        float as_float() const { return to_float(as_string()); }
         operator float() const { return as_float(); }
 
-        int as_int() const { return atoi(_args[_index].c_str()); }
+        int as_int() const { return atoi(as_string().c_str()); }
         operator int() const { return as_int(); }
 
-        int as_uint32() const { return (uint32_t)atoi(_args[_index].c_str()); }
+        int as_uint32() const { return (uint32_t)atoi(as_string().c_str()); }
         operator uint32_t() const { return as_uint32(); }
 
         acre::vector3<float> as_vector() const {
-            std::vector<std::string> t = acre::split(_args[_index], ';');
+            std::vector<std::string> t = acre::split(as_string(), ';');
+            t.resize(3);
             return acre::vector3<float>(to_float(t[0]),
                 to_float(t[1]),
                 to_float(t[2]));
+        }
+
+        static const std::string & empty_argument() {
+            static const std::string empty;
+            return empty;
         }
         operator acre::vector3<float>() const { return as_vector(); }
 
@@ -72,21 +79,23 @@ namespace acre {
 
         float to_float(const std::string & val) const { float res = 0.0f; std::istringstream iss(val); iss >> res; return res; }
 
-        const std::string & as_string() { return _args[_internal_index++]; }
-        float as_float() { return to_float(_args[_internal_index++]); }
-        int as_int() { return atoi(_args[_internal_index++].c_str()); }
-        int as_uint32() { return (uint32_t)atoi(_args[_internal_index++].c_str()); }
+        // Missing arguments (a malformed call) read as "" / 0 instead of past the end
+        const std::string & as_string() { return as_string(_internal_index++); }
+        float as_float() { return to_float(as_string()); }
+        int as_int() { return atoi(as_string().c_str()); }
+        int as_uint32() { return (uint32_t)atoi(as_string().c_str()); }
 
-        const std::string & as_string(uint32_t _index) const { return _args[_index]; }
-        float as_float(uint32_t _index) const { return to_float(_args[_index]); }
-        int as_int(uint32_t _index) const { return atoi(_args[_index].c_str()); }
-        int as_uint32(uint32_t _index) const { return (uint32_t)atoi(_args[_index].c_str()); }
+        const std::string & as_string(uint32_t _index) const { return _index < _args.size() ? _args[_index] : argument_accessor::empty_argument(); }
+        float as_float(uint32_t _index) const { return to_float(as_string(_index)); }
+        int as_int(uint32_t _index) const { return atoi(as_string(_index).c_str()); }
+        int as_uint32(uint32_t _index) const { return (uint32_t)atoi(as_string(_index).c_str()); }
 
         
 
 
         acre::vector3<float> as_vector(uint32_t _index) const {
-            std::vector<std::string> t = acre::split(_args[_index], ';');
+            std::vector<std::string> t = acre::split(as_string(_index), ';');
+            t.resize(3);
             return acre::vector3<float>(to_float(t[0]), to_float(t[1]), to_float(t[2]));
         }
 

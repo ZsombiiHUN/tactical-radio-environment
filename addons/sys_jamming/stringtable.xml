@@ -40,6 +40,21 @@
         <Key ID="STR_TRE_sys_jamming_category">
             <English>Jamming</English>
         </Key>
+        <Key ID="STR_TRE_sys_jamming_clientJammers_anyone">
+            <English>Anyone (scripts on any client)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_clientJammers_description">
+            <English>Who may add jammers for everyone from their own machine (the Zeus module, mission scripts on clients). The server, its scripts and the Eden module can always add them. Players can always switch off or remove jammers they added; admins and Zeus any jammer.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_clientJammers_displayName">
+            <English>Players who may add jammers</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_clientJammers_nobody">
+            <English>Nobody (server and Eden modules only)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_clientJammers_zeusAdmin">
+            <English>Zeus and logged-in admins</English>
+        </Key>
         <Key ID="STR_TRE_sys_jamming_cutoff_description">
             <English>Jammers farther away than this from a radio are not computed. They fade out over the last 20 % of this distance.</English>
         </Key>

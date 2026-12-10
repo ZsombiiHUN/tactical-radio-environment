@@ -360,21 +360,6 @@
             <Chinesesimp>对讲机无法连线。已达到同时最大连线数量</Chinesesimp>
             <Turkish>İnterkom'a bağlanılamadı. Maksimum bağlantı sayısı geçildi</Turkish>
         </Key>
-        <Key ID="STR_TRE_sys_intercom_mute">
-            <English>Mute</English>
-            <Czech>Ztlumit</Czech>
-            <French>Muet</French>
-            <Spanish>Mutear</Spanish>
-            <Italian>Muta</Italian>
-            <Polish>Wycisz</Polish>
-            <Portuguese>Mutar</Portuguese>
-            <Russian>Заглушить</Russian>
-            <German>Stummschalten</German>
-            <Japanese>消音</Japanese>
-            <Chinese>靜音</Chinese>
-            <Chinesesimp>静音</Chinesesimp>
-            <Turkish>Sustur</Turkish>
-        </Key>
         <Key ID="STR_TRE_sys_intercom_nextIntercomKey">
             <English>Another intercom network</English>
             <Czech>Další síť interkomu</Czech>
@@ -502,38 +487,6 @@
             <German>Setzt das vorherige Fahrzeugfunkgerät als sendendes Funkgerät im ersten verbundenen Bordfunknetzwerk.</German>
             <Japanese>前の無線ラックに切り替え、最初に接続されたインターコム ネットワーク内の送信用無線機として設定します。</Japanese>
         </Key>
-        <Key ID="STR_TRE_sys_intercom_recAndTrans">
-            <English>Receive and Transmit</English>
-            <Czech>Přímat a odesílat</Czech>
-            <French>Recevoir et transmettre</French>
-            <Spanish>Recibir y transmitir</Spanish>
-            <Italian>Ricevi e trasmetti</Italian>
-            <Polish>Nasłuchuj i nadawaj</Polish>
-            <Portuguese>Receber e Transmitir</Portuguese>
-            <Russian>Прием и передача</Russian>
-            <German>Senden und Empfangen</German>
-            <Korean>송수신</Korean>
-            <Japanese>受信と送信</Japanese>
-            <Chinese>接收和發送</Chinese>
-            <Chinesesimp>接收和发送</Chinesesimp>
-            <Turkish>İletme ve Alma</Turkish>
-        </Key>
-        <Key ID="STR_TRE_sys_intercom_recOnly">
-            <English>Receive Only</English>
-            <Czech>Jenom přímat</Czech>
-            <French>Seulement recevoir</French>
-            <Spanish>Sólo recibir</Spanish>
-            <Italian>Solo ricezione</Italian>
-            <Polish>Tylko nasłuchuj</Polish>
-            <Portuguese>Apenas Receber</Portuguese>
-            <Russian>Только прием</Russian>
-            <German>Nur Empfangen</German>
-            <Korean>수신 전용</Korean>
-            <Japanese>受信のみ</Japanese>
-            <Chinese>只接收</Chinese>
-            <Chinesesimp>只接收</Chinesesimp>
-            <Turkish>Sadece Alma</Turkish>
-        </Key>
         <Key ID="STR_TRE_sys_intercom_returnInfantryPhone">
             <English>Return Infantry Phone</English>
             <Czech>Vrátit pěchotní telefon</Czech>
@@ -641,22 +594,6 @@
             <Chinese>拿起車外對講機 %1</Chinese>
             <Chinesesimp>拿起车外对讲机 %1</Chinesesimp>
             <Turkish>Piyade Telefonunu Al %1</Turkish>
-        </Key>
-        <Key ID="STR_TRE_sys_intercom_transOnly">
-            <English>Transmit Only</English>
-            <Czech>Jenom odesílat</Czech>
-            <French>Seulement transmettre</French>
-            <Spanish>Sólo transmitir</Spanish>
-            <Italian>Solo trasmissione</Italian>
-            <Polish>Tylko nadawaj</Polish>
-            <Portuguese>Apenas Transmitir</Portuguese>
-            <Russian>Только передача</Russian>
-            <German>Nur Senden</German>
-            <Korean>송신 전용</Korean>
-            <Japanese>送信のみ</Japanese>
-            <Chinese>只發送</Chinese>
-            <Chinesesimp>只发送</Chinesesimp>
-            <Turkish>Sadece İletme</Turkish>
         </Key>
     </Package>
 </Project>

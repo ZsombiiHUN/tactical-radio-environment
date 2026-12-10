@@ -21,6 +21,10 @@ class CfgRemoteExec {
             allowedTargets = 2;
             jip = 0;
         };
+        class DFUNC(requestRefused) {
+            allowedTargets = 1;
+            jip = 0;
+        };
     };
 };
 

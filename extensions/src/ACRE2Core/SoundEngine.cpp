@@ -30,8 +30,10 @@ acre::Result CSoundEngine::onEditPlaybackVoiceDataEvent(acre::id_t id, short* sa
         }
     }
 
-    auto it = CEngine::getInstance()->speakingList.find(id);
+    // The RPC worker adds and removes speakers (CEngine::remoteStartSpeaking/remoteStopSpeaking) under the mixer lock:
+    // look the speaker up only while holding it, so the entry and its player cannot go away in between
     CEngine::getInstance()->getSoundEngine()->getSoundMixer()->lock();
+    auto it = CEngine::getInstance()->speakingList.find(id);
     if (it != CEngine::getInstance()->speakingList.end()) {
         player = (CPlayer *)it->second;
         LOCK(player);

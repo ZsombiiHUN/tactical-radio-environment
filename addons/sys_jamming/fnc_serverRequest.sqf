@@ -9,8 +9,10 @@
  *   cannot take over or overwrite another jammer's ID; it is recorded as the client's;
  * - a jammer is switched or removed only by its owner, the server (and its scripts and Eden modules), a logged-in
  *   admin or a Zeus;
- * - a client may own up to OWNED_MAX global jammers and send REQUEST_MAX requests per REQUEST_WINDOW s.
- * Refused requests are logged on the server.
+ * - a client may own up to OWNED_MAX global jammers and send REQUEST_MAX requests per REQUEST_WINDOW s;
+ * - the setting tre_sys_jamming_clientJammers decides whether clients may add jammers at all (anyone, only a Zeus or
+ *   logged-in admin, nobody).
+ * Refused requests are logged on the server, and on the client that sent them (fnc_requestRefused).
  *
  * Arguments:
  * 0: Request: "add", "state" or "remove" <STRING>
@@ -34,6 +36,9 @@ private _fromServer = _sender == SERVER_OWNER;
 
 private _refuse = {
     WARNING_4("jammer request %1 %2 from client %3 refused: %4",_request,_id,_sender,_this);
+    if (!_fromServer) then {
+        [_request, _id, _this] remoteExecCall [QFUNC(requestRefused), _sender];
+    };
     false
 };
 
@@ -68,6 +73,11 @@ switch (_request) do {
     case "add": {
         if (_id in GVAR(globalJammers)) exitWith { "ID already in use" call _refuse };
         if (!_fromServer && {(_id find format ["tre_jammer_%1_", _sender]) != 0}) exitWith { "ID of another machine" call _refuse };
+        if (!_fromServer && {GVAR(clientJammers) == CLIENT_JAMMERS_NOBODY}) exitWith { "clients may not add jammers (server setting)" call _refuse };
+        // An ID nobody owns: allowed only for the server, a logged-in admin or a Zeus
+        if (!_fromServer && {GVAR(clientJammers) == CLIENT_JAMMERS_ZEUS_ADMIN} && {!([_sender, ""] call FUNC(serverMayChange))}) exitWith {
+            "only a Zeus or a logged-in admin may add jammers (server setting)" call _refuse
+        };
         private _owned = 0;
         {
             if (_y == _sender) then { _owned = _owned + 1; };

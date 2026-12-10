@@ -30,12 +30,14 @@ if (ACRE_IS_SPECTATOR) then {
     ACRE_LISTENER_POS = acre_player modelToWorldVisualWorld (acre_player selectionPosition "pilot");
 };
 
-private _height = ACRE_LISTENER_POS param [2, 1];
-if (_height < 0) then {
-    ACRE_LISTENER_DIVE = 1;
+// Head under the water surface (waves included), not merely below sea level: a swimmer's head dips below 0 m ASL
+// with the waves, and some land lies below sea level
+private _dive = if (ACRE_IS_SPECTATOR) then {
+    surfaceIsWater ACRE_LISTENER_POS && {(ACRE_LISTENER_POS select 2) < -0.2}
 } else {
-    ACRE_LISTENER_DIVE = 0;
+    [acre_player] call FUNC(isHeadUnderwater)
 };
+ACRE_LISTENER_DIVE = [0, 1] select _dive;
 
 private _additionalValues = [[] call FUNC(getSpeakingLanguageId)];
 private _updateSelf = [];

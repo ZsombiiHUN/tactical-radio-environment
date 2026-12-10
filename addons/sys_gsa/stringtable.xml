@@ -85,20 +85,6 @@
             <Chinesesimp>你已经把%1从地钉天线断开</Chinesesimp>
             <Turkish>GSA'dan Bağlantısını Kestin:%1</Turkish>
         </Key>
-        <Key ID="STR_TRE_sys_gsa_gsaMast_description">
-            <English>VHF30108 Mast</English>
-            <Czech>VHF30108 Stožár</Czech>
-            <French>Mât pour antenne VHF30108</French>
-            <Spanish>Mastil de la antena VHF30108</Spanish>
-            <Italian>VHF30108 Albero per antenna</Italian>
-            <Portuguese>Mastro da antena VHF30108</Portuguese>
-            <Russian>Мачта для VHF30108</Russian>
-            <German>VHF30108 Funkmast</German>
-            <Japanese>VHF30108 マスト</Japanese>
-            <Chinese>VHF30108 桅杆</Chinese>
-            <Chinesesimp>VHF30108支架</Chinesesimp>
-            <Turkish>VHF30108 Yükseltici Çubuğu</Turkish>
-        </Key>
         <Key ID="STR_TRE_sys_gsa_gsaWithMast_description">
             <English>VHF30108 Ground Spike Antenna with Mast</English>
             <Czech>VHF30108 Pozemní hrotová anténa se stožárem</Czech>

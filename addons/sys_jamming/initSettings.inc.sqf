@@ -66,3 +66,12 @@
     [0.25, 4, 1, 2],
     true
 ] call CBA_fnc_addSetting;
+
+[
+    QGVAR(clientJammers),
+    "LIST",
+    [localize LSTRING(clientJammers_displayName), localize LSTRING(clientJammers_description)],
+    ["TRE", localize LSTRING(category)],
+    [[CLIENT_JAMMERS_ANYONE, CLIENT_JAMMERS_ZEUS_ADMIN, CLIENT_JAMMERS_NOBODY], [LSTRING(clientJammers_anyone), LSTRING(clientJammers_zeusAdmin), LSTRING(clientJammers_nobody)], 0],
+    true
+] call CBA_fnc_addSetting;

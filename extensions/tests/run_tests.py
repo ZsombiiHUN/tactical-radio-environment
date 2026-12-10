@@ -2,7 +2,7 @@
 """Runs the extension tests against a TRE_TEST_BUILD build.
 
   cmake -S extensions -B <build dir> -A x64 -DTRE_TEST_BUILD=ON
-  cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test tre_propagation_test tre_jamming_test
+  cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test tre_propagation_test tre_jamming_test acre
   python -I extensions/tests/run_tests.py <build dir>
 
 The test DLLs use pipe names ending in _tretest, so this can run next to a real game and TeamSpeak.
@@ -38,6 +38,7 @@ def main():
     message_test = find(build_dir, "tre_message_test.exe")
     propagation_test = find(build_dir, "tre_propagation_test.exe")
     jamming_test = find(build_dir, "tre_jamming_test.exe")
+    signal_dll = find(build_dir, "acre.dll")
 
     results = {}
     print("== Audio processing checks")
@@ -58,6 +59,8 @@ def main():
     print("== Radio arsenal ranges against the propagation model")
     results["radio_stats_checker"] = subprocess.call([sys.executable, "-I", os.path.join(ROOT, "tools", "radio_stats_checker.py"),
                                                       "--propagation-test", propagation_test])
+    print()
+    results["test_signal_dll"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_signal_dll.py"), signal_dll])
     print()
     results["test_steam_dll"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_steam_dll.py"), steam_dll])
     print()

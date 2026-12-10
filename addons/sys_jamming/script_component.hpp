@@ -42,6 +42,10 @@
 #define OWNED_MAX 32
 // Owner ID of the server (remoteExecutedOwner, clientOwner)
 #define SERVER_OWNER 2
+// Who may add global jammers from a client (setting tre_sys_jamming_clientJammers)
+#define CLIENT_JAMMERS_ANYONE 0
+#define CLIENT_JAMMERS_ZEUS_ADMIN 1
+#define CLIENT_JAMMERS_NOBODY 2
 
 // Defaults of the modules, a barrage jammer on a radio tower (tre_jamming_test checks the range rule of issue #15
 // with these values; keep them in step with that test)

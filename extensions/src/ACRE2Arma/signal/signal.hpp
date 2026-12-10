@@ -58,8 +58,8 @@ namespace acre {
 
             acre::signal::model::propagation _propagation;
 
-            uint32_t _total_signal_map_steps;
-            volatile uint32_t _signal_map_progress;
+            uint32_t _total_signal_map_steps = 0;
+            volatile uint32_t _signal_map_progress = 0;
             std::mutex _signal_lock;
 
             std::map<std::string, std::vector<signal_map_result>> _signal_map_areas;
@@ -247,8 +247,9 @@ namespace acre {
                 // Sanatize numbers as arma will not be able to parse bad values (can remove if no more errors are reported)
                 if (!isfinite(signal_result.result_dbm) || !isfinite(signal_result.result_v)) {
                     if (logging >= 1) { LOG(ERROR) << "Signal was NaN/infinite: " << args_.to_string() << ": " << signal_result.result_dbm << "," << signal_result.result_v; }
-                    signal_result.result_dbm = 9000.0f;
-                    signal_result.result_v = 9000.0f; // ouch - don't touch the antenna
+                    // No signal rather than a perfect one: the game treats anything below -500 dBm as none
+                    signal_result.result_dbm = -999.0f;
+                    signal_result.result_v = 0.0f;
                 }
 
 #ifdef DEBUG_OUTPUT
@@ -342,6 +343,9 @@ namespace acre {
 
             bool peaks(const arguments & args_, const std::string &result) {
                 (void) result;
+                if (!_map) {
+                    return true;
+                }
 
                 std::stringstream filename;
                 filename << "peaks" << ".sqf";
@@ -411,16 +415,15 @@ namespace acre {
                 const float32_t start_x = start_pos.x;
                 const float32_t start_y = start_pos.y;
 
-                float32_t width = (end_pos.x - start_pos.x);
-                float32_t height = (end_pos.y - start_pos.y);
-
-                if (start_x + width > _map->cell_size()*_map->map_size()) {
-                    width = width - ((_map->cell_size()*_map->map_size()) - (start_x + width));
+                if (!_map) {
+                    result = "[]";
+                    return true;
                 }
 
-                if (start_y + height > _map->cell_size()*_map->map_size()) {
-                    height = height - ((_map->cell_size()*_map->map_size()) - (start_y + height));
-                }
+                // The area, cut off at the map's far edges; nothing for an area that is empty or turned around
+                const float32_t map_extent = _map->cell_size() * _map->map_size();
+                const float32_t width = (std::max)((std::min)(end_pos.x, map_extent) - start_x, 0.0f);
+                const float32_t height = (std::max)((std::min)(end_pos.y, map_extent) - start_y, 0.0f);
 
                 const uint32_t count_x = (int32_t)std::floor(width / sample_size);
                 const uint32_t count_y = (int32_t)std::floor(height / sample_size);
@@ -583,8 +586,9 @@ namespace acre {
                 result_ = "[]";
                 if (_signal_map_areas.find(id) != _signal_map_areas.end()) {
                     auto result_set = _signal_map_areas[id];
-                    if (result_set.size() > 0) {
-                        auto result = result_set[y * x_size + x];
+                    const uint64_t index = static_cast<uint64_t>(y) * x_size + x;
+                    if (index < result_set.size()) {
+                        auto result = result_set[index];
                         std::stringstream ss;
                         ss.precision(16);
                         ss << "[";

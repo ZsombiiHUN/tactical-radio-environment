@@ -29,7 +29,8 @@
  * Jammer ID, "" on bad arguments (logged) <STRING>
  *
  * A global jammer added by a client is checked again by the server, and only that client, the server, a logged-in
- * admin or a Zeus can switch it or remove it.
+ * admin or a Zeus can switch it or remove it. On a client the ID is returned before the server has checked the
+ * jammer; a refusal (also by the server setting on which players may add jammers) is logged on both machines.
  *
  * Example:
  * [tower1] call tre_api_fnc_addJammer
