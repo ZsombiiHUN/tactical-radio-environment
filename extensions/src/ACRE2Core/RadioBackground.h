@@ -1,0 +1,152 @@
+#pragma once
+/*
+ * TRE radio background: the sound of the talker's game goes out on the radio with their voice.
+ *
+ * While a player transmits on a radio, the TeamSpeak plugin captures the sound of their Arma (GameAudioCapture) and
+ * sends it in the same voice stream as their voice, moved above it:
+ *
+ *     voice 0-9 kHz | gap | game sound 250-3800 Hz shifted up by 11.5 kHz to 11.75-15.3 kHz
+ *
+ * (single sideband, Weaver method). Every listener takes the two apart again (BackgroundDecoder):
+ *  - players near the talker hear the voice only: they hear the game sound themselves, so no echo;
+ *  - radios get the voice and the game sound, which then goes through the radio's sound like the voice does.
+ * The radio voice band ends around 3.5 kHz, so the game sound needs no more than 250-3800 Hz. TeamSpeak's Opus codec
+ * carries the shifted band (tested with libopus at TeamSpeak's bit rates; the codec check is in the TS3 client).
+ *
+ * Standard library only, so extensions/tests/tre_audio_lab.cpp can test it. 48 kHz, the TeamSpeak sample rate.
+ */
+
+#include "RadioBackgroundData.h"
+
+#include <atomic>
+#include <cstdint>
+#include <vector>
+
+namespace tre {
+namespace dsp {
+
+// Cascade of second-order sections (transposed direct form II, double: the narrow Weaver low-pass needs it).
+template <int Sections>
+class SosFilter {
+public:
+    void setup(const double (*coefficients)[5]) {
+        m_coefficients = coefficients;
+        reset();
+    }
+    void reset() {
+        for (auto &state : m_state) {
+            state[0] = state[1] = 0.0;
+        }
+    }
+    inline double process(double x) {
+        for (int i = 0; i < Sections; ++i) {
+            const double *c = m_coefficients[i];
+            double *z = m_state[i];
+            const double y = c[0] * x + z[0];
+            z[0] = c[1] * x - c[3] * y + z[1];
+            z[1] = c[2] * x - c[4] * y;
+            x = y;
+        }
+        return x;
+    }
+private:
+    const double (*m_coefficients)[5] = nullptr;
+    double m_state[Sections][2] = {};
+};
+
+// Quadrature oscillator (cos, sin) by rotating a unit vector; renormalised now and then so it does not drift.
+class Phasor {
+public:
+    void setFrequency(double frequency);
+    void reset();
+    inline void step() {
+        const double c = m_cos * m_stepCos - m_sin * m_stepSin;
+        m_sin = m_sin * m_stepCos + m_cos * m_stepSin;
+        m_cos = c;
+        if (++m_count == 4096) {
+            renormalise();
+        }
+    }
+    double cosine() const { return m_cos; }
+    double sine() const { return m_sin; }
+private:
+    void renormalise();
+    double m_cos = 1.0, m_sin = 0.0;
+    double m_stepCos = 1.0, m_stepSin = 0.0;
+    int m_count = 0;
+};
+
+// Talker side: removes the voice above 9 kHz and adds the game sound, shifted up, to the microphone audio.
+class BackgroundEncoder {
+public:
+    BackgroundEncoder();
+    void reset();
+    // samples: interleaved 16-bit audio (1 or 2 channels; every channel gets the same game sound).
+    // game: frames samples of mono game sound, -1..1 full scale, already levelled (BackgroundLeveller); null = silence.
+    void process(short *samples, int frames, int channels, const float *game);
+private:
+    SosFilter<background::kVoiceLowPassSections> m_voice[2];
+    SosFilter<background::kWeaverLowPassSections> m_lowPassI, m_lowPassQ;
+    Phasor m_down; // band centre to 0 Hz
+    Phasor m_up;   // 0 Hz to shift + band centre
+};
+
+// Listener side: splits a talker's audio into voice (for direct speech) and game sound (only for radios).
+class BackgroundDecoder {
+public:
+    BackgroundDecoder();
+    void reset();
+    // in: interleaved 16-bit audio, the first channel is used. voice and game: frames mono samples each.
+    void process(const short *in, int frames, int channels, short *voice, short *game);
+private:
+    SosFilter<background::kListenerLowPassSections> m_voice;
+    SosFilter<background::kWeaverLowPassSections> m_lowPassI, m_lowPassQ;
+    Phasor m_down; // shift + band centre to 0 Hz
+    Phasor m_up;   // 0 Hz to band centre
+};
+
+// Single producer (the capture thread), single consumer (TeamSpeak's capture thread) buffer of mono game sound.
+// Keeps the delay between kTargetLatency and kMaxLatency: when the two sound cards' clocks drift apart or the
+// consumer stalls, the oldest audio is dropped; after running dry it waits until kTargetLatency is buffered again.
+class BackgroundRing {
+public:
+    static constexpr int kCapacity = 1 << 15;  // 0.68 s
+    static constexpr int kTargetLatency = 1440; // 30 ms
+    static constexpr int kMaxLatency = 4800;    // 100 ms
+
+    // Producer
+    void push(const float *samples, int count);
+    // Consumer: always fills count samples (silence where there is no game sound). Returns the samples of real audio.
+    int pop(float *out, int count);
+    // Consumer: forget what is buffered (start of a transmission: no stale audio).
+    void flush();
+    int available() const;
+private:
+    std::vector<float> m_buffer = std::vector<float>(kCapacity, 0.0f);
+    std::atomic<uint32_t> m_write{0};
+    std::atomic<uint32_t> m_read{0};
+    bool m_primed = false;
+};
+
+// Level of the game sound before it is sent: the gain the game asks for (setRadioBackground: compensates the
+// player's own volume settings and earplugs, times the background level setting), opened and closed with a short
+// fade (gate: map, dialogs, ear ringing... see tre_sys_core_fnc_radioBackgroundPFH) and a peak limiter, so loud
+// explosions cannot overload the voice stream or drown the voice.
+class BackgroundLeveller {
+public:
+    // Highest game sound sample (full scale 1): about 6 dB under typical voice peaks after TeamSpeak's AGC, so bangs
+    // come through loud but the voice stays understandable
+    static constexpr float kPeak = 0.25f;
+
+    void reset();
+    void setTarget(bool open, float gain);
+    void process(float *samples, int count);
+    float currentGain() const { return m_gain; }
+private:
+    float m_targetGain = 0.0f;
+    float m_gain = 0.0f;
+    float m_envelope = 0.0f;
+};
+
+} // namespace dsp
+} // namespace tre

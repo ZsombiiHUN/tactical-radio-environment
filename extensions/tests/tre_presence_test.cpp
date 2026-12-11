@@ -48,6 +48,23 @@ int main() {
         // Older TRE and ACRE2 plugins print "<block>\n" into 128 bytes with _snprintf_s: longer ends TeamSpeak.
         check(buildMetadata("99999.99999.99999.99999", false, false).size() + 2 <= 128,
             "meta data fits older plugins' 128-byte info buffer, even with a long version");
+        check(peer.radioBackground == Flag::yes, "own meta data says it understands the radio background");
+    }
+
+    // Radio background: only sent when every TRE listener understands it and the codec carries it.
+    {
+        const Peer current = parsePeer(wrap(buildMetadata(mine, true, true)).c_str());
+        const Peer older = parsePeer(wrap("Version: 1.0.0.3\nArma Connected: Yes\nMod: TRE\n3D Audio: On").c_str());
+        const Peer acre = parsePeer(wrap("Version: 2.12.0.1060\nArma Connected: Yes").c_str());
+        check(older.radioBackground == Flag::unknown, "radio background: TRE 1.0 does not say it understands it");
+        check(listenersUnderstandBackground({current, current}), "radio background: sent when every listener has a TRE that understands it");
+        check(!listenersUnderstandBackground({current, older}), "radio background: one listener with TRE 1.0 stops it (they would hear a hiss)");
+        check(listenersUnderstandBackground({current, acre, Peer{}}), "radio background: ACRE2 and no-TRE clients do not stop it");
+        check(listenersUnderstandBackground({}), "radio background: alone in the channel is fine");
+        check(!codecCarriesBackground(kCodecOpusVoice, 4) && codecCarriesBackground(kCodecOpusVoice, 5) && codecCarriesBackground(kCodecOpusVoice, 10),
+            "radio background: Opus Voice from quality 5");
+        check(!codecCarriesBackground(kCodecOpusMusic, 2) && codecCarriesBackground(kCodecOpusMusic, 3), "radio background: Opus Music from quality 3");
+        check(!codecCarriesBackground(0, 10) && !codecCarriesBackground(3, 10), "radio background: never on Speex or CELT");
     }
 
     // Other clients.

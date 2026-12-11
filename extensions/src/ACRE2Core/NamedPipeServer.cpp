@@ -383,6 +383,14 @@ acre::Result CNamedPipeServer::readLoop() {
         CEngine::getInstance()->getClient()->updateShouldSwitchTS3Channel(false);
         CEngine::getInstance()->getClient()->unMuteAll();
         CEngine::getInstance()->getSoundEngine()->onClientGameConnected();
+        {
+            // The game's process: the radio background captures its sound
+            ULONG processId = 0;
+            if (!GetNamedPipeClientProcessId(pipe, &processId)) {
+                processId = 0;
+            }
+            CEngine::getInstance()->getSoundEngine()->setGameProcess(static_cast<uint32_t>(processId));
+        }
         this->setConnectedRead(true);
 
         clock_type::time_point lastMessage = clock_type::now();

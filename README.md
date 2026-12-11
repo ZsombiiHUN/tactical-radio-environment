@@ -170,6 +170,7 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 | Signal model | 4 models, terrain only | 1 model: terrain, woods, towns, buildings, vehicles, noise |
 | Walls muffle sound | volume only | ✅ |
 | Vehicle cabin sound | ❌ | ✅ |
+| Battlefield sound comes through on the radio | ❌ | ✅ |
 | Unconscious players muted | ❌ | ✅ |
 | No radio underwater or when restrained | ❌ | ✅ |
 | See who has TRE in TeamSpeak | ❌ | ✅ |
@@ -199,6 +200,7 @@ All settings are in **Options → Addon Options → TRE**.
 | Unconscious players cannot speak | On | Server | Mutes unconscious players. |
 | Radios do not work underwater | On | Server | Blocks radios when your head is underwater. |
 | Restrained players cannot use radios | On | Server | Blocks radios for handcuffed or surrendering players (ACE). |
+| Battlefield sound on the radio | On | Server | Gunfire, explosions and engines around a talker go out on the radio with their voice; players next to them do not hear it twice. Also: level. Needs Windows 11 and Opus Voice quality 5+. See [the wiki page](docs/wiki/user/radio-background.md). |
 | Jamming | On | Server | Jammers placed by the mission or Zeus degrade radios. Also: jammer strength, cut-off distance (5 km), whether jammers affect every side, range of each kind of radio under jamming, which players may add jammers. |
 
 > [!TIP]

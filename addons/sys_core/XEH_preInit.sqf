@@ -60,6 +60,11 @@ DGVAR(pendingStartCount) = 0;
 
 DGVAR(pttKeyDown) = false;
 
+// Radio background (fnc_radioBackgroundPFH)
+DGVAR(musicPlaying) = false;
+DGVAR(radioBackgroundState) = [];
+DGVAR(radioBackgroundNextSend) = 0;
+
 DGVAR(speaking_cache_valid) = false;
 
 DGVAR(connectorRope) = objNull;

@@ -49,4 +49,8 @@ public:
 
     virtual void setState(const acre::State value) = 0;
     virtual acre::State getState() const = 0;
+
+    // Radio background (ACRE2Core/RadioBackground.h): true when the game sound may go out above the voice now, i.e.
+    // the voice codec carries it and every TRE listener's plugin can take it apart again.
+    virtual bool radioBackgroundAllowed() { return false; }
 };

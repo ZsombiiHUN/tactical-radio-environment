@@ -149,6 +149,12 @@ if ([findDisplay 0] isNotEqualTo allDisplays) then {
 // Check whether TRE is fully loaded
 [DFUNC(coreInitPFH), 0, []] call CBA_fnc_addPerFrameHandler;
 
+// Radio background: the sound of the game goes out on the radio with the voice (fnc_radioBackgroundPFH). Music is
+// not part of the battlefield, so the background pauses while it plays.
+addMusicEventHandler ["MusicStart", { GVAR(musicPlaying) = true; }];
+addMusicEventHandler ["MusicStop", { GVAR(musicPlaying) = false; }];
+[FUNC(radioBackgroundPFH), RADIO_BACKGROUND_INTERVAL, []] call CBA_fnc_addPerFrameHandler;
+
 //Store objects occupying crew seats, note this is empty if the player is not a crew member
 ACRE_PLAYER_INTERCOM = [];
 

@@ -44,6 +44,7 @@ PREP(pong);
 PREP(processDirectSpeaker);
 PREP(processRadioSpeaker);
 PREP(processVehicleSystemAccessArray);
+PREP(radioBackgroundPFH);
 PREP(radioBlockedReason);
 PREP(radioSoundModel);
 PREP(remoteStartSpeaking);

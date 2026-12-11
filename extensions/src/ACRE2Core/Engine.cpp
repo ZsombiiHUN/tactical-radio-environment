@@ -34,6 +34,7 @@
 #include "getVOIPChannelUID.h"
 #include "getVOIPServerUID.h"
 #include "setRadioNoise.h"
+#include "setRadioBackground.h"
 #include <shlobj.h>
 
 acre::Result CEngine::initialize(IClient *client, IServer *externalServer, std::string fromPipeName, std::string toPipeName) {
@@ -98,6 +99,7 @@ acre::Result CEngine::initialize(IClient *client, IServer *externalServer, std::
     this->getRpcEngine()->addProcedure(new getVOIPChannelUID());
     this->getRpcEngine()->addProcedure(new getVOIPServerUID());
     this->getRpcEngine()->addProcedure(new setRadioNoise());
+    this->getRpcEngine()->addProcedure(new setRadioBackground());
 
     // Initialize the client, because it never was derp
     this->getClient()->initialize();
@@ -178,15 +180,23 @@ acre::Result CEngine::localStartSpeaking(const acre::Speaking speakingType, cons
     this->getSelf()->setSpeakingType(speakingType);
     this->getSelf()->clearSoundChannels();
 
+    // Radio background (RadioBackground.h): on the radio, the game's sound goes out above the voice when it is
+    // captured and every listener's plugin can take it apart again (checked by the client: TeamSpeak codec, versions)
+    const bool backgroundBand = (speakingType == acre::Speaking::radio) && this->getSoundEngine()->radioBackgroundReady()
+        && this->getClient()->radioBackgroundAllowed();
+    this->getSoundEngine()->setBackgroundBand(backgroundBand);
+
+    // Parameter 6 (background band) is read by TRE 1.1+; older plugins ignore it, but are never sent the band
     CEngine::getInstance()->getExternalServer()->sendMessage(
         CTextMessage::formatNewMessage("ext_remoteStartSpeaking",
-            "%d,%d,%s,%d,%s,%f,",
+            "%d,%d,%s,%d,%s,%f,%d,",
             this->getSelf()->getId(),
             this->getSelf()->getCurrentLanguageId(),
             this->getSelf()->getNetId().c_str(),
             this->getSelf()->getSpeakingType(),
             this->getSelf()->getCurrentRadioId().c_str(),
-            this->getSelf()->getSelectableCurveScale()
+            this->getSelf()->getSelectableCurveScale(),
+            backgroundBand ? 1 : 0
         )
     );
 
@@ -207,6 +217,7 @@ acre::Result CEngine::localStartSpeaking(const acre::Speaking speakingType, cons
 
 acre::Result CEngine::localStopSpeaking( void ) {
     this->getSelf()->setSpeaking(false);
+    this->getSoundEngine()->setBackgroundBand(false);
     CEngine::getInstance()->getExternalServer()->sendMessage(
         CTextMessage::formatNewMessage("ext_remoteStopSpeaking",
             "%d,%s,",
@@ -226,7 +237,7 @@ acre::Result CEngine::localStopSpeaking( void ) {
     return acre::Result::ok;
 }
 
-acre::Result CEngine::remoteStartSpeaking(const acre::id_t remoteId, const int32_t languageId, const std::string netId, const acre::Speaking speakingType, const std::string radioId, const acre::volume_t curveScale) {
+acre::Result CEngine::remoteStartSpeaking(const acre::id_t remoteId, const int32_t languageId, const std::string netId, const acre::Speaking speakingType, const std::string radioId, const acre::volume_t curveScale, const bool backgroundBand) {
     TRACE("Remote Start Speaking Enter: %d, %d", remoteId, speakingType);
     // The TeamSpeak audio thread reads speakingList under the mixer lock (CSoundEngine::onEditPlaybackVoiceDataEvent)
     CSoundMixer *const mixer = this->getSoundEngine()->getSoundMixer();
@@ -235,12 +246,14 @@ acre::Result CEngine::remoteStartSpeaking(const acre::id_t remoteId, const int32
     if (it != this->speakingList.end()) {
         //ghetto rig the remote players curveScale updates
         it->second->setSelectableCurveScale(curveScale);
+        it->second->setBackgroundBand(backgroundBand);
         mixer->unlock();
         return acre::Result::ok;
     }
     CPlayer *remotePlayer = new CPlayer(remoteId);
     remotePlayer->setSpeakingType(speakingType);
     remotePlayer->setSelectableCurveScale(curveScale);
+    remotePlayer->setBackgroundBand(backgroundBand);
     remotePlayer->setCurrentRadioId(radioId);
     remotePlayer->setNetId(netId);
     this->speakingList.insert(std::pair<acre::id_t, CPlayer *>(remoteId, remotePlayer));

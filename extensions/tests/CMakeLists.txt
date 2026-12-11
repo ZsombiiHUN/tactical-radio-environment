@@ -12,6 +12,12 @@ target_link_libraries(tre_audio_lab ACRE2Core ACRE2Shared)
 target_compile_features(tre_audio_lab PRIVATE cxx_std_17)
 set_target_properties(tre_audio_lab PROPERTIES FOLDER Tests)
 
+# Manual check of the radio background's game sound capture (needs a sound device; not in run_tests.py)
+add_executable(tre_capture_test tre_capture_test.cpp)
+target_link_libraries(tre_capture_test ACRE2Core ACRE2Shared)
+target_compile_features(tre_capture_test PRIVATE cxx_std_17)
+set_target_properties(tre_capture_test PROPERTIES FOLDER Tests)
+
 # How the TeamSpeak plugin shows who has TRE (info panel and channel check)
 add_executable(tre_presence_test tre_presence_test.cpp)
 target_include_directories(tre_presence_test PRIVATE ${PROJECT_SOURCE_DIR}/src/ACRE2Shared)

@@ -30,7 +30,7 @@ public:
     acre::Result localStartSpeaking(const acre::Speaking speakingType, const std::string radioId);
     acre::Result localStopSpeaking( void );
 
-    acre::Result remoteStartSpeaking(const acre::id_t remoteId, const int32_t languageId, const std::string netId, const acre::Speaking speakingType, const std::string radioId, const acre::volume_t curveScale);
+    acre::Result remoteStartSpeaking(const acre::id_t remoteId, const int32_t languageId, const std::string netId, const acre::Speaking speakingType, const std::string radioId, const acre::volume_t curveScale, const bool backgroundBand = false);
     acre::Result remoteStopSpeaking(const acre::id_t remoteId);
 
     std::map<acre::id_t, CPlayer *> speakingList;

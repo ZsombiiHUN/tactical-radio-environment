@@ -216,6 +216,26 @@
 ] call CBA_fnc_addSetting;
 
 [
+    QGVAR(radioBackground),
+    "CHECKBOX",
+    [localize LSTRING(radioBackground_displayName), localize LSTRING(radioBackground_description)],
+    "TRE",
+    true,
+    true, // Global: forced the same for everyone, set by the server/mission
+    {}
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(radioBackgroundLevel),
+    "SLIDER",
+    [localize LSTRING(radioBackgroundLevel_displayName), localize LSTRING(radioBackgroundLevel_description)],
+    "TRE",
+    [0.1, 1, 0.5, 2],
+    true, // Global: every player's background goes out equally loud
+    {}
+] call CBA_fnc_addSetting;
+
+[
     QGVAR(underwaterRadio),
     "CHECKBOX",
     [localize LSTRING(underwaterRadio_displayName), localize LSTRING(underwaterRadio_description)],
