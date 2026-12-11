@@ -2,11 +2,69 @@
 #include "AudioDsp.h"
 #include "AcreSettings.h"
 #include "Engine.h"
+#include "GameAudioCapture.h"
+
+#include <algorithm>
 
 typedef std::numeric_limits<short int> LIMITER;
 
+namespace {
+    int64_t steadyMilliseconds() {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+}
+
 CSoundEngine::CSoundEngine( void ) {
     this->soundMixer = new CSoundMixer();
+    this->m_capture = new tre::GameAudioCapture(this->m_backgroundRing);
+}
+
+CSoundEngine::~CSoundEngine() {
+    delete this->m_capture;
+    this->m_capture = nullptr;
+}
+
+void CSoundEngine::setGameProcess(const uint32_t processId) {
+    this->m_gameProcess.store(processId, std::memory_order_release);
+    if (processId == 0) {
+        this->m_backgroundEnabled.store(false, std::memory_order_release);
+        this->m_backgroundOpen.store(false, std::memory_order_release);
+    }
+    this->updateCapture();
+}
+
+void CSoundEngine::setRadioBackground(const bool enabled, const bool open, const float gain) {
+    this->m_backgroundGain.store(gain, std::memory_order_relaxed);
+    this->m_backgroundOpen.store(enabled && open, std::memory_order_relaxed);
+    this->m_backgroundUpdated.store(steadyMilliseconds(), std::memory_order_relaxed);
+    if (this->m_backgroundEnabled.exchange(enabled, std::memory_order_acq_rel) != enabled) {
+        this->updateCapture();
+    }
+}
+
+// Captures the game's sound only while the radio background is allowed and a game is connected
+void CSoundEngine::updateCapture() {
+    if (this->m_capture == nullptr) {
+        return;
+    }
+    const uint32_t processId = this->m_gameProcess.load(std::memory_order_acquire);
+    if (this->m_backgroundEnabled.load(std::memory_order_acquire) && processId != 0) {
+        this->m_capture->setProcess(processId);
+    } else {
+        this->m_capture->stop();
+    }
+}
+
+bool CSoundEngine::radioBackgroundReady() const {
+    return this->m_backgroundEnabled.load(std::memory_order_acquire) && this->m_capture != nullptr && this->m_capture->isCapturing();
+}
+
+void CSoundEngine::setBackgroundBand(const bool active) {
+    if (active) {
+        // TeamSpeak's capture thread starts the transmission clean: no audio from before, filters reset
+        this->m_backgroundRestart.store(true, std::memory_order_release);
+    }
+    this->m_backgroundBand.store(active, std::memory_order_release);
 }
 
 acre::Result CSoundEngine::onEditPlaybackVoiceDataEvent(acre::id_t id, short* samples, int sampleCount, int channels) {
@@ -38,11 +96,40 @@ acre::Result CSoundEngine::onEditPlaybackVoiceDataEvent(acre::id_t id, short* sa
         player = (CPlayer *)it->second;
         LOCK(player);
         if (player->getSpeakingType() != acre::Speaking::unknown) {
-            for (size_t i = 0; i < player->channels.size(); ++i) {
-                if (player->channels[i]) {
-                    player->channels[i]->lock();
-                    player->channels[i]->In(samples, sampleCount, channels);
-                    player->channels[i]->unlock();
+            if (player->getBackgroundBand() && sampleCount > 0 && channels > 0) {
+                // The talker sends their game sound above the voice (RadioBackground.h): direct speech (channel 0)
+                // gets the voice only, radios get voice and game sound
+                thread_local std::vector<short> voice;
+                thread_local std::vector<short> game;
+                voice.resize(static_cast<size_t>(sampleCount));
+                game.resize(static_cast<size_t>(sampleCount));
+                if (!player->backgroundDecoder) {
+                    player->backgroundDecoder = std::make_unique<tre::dsp::BackgroundDecoder>();
+                }
+                player->backgroundDecoder->process(samples, sampleCount, channels, voice.data(), game.data());
+                if (player->channels[0]) {
+                    player->channels[0]->lock();
+                    player->channels[0]->In(voice.data(), sampleCount, 1);
+                    player->channels[0]->unlock();
+                }
+                for (int i = 0; i < sampleCount; ++i) {
+                    const int sum = static_cast<int>(voice[i]) + static_cast<int>(game[i]);
+                    game[i] = static_cast<short>((std::min)((std::max)(sum, static_cast<int>(LIMITER::min())), static_cast<int>(LIMITER::max())));
+                }
+                for (size_t i = 1; i < player->channels.size(); ++i) {
+                    if (player->channels[i]) {
+                        player->channels[i]->lock();
+                        player->channels[i]->In(game.data(), sampleCount, 1);
+                        player->channels[i]->unlock();
+                    }
+                }
+            } else {
+                for (size_t i = 0; i < player->channels.size(); ++i) {
+                    if (player->channels[i]) {
+                        player->channels[i]->lock();
+                        player->channels[i]->In(samples, sampleCount, channels);
+                        player->channels[i]->unlock();
+                    }
                 }
             }
         } else {
@@ -96,30 +183,28 @@ acre::Result CSoundEngine::onEditMixedPlaybackVoiceDataEvent(short* samples, int
     return acre::Result::ok;
 }
 
-acre::Result CSoundEngine::onEditCapturedVoiceDataEvent(short* samples, int sampleCount, int channels) {
-    if (CEngine::getInstance()->getSoundSystemOverride())
+acre::Result CSoundEngine::onEditCapturedVoiceDataEvent(short* samples, int sampleCount, int channels, int *edited) {
+    // Only during a radio transmission that carries the background band (CEngine::localStartSpeaking decides)
+    if (!this->m_backgroundBand.load(std::memory_order_acquire) || samples == nullptr || sampleCount <= 0 || channels <= 0) {
         return acre::Result::ok;
-    if (!CEngine::getInstance()->getGameServer())
-        return acre::Result::error;
-    if (!CEngine::getInstance()->getGameServer()->getConnected())
-        return acre::Result::error;
-    /*
-    if (CEngine::getInstance()->getSelf()) {
-        if (CEngine::getInstance()->getSelf()->getSpeaking()) {
-            CEngine::getInstance()->getSoundEngine()->getSoundMixer()->lock();
-            CSelf *self = CEngine::getInstance()->getSelf();
-            self->lock();
-            for (int i = 0; i < self->channels.size(); ++i) {
-                if (self->channels[i]) {
-                    self->channels[i]->lock();
-                    self->channels[i]->In(samples, sampleCount);
-                    self->channels[i]->unlock();
-                }
-            }
-            self->unlock();
-            CEngine::getInstance()->getSoundEngine()->getSoundMixer()->unlock();
-        }
     }
-    */
+    const tre::dsp::DenormalGuard denormals;
+    if (this->m_backgroundRestart.exchange(false, std::memory_order_acq_rel)) {
+        this->m_backgroundRing.flush();
+        this->m_backgroundEncoder.reset();
+        this->m_backgroundLeveller.reset();
+    }
+
+    // The game's sound (silence while it is not captured or the gate is closed), levelled, then sent above the voice
+    const int64_t age = steadyMilliseconds() - this->m_backgroundUpdated.load(std::memory_order_relaxed);
+    const bool open = this->m_backgroundOpen.load(std::memory_order_relaxed) && age >= 0 && age < kBackgroundTimeout.count();
+    this->m_backgroundScratch.resize(static_cast<size_t>(sampleCount));
+    this->m_backgroundRing.pop(this->m_backgroundScratch.data(), sampleCount);
+    this->m_backgroundLeveller.setTarget(open, this->m_backgroundGain.load(std::memory_order_relaxed));
+    this->m_backgroundLeveller.process(this->m_backgroundScratch.data(), sampleCount);
+    this->m_backgroundEncoder.process(samples, sampleCount, channels, this->m_backgroundScratch.data());
+    if (edited != nullptr) {
+        *edited |= 1;
+    }
     return acre::Result::ok;
 }

@@ -139,6 +139,53 @@ acre::Result CTS3Client::setClientMetadata(const char *const data) {
     return acre::Result::ok;
 }
 
+// Radio background (ACRE2Core/RadioBackground.h): the channel's codec must carry the band above the voice, and every
+// TRE listener in the channel must be able to take it apart (TrePresence.h), or they would hear it as a hiss.
+bool CTS3Client::radioBackgroundAllowed() {
+    const uint64 server = ts3Functions.getCurrentServerConnectionHandlerID();
+    anyID myId = 0;
+    uint64 channel = 0;
+    if (ts3Functions.getClientID(server, &myId) != ERROR_ok || ts3Functions.getChannelOfClient(server, myId, &channel) != ERROR_ok) {
+        return false;
+    }
+    int32_t codec = -1;
+    int32_t quality = -1;
+    if (ts3Functions.getChannelVariableAsInt(server, channel, CHANNEL_CODEC, &codec) != ERROR_ok
+        || ts3Functions.getChannelVariableAsInt(server, channel, CHANNEL_CODEC_QUALITY, &quality) != ERROR_ok) {
+        return false;
+    }
+    if (!tre::presence::codecCarriesBackground(codec, quality)) {
+        static int32_t reportedCodec = -1;
+        static int32_t reportedQuality = -1;
+        if (codec != reportedCodec || quality != reportedQuality) {
+            reportedCodec = codec;
+            reportedQuality = quality;
+            LOG("Radio background off: channel codec %d quality %d (needs Opus Voice 5+ or Opus Music 3+)", codec, quality);
+        }
+        return false;
+    }
+
+    anyID *clients = nullptr;
+    if (ts3Functions.getChannelClientList(server, channel, &clients) != ERROR_ok || clients == nullptr) {
+        return false;
+    }
+    std::vector<tre::presence::Peer> listeners;
+    for (anyID *client = clients; *client != 0; ++client) {
+        if (*client == myId) {
+            continue;
+        }
+        char *metaData = nullptr;
+        if (ts3Functions.getClientVariableAsString(server, *client, CLIENT_META_DATA, &metaData) == ERROR_ok) {
+            listeners.push_back(tre::presence::parsePeer(metaData));
+            ts3Functions.freeMemory(metaData);
+        } else {
+            listeners.push_back(tre::presence::Peer{});
+        }
+    }
+    ts3Functions.freeMemory(clients);
+    return tre::presence::listenersUnderstandBackground(listeners);
+}
+
 bool CTS3Client::getVAD() {
     char *data;
     bool returnValue = false;

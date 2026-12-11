@@ -28,13 +28,15 @@ RPC_FUNCTION(ext_remoteStartSpeaking) {
     const  acre::Speaking speakingType = static_cast<acre::Speaking>(vMessage->getParameterAsInt(3));
     const std::string radio_id = vMessage->getParameterAsString(4);
     const acre::volume_t curveScale = vMessage->getParameterAsFloat(5);
+    // Parameter 6, TRE 1.1+: the talker sends their game sound above the voice (radio background); absent means no
+    const bool backgroundBand = vMessage->getParameterCount() > 6 && vMessage->getParameterAsInt(6) == 1;
     // Another client cannot speak as our own unit
     if (isOwnUnitClaimedByOther(id, netId)) {
         LOG("Ignored start of speaking from %d as our own unit", id);
         return acre::Result::error;
     }
 
-    CEngine::getInstance()->remoteStartSpeaking(id, languageId, netId, speakingType, radio_id, curveScale);
+    CEngine::getInstance()->remoteStartSpeaking(id, languageId, netId, speakingType, radio_id, curveScale, backgroundBand);
 
     return acre::Result::ok;
 }

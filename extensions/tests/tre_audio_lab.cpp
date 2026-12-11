@@ -12,6 +12,7 @@
 #include "FilterRadio.h"
 #include "SpatialCues.h"
 #include "TextMessage.h"
+#include "RadioBackground.h"
 
 #pragma comment(lib, "xaudio2.lib")
 
@@ -1991,6 +1992,287 @@ void testPerformance() {
     measure("radio, LPC (PRC-152 encrypted)", [&]() { radio(radios(RadioModel::prc152, RadioModel::prc152, true), false); });
 }
 
+// ------------------------------------------------------------------------------------- radio background
+
+// Amplitude of one frequency in s[from..] (Goertzel), full scale 1 for a full-scale sine.
+float toneAmplitude(const Signal &s, const float frequency, const size_t from = 0) {
+    const double w = 2.0 * 3.14159265358979323846 * frequency / kSampleRate;
+    const double coefficient = 2.0 * std::cos(w);
+    double s1 = 0.0, s2 = 0.0;
+    for (size_t i = from; i < s.size(); ++i) {
+        const double s0 = s[i] + coefficient * s1 - s2;
+        s2 = s1;
+        s1 = s0;
+    }
+    const double power = s1 * s1 + s2 * s2 - coefficient * s1 * s2;
+    const double count = static_cast<double>(s.size() - from);
+    return static_cast<float>(2.0 * std::sqrt(std::max(power, 0.0)) / count);
+}
+
+// Talker and listener as the plugins run them: 10 ms blocks. voice and game are -1..1; returns the listener's voice
+// (direct speech) and game sound (radio only), -1..1.
+void backgroundRoundTrip(const Signal &voice, const Signal &game, Signal &voiceOut, Signal &gameOut, const int channels = 1) {
+    tre::dsp::BackgroundEncoder encoder;
+    tre::dsp::BackgroundDecoder decoder;
+    constexpr int kBlock = 480;
+    const size_t n = voice.size();
+    voiceOut.assign(n, 0.0f);
+    gameOut.assign(n, 0.0f);
+    std::vector<short> stream(kBlock * channels);
+    std::vector<short> v(kBlock), g(kBlock);
+    for (size_t start = 0; start + kBlock <= n; start += kBlock) {
+        for (int i = 0; i < kBlock; ++i) {
+            for (int c = 0; c < channels; ++c) {
+                stream[i * channels + c] = static_cast<short>(std::lrint(std::max(-1.0f, std::min(1.0f, voice[start + i])) * 32767.0f));
+            }
+        }
+        encoder.process(stream.data(), kBlock, channels, game.data() + start);
+        decoder.process(stream.data(), kBlock, channels, v.data(), g.data());
+        for (int i = 0; i < kBlock; ++i) {
+            voiceOut[start + i] = v[i] / 32767.0f;
+            gameOut[start + i] = g[i] / 32767.0f;
+        }
+    }
+}
+
+void testRadioBackground() {
+    std::printf("\n-- radio background (game sound sent above the voice)\n");
+    const size_t settle = static_cast<size_t>(0.1f * kSampleRate); // filters settle
+    tre::dsp::Rng rng(11);
+
+    // Players near the talker must not hear the game sound a second time (echo)
+    {
+        Signal silence(static_cast<size_t>(2.0f * kSampleRate), 0.0f);
+        Signal noise(silence.size());
+        for (float &x : noise) {
+            x = 0.35f * rng.bipolar();
+        }
+        Signal voiceOut, gameOut;
+        backgroundRoundTrip(silence, noise, voiceOut, gameOut);
+        const float leak = db(rms(voiceOut, settle) / rms(noise, settle));
+        check(leak < -70.0f, "game sound stays out of direct speech (no echo for players next to the talker)", fmt("%.1f dB", leak));
+    }
+
+    // Radios get the game sound back: the right frequencies at the right level, nothing mirrored, band 250-3800 Hz
+    {
+        const float tones[4] = {400.0f, 1000.0f, 2500.0f, 3500.0f};
+        Signal game(static_cast<size_t>(2.0f * kSampleRate), 0.0f);
+        for (size_t i = 0; i < game.size(); ++i) {
+            for (const float f : tones) {
+                game[i] += 0.08f * std::sin(2.0f * kPi * f * static_cast<float>(i) / kSampleRate);
+            }
+        }
+        Signal silence(game.size(), 0.0f);
+        Signal voiceOut, gameOut;
+        backgroundRoundTrip(silence, game, voiceOut, gameOut);
+        float worst = 0.0f;
+        std::string levels;
+        for (const float f : tones) {
+            const float error = db(toneAmplitude(gameOut, f, settle) / 0.08f);
+            worst = std::max(worst, std::fabs(error));
+            levels += fmt("%.0f Hz %+.2f dB  ", f, error);
+        }
+        check(worst < 1.0f, "radios get the game sound back at the same level", levels);
+        // Mirror images of the tones around the band centre (2025 Hz) would mean a sideband leaked through
+        float mirror = 0.0f;
+        for (const float f : tones) {
+            mirror = std::max(mirror, toneAmplitude(gameOut, 2.0f * static_cast<float>(tre::dsp::background::kBandCentre) - f, settle));
+        }
+        check(db(mirror / 0.08f) < -50.0f, "no mirrored frequencies (clean single sideband)", fmt("%.1f dB", db(mirror / 0.08f)));
+    }
+    {
+        Signal game(static_cast<size_t>(2.0f * kSampleRate), 0.0f);
+        for (size_t i = 0; i < game.size(); ++i) {
+            game[i] = 0.2f * std::sin(2.0f * kPi * 40.0f * static_cast<float>(i) / kSampleRate)
+                + 0.2f * std::sin(2.0f * kPi * 5500.0f * static_cast<float>(i) / kSampleRate);
+        }
+        Signal silence(game.size(), 0.0f);
+        Signal voiceOut, gameOut;
+        backgroundRoundTrip(silence, game, voiceOut, gameOut);
+        const float outside = db(rms(gameOut, settle) / rms(game, settle));
+        check(outside < -40.0f, "rumble and highs outside the band are not sent (radios do not carry them anyway)", fmt("40 Hz + 5.5 kHz: %.1f dB", outside));
+    }
+
+    // The voice is untouched below 9 kHz, and nothing of it reaches the radios' game sound
+    {
+        const Signal speech = speechLike(2.0f, 0.5f);
+        Signal voice = speech;
+        for (size_t i = 0; i < voice.size(); ++i) {
+            voice[i] += 0.05f * std::sin(2.0f * kPi * 13000.0f * static_cast<float>(i) / kSampleRate); // microphone hiss up high
+        }
+        Signal silence(voice.size(), 0.0f);
+        Signal voiceOut, gameOut;
+        backgroundRoundTrip(voice, silence, voiceOut, gameOut);
+        const float speechLevel = db(rms(voiceOut, settle) / rms(speech, settle));
+        const float hiss = db(toneAmplitude(voiceOut, 13000.0f, settle) / 0.05f);
+        check(std::fabs(speechLevel) < 0.5f && hiss < -60.0f, "voice keeps its level; only what is above 9 kHz is removed",
+            fmt("speech %+.2f dB, 13 kHz %.1f dB", speechLevel, hiss));
+        const float crossTalk = db(rms(gameOut, settle) / rms(voice, settle));
+        check(crossTalk < -60.0f, "voice (and microphone hiss above 9 kHz) does not leak into the game sound", fmt("%.1f dB", crossTalk));
+    }
+
+    // Loud voice plus loud game sound: no wrap-around, stays within 16 bits
+    {
+        Signal voice(static_cast<size_t>(1.0f * kSampleRate));
+        Signal game(voice.size());
+        for (size_t i = 0; i < voice.size(); ++i) {
+            voice[i] = (i / 100) % 2 ? 1.0f : -1.0f;
+            game[i] = tre::dsp::BackgroundLeveller::kPeak * ((i / 37) % 2 ? 1.0f : -1.0f);
+        }
+        tre::dsp::BackgroundEncoder encoder;
+        std::vector<short> stream(voice.size());
+        for (size_t i = 0; i < voice.size(); ++i) {
+            stream[i] = static_cast<short>(voice[i] * 32767.0f);
+        }
+        encoder.process(stream.data(), static_cast<int>(stream.size()), 1, game.data());
+        int largestStep = 0;
+        for (size_t i = 1; i < stream.size(); ++i) {
+            largestStep = std::max(largestStep, std::abs(static_cast<int>(stream[i]) - static_cast<int>(stream[i - 1])));
+        }
+        // A wrap from +32767 to -32768 would be a step of about 65000
+        check(largestStep < 60000, "full-scale voice plus game sound does not wrap around", fmt("largest step %.0f", largestStep));
+    }
+
+    // Stereo capture (Opus Music channels): both channels carry voice and game sound
+    {
+        Signal voice = speechLike(1.0f, 0.3f);
+        Signal game = sine(1000.0f, 0.1f, 1.0f);
+        Signal voiceOut, gameOut;
+        backgroundRoundTrip(voice, game, voiceOut, gameOut, 2);
+        const float level = db(toneAmplitude(gameOut, 1000.0f, settle) / 0.1f);
+        check(std::fabs(level) < 1.0f, "works with stereo capture too", fmt("1 kHz %+.2f dB", level));
+    }
+
+    // Game sound buffer between the capture thread and TeamSpeak's capture thread
+    {
+        tre::dsp::BackgroundRing ring;
+        std::vector<float> chunk(480, 0.5f), out(480);
+        ring.push(chunk.data(), 480);
+        const int early = ring.pop(out.data(), 480);
+        check(early == 0 && out[0] == 0.0f, "waits for 30 ms of game sound before playing (no stutter at the start)", fmt("%.0f samples played", early));
+        for (int i = 0; i < 3; ++i) {
+            ring.push(chunk.data(), 480);
+        }
+        const int played = ring.pop(out.data(), 480);
+        check(played == 480 && out[0] == 0.5f, "then plays it", fmt("%.0f samples", played));
+        for (int i = 0; i < 40; ++i) {
+            ring.push(chunk.data(), 480); // the consumer stalled: 400 ms piled up
+        }
+        ring.pop(out.data(), 480);
+        check(ring.available() <= tre::dsp::BackgroundRing::kTargetLatency, "falls back to 30 ms delay when audio piles up",
+            fmt("%.1f ms buffered", ring.available() / 48.0));
+        ring.flush();
+        check(ring.available() == 0 && ring.pop(out.data(), 480) == 0, "start of a transmission: old game sound is thrown away", "flush");
+        tre::dsp::BackgroundRing full;
+        std::vector<float> big(tre::dsp::BackgroundRing::kCapacity + 1000, 0.25f);
+        full.push(big.data(), static_cast<int>(big.size()));
+        check(full.available() == tre::dsp::BackgroundRing::kCapacity, "nobody transmitting: the buffer fills up and stops, never overwrites",
+            fmt("%.0f samples", full.available()));
+    }
+
+    // Level: closed gate is silent, open gate follows the gain, peaks limited, no clicks when opening
+    {
+        tre::dsp::BackgroundLeveller leveller;
+        Signal loud(static_cast<size_t>(0.5f * kSampleRate));
+        for (float &x : loud) {
+            x = 0.9f * rng.bipolar();
+        }
+        Signal closed = loud;
+        leveller.setTarget(false, 1.0f);
+        leveller.process(closed.data(), static_cast<int>(closed.size()));
+        check(rms(closed) == 0.0f, "closed gate (map, dialog, ear ringing...): no game sound", fmt("%.6f", rms(closed)));
+
+        Signal tone = sine(500.0f, 0.1f, 1.0f);
+        leveller.reset();
+        leveller.setTarget(true, 2.0f);
+        leveller.process(tone.data(), static_cast<int>(tone.size()));
+        const float gain = toneAmplitude(tone, 500.0f, static_cast<size_t>(0.5f * kSampleRate)) / 0.1f;
+        check(std::fabs(gain - 2.0f) < 0.05f, "open gate follows the gain from the game (volume settings, earplugs)", fmt("gain %.3f", gain));
+        float step = 0.0f;
+        for (size_t i = 1; i < 480; ++i) {
+            step = std::max(step, std::fabs(tone[i] - tone[i - 1]));
+        }
+        check(step < 0.05f, "opening fades in (no click)", fmt("largest step %.4f", step));
+
+        Signal blast = loud;
+        leveller.reset();
+        leveller.setTarget(true, 8.0f);
+        leveller.process(blast.data(), static_cast<int>(blast.size()));
+        const float peak = *std::max_element(blast.begin(), blast.end(), [](float a, float b) { return std::fabs(a) < std::fabs(b); });
+        check(std::fabs(peak) <= tre::dsp::BackgroundLeveller::kPeak + 1e-6f && allFinite(blast), "explosions are limited (cannot drown the voice)",
+            fmt("peak %.3f", std::fabs(peak)));
+        Signal bad(480, std::numeric_limits<float>::quiet_NaN());
+        leveller.process(bad.data(), 480);
+        check(allFinite(bad), "broken input does not poison the stream", "NaN in");
+    }
+
+    // CPU: talker encoder + one listener decoder for 10 s of audio
+    {
+        Signal voice = speechLike(10.0f, 0.4f);
+        Signal game(voice.size());
+        for (float &x : game) {
+            x = 0.2f * rng.bipolar();
+        }
+        Signal voiceOut, gameOut;
+        const auto start = std::chrono::steady_clock::now();
+        backgroundRoundTrip(voice, game, voiceOut, gameOut);
+        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        check(seconds < 0.5 && allFinite(gameOut), "cheap: encoding and decoding 10 s takes well under 5% of a core", fmt("%.1f ms", seconds * 1000.0));
+    }
+}
+
+// Offline radio background for codec tests (extensions/tests/background_codec_check.py): the talker's stream from a
+// voice and a game sound recording, and the listener's split of a (codec-decoded) stream.
+int backgroundEncode(const std::string &voicePath, const std::string &gamePath, const std::string &outPath) {
+    Signal voice, game;
+    if (!readWav(voicePath, voice) || !readWav(gamePath, game)) {
+        std::fprintf(stderr, "cannot read the input files\n");
+        return 1;
+    }
+    game.resize(voice.size(), 0.0f);
+    tre::dsp::BackgroundLeveller leveller;
+    leveller.setTarget(true, 1.0f);
+    leveller.process(game.data(), static_cast<int>(game.size()));
+    Signal stream;
+    tre::dsp::BackgroundEncoder encoder;
+    constexpr int kBlock = 480;
+    stream.assign(voice.size(), 0.0f);
+    std::vector<short> block(kBlock);
+    for (size_t start = 0; start + kBlock <= voice.size(); start += kBlock) {
+        for (int i = 0; i < kBlock; ++i) {
+            block[i] = static_cast<short>(std::lrint(std::max(-1.0f, std::min(1.0f, voice[start + i])) * 32767.0f));
+        }
+        encoder.process(block.data(), kBlock, 1, game.data() + start);
+        for (int i = 0; i < kBlock; ++i) {
+            stream[start + i] = block[i] / 32767.0f;
+        }
+    }
+    return writeWav(outPath, {&stream}) ? 0 : 1;
+}
+
+int backgroundDecode(const std::string &streamPath, const std::string &voicePath, const std::string &gamePath) {
+    Signal stream;
+    if (!readWav(streamPath, stream)) {
+        std::fprintf(stderr, "cannot read %s\n", streamPath.c_str());
+        return 1;
+    }
+    tre::dsp::BackgroundDecoder decoder;
+    constexpr int kBlock = 480;
+    Signal voice(stream.size(), 0.0f), game(stream.size(), 0.0f);
+    std::vector<short> in(kBlock), v(kBlock), g(kBlock);
+    for (size_t start = 0; start + kBlock <= stream.size(); start += kBlock) {
+        for (int i = 0; i < kBlock; ++i) {
+            in[i] = static_cast<short>(std::lrint(std::max(-1.0f, std::min(1.0f, stream[start + i])) * 32767.0f));
+        }
+        decoder.process(in.data(), kBlock, 1, v.data(), g.data());
+        for (int i = 0; i < kBlock; ++i) {
+            voice[start + i] = v[i] / 32767.0f;
+            game[start + i] = g[i] / 32767.0f;
+        }
+    }
+    return (writeWav(voicePath, {&voice}) && writeWav(gamePath, {&game})) ? 0 : 1;
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -2007,6 +2289,7 @@ int main(int argc, char **argv) {
         testRoom();
         testX3DAudioPower();
         testMessages();
+        testRadioBackground();
         testPerformance();
         std::printf("\n%d of %d checks passed\n", g_checks - g_failures, g_checks);
         return g_failures == 0 ? 0 : 1;
@@ -2017,6 +2300,14 @@ int main(int argc, char **argv) {
     if (argc == 4 && std::string(argv[1]) == "render") {
         return render(argv[2], argv[3]);
     }
-    std::printf("usage:\n  tre_audio_lab test\n  tre_audio_lab render <voice.wav (48 kHz 16-bit)> <output dir>\n  tre_audio_lab analyze <voice.wav>\n");
+    if (argc == 5 && std::string(argv[1]) == "bgencode") {
+        return backgroundEncode(argv[2], argv[3], argv[4]);
+    }
+    if (argc == 5 && std::string(argv[1]) == "bgdecode") {
+        return backgroundDecode(argv[2], argv[3], argv[4]);
+    }
+    std::printf("usage:\n  tre_audio_lab test\n  tre_audio_lab render <voice.wav (48 kHz 16-bit)> <output dir>\n  tre_audio_lab analyze <voice.wav>\n"
+                "  tre_audio_lab bgencode <voice.wav> <game.wav> <stream.wav>   radio background: talker's stream\n"
+                "  tre_audio_lab bgdecode <stream.wav> <voice.wav> <game.wav>   radio background: listener's split\n");
     return 2;
 }

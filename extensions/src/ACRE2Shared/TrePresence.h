@@ -22,6 +22,7 @@ namespace tre::presence {
         std::string version; // as written, for example "0.1.2.1"; empty when not known
         Flag inArma = Flag::unknown;
         Flag headphoneAudio = Flag::unknown;
+        Flag radioBackground = Flag::unknown; // can take the radio background band apart (TRE 1.1+)
     };
 
     // What this plugin writes between kStart and kEnd. The first two lines are the ones every TRE and ACRE2 version
@@ -32,7 +33,38 @@ namespace tre::presence {
         text += inArma ? "\nArma Connected: Yes" : "\nArma Connected: No";
         text += "\nMod: TRE";
         text += headphoneAudio ? "\n3D Audio: On" : "\n3D Audio: Off";
+        // This plugin understands the radio background band (RadioBackground.h); talkers only send it when every
+        // TRE listener in the channel says so
+        text += "\nRadio Background: Yes";
         return text;
+    }
+
+    // TeamSpeak codec IDs (CHANNEL_CODEC)
+    constexpr int kCodecOpusVoice = 4;
+    constexpr int kCodecOpusMusic = 5;
+
+    // Whether the channel's codec carries the radio background band (above 11 kHz) well enough. Tested with libopus:
+    // Opus Voice from quality 5 (about 25 kbit/s) keeps the game sound more than 45 dB out of the voice; Opus Music
+    // has more bits per quality step.
+    inline bool codecCarriesBackground(const int codec, const int quality) {
+        if (codec == kCodecOpusVoice) {
+            return quality >= 5;
+        }
+        if (codec == kCodecOpusMusic) {
+            return quality >= 3;
+        }
+        return false;
+    }
+
+    // Whether the radio background may be sent to these listeners: every one with TRE must understand it. Clients
+    // without TRE or with ACRE2 hear TRE players neither way.
+    inline bool listenersUnderstandBackground(const std::vector<Peer> &listeners) {
+        for (const Peer &peer : listeners) {
+            if (peer.kind == Kind::tre && peer.radioBackground != Flag::yes) {
+                return false;
+            }
+        }
+        return true;
     }
 
     namespace detail {
@@ -149,6 +181,7 @@ namespace tre::presence {
         }
         peer.inArma = detail::yesNo(block, "Arma Connected: ", "Yes", "No");
         peer.headphoneAudio = detail::yesNo(block, "3D Audio: ", "On", "Off");
+        peer.radioBackground = detail::yesNo(block, "Radio Background: ", "Yes", "No");
         return peer;
     }
 

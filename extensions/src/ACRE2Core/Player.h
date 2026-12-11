@@ -7,8 +7,10 @@
 #include "Types.h"
 #include "ACRE_VECTOR.h"
 #include "SoundMonoChannel.h"
+#include "RadioBackground.h"
 #include <array>
 #include <atomic>
+#include <memory>
 #include "Log.h"
 
 class CPlayer : public CLockable {
@@ -35,6 +37,11 @@ public:
     inline float getEnclosure() const { return m_Enclosure.load(std::memory_order_relaxed); }
     inline void setRoomSize(const float value) { m_RoomSize.store(value, std::memory_order_relaxed); }
     inline float getRoomSize() const { return m_RoomSize.load(std::memory_order_relaxed); }
+    // Remote talker sends their game sound above the voice (radio background, RadioBackground.h); set by the RPC
+    // thread, read by the TeamSpeak audio thread. The decoder is used by the audio thread only (player locked).
+    inline void setBackgroundBand(const bool value) { m_BackgroundBand.store(value, std::memory_order_release); }
+    inline bool getBackgroundBand() const { return m_BackgroundBand.load(std::memory_order_acquire); }
+    std::unique_ptr<tre::dsp::BackgroundDecoder> backgroundDecoder;
     DECLARE_MEMBER(acre::Speaking, SpeakingType);
 
     DECLARE_MEMBER(acre::volume_t, Volume);
@@ -57,4 +64,5 @@ public:
 private:
     std::atomic<float> m_Enclosure{0.0f};
     std::atomic<float> m_RoomSize{40.0f};
+    std::atomic<bool> m_BackgroundBand{false};
 };
