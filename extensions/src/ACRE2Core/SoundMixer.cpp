@@ -45,7 +45,9 @@ void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const u
     CSoundChannelMono *channel;
     CSoundMonoEffect *monoEffect;
     CSoundMixdownEffect *mixdownEffect;
-    std::set<CSoundChannelMono *> cleanUp;
+    // Finished one-shot sounds, released after the loop (reused: a std::set here allocated on every audio tick)
+    thread_local std::vector<CSoundChannelMono *> cleanUp;
+    cleanUp.clear();
     this->lock();
 
     // 3D headphone audio: voices in the world send to the shared room sound while they are mixed.
@@ -117,7 +119,7 @@ void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const u
             }
         } else {
             if (channel->IsOneShot()) {
-                cleanUp.insert(channel);
+                cleanUp.push_back(channel);
             }
         }
         channel->unlock();
@@ -139,7 +141,7 @@ void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const u
                 for (int c = 0; c < 2; ++c) {
                     const float wet = (c == 0 ? roomLeft[f] : roomRight[f]) * 32768.0f;
                     const float mixed = static_cast<float>(samples[f * 2 + c]) + wet;
-                    samples[f * 2 + c] = static_cast<short>(std::lround(std::min(static_cast<float>(SHRT_MAX), std::max(static_cast<float>(SHRT_MIN), mixed))));
+                    samples[f * 2 + c] = tre::dsp::toShort(mixed);
                 }
             }
         }
@@ -236,7 +238,7 @@ void CSoundMixer::feedRadioNoise(const int sampleCount) {
             source.noise.process(noiseBuffer.data(), sampleCount, source.quality, source.setup, source.loudSpeaker);
             for (int i = 0; i < sampleCount; ++i) {
                 const float clamped = std::min(1.0f, std::max(-1.0f, noiseBuffer[static_cast<size_t>(i)]));
-                noiseSamples[static_cast<size_t>(i)] = static_cast<short>(std::lround(clamped * 32767.0f));
+                noiseSamples[static_cast<size_t>(i)] = tre::dsp::toShort(clamped * 32767.0f);
             }
             source.channel->lock();
             source.channel->In(noiseSamples.data(), sampleCount, 1);

@@ -174,8 +174,8 @@ acre::Result CFilterPosition::process(short* samples, int sampleCount, int chann
         binaural->process(mono.data(), left.data(), right.data(), sampleCount, cues.head, cues.distance, gain, cutoff);
         // A loud voice right next to one ear can go over full scale: soft limit instead of clipping.
         for (int f = 0; f < sampleCount; ++f) {
-            samples[f * 2] = static_cast<short>(std::lround(tre::dsp::safetyClip(left[f]) * 32767.0f));
-            samples[f * 2 + 1] = static_cast<short>(std::lround(tre::dsp::safetyClip(right[f]) * 32767.0f));
+            samples[f * 2] = tre::dsp::toShort(tre::dsp::safetyClip(left[f]) * 32767.0f);
+            samples[f * 2 + 1] = tre::dsp::toShort(tre::dsp::safetyClip(right[f]) * 32767.0f);
         }
 
         // Room sound: reverb falls off more slowly with distance than the direct sound.

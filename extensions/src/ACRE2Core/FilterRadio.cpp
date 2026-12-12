@@ -33,7 +33,7 @@ acre::Result CFilterRadio::process(short* samples, int sampleCount, int channels
 
         for (int i = 0; i < count; ++i) {
             const float clamped = std::min(1.0f, std::max(-1.0f, buffer[i]));
-            samples[start + i] = static_cast<short>(std::floor(clamped * 32767.0f));
+            samples[start + i] = tre::dsp::toShort(clamped * 32767.0f);
         }
     }
     return acre::Result::ok;
