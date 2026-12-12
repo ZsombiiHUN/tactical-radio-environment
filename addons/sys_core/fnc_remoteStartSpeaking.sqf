@@ -116,6 +116,9 @@ private _result = false;
                         _speakerRadio pushBack _x;
                     };
                 } forEach _nearRadios;
+                if (_speakerRadio isNotEqualTo GVAR(nearRadios)) then {
+                    GVAR(speaking_cache_valid) = false; // loudspeakers around the listener changed: every talker can be heard differently
+                };
                 GVAR(nearRadios) = _speakerRadio;
                 private _personalRadioList = [] call EFUNC(sys_data,getPlayerRadioList);
                 if (_radioId in _personalRadioList && {ACRE_BROADCASTING_RADIOID == ""}) then {
@@ -129,7 +132,7 @@ private _result = false;
                 if (_okRadios isNotEqualTo []) then {
                     missionNamespace setVariable [_radioId + "_signal_startTime", diag_tickTime];
                     _result = true;
-                    GVAR(speaking_cache_valid) = false;
+                    _unit setVariable [QGVAR(speakingCacheDirty), true]; // refresh this talker only, the others are unchanged
                     GVAR(keyedMicRadios) pushBack _unit;
                     {
                         [_x, "handleBeginTransmission", [_radioId]] call EFUNC(sys_data,transEvent);
