@@ -141,35 +141,35 @@ acre::Result CTS3Client::setClientMetadata(const char *const data) {
 
 // Radio background (ACRE2Core/RadioBackground.h): the channel's codec must carry the band above the voice, and every
 // TRE listener in the channel must be able to take it apart (TrePresence.h), or they would hear it as a hiss.
-bool CTS3Client::radioBackgroundAllowed() {
+bool CTS3Client::radioBackgroundAllowed(std::string *reason) {
+    const auto refuse = [reason](const std::string &why) {
+        if (reason != nullptr) {
+            *reason = why;
+        }
+        return false;
+    };
     const uint64 server = ts3Functions.getCurrentServerConnectionHandlerID();
     anyID myId = 0;
     uint64 channel = 0;
     if (ts3Functions.getClientID(server, &myId) != ERROR_ok || ts3Functions.getChannelOfClient(server, myId, &channel) != ERROR_ok) {
-        return false;
+        return refuse("not in a TeamSpeak channel");
     }
     int32_t codec = -1;
     int32_t quality = -1;
     if (ts3Functions.getChannelVariableAsInt(server, channel, CHANNEL_CODEC, &codec) != ERROR_ok
         || ts3Functions.getChannelVariableAsInt(server, channel, CHANNEL_CODEC_QUALITY, &quality) != ERROR_ok) {
-        return false;
+        return refuse("cannot read the channel's codec");
     }
     if (!tre::presence::codecCarriesBackground(codec, quality)) {
-        static int32_t reportedCodec = -1;
-        static int32_t reportedQuality = -1;
-        if (codec != reportedCodec || quality != reportedQuality) {
-            reportedCodec = codec;
-            reportedQuality = quality;
-            LOG("Radio background off: channel codec %d quality %d (needs Opus Voice 5+ or Opus Music 3+)", codec, quality);
-        }
-        return false;
+        return refuse("channel codec " + std::to_string(codec) + " quality " + std::to_string(quality)
+            + ", needs Opus Voice 5+ or Opus Music 3+");
     }
 
     anyID *clients = nullptr;
     if (ts3Functions.getChannelClientList(server, channel, &clients) != ERROR_ok || clients == nullptr) {
-        return false;
+        return refuse("cannot list the clients in the channel");
     }
-    std::vector<tre::presence::Peer> listeners;
+    std::string blocked;
     for (anyID *client = clients; *client != 0; ++client) {
         if (*client == myId) {
             continue;
@@ -177,14 +177,22 @@ bool CTS3Client::radioBackgroundAllowed() {
         char *metaData = nullptr;
         if (ts3Functions.getClientVariableAsString(server, *client, CLIENT_META_DATA, &metaData) != ERROR_ok || metaData == nullptr) {
             // Unknown listener: it might have a TRE plugin that cannot take the band apart, so do not send it
-            ts3Functions.freeMemory(clients);
-            return false;
+            blocked = "cannot read what client " + std::to_string(*client) + " runs";
+            break;
         }
-        listeners.push_back(tre::presence::parsePeer(metaData));
+        const tre::presence::Peer peer = tre::presence::parsePeer(metaData);
         ts3Functions.freeMemory(metaData);
+        if (!tre::presence::listenersUnderstandBackground({peer})) {
+            blocked = "client " + std::to_string(*client) + " has TRE " + (peer.version.empty() ? std::string("(unknown version)") : peer.version)
+                + ", which cannot take the battlefield sound apart";
+            break;
+        }
     }
     ts3Functions.freeMemory(clients);
-    return tre::presence::listenersUnderstandBackground(listeners);
+    if (!blocked.empty()) {
+        return refuse(blocked);
+    }
+    return true;
 }
 
 bool CTS3Client::getVAD() {

@@ -1,11 +1,24 @@
 // Minimal stand-in for the TeamSpeak client: loads an ACRE2 TS plugin DLL with stub TS functions,
 // so the plugin's pipe server can be tested without TeamSpeak. Not connected to any TS server.
-// Usage: ts_host.exe <plugin.dll> <seconds> <config dir>
+// Usage: ts_host.exe <plugin.dll> <seconds> <config dir> [--channel <codec> <quality> <listener meta data|->]
+//
+// With --channel the host pretends to be in a TeamSpeak channel (for the radio background test,
+// test_background_e2e.py): own client ID 1 in channel 7 with the given codec and quality, and client 2 in it whose
+// meta data is the given text ("-" for none: a client without TRE; "\n" written as \n). It then reads commands from
+// stdin, one per line, until "quit" or the time is up:
+//   capture <ms> <out.raw>       microphone blocks (10 ms, 48 kHz mono, a quiet 300 Hz hum) through the plugin's
+//                                capture hook in real time; what TeamSpeak would send goes to out.raw (16-bit)
+//   playback <client> <in.raw>   in.raw (16-bit mono 48 kHz) as voice of that client through the playback hook
+//   command <text>               a plugin command from client 2's TRE plugin
+// Each command answers "done <command>" on stdout.
 #include <windows.h>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 #include "teamspeak/public_definitions.h"
 #include "plugin_definitions.h"
@@ -18,17 +31,154 @@ static uint64 stubNoConnection() { return 0; }
 static void stubPath(char *path, size_t maxLen) { strncpy_s(path, maxLen, g_configDir, _TRUNCATE); }
 static void stubPluginPath(char *path, size_t maxLen, const char *) { strncpy_s(path, maxLen, g_configDir, _TRUNCATE); }
 
+// ------------------------------------------------------------------ fake channel (--channel)
+static int g_codec = 0;
+static int g_quality = 0;
+static std::string g_listenerMeta;
+static bool g_listenerHasMeta = false;
+constexpr anyID kOwnId = 1;
+constexpr anyID kListenerId = 2;
+constexpr uint64 kChannel = 7;
+
+static char *copyString(const std::string &text) {
+    char *copy = static_cast<char *>(malloc(text.size() + 1));
+    memcpy(copy, text.c_str(), text.size() + 1);
+    return copy;
+}
+static unsigned int fakeFreeMemory(void *pointer) { free(pointer); return 0; }
+static unsigned int fakeGetClientID(uint64, anyID *result) { *result = kOwnId; return 0; }
+static unsigned int fakeGetChannelOfClient(uint64, anyID, uint64 *result) { *result = kChannel; return 0; }
+static unsigned int fakeGetChannelVariableAsInt(uint64, uint64 channel, size_t flag, int *result) {
+    if (channel != kChannel) {
+        return 1;
+    }
+    if (flag == CHANNEL_CODEC) {
+        *result = g_codec;
+        return 0;
+    }
+    if (flag == CHANNEL_CODEC_QUALITY) {
+        *result = g_quality;
+        return 0;
+    }
+    return 1;
+}
+static unsigned int fakeGetChannelClientList(uint64, uint64 channel, anyID **result) {
+    if (channel != kChannel) {
+        return 1;
+    }
+    anyID *list = static_cast<anyID *>(malloc(3 * sizeof(anyID)));
+    list[0] = kOwnId;
+    list[1] = kListenerId;
+    list[2] = 0;
+    *result = list;
+    return 0;
+}
+static unsigned int fakeGetClientVariableAsString(uint64, anyID client, size_t flag, char **result) {
+    if (flag != CLIENT_META_DATA) {
+        return 1;
+    }
+    if (client == kListenerId) {
+        *result = copyString(g_listenerHasMeta ? g_listenerMeta : std::string());
+        return 0;
+    }
+    *result = copyString(std::string());
+    return 0;
+}
+// Volume modifier of a client (playback hook): 0 dB
+static unsigned int fakeGetClientVariableAsInt(uint64, anyID, size_t, int *result) { *result = 0; return 0; }
+
 typedef void (*setFunctionPointers_t)(const struct TS3Functions);
 typedef void (*registerPluginID_t)(const char *);
 typedef int (*init_t)();
 typedef void (*shutdown_t)();
 typedef void (*connectStatus_t)(uint64, int, unsigned int);
+typedef void (*captured_t)(uint64, short *, int, int, int *);
+typedef void (*playback_t)(uint64, anyID, short *, int, int);
+typedef void (*command_t)(uint64, const char *, const char *);
+typedef void (*commandV23_t)(uint64, const char *, const char *, anyID, const char *, const char *);
+
+// Sleeps until the next 10 ms tick of a real-time loop that started at start (milliseconds)
+static void waitTick(const ULONGLONG start, const int block) {
+    const ULONGLONG due = start + static_cast<ULONGLONG>(block + 1) * 10ULL;
+    const ULONGLONG now = GetTickCount64();
+    if (due > now) {
+        Sleep(static_cast<DWORD>(due - now));
+    }
+}
+
+static void runCommands(HMODULE plugin, const int seconds) {
+    auto captured = (captured_t) GetProcAddress(plugin, "ts3plugin_onEditCapturedVoiceDataEvent");
+    auto playback = (playback_t) GetProcAddress(plugin, "ts3plugin_onEditPlaybackVoiceDataEvent");
+    auto command = (command_t) GetProcAddress(plugin, "ts3plugin_onPluginCommandEvent");
+    auto commandV23 = (commandV23_t) GetProcAddress(plugin, "ts3plugin_onPluginCommandEvent_v23");
+    const ULONGLONG end = GetTickCount64() + static_cast<ULONGLONG>(seconds) * 1000ULL;
+    char line[4096];
+    while (GetTickCount64() < end && fgets(line, sizeof(line), stdin) != nullptr) {
+        std::string text(line);
+        while (!text.empty() && (text.back() == '\n' || text.back() == '\r')) {
+            text.pop_back();
+        }
+        if (text == "quit") {
+            break;
+        }
+        char path[MAX_PATH] = {};
+        int number = 0;
+        if (sscanf_s(text.c_str(), "capture %d %259s", &number, path, static_cast<unsigned>(sizeof(path))) == 2 && captured != nullptr) {
+            FILE *out = nullptr;
+            fopen_s(&out, path, "wb");
+            short block[480];
+            int sample = 0;
+            const ULONGLONG start = GetTickCount64();
+            for (int b = 0; b < number / 10; ++b) {
+                for (short &x : block) {
+                    x = static_cast<short>(3000.0 * std::sin(2.0 * 3.14159265358979 * 300.0 * sample++ / 48000.0));
+                }
+                int edited = 2; // TeamSpeak: bit 2 set = this audio will be sent
+                captured(1, block, 480, 1, &edited);
+                if (out != nullptr) {
+                    fwrite(block, sizeof(short), 480, out);
+                }
+                waitTick(start, b);
+            }
+            if (out != nullptr) {
+                fclose(out);
+            }
+        } else if (sscanf_s(text.c_str(), "playback %d %259s", &number, path, static_cast<unsigned>(sizeof(path))) == 2 && playback != nullptr) {
+            FILE *in = nullptr;
+            fopen_s(&in, path, "rb");
+            if (in != nullptr) {
+                short block[480];
+                const ULONGLONG start = GetTickCount64();
+                int b = 0;
+                while (fread(block, sizeof(short), 480, in) == 480) {
+                    playback(1, static_cast<anyID>(number), block, 480, 1);
+                    waitTick(start, b++);
+                }
+                fclose(in);
+            }
+        } else if (text.compare(0, 8, "command ") == 0) {
+            const std::string body = text.substr(8);
+            if (commandV23 != nullptr) {
+                commandV23(1, "tre_win64", body.c_str(), kListenerId, "listener", "uid");
+            } else if (command != nullptr) {
+                command(1, "tre_win64", body.c_str());
+            }
+        } else {
+            printf("unknown %s\n", text.c_str());
+            fflush(stdout);
+            continue;
+        }
+        printf("done %s\n", text.c_str());
+        fflush(stdout);
+    }
+}
 
 int main(int argc, char **argv) {
     if (argc < 4) {
         return 2;
     }
     strncpy_s(g_configDir, argv[3], _TRUNCATE);
+    const bool channel = argc >= 8 && strcmp(argv[4], "--channel") == 0;
 
     TS3Functions funcs;
     void **slots = reinterpret_cast<void **>(&funcs);
@@ -40,6 +190,30 @@ int main(int argc, char **argv) {
     funcs.getResourcesPath = &stubPath;
     funcs.getConfigPath = &stubPath;
     funcs.getPluginPath = &stubPluginPath;
+    if (channel) {
+        g_codec = atoi(argv[5]);
+        g_quality = atoi(argv[6]);
+        g_listenerHasMeta = strcmp(argv[7], "-") != 0;
+        if (g_listenerHasMeta) {
+            // "\n" in the argument stands for a line break
+            const std::string raw = argv[7];
+            for (size_t i = 0; i < raw.size(); ++i) {
+                if (raw[i] == '\\' && i + 1 < raw.size() && raw[i + 1] == 'n') {
+                    g_listenerMeta += '\n';
+                    ++i;
+                } else {
+                    g_listenerMeta += raw[i];
+                }
+            }
+        }
+        funcs.freeMemory = &fakeFreeMemory;
+        funcs.getClientID = &fakeGetClientID;
+        funcs.getChannelOfClient = &fakeGetChannelOfClient;
+        funcs.getChannelVariableAsInt = &fakeGetChannelVariableAsInt;
+        funcs.getChannelClientList = &fakeGetChannelClientList;
+        funcs.getClientVariableAsString = &fakeGetClientVariableAsString;
+        funcs.getClientVariableAsInt = &fakeGetClientVariableAsInt;
+    }
 
     HMODULE plugin = LoadLibraryA(argv[1]);
     if (!plugin) {
@@ -65,7 +239,11 @@ int main(int argc, char **argv) {
     printf("connected\n");
     fflush(stdout);
 
-    Sleep(static_cast<DWORD>(atoi(argv[2]) * 1000));
+    if (channel) {
+        runCommands(plugin, atoi(argv[2]));
+    } else {
+        Sleep(static_cast<DWORD>(atoi(argv[2]) * 1000));
+    }
 
     ULONGLONG t0 = GetTickCount64();
     connectStatus(1, STATUS_DISCONNECTED, 0);

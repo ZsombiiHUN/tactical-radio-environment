@@ -176,7 +176,7 @@ public:
     bool shouldSwitchTS3Channel() override { return false; }
     void setState(const acre::State value) override { m_state = value; }
     acre::State getState() const override { return m_state; }
-    bool radioBackgroundAllowed() override { return true; }
+    bool radioBackgroundAllowed(std::string * = nullptr) override { return true; }
 
 private:
     acre::State m_state = acre::State::running;

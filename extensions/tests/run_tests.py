@@ -70,6 +70,10 @@ def main():
         print("\n== Arma extension against the TeamSpeak plugin")
         results["test_e2e"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_e2e.py"),
                                                arma_dll, plugin_dll, host, config_dir])
+    with tempfile.TemporaryDirectory(prefix="tre_tests_") as config_dir:
+        print("\n== Radio background end to end (fake TeamSpeak channel)")
+        results["test_background_e2e"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_background_e2e.py"),
+                                                          arma_dll, plugin_dll, host, config_dir])
     print()
     for name, code in results.items():
         print(f"{name}: {'passed' if code == 0 else 'FAILED'}")

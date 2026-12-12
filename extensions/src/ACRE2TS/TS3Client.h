@@ -90,7 +90,7 @@ public:
     inline void setState(acre::State value) final { m_state = value; }
     inline acre::State getState() const final { return m_state; }
 
-    bool radioBackgroundAllowed() final;
+    bool radioBackgroundAllowed(std::string *reason = nullptr) final;
 
     DECLARE_MEMBER(bool, hadVAD);
     DECLARE_MEMBER(bool, InputActive);

@@ -7,9 +7,14 @@
  *
  * The plugin captures everything the game plays, so the "gate" closes while sounds that are not part of the
  * battlefield would go out: the map, dialogs and menus (UI clicks), Zeus, spectator, the arsenal, ACE's interaction
- * menu, ACE's ear ringing and heartbeat, and music.
+ * menu, and music.
+ * ACE's ear ringing and heartbeat need no pause: their sounds (52 Hz rumble and 8.8 kHz tone, heartbeat below 250 Hz)
+ * lie outside the 250-3800 Hz band that is sent. Pausing for them closed the gate for 11 s every 3 s while a player
+ * kept shooting, so nothing went out in a firefight.
  * The gain makes up for the player's own effects volume and for earplugs or hearing damage (fadeSound), so every
  * player's background goes out about as loud, times the background level setting.
+ * Why the gate is closed goes to the plugin too (its log says what kept the background out of a transmission), and to
+ * the RPT when it changes.
  *
  * Arguments:
  * 0: PFH arguments (unused) <ARRAY>
@@ -26,28 +31,33 @@
 
 private _enabled = GVAR(radioBackground);
 
-private _open = _enabled && {alive acre_player} && {!ACRE_IS_SPECTATOR} && {!visibleMap} && {!dialog} && {isNull curatorCamera} && {
-    // Pause menu, inventory, Zeus interface, ACE arsenal, vanilla arsenal
-    isNull (findDisplay 49) && {isNull (findDisplay 602)} && {isNull (findDisplay ZEUS_INTERFACE_DISPLAY)} && {isNull (findDisplay 1127001)}
-    && {isNull (uiNamespace getVariable ["RscDisplayArsenal", displayNull])}
-} && {
-    (missionNamespace getVariable ["ace_interact_menu_openedMenuType", -1]) < 0
-} && {
-    // ACE plays its ear ringing (about 11 s) when it sets ace_hearing_time3
-    private _ringTime = missionNamespace getVariable ["ace_hearing_time3", 0];
-    _ringTime <= 0 || {CBA_missionTime - _ringTime > RADIO_BACKGROUND_EAR_RINGING}
-} && {
-    !(missionNamespace getVariable ["ace_medical_feedback_heartBeatEffectRunning", false])
-} && {
-    !GVAR(musicPlaying) || {musicVolume * ((getAudioOptionVolumes select 1) max 0) < 0.01}
+// Why the gate is closed, "" when open. One word each: the plugin reads it as one parameter (no commas or colons).
+private _closed = call {
+    if (!_enabled) exitWith {"setting"};
+    if (!alive acre_player) exitWith {"dead"};
+    if (ACRE_IS_SPECTATOR) exitWith {"spectator"};
+    if (visibleMap) exitWith {"map"};
+    if (dialog) exitWith {"dialog"};
+    if (!isNull curatorCamera || {!isNull (findDisplay ZEUS_INTERFACE_DISPLAY)}) exitWith {"zeus"};
+    if (!isNull (findDisplay 49)) exitWith {"pause"};
+    if (!isNull (findDisplay 602)) exitWith {"inventory"};
+    if (!isNull (findDisplay 1127001) || {!isNull (uiNamespace getVariable ["RscDisplayArsenal", displayNull])}) exitWith {"arsenal"};
+    if ((missionNamespace getVariable ["ace_interact_menu_openedMenuType", -1]) >= 0) exitWith {"interaction"};
+    if (GVAR(musicPlaying) && {musicVolume * ((getAudioOptionVolumes select 1) max 0) >= 0.01}) exitWith {"music"};
+    ""
 };
+private _open = _closed == "";
 
 // The game mixes its sound at (effects volume x fadeSound); undo that, at most RADIO_BACKGROUND_MAX_GAIN
 private _played = ((getAudioOptionVolumes select 0) max 0) * (soundVolume max 0);
 private _gain = (GVAR(radioBackgroundLevel) / (_played max (1 / RADIO_BACKGROUND_MAX_GAIN))) min RADIO_BACKGROUND_MAX_GAIN;
 
-private _state = [_enabled, _open, (round (_gain * 20)) / 20];
+private _state = [_enabled, _open, (round (_gain * 20)) / 20, _closed];
 if (_state isNotEqualTo GVAR(radioBackgroundState) || {diag_tickTime >= GVAR(radioBackgroundNextSend)}) then {
+    if (_closed isNotEqualTo (GVAR(radioBackgroundState) param [3, ""])) then {
+        private _change = if (_open) then {"on"} else {format ["paused: %1", _closed]};
+        INFO_1("Radio background %1",_change);
+    };
     GVAR(radioBackgroundState) = _state;
     // The plugin closes the gate by itself when it hears nothing for 5 s
     GVAR(radioBackgroundNextSend) = diag_tickTime + 2;

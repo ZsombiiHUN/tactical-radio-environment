@@ -187,8 +187,27 @@ acre::Result CEngine::localStartSpeaking(const acre::Speaking speakingType, cons
 
     // Radio background (RadioBackground.h): on the radio, the game's sound goes out above the voice when it is
     // captured and every listener's plugin can take it apart again (checked by the client: TeamSpeak codec, versions)
-    const bool backgroundBand = (speakingType == acre::Speaking::radio) && this->getSoundEngine()->radioBackgroundReady()
-        && this->getClient()->radioBackgroundAllowed();
+    bool backgroundBand = false;
+    if (speakingType == acre::Speaking::radio) {
+        // One line per radio transmission in the plugin log, so a missing background can be explained
+        std::string why;
+        if (!this->getSoundEngine()->radioBackgroundEnabled()) {
+            why = "off in the settings, or no word from the game yet";
+        } else if (!this->getSoundEngine()->radioBackgroundReady()) {
+            why = "the game's sound is not being captured (see the capture lines above)";
+        } else if (this->getClient() == nullptr || !this->getClient()->radioBackgroundAllowed(&why)) {
+            if (why.empty()) {
+                why = "not allowed by the voice client";
+            }
+        } else {
+            backgroundBand = true;
+        }
+        if (backgroundBand) {
+            LOG("Radio transmission: battlefield sound on");
+        } else {
+            LOG("Radio transmission: battlefield sound not sent: %s", why.c_str());
+        }
+    }
     this->getSoundEngine()->setBackgroundBand(backgroundBand);
 
     // Parameter 6 (background band) is read by TRE 1.1+; older plugins ignore it, but are never sent the band
@@ -226,15 +245,30 @@ void CEngine::recheckRadioBackground() {
         return;
     }
     // Listeners were told at the start that the band is there, so it stays (no restart); only its content changes
-    const bool allowed = (this->getClient() != nullptr) && this->getClient()->radioBackgroundAllowed();
+    std::string why;
+    const bool allowed = (this->getClient() != nullptr) && this->getClient()->radioBackgroundAllowed(&why);
     if (soundEngine->setBackgroundSuppressed(!allowed)) {
-        LOG("Radio background: %s for the rest of this transmission", allowed ? "game sound resumed" : "channel changed, game sound paused");
+        if (allowed) {
+            LOG("Radio background: game sound resumed for the rest of this transmission");
+        } else {
+            LOG("Radio background: game sound paused for the rest of this transmission: %s", why.c_str());
+        }
     }
 }
 
 acre::Result CEngine::localStopSpeaking( void ) {
     this->getSelf()->setSpeaking(false);
-    this->getSoundEngine()->setBackgroundBand(false);
+    if (this->getSoundEngine()->getBackgroundBand()) {
+        this->getSoundEngine()->setBackgroundBand(false);
+        // What went out: "gate open" is the share of time the game allowed it, "sound" the share with game sound
+        // in it (silence in a quiet spot is normal), and what paused it
+        const CSoundEngine::BackgroundReport report = this->getSoundEngine()->takeBackgroundReport();
+        LOG("Radio transmission ended: %.1f s, battlefield sound allowed %d%%, sounding %d%%, peak %.0f dBFS, rms %.0f dBFS, paused by: %s",
+            report.seconds, report.openPercent, report.soundPercent, report.peakDb, report.rmsDb,
+            report.pausedBy.empty() ? "nothing" : report.pausedBy.c_str());
+    } else {
+        this->getSoundEngine()->setBackgroundBand(false);
+    }
     CEngine::getInstance()->getExternalServer()->sendMessage(
         CTextMessage::formatNewMessage("ext_remoteStopSpeaking",
             "%d,%s,",
@@ -263,8 +297,12 @@ acre::Result CEngine::remoteStartSpeaking(const acre::id_t remoteId, const int32
     if (it != this->speakingList.end()) {
         //ghetto rig the remote players curveScale updates
         it->second->setSelectableCurveScale(curveScale);
+        const bool hadBand = it->second->getBackgroundBand();
         it->second->setBackgroundBand(backgroundBand);
         mixer->unlock();
+        if (hadBand != backgroundBand) {
+            LOG("Radio from client %d: battlefield sound %s during the transmission", remoteId, backgroundBand ? "started" : "stopped");
+        }
         return acre::Result::ok;
     }
     CPlayer *remotePlayer = new CPlayer(remoteId);
@@ -275,6 +313,9 @@ acre::Result CEngine::remoteStartSpeaking(const acre::id_t remoteId, const int32
     remotePlayer->setNetId(netId);
     this->speakingList.insert(std::pair<acre::id_t, CPlayer *>(remoteId, remotePlayer));
     mixer->unlock();
+    if (speakingType == acre::Speaking::radio) {
+        LOG("Radio from client %d: battlefield sound %s", remoteId, backgroundBand ? "on" : "not sent by the talker (their plugin log says why)");
+    }
 
     CEngine::getInstance()->getGameServer()->sendMessage( CTextMessage::formatNewMessage("remoteStartSpeaking",
         "%d,%d,%s,%d,%s,",
@@ -303,6 +344,12 @@ acre::Result CEngine::remoteStopSpeaking(const acre::id_t remoteId) {
     }
     mixer->unlock();
     if (remotePlayer != nullptr) {
+        if (remotePlayer->getBackgroundBand()) {
+            // Silence here while the talker's log shows sound going out means the band was lost on the way
+            LOG("Radio from client %d ended: battlefield sound received over %.1f s, peak %.0f dBFS, rms %.0f dBFS", remotePlayer->getId(),
+                static_cast<float>(remotePlayer->backgroundMeter.frames()) / 48000.0f, remotePlayer->backgroundMeter.peakDb(),
+                remotePlayer->backgroundMeter.rmsDb());
+        }
 
         CEngine::getInstance()->getGameServer()->sendMessage( CTextMessage::formatNewMessage("remoteStopSpeaking",
             "%d,%s,%d,%s,",

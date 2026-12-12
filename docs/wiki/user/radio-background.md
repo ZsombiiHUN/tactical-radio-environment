@@ -27,10 +27,22 @@ Things the game plays that are not part of the battlefield are not sent. The bac
 - the map, any dialog or menu, the pause menu, the inventory;
 - Zeus, spectator, the vanilla or ACE arsenal, ACE's interaction menu;
 
-and while:
+and while music plays (when your music volume is above zero).
 
-- music plays (when your music volume is above zero);
-- ACE plays its ear ringing (about 11 seconds after a loud bang) or your heartbeat (ACE Medical).
+ACE's ear ringing and heartbeat do not pause it: those sounds are too low or too high to go out on the radio (only
+250-3800 Hz of the battlefield is sent), so the background keeps going in a firefight.
+
+## When you hear nothing
+
+The TeamSpeak plugin writes one line per radio transmission to `%LOCALAPPDATA%\Arma 3\tre_plugin.log`:
+
+- the talker's log says whether the battlefield sound went out and, if not, why (setting, channel codec, a listener
+  with an older TRE, the game's sound not captured), and at the end of the transmission how much went out and what
+  paused it (`map`, `dialog`, `inventory`, `music`...);
+- the listener's log says, at the end of each radio transmission, how loud the battlefield sound that arrived was.
+  Sound going out on the talker's side but nothing arriving means it was lost on the way.
+
+The game's RPT also gets a line each time the background pauses or resumes, with the reason.
 
 ## Requirements
 

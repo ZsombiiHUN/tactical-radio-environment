@@ -279,5 +279,42 @@ void BackgroundFeed::read(BackgroundRing &ring, float *out, const int count, boo
     }
 }
 
+void BandMeter::add(const float *samples, const int count) {
+    if (samples == nullptr || count <= 0) {
+        return;
+    }
+    for (int i = 0; i < count; ++i) {
+        const float x = std::isfinite(samples[i]) ? samples[i] : 0.0f;
+        m_peak = (std::max)(m_peak, std::fabs(x));
+        m_sumSquares += static_cast<double>(x) * x;
+    }
+    m_frames += count;
+}
+
+void BandMeter::add(const short *samples, const int count) {
+    if (samples == nullptr || count <= 0) {
+        return;
+    }
+    constexpr float kScale = 1.0f / 32767.0f;
+    for (int i = 0; i < count; ++i) {
+        const float x = static_cast<float>(samples[i]) * kScale;
+        m_peak = (std::max)(m_peak, std::fabs(x));
+        m_sumSquares += static_cast<double>(x) * x;
+    }
+    m_frames += count;
+}
+
+float BandMeter::peakDb() const {
+    return m_peak > 0.0f ? (std::max)(kSilence, 20.0f * std::log10(m_peak)) : kSilence;
+}
+
+float BandMeter::rmsDb() const {
+    if (m_frames <= 0 || m_sumSquares <= 0.0) {
+        return kSilence;
+    }
+    const double rms = std::sqrt(m_sumSquares / static_cast<double>(m_frames));
+    return (std::max)(kSilence, static_cast<float>(20.0 * std::log10(rms)));
+}
+
 } // namespace dsp
 } // namespace tre

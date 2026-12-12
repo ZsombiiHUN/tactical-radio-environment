@@ -5,6 +5,7 @@
 #include "GameAudioCapture.h"
 
 #include <algorithm>
+#include <cmath>
 
 typedef std::numeric_limits<short int> LIMITER;
 
@@ -34,11 +35,20 @@ void CSoundEngine::setGameProcess(const uint32_t processId) {
     this->applyCapture();
 }
 
-void CSoundEngine::setRadioBackground(const bool enabled, const bool open, const float gain) {
+void CSoundEngine::setRadioBackground(const bool enabled, const bool open, const float gain, const std::string &closedReason) {
     std::lock_guard<std::mutex> lock(this->m_captureControl);
     if (this->m_gameProcess.load(std::memory_order_acquire) == 0) {
         // No game connected (an update that was still queued when it disconnected): nothing to capture for
         return;
+    }
+    // Older mods send no reason
+    const std::string why = (enabled && open) ? std::string() : (closedReason.empty() ? std::string(enabled ? "game" : "setting") : closedReason);
+    {
+        std::lock_guard<std::mutex> reportLock(this->m_reportLock);
+        this->m_closedReason = why;
+    }
+    if (!why.empty() && this->m_backgroundBand.load(std::memory_order_acquire)) {
+        this->noteBackgroundPause(why);
     }
     this->m_backgroundGain.store(gain, std::memory_order_relaxed);
     this->m_backgroundOpen.store(enabled && open, std::memory_order_relaxed);
@@ -76,6 +86,20 @@ bool CSoundEngine::radioBackgroundReady() const {
 
 void CSoundEngine::setBackgroundBand(const bool active) {
     if (active) {
+        // A new report: closed right from the start counts as a pause too
+        {
+            std::lock_guard<std::mutex> reportLock(this->m_reportLock);
+            this->m_reportMeter.reset();
+            this->m_reportPausedBy.clear();
+            if (!this->m_closedReason.empty()) {
+                this->m_reportPausedBy = this->m_closedReason;
+            }
+        }
+        this->m_reportFrames.store(0, std::memory_order_relaxed);
+        this->m_reportOpenFrames.store(0, std::memory_order_relaxed);
+        this->m_reportSoundFrames.store(0, std::memory_order_relaxed);
+        this->m_reportStale.store(false, std::memory_order_relaxed);
+        this->m_reportSuppressed.store(false, std::memory_order_relaxed);
         // TeamSpeak's capture thread starts the transmission clean: no audio from before, filters reset
         this->m_backgroundSuppressed.store(false, std::memory_order_release);
         this->m_backgroundRestart.store(true, std::memory_order_release);
@@ -85,6 +109,36 @@ void CSoundEngine::setBackgroundBand(const bool active) {
 
 bool CSoundEngine::setBackgroundSuppressed(const bool suppressed) {
     return this->m_backgroundSuppressed.exchange(suppressed, std::memory_order_acq_rel) != suppressed;
+}
+
+void CSoundEngine::noteBackgroundPause(const std::string &why) {
+    std::lock_guard<std::mutex> reportLock(this->m_reportLock);
+    // Each reason once, in the order they came up
+    const std::string padded = " " + this->m_reportPausedBy + " ";
+    if (padded.find(" " + why + " ") == std::string::npos) {
+        this->m_reportPausedBy += (this->m_reportPausedBy.empty() ? "" : " ") + why;
+    }
+}
+
+CSoundEngine::BackgroundReport CSoundEngine::takeBackgroundReport() {
+    BackgroundReport report;
+    const int64_t frames = this->m_reportFrames.load(std::memory_order_relaxed);
+    report.seconds = static_cast<float>(frames) / 48000.0f;
+    if (frames > 0) {
+        report.openPercent = static_cast<int>(100 * this->m_reportOpenFrames.load(std::memory_order_relaxed) / frames);
+        report.soundPercent = static_cast<int>(100 * this->m_reportSoundFrames.load(std::memory_order_relaxed) / frames);
+    }
+    if (this->m_reportSuppressed.load(std::memory_order_relaxed)) {
+        this->noteBackgroundPause("channel");
+    }
+    if (this->m_reportStale.load(std::memory_order_relaxed)) {
+        this->noteBackgroundPause("no-update-from-game");
+    }
+    std::lock_guard<std::mutex> reportLock(this->m_reportLock);
+    report.peakDb = this->m_reportMeter.peakDb();
+    report.rmsDb = this->m_reportMeter.rmsDb();
+    report.pausedBy = this->m_reportPausedBy;
+    return report;
 }
 
 acre::Result CSoundEngine::onEditPlaybackVoiceDataEvent(acre::id_t id, short* samples, int sampleCount, int channels) {
@@ -127,6 +181,7 @@ acre::Result CSoundEngine::onEditPlaybackVoiceDataEvent(acre::id_t id, short* sa
                     player->backgroundDecoder = std::make_unique<tre::dsp::BackgroundDecoder>();
                 }
                 player->backgroundDecoder->process(samples, sampleCount, channels, voice.data(), game.data());
+                player->backgroundMeter.add(game.data(), sampleCount);
                 if (player->channels[0]) {
                     player->channels[0]->lock();
                     player->channels[0]->In(voice.data(), sampleCount, 1);
@@ -223,6 +278,30 @@ acre::Result CSoundEngine::onEditCapturedVoiceDataEvent(short* samples, int samp
     this->m_backgroundFeed.read(this->m_backgroundRing, this->m_backgroundScratch.data(), sampleCount, open,
         this->m_backgroundGain.load(std::memory_order_relaxed), send);
     this->m_backgroundEncoder.process(samples, sampleCount, channels, this->m_backgroundScratch.data());
+
+    // Report of this transmission (plugin log at its end)
+    this->m_reportFrames.fetch_add(sampleCount, std::memory_order_relaxed);
+    if (open && send) {
+        this->m_reportOpenFrames.fetch_add(sampleCount, std::memory_order_relaxed);
+    }
+    int sounding = 0;
+    for (int i = 0; i < sampleCount; ++i) {
+        // About -60 dBFS: real game sound, not the fade's tail
+        if (std::fabs(this->m_backgroundScratch[static_cast<size_t>(i)]) > 0.001f) {
+            ++sounding;
+        }
+    }
+    this->m_reportSoundFrames.fetch_add(sounding, std::memory_order_relaxed);
+    {
+        std::lock_guard<std::mutex> reportLock(this->m_reportLock);
+        this->m_reportMeter.add(this->m_backgroundScratch.data(), sampleCount);
+    }
+    if (!send) {
+        this->m_reportSuppressed.store(true, std::memory_order_relaxed);
+    }
+    if (age < 0 || age >= kBackgroundTimeout.count()) {
+        this->m_reportStale.store(true, std::memory_order_relaxed);
+    }
     if (edited != nullptr) {
         *edited |= 1;
     }

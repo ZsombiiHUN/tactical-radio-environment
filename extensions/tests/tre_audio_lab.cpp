@@ -2094,6 +2094,48 @@ void testRadioBackground() {
         check(outside < -40.0f, "rumble and highs outside the band are not sent (radios do not carry them anyway)", fmt("40 Hz + 5.5 kHz: %.1f dB", outside));
     }
 
+    // ACE's hearing and heartbeat sounds need no pause (tre_sys_core_fnc_radioBackgroundPFH): its deafness sound is a
+    // 52 Hz rumble with an 8.8 kHz ring (deafness.ogg), the heartbeats are below 250 Hz. They must stay off the radio.
+    {
+        Signal game(static_cast<size_t>(2.0f * kSampleRate), 0.0f);
+        Signal reference(game.size(), 0.0f);
+        for (size_t i = 0; i < game.size(); ++i) {
+            const float t = static_cast<float>(i) / kSampleRate;
+            const float rumble = 0.35f * std::sin(2.0f * kPi * 52.0f * t);
+            const float ring = 0.15f * std::sin(2.0f * kPi * 8800.0f * t);
+            const float heart = 0.3f * std::sin(2.0f * kPi * 70.0f * t) * (std::fmod(t, 0.8f) < 0.15f ? 1.0f : 0.0f);
+            game[i] = rumble + ring + heart;
+            reference[i] = 0.08f * std::sin(2.0f * kPi * 1000.0f * t); // a gunshot-band tone, for scale
+        }
+        Signal silence(game.size(), 0.0f);
+        Signal voiceOut, gameOut, referenceOut;
+        backgroundRoundTrip(silence, game, voiceOut, gameOut);
+        backgroundRoundTrip(silence, reference, voiceOut, referenceOut);
+        const float ace = db(rms(gameOut, settle) / rms(game, settle));
+        const float battlefield = db(rms(referenceOut, settle) / rms(reference, settle));
+        check(ace < -40.0f && std::fabs(battlefield) < 1.0f, "ACE ear ringing and heartbeat stay off the radio (no pause needed for them)",
+            fmt("ACE sounds %.1f dB, battlefield %+.1f dB", ace, battlefield));
+    }
+
+    // Level report of a transmission (plugin log): what was sent and what arrived
+    {
+        tre::dsp::BandMeter meter;
+        check(meter.peakDb() == tre::dsp::BandMeter::kSilence && meter.rmsDb() == tre::dsp::BandMeter::kSilence,
+            "level report: nothing measured reads as silence", fmt("%.0f / %.0f dBFS", meter.peakDb(), meter.rmsDb()));
+        std::vector<float> tone(4800);
+        for (size_t i = 0; i < tone.size(); ++i) {
+            tone[i] = 0.25f * std::sin(2.0f * kPi * 1000.0f * static_cast<float>(i) / kSampleRate);
+        }
+        meter.add(tone.data(), static_cast<int>(tone.size()));
+        std::vector<short> zeros(4800, 0);
+        meter.add(zeros.data(), static_cast<int>(zeros.size()));
+        const float peak = meter.peakDb();
+        const float level = meter.rmsDb();
+        // 0.25 peak = -12 dBFS; rms of a sine is 3 dB under its peak, half the time silent another 3 dB
+        check(std::fabs(peak - -12.04f) < 0.1f && std::fabs(level - -18.06f) < 0.2f && meter.frames() == 9600,
+            "level report: peak and rms of float and 16-bit audio", fmt("peak %.2f, rms %.2f dBFS", peak, level));
+    }
+
     // The voice is untouched below 9 kHz, and nothing of it reaches the radios' game sound
     {
         const Signal speech = speechLike(2.0f, 0.5f);

@@ -506,7 +506,7 @@
             <English>Battlefield sound on the radio: level</English>
         </Key>
         <Key ID="STR_TRE_sys_core_radioBackground_description">
-            <English>When a player talks on a radio, the sound of the battlefield around them (gunfire, explosions, engines, rotors) comes through with their voice, as their microphone would pick it up. Players standing next to them do not hear it twice. Needs Windows 11 (or Windows 10 build 20348 and newer) on the talker's computer and a TeamSpeak channel with Opus Voice quality 5 or higher (or Opus Music 3 or higher). Paused while the talker has the map, a menu, Zeus or the arsenal open, while music plays, and during ACE ear ringing.</English>
+            <English>When a player talks on a radio, the sound of the battlefield around them (gunfire, explosions, engines, rotors) comes through with their voice, as their microphone would pick it up. Players standing next to them do not hear it twice. Needs Windows 11 (or Windows 10 build 20348 and newer) on the talker's computer and a TeamSpeak channel with Opus Voice quality 5 or higher (or Opus Music 3 or higher). Paused while the talker has the map, a menu, Zeus or the arsenal open, and while music plays.</English>
         </Key>
         <Key ID="STR_TRE_sys_core_radioBackground_displayName">
             <English>Battlefield sound on the radio</English>

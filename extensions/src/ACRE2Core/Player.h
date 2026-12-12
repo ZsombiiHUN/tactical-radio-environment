@@ -42,6 +42,9 @@ public:
     inline void setBackgroundBand(const bool value) { m_BackgroundBand.store(value, std::memory_order_release); }
     inline bool getBackgroundBand() const { return m_BackgroundBand.load(std::memory_order_acquire); }
     std::unique_ptr<tre::dsp::BackgroundDecoder> backgroundDecoder;
+    // What arrived in the band during this transmission (plugin log at its end); audio thread only (player locked),
+    // read after the player left speakingList
+    tre::dsp::BandMeter backgroundMeter;
     DECLARE_MEMBER(acre::Speaking, SpeakingType);
 
     DECLARE_MEMBER(acre::volume_t, Volume);

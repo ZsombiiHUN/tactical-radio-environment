@@ -171,5 +171,25 @@ private:
     uint32_t m_closedAt = 0; // ring position where the gate last closed
 };
 
+// Level of the game sound in a transmission, for the plugin log: the talker measures what it sends, every listener
+// what arrives (silence there while the talker sent sound means the band was lost on the way).
+class BandMeter {
+public:
+    void reset() { m_peak = 0.0f; m_sumSquares = 0.0; m_frames = 0; }
+    // Full scale 1
+    void add(const float *samples, int count);
+    // 16-bit samples, full scale 32767
+    void add(const short *samples, int count);
+    int64_t frames() const { return m_frames; }
+    // dBFS, kSilence when nothing was measured or all was silent
+    float peakDb() const;
+    float rmsDb() const;
+    static constexpr float kSilence = -120.0f;
+private:
+    float m_peak = 0.0f;
+    double m_sumSquares = 0.0;
+    int64_t m_frames = 0;
+};
+
 } // namespace dsp
 } // namespace tre

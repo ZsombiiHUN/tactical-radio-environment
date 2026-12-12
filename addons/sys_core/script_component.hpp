@@ -31,10 +31,9 @@
 
 #define ZEUS_INTERFACE_DISPLAY 312
 
-// Radio background (fnc_radioBackgroundPFH): update interval (s), length of ACE's ear ringing sound (s, deafness.ogg
-// is 10.9 s), highest gain that makes up for a quiet game (earplugs, low effects volume)
+// Radio background (fnc_radioBackgroundPFH): update interval (s), highest gain that makes up for a quiet game (earplugs,
+// low effects volume)
 #define RADIO_BACKGROUND_INTERVAL 0.25
-#define RADIO_BACKGROUND_EAR_RINGING 11
 #define RADIO_BACKGROUND_MAX_GAIN 10
 
 #define ROPE_HELPER QGVAR(connectorHelper)
