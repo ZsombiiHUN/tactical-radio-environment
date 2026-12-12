@@ -11,8 +11,11 @@
 </p>
 
 <p align="center">
-    <a href="https://github.com/ZsombiiHUN/tactical-radio-environment/releases">
-        <img src="https://img.shields.io/github/v/release/ZsombiiHUN/tactical-radio-environment?include_prereleases&style=flat-square&label=Version" alt="TRE Version">
+    <a href="https://github.com/ZsombiiHUN/tactical-radio-environment/releases/latest">
+        <img src="https://img.shields.io/github/v/release/ZsombiiHUN/tactical-radio-environment?style=flat-square&label=Version" alt="TRE Version">
+    </a>
+    <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3854366586">
+        <img src="https://img.shields.io/badge/Steam-Workshop-1b2838.svg?style=flat-square&logo=steam" alt="Steam Workshop">
     </a>
     <a href="https://github.com/ZsombiiHUN/tactical-radio-environment/actions/workflows/ci.yml">
         <img src="https://img.shields.io/github/actions/workflow/status/ZsombiiHUN/tactical-radio-environment/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status">
@@ -48,8 +51,9 @@
 
 TRE is a fork of [ACRE2](https://github.com/IDI-Systems/acre2) by IDI-Systems and the ACRE2 Team. It keeps everything ACRE2 does, adds realistic sound and gameplay rules, and fixes the connection between the game and TeamSpeak. It is **not** affiliated with or endorsed by IDI-Systems or the ACRE2 Team.
 
+**Get it on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3854366586)** or from the [latest release](https://github.com/ZsombiiHUN/tactical-radio-environment/releases/latest). Please [report bugs](https://github.com/ZsombiiHUN/tactical-radio-environment/issues).
+
 > [!WARNING]
-> **TRE is a pre-release.** Multiplayer testing is still going on, so expect bugs and please [report them](https://github.com/ZsombiiHUN/tactical-radio-environment/issues).
 > TRE's DLLs are not whitelisted by BattlEye yet: play with BattlEye turned off for now.
 
 ## Highlights
@@ -89,8 +93,9 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 
 **Requirements:** Windows 10 or newer, Arma 3, TeamSpeak 3 (3.6 or newer), [CBA_A3](https://steamcommunity.com/workshop/filedetails/?id=450814997). Do not load ACRE2 at the same time.
 
-1. Download `tre-<version>.zip` from the [latest release](https://github.com/ZsombiiHUN/tactical-radio-environment/releases) and extract it. When updating, replace your old `@tre` folder.
-2. In the Arma 3 Launcher open **Mods → … (More) → Add local mod** and pick the `@tre` folder. Enable **CBA_A3** and **TRE**, and disable **ACRE2**.
+1. Subscribe to TRE on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3854366586). The Launcher offers CBA_A3 along with it.
+   Or download `tre-<version>.zip` from the [latest release](https://github.com/ZsombiiHUN/tactical-radio-environment/releases/latest), extract it (when updating, replace your old `@tre` folder) and in the Arma 3 Launcher open **Mods → … (More) → Add local mod** and pick the `@tre` folder.
+2. In the Arma 3 Launcher enable **CBA_A3** and **TRE**, and disable **ACRE2**.
 3. Close TeamSpeak 3, then start Arma 3 once. TRE copies its TeamSpeak plugin for you and shows a pop-up with the result.
    You can also copy `@tre\plugin\tre_win64.dll` to `%APPDATA%\TS3Client\plugins\` yourself.
 4. In TeamSpeak 3 open **Tools → Options → Addons**, enable **TRE** and disable **ACRE2**. Switch back when you play on an ACRE2 server.
