@@ -19,7 +19,9 @@ extern TS3Functions ts3Functions;
 // Handle move events for silencing
 //
 void ts3plugin_onClientMoveEvent(uint64 serverConnectionHandlerID, anyID clientID, uint64 oldChannelID, uint64 newChannelID, int visibility, const char* moveMessage) {
-    
+    // Someone joined or left (or we moved): may change whether the radio background can go out
+    CEngine::getInstance()->recheckRadioBackground();
+
     // Only unmute if teamspeak is not linked to ARMA.
     if (!CAcreSettings::getInstance()->getDisableUnmuteClients() && !(CEngine::getInstance()->getGameServer()->getConnected())) {
         
@@ -51,6 +53,7 @@ void ts3plugin_onClientMoveEvent(uint64 serverConnectionHandlerID, anyID clientI
 }
 
 void ts3plugin_onClientMoveMovedEvent(uint64 serverConnectionHandlerID, anyID clientID, uint64 oldChannelID, uint64 newChannelID, int visibility, anyID moverID, const char* moverName, const char* moverUniqueIdentifier, const char* moveMessage) {
+    CEngine::getInstance()->recheckRadioBackground();
     // Only unmute if teamspeak is not linked to ARMA.
     if (!CAcreSettings::getInstance()->getDisableUnmuteClients() && !(CEngine::getInstance()->getGameServer()->getConnected())) {
 
@@ -83,4 +86,20 @@ void ts3plugin_onClientMoveMovedEvent(uint64 serverConnectionHandlerID, anyID cl
 
 void ts3plugin_onUpdateChannelEditedEvent(uint64 serverConnectionHandlerID, uint64 channelID, anyID invokerID, const char* invokerName, const char* invokerUniqueIdentifier) {
     CEngine::getInstance()->getClient()->updateShouldSwitchTS3Channel(true);
+    // The codec or its quality may have changed
+    CEngine::getInstance()->recheckRadioBackground();
+}
+
+// Radio background (CEngine::recheckRadioBackground): other ways clients come and go, and metadata changes (a
+// listener's plugin starts, stops or is replaced by an older one)
+void ts3plugin_onClientMoveTimeoutEvent(uint64 serverConnectionHandlerID, anyID clientID, uint64 oldChannelID, uint64 newChannelID, int visibility, const char* timeoutMessage) {
+    CEngine::getInstance()->recheckRadioBackground();
+}
+
+void ts3plugin_onClientKickFromChannelEvent(uint64 serverConnectionHandlerID, anyID clientID, uint64 oldChannelID, uint64 newChannelID, int visibility, anyID kickerID, const char* kickerName, const char* kickerUniqueIdentifier, const char* kickMessage) {
+    CEngine::getInstance()->recheckRadioBackground();
+}
+
+void ts3plugin_onUpdateClientEvent(uint64 serverConnectionHandlerID, anyID clientID, anyID invokerID, const char* invokerName, const char* invokerUniqueIdentifier) {
+    CEngine::getInstance()->recheckRadioBackground();
 }

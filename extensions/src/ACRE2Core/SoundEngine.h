@@ -12,6 +12,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <mutex>
 #include <vector>
 
 namespace tre {
@@ -51,14 +52,24 @@ public:
     // Called when a transmission starts (true: send the game sound in the background band) and ends (false).
     void setBackgroundBand(bool active);
     bool getBackgroundBand() const { return m_backgroundBand.load(std::memory_order_acquire); }
+    // During a band transmission: the channel stopped being able to take the band (a listener with an older plugin
+    // joined, codec lowered...). The band format stays, so listeners notice nothing, but no game sound goes into it.
+    // Returns true when this changed the state.
+    bool setBackgroundSuppressed(bool suppressed);
+    // Plugin shutdown (after the game pipe and the RPC worker stopped): no capture thread or handle stays behind.
+    void shutdownCapture();
     static constexpr std::chrono::milliseconds kBackgroundTimeout{5000};
 private:
-    void updateCapture();
+    // Starts or stops the capture for the current game process and setting; caller holds m_captureControl
+    void applyCapture();
 
     tre::dsp::BackgroundRing m_backgroundRing;
     tre::GameAudioCapture *m_capture = nullptr;
+    // Game process and setting changes and the capture decision taken from them happen one at a time, so a
+    // disconnect (pipe thread) cannot be followed by a capture start for the old game (RPC thread)
+    std::mutex m_captureControl;
     tre::dsp::BackgroundEncoder m_backgroundEncoder;
-    tre::dsp::BackgroundLeveller m_backgroundLeveller;
+    tre::dsp::BackgroundFeed m_backgroundFeed;
     std::vector<float> m_backgroundScratch;
     std::atomic<uint32_t> m_gameProcess{0};
     std::atomic<bool> m_backgroundEnabled{false};
@@ -67,4 +78,5 @@ private:
     std::atomic<int64_t> m_backgroundUpdated{0}; // steady clock, ms
     std::atomic<bool> m_backgroundBand{false};
     std::atomic<bool> m_backgroundRestart{false};
+    std::atomic<bool> m_backgroundSuppressed{false};
 };

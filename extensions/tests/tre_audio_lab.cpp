@@ -2020,15 +2020,16 @@ void backgroundRoundTrip(const Signal &voice, const Signal &game, Signal &voiceO
     gameOut.assign(n, 0.0f);
     std::vector<short> stream(kBlock * channels);
     std::vector<short> v(kBlock), g(kBlock);
-    for (size_t start = 0; start + kBlock <= n; start += kBlock) {
-        for (int i = 0; i < kBlock; ++i) {
+    for (size_t start = 0; start < n; start += kBlock) {
+        const int count = static_cast<int>(std::min<size_t>(kBlock, n - start)); // the last block may be shorter
+        for (int i = 0; i < count; ++i) {
             for (int c = 0; c < channels; ++c) {
                 stream[i * channels + c] = static_cast<short>(std::lrint(std::max(-1.0f, std::min(1.0f, voice[start + i])) * 32767.0f));
             }
         }
-        encoder.process(stream.data(), kBlock, channels, game.data() + start);
-        decoder.process(stream.data(), kBlock, channels, v.data(), g.data());
-        for (int i = 0; i < kBlock; ++i) {
+        encoder.process(stream.data(), count, channels, game.data() + start);
+        decoder.process(stream.data(), count, channels, v.data(), g.data());
+        for (int i = 0; i < count; ++i) {
             voiceOut[start + i] = v[i] / 32767.0f;
             gameOut[start + i] = g[i] / 32767.0f;
         }
@@ -2168,6 +2169,148 @@ void testRadioBackground() {
         full.push(big.data(), static_cast<int>(big.size()));
         check(full.available() == tre::dsp::BackgroundRing::kCapacity, "nobody transmitting: the buffer fills up and stops, never overwrites",
             fmt("%.0f samples", full.available()));
+
+        // The consumer stalls during a transmission until the buffer runs full: when it resumes, the old audio is
+        // thrown away and fresh audio follows (not a late burst of what was captured before the stall)
+        tre::dsp::BackgroundRing stalled;
+        std::vector<float> fresh(480, 0.9f);
+        for (int i = 0; i < 4; ++i) {
+            stalled.push(chunk.data(), 480);
+        }
+        stalled.pop(out.data(), 480); // transmitting
+        std::vector<float> old(tre::dsp::BackgroundRing::kCapacity, 0.1f);
+        stalled.push(old.data(), static_cast<int>(old.size())); // stall: runs full, the rest is dropped
+        const int afterStall = stalled.pop(out.data(), 480);
+        for (int i = 0; i < 4; ++i) {
+            stalled.push(fresh.data(), 480);
+        }
+        stalled.pop(out.data(), 480);
+        check(afterStall == 0 && out[0] == 0.9f && out[479] == 0.9f, "after the buffer ran full, plays fresh audio, not stale audio",
+            fmt("first sample %.2f (0.1 = stale)", out[0]));
+    }
+
+    // From the buffer to the encoder (BackgroundFeed, TeamSpeak's capture thread): only sound captured while the gate
+    // was open goes out
+    {
+        constexpr int kBlock = 480;
+        std::vector<float> tone(kBlock), click(kBlock, 0.9f), out(kBlock);
+        for (int i = 0; i < kBlock; ++i) {
+            tone[i] = 0.2f * std::sin(2.0f * 3.14159265f * 1000.0f * static_cast<float>(i) / static_cast<float>(kSampleRate));
+        }
+        auto energy = [](const std::vector<float> &v) {
+            double e = 0.0;
+            for (const float x : v) {
+                e += static_cast<double>(x) * x;
+            }
+            return e;
+        };
+
+        // Gate closes (map opened): sound captured afterwards (the map's click) must not go out, even while the
+        // fade-out of the sound from before is still running
+        tre::dsp::BackgroundRing ring;
+        tre::dsp::BackgroundFeed feed;
+        feed.restart(ring);
+        for (int i = 0; i < 4; ++i) {
+            ring.push(tone.data(), kBlock);
+        }
+        double openEnergy = 0.0;
+        for (int i = 0; i < 10; ++i) {
+            ring.push(tone.data(), kBlock);
+            feed.read(ring, out.data(), kBlock, true, 1.0f, true);
+            openEnergy += energy(out);
+        }
+        feed.read(ring, out.data(), kBlock, false, 1.0f, true); // the closed gate is seen here
+        double leaked = 0.0;
+        for (int i = 0; i < 10; ++i) {
+            ring.push(click.data(), kBlock);
+            feed.read(ring, out.data(), kBlock, false, 1.0f, true);
+            if (i >= 3) {
+                leaked += energy(out); // by now only audio from after the closing is left in the buffer
+            }
+        }
+        check(openEnergy > 1.0 && leaked == 0.0, "gate closed: sound captured after it closed is not sent, even during the fade",
+            fmt("open %.1f, leaked %.6f", openEnergy, leaked));
+
+        // Gate opens again: sound captured while it was closed (still in the buffer) is not sent, new sound is
+        for (int i = 0; i < 2; ++i) {
+            ring.push(click.data(), kBlock);
+        }
+        feed.read(ring, out.data(), kBlock, true, 1.0f, true);
+        const double stale = energy(out);
+        double reopened = 0.0;
+        for (int i = 0; i < 10; ++i) {
+            ring.push(tone.data(), kBlock);
+            feed.read(ring, out.data(), kBlock, true, 1.0f, true);
+            reopened += energy(out);
+        }
+        check(stale == 0.0 && reopened > 0.5, "gate opened: sound captured while it was closed is not sent, new sound is",
+            fmt("closed-time %.6f, after %.2f", stale, reopened));
+
+        // A listener that cannot take the band joins during the transmission: silence, the buffer keeps moving, and
+        // the sound fades in again (no click) when it may go out again
+        double suppressed = 0.0;
+        for (int i = 0; i < 20; ++i) {
+            ring.push(tone.data(), kBlock);
+            feed.read(ring, out.data(), kBlock, true, 1.0f, false);
+            suppressed += energy(out);
+        }
+        const bool drained = ring.available() <= tre::dsp::BackgroundRing::kMaxLatency;
+        std::vector<float> resumedSound;
+        for (int i = 0; i < 12; ++i) {
+            ring.push(tone.data(), kBlock);
+            feed.read(ring, out.data(), kBlock, true, 1.0f, true);
+            resumedSound.insert(resumedSound.end(), out.begin(), out.end());
+        }
+        const double resumed = energy(resumedSound);
+        // The first millisecond after the sound comes back stays far under the tone's 0.2 (fade-in from silence)
+        const auto onset = std::find_if(resumedSound.begin(), resumedSound.end(), [](float x) { return x != 0.0f; });
+        float firstMs = 1.0f;
+        if (onset != resumedSound.end()) {
+            firstMs = 0.0f;
+            for (auto it = onset; it != resumedSound.end() && it < onset + 48; ++it) {
+                firstMs = std::max(firstMs, std::fabs(*it));
+            }
+        }
+        check(suppressed == 0.0 && drained, "channel cannot take the band any more: no game sound, buffer kept fresh",
+            fmt("energy %.6f, %d samples buffered", suppressed, ring.available()));
+        check(resumed > 0.5 && firstMs < 0.02f, "allowed again: the game sound fades back in without a click",
+            fmt("energy %.2f, first ms peak %.4f", resumed, firstMs));
+
+        // A new transmission starts with the gate closed until it is seen open, and with no old audio
+        feed.restart(ring);
+        ring.push(click.data(), kBlock);
+        feed.read(ring, out.data(), kBlock, true, 1.0f, true);
+        check(energy(out) == 0.0 && ring.available() <= kBlock, "new transmission: no audio from before it", "restart");
+
+        // ... and the game sound fades in once the buffer has filled (the fade is not used up on the silence before)
+        tre::dsp::BackgroundRing startRing;
+        tre::dsp::BackgroundFeed startFeed;
+        startFeed.restart(startRing);
+        std::vector<float> startSound;
+        for (int i = 0; i < 12; ++i) {
+            startRing.push(tone.data(), kBlock);
+            startFeed.read(startRing, out.data(), kBlock, true, 1.0f, true);
+            startSound.insert(startSound.end(), out.begin(), out.end());
+        }
+        const auto startOnset = std::find_if(startSound.begin(), startSound.end(), [](float x) { return x != 0.0f; });
+        float startPeak = 1.0f;
+        if (startOnset != startSound.end()) {
+            startPeak = 0.0f;
+            for (auto it = startOnset; it != startSound.end() && it < startOnset + 48; ++it) {
+                startPeak = std::max(startPeak, std::fabs(*it));
+            }
+        }
+        check(startPeak < 0.02f && energy(startSound) > 0.5, "start of a transmission: the game sound fades in without a click",
+            fmt("first ms peak %.4f", startPeak));
+    }
+
+    // The last block of a recording may be shorter than 10 ms: it is processed too
+    {
+        Signal voice = sine(1000.0f, 0.3f, 0.01f);
+        voice.resize(479);
+        Signal game(voice.size(), 0.0f), voiceOut, gameOut;
+        backgroundRoundTrip(voice, game, voiceOut, gameOut);
+        check(rms(voiceOut) > 0.0f, "a recording shorter than one block is processed", fmt("rms %.4f", rms(voiceOut)));
     }
 
     // Level: closed gate is silent, open gate follows the gain, peaks limited, no clicks when opening
@@ -2238,12 +2381,13 @@ int backgroundEncode(const std::string &voicePath, const std::string &gamePath, 
     constexpr int kBlock = 480;
     stream.assign(voice.size(), 0.0f);
     std::vector<short> block(kBlock);
-    for (size_t start = 0; start + kBlock <= voice.size(); start += kBlock) {
-        for (int i = 0; i < kBlock; ++i) {
+    for (size_t start = 0; start < voice.size(); start += kBlock) {
+        const int count = static_cast<int>(std::min<size_t>(kBlock, voice.size() - start));
+        for (int i = 0; i < count; ++i) {
             block[i] = static_cast<short>(std::lrint(std::max(-1.0f, std::min(1.0f, voice[start + i])) * 32767.0f));
         }
-        encoder.process(block.data(), kBlock, 1, game.data() + start);
-        for (int i = 0; i < kBlock; ++i) {
+        encoder.process(block.data(), count, 1, game.data() + start);
+        for (int i = 0; i < count; ++i) {
             stream[start + i] = block[i] / 32767.0f;
         }
     }
@@ -2260,12 +2404,13 @@ int backgroundDecode(const std::string &streamPath, const std::string &voicePath
     constexpr int kBlock = 480;
     Signal voice(stream.size(), 0.0f), game(stream.size(), 0.0f);
     std::vector<short> in(kBlock), v(kBlock), g(kBlock);
-    for (size_t start = 0; start + kBlock <= stream.size(); start += kBlock) {
-        for (int i = 0; i < kBlock; ++i) {
+    for (size_t start = 0; start < stream.size(); start += kBlock) {
+        const int count = static_cast<int>(std::min<size_t>(kBlock, stream.size() - start));
+        for (int i = 0; i < count; ++i) {
             in[i] = static_cast<short>(std::lrint(std::max(-1.0f, std::min(1.0f, stream[start + i])) * 32767.0f));
         }
-        decoder.process(in.data(), kBlock, 1, v.data(), g.data());
-        for (int i = 0; i < kBlock; ++i) {
+        decoder.process(in.data(), count, 1, v.data(), g.data());
+        for (int i = 0; i < count; ++i) {
             voice[start + i] = v[i] / 32767.0f;
             game[start + i] = g[i] / 32767.0f;
         }

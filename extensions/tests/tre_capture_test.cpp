@@ -56,6 +56,10 @@ int main(int argc, char **argv) {
         static_cast<double>(captured.size()) / 48000.0, rms, 20.0 * std::log10((std::max)(rms, 1e-12)), peak);
 
     std::ofstream file(argv[3], std::ios::binary);
+    if (!file) {
+        std::printf("cannot write %s\n", argv[3]);
+        return 1;
+    }
     const uint32_t dataSize = static_cast<uint32_t>(captured.size() * 2);
     auto put32 = [&file](const uint32_t v) { file.write(reinterpret_cast<const char *>(&v), 4); };
     auto put16 = [&file](const uint16_t v) { file.write(reinterpret_cast<const char *>(&v), 2); };
@@ -73,6 +77,11 @@ int main(int argc, char **argv) {
     put32(dataSize);
     for (const float x : captured) {
         put16(static_cast<uint16_t>(static_cast<int16_t>(std::lround((std::max)(-1.0f, (std::min)(1.0f, x)) * 32767.0f))));
+    }
+    file.close();
+    if (file.fail()) {
+        std::printf("writing %s failed (the WAV file is incomplete)\n", argv[3]);
+        return 1;
     }
     return started && !captured.empty() ? 0 : 1;
 }

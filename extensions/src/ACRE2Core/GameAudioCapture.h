@@ -30,13 +30,15 @@ public:
     // True while sound of the process is being captured.
     bool isCapturing() const { return m_capturing.load(std::memory_order_acquire); }
 private:
+    // How one capture session ended
+    enum class Session { ran, failed, cancelled };
     void run(uint32_t processId);
-    bool captureOnce(uint32_t processId);
+    Session captureOnce(uint32_t processId);
 
     dsp::BackgroundRing &m_ring;
     std::mutex m_control;
     std::thread m_thread;
-    void *m_stopEvent = nullptr; // HANDLE
+    void *m_stopEvent = nullptr; // HANDLE, exists only while a worker runs (closed when it is joined)
     uint32_t m_processId = 0;
     std::atomic<bool> m_capturing{false};
     bool m_reportedFailure = false;

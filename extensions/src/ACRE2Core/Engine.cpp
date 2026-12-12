@@ -160,6 +160,11 @@ acre::Result CEngine::stop() {
         this->getExternalServer()->shutdown();
     }
 
+    // The game pipe and the RPC worker are stopped: release the radio background capture (thread and handles)
+    if (this->getSoundEngine()) {
+        this->getSoundEngine()->shutdownCapture();
+    }
+
     CAcreSettings::getInstance()->save();
 
     this->setState(acre::State::stopped);
@@ -213,6 +218,18 @@ acre::Result CEngine::localStartSpeaking(const acre::Speaking speakingType, cons
     this->getSelf()->setSpeaking(true);
     this->getSelf()->unlock();
     return acre::Result::ok;
+}
+
+void CEngine::recheckRadioBackground() {
+    CSoundEngine *const soundEngine = this->getSoundEngine();
+    if (soundEngine == nullptr || !soundEngine->getBackgroundBand()) {
+        return;
+    }
+    // Listeners were told at the start that the band is there, so it stays (no restart); only its content changes
+    const bool allowed = (this->getClient() != nullptr) && this->getClient()->radioBackgroundAllowed();
+    if (soundEngine->setBackgroundSuppressed(!allowed)) {
+        LOG("Radio background: %s for the rest of this transmission", allowed ? "game sound resumed" : "channel changed, game sound paused");
+    }
 }
 
 acre::Result CEngine::localStopSpeaking( void ) {

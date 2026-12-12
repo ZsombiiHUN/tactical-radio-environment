@@ -95,15 +95,10 @@ namespace {
     };
 }
 
-GameAudioCapture::GameAudioCapture(dsp::BackgroundRing &ring) : m_ring(ring) {
-    m_stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-}
+GameAudioCapture::GameAudioCapture(dsp::BackgroundRing &ring) : m_ring(ring) {}
 
 GameAudioCapture::~GameAudioCapture() {
     stop();
-    if (m_stopEvent != nullptr) {
-        CloseHandle(static_cast<HANDLE>(m_stopEvent));
-    }
 }
 
 void GameAudioCapture::setProcess(const uint32_t processId) {
@@ -115,10 +110,20 @@ void GameAudioCapture::setProcess(const uint32_t processId) {
         SetEvent(static_cast<HANDLE>(m_stopEvent));
         m_thread.join();
     }
+    // The stop event lives only as long as its worker: nothing stays open after stop (plugin disabled or reloaded)
+    if (m_stopEvent != nullptr) {
+        CloseHandle(static_cast<HANDLE>(m_stopEvent));
+        m_stopEvent = nullptr;
+    }
     m_capturing.store(false, std::memory_order_release);
     m_processId = processId;
-    if (processId != 0 && m_stopEvent != nullptr) {
-        ResetEvent(static_cast<HANDLE>(m_stopEvent));
+    if (processId != 0) {
+        m_stopEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        if (m_stopEvent == nullptr) {
+            LOG("Radio background: cannot create the capture stop event (%u)", static_cast<unsigned>(GetLastError()));
+            m_processId = 0;
+            return;
+        }
         m_thread = std::thread(&GameAudioCapture::run, this, processId);
     }
 }
@@ -132,9 +137,13 @@ void GameAudioCapture::run(const uint32_t processId) {
     LOG("Radio background: capturing the sound of process %u", processId);
     // Keeps trying while wanted: the game's audio device can change (headset plugged in) or go away for a moment
     while (WaitForSingleObject(static_cast<HANDLE>(m_stopEvent), 0) != WAIT_OBJECT_0) {
-        const bool ran = captureOnce(processId);
+        const Session session = captureOnce(processId);
         m_capturing.store(false, std::memory_order_release);
-        if (!ran && !m_reportedFailure) {
+        if (session == Session::cancelled) {
+            // Stopped while starting (game gone, setting off): not a failure, nothing to report
+            break;
+        }
+        if (session == Session::failed && !m_reportedFailure) {
             m_reportedFailure = true;
             LOG("Radio background: cannot capture the game's sound (needs Windows 11 or Windows 10 build 20348 and newer)");
         }
@@ -148,8 +157,9 @@ void GameAudioCapture::run(const uint32_t processId) {
     LOG("Radio background: capture stopped");
 }
 
-// One capture session: false when it could not start at all.
-bool GameAudioCapture::captureOnce(const uint32_t processId) {
+// One capture session: ran (then ended, device gone), failed (could not start at all) or cancelled (stop asked for).
+GameAudioCapture::Session GameAudioCapture::captureOnce(const uint32_t processId) {
+    const HANDLE stopEvent = static_cast<HANDLE>(m_stopEvent);
     AUDIOCLIENT_ACTIVATION_PARAMS parameters{};
     parameters.ActivationType = AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK;
     parameters.ProcessLoopbackParams.TargetProcessId = processId;
@@ -161,24 +171,48 @@ bool GameAudioCapture::captureOnce(const uint32_t processId) {
     activation.blob.pBlobData = reinterpret_cast<BYTE *>(&parameters);
 
     ActivationHandler *handler = new ActivationHandler();
+    if (handler->done() == nullptr) {
+        handler->Release();
+        return Session::failed;
+    }
     IActivateAudioInterfaceAsyncOperation *operation = nullptr;
     HRESULT result = ActivateAudioInterfaceAsync(VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK, __uuidof(IAudioClient), &activation, handler, &operation);
     IAudioClient *client = nullptr;
+    bool cancelled = false;
     if (SUCCEEDED(result)) {
-        HANDLE waits[2] = {handler->done(), static_cast<HANDLE>(m_stopEvent)};
-        if (WaitForMultipleObjects(2, waits, FALSE, kActivationTimeoutMs) == WAIT_OBJECT_0 && SUCCEEDED(handler->result())) {
-            client = handler->takeClient();
+        // The stop event comes first: when both are signalled, stopping wins. The handler's result is only read
+        // after its completion event (the COM thread writes it before signalling).
+        HANDLE waits[2] = {stopEvent, handler->done()};
+        const DWORD waited = WaitForMultipleObjects(2, waits, FALSE, kActivationTimeoutMs);
+        if (waited == WAIT_OBJECT_0) {
+            cancelled = true;
+        } else if (waited == WAIT_OBJECT_0 + 1) {
+            result = handler->result();
+            if (SUCCEEDED(result)) {
+                client = handler->takeClient();
+            }
+        } else if (waited == WAIT_TIMEOUT) {
+            result = HRESULT_FROM_WIN32(ERROR_TIMEOUT);
         } else {
-            result = FAILED(handler->result()) ? handler->result() : E_FAIL;
+            result = HRESULT_FROM_WIN32(GetLastError());
         }
     }
     release(operation);
     handler->Release();
+    if (cancelled) {
+        release(client);
+        return Session::cancelled;
+    }
     if (client == nullptr) {
         if (!m_reportedFailure) {
-            LOG("Radio background: activation failed (0x%08X)", static_cast<unsigned>(result));
+            LOG("Radio background: activation failed (0x%08X)", static_cast<unsigned>(FAILED(result) ? result : E_FAIL));
         }
-        return false;
+        return Session::failed;
+    }
+    if (WaitForSingleObject(stopEvent, 0) == WAIT_OBJECT_0) {
+        // Stop came in right after the activation: do not start a stream
+        release(client);
+        return Session::cancelled;
     }
 
     // The loopback stream converts to whatever format is asked for: 48 kHz 16-bit stereo, mixed to mono below
@@ -191,6 +225,10 @@ bool GameAudioCapture::captureOnce(const uint32_t processId) {
     format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
 
     HANDLE ready = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    if (ready == nullptr) {
+        release(client);
+        return Session::failed;
+    }
     IAudioCaptureClient *capture = nullptr;
     result = client->Initialize(AUDCLNT_SHAREMODE_SHARED,
         AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_EVENTCALLBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM | AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
@@ -211,17 +249,17 @@ bool GameAudioCapture::captureOnce(const uint32_t processId) {
         release(capture);
         release(client);
         CloseHandle(ready);
-        return false;
+        return Session::failed;
     }
 
     m_reportedFailure = false;
     m_capturing.store(true, std::memory_order_release);
     std::vector<float> mono;
-    HANDLE waits[2] = {ready, static_cast<HANDLE>(m_stopEvent)};
+    HANDLE waits[2] = {stopEvent, ready};
     bool running = true;
     while (running) {
         const DWORD waited = WaitForMultipleObjects(2, waits, FALSE, 500);
-        if (waited == WAIT_OBJECT_0 + 1) {
+        if (waited == WAIT_OBJECT_0) {
             break;
         }
         UINT32 packet = 0;
@@ -256,7 +294,7 @@ bool GameAudioCapture::captureOnce(const uint32_t processId) {
     release(capture);
     release(client);
     CloseHandle(ready);
-    return true;
+    return Session::ran;
 }
 
 } // namespace tre

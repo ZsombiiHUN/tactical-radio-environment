@@ -175,12 +175,13 @@ bool CTS3Client::radioBackgroundAllowed() {
             continue;
         }
         char *metaData = nullptr;
-        if (ts3Functions.getClientVariableAsString(server, *client, CLIENT_META_DATA, &metaData) == ERROR_ok) {
-            listeners.push_back(tre::presence::parsePeer(metaData));
-            ts3Functions.freeMemory(metaData);
-        } else {
-            listeners.push_back(tre::presence::Peer{});
+        if (ts3Functions.getClientVariableAsString(server, *client, CLIENT_META_DATA, &metaData) != ERROR_ok || metaData == nullptr) {
+            // Unknown listener: it might have a TRE plugin that cannot take the band apart, so do not send it
+            ts3Functions.freeMemory(clients);
+            return false;
         }
+        listeners.push_back(tre::presence::parsePeer(metaData));
+        ts3Functions.freeMemory(metaData);
     }
     ts3Functions.freeMemory(clients);
     return tre::presence::listenersUnderstandBackground(listeners);

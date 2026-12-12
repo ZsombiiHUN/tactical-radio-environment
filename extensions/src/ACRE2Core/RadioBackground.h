@@ -108,6 +108,7 @@ private:
 // Single producer (the capture thread), single consumer (TeamSpeak's capture thread) buffer of mono game sound.
 // Keeps the delay between kTargetLatency and kMaxLatency: when the two sound cards' clocks drift apart or the
 // consumer stalls, the oldest audio is dropped; after running dry it waits until kTargetLatency is buffered again.
+// When it fills up (nobody reads), new audio is dropped and the consumer is told: it throws the old audio away.
 class BackgroundRing {
 public:
     static constexpr int kCapacity = 1 << 15;  // 0.68 s
@@ -116,15 +117,19 @@ public:
 
     // Producer
     void push(const float *samples, int count);
-    // Consumer: always fills count samples (silence where there is no game sound). Returns the samples of real audio.
-    int pop(float *out, int count);
+    // Consumer: always fills count samples (silence where there is no game sound). Returns the samples of real audio;
+    // first (optional) gets the position of the first of them (see writePosition).
+    int pop(float *out, int count, uint32_t *first = nullptr);
     // Consumer: forget what is buffered (start of a transmission: no stale audio).
     void flush();
     int available() const;
+    // Position after the newest sample pushed so far: samples popped from here on were captured after this call.
+    uint32_t writePosition() const { return m_write.load(std::memory_order_acquire); }
 private:
     std::vector<float> m_buffer = std::vector<float>(kCapacity, 0.0f);
     std::atomic<uint32_t> m_write{0};
     std::atomic<uint32_t> m_read{0};
+    std::atomic<bool> m_overflow{false}; // set by the producer when it had to drop audio
     bool m_primed = false;
 };
 
@@ -146,6 +151,24 @@ private:
     float m_targetGain = 0.0f;
     float m_gain = 0.0f;
     float m_envelope = 0.0f;
+};
+
+// TeamSpeak's capture thread: the game sound for one block of microphone audio, taken from the ring and levelled.
+// Only sound captured while the gate was open goes out: when the gate closes (map opened...) audio that reaches the
+// ring afterwards is silenced at once, and audio from before is faded out by the leveller; after the gate opens again,
+// sound captured while it was closed is not sent either.
+class BackgroundFeed {
+public:
+    // Start of a transmission: no old audio, gate closed until the first read says otherwise.
+    void restart(BackgroundRing &ring);
+    // open: gate open now; gain: from the game; send: the band may carry game sound now (false: silence, for example
+    // when a listener that cannot take it apart joins the channel during the transmission). Fills count samples.
+    void read(BackgroundRing &ring, float *out, int count, bool open, float gain, bool send);
+private:
+    BackgroundLeveller m_leveller;
+    bool m_open = false;
+    uint32_t m_openedAt = 0; // ring position where the gate last opened
+    uint32_t m_closedAt = 0; // ring position where the gate last closed
 };
 
 } // namespace dsp
