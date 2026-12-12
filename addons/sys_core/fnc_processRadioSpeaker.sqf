@@ -43,7 +43,10 @@ private _params = [];
     BEGIN_COUNTER(okradio_check);
 #endif
 private _returns = [];
-if (!GVAR(speaking_cache_valid)) then {
+// The cache is refreshed for every talker when the listener's radios change (speaking_cache_valid), and only for this
+// talker when they start or stop a transmission (speakingCacheDirty, set by fnc_remoteStartSpeaking/fnc_remoteStopSpeaking)
+private _cacheValid = GVAR(speaking_cache_valid) && {!(_unit getVariable [QGVAR(speakingCacheDirty), true])} && {HASH_HASKEY(GVAR(coreCache),"okRadios"+_radioId)};
+if (!_cacheValid) then {
     _okRadios = [[_radioId], _playerRadios, false] call EFUNC(sys_modes,checkAvailability);
 
     #ifdef ENABLE_PERFORMANCE_COUNTERS
@@ -56,6 +59,7 @@ if (!GVAR(speaking_cache_valid)) then {
     _functionName = getText(configFile >> "CfgAcreRadioModes" >> _mode >> "speaking");
     HASH_SET(GVAR(coreCache),"okRadios"+_radioId,_okRadios);
     HASH_SET(GVAR(coreCache),"modefunction"+_radioId,_functionName);
+    _unit setVariable [QGVAR(speakingCacheDirty), false];
 
 } else {
     _okRadios = HASH_GET(GVAR(coreCache),"okRadios"+_radioId);
@@ -72,7 +76,7 @@ if (_okRadios isNotEqualTo []) then {
         private _cachedParams = _unit getVariable [format ["ACRE_%1CachedSampleParams", _x], []];
 
         // Also recompute when the speaker switched to another transmitting radio since the sample was cached
-        if (time > _cachedSampleTime || {!GVAR(speaking_cache_valid)} || {(_cachedParams param [0, ""]) != _radioId}) then {
+        if (time > _cachedSampleTime || {!_cacheValid} || {(_cachedParams param [0, ""]) != _radioId}) then {
             #ifdef ENABLE_PERFORMANCE_COUNTERS
                 BEGIN_COUNTER(signal_mode_function);
             #endif

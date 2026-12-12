@@ -39,11 +39,17 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
     // if ((time >= GVAR(lastRadioTime) || {GVAR(lastKeyCount) != count GVAR(keyedMicRadios) })) then {
     // GVAR(lastKeyCount) = count GVAR(keyedMicRadios);
     private ["_playerRadios"];
-    if (!GVAR(speaking_cache_valid)) then {
+    // A transmission starting no longer refreshes the cache of every talker, so the listener's radio list (inventory,
+    // racks, external radios) is checked once a second: when it changed, everything is refreshed
+    if (!GVAR(speaking_cache_valid) || {time >= GVAR(playerRadiosCheckTime)}) then {
         _playerRadios = [] call EFUNC(sys_data,getPlayerRadioList);
         _playerRadios = _playerRadios - GVAR(nearRadios);
         _playerRadios append GVAR(nearRadios);
+        if (_playerRadios isNotEqualTo (GVAR(coreCache) getVariable ["playerRadios", []])) then {
+            GVAR(speaking_cache_valid) = false;
+        };
         HASH_SET(GVAR(coreCache),"playerRadios",_playerRadios);
+        GVAR(playerRadiosCheckTime) = time + 1;
     } else {
         _playerRadios = HASH_GET(GVAR(coreCache),"playerRadios");
     };
@@ -106,7 +112,7 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                 BEGIN_COUNTER(radio_loop_single_radio);
             #endif
             private ["_radioVolume", "_volumeModifier", "_on"];
-            if (!GVAR(speaking_cache_valid)) then {
+            if (!GVAR(speaking_cache_valid) || {!HASH_HASKEY(GVAR(coreCache),"on" + _recRadio)}) then {
                 _radioVolume = [_recRadio, "getVolume"] call EFUNC(sys_data,dataEvent);
 
                 _volumeModifier = GVAR(globalVolume);

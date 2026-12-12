@@ -66,6 +66,7 @@ DGVAR(radioBackgroundState) = [];
 DGVAR(radioBackgroundNextSend) = 0;
 
 DGVAR(speaking_cache_valid) = false;
+DGVAR(playerRadiosCheckTime) = -1; // fnc_speaking: next check of the cached radio list while transmissions play
 
 DGVAR(connectorRope) = objNull;
 DGVAR(connectorRopeHelpers) = [objNull, objNull];

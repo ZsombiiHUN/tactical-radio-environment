@@ -49,7 +49,7 @@ _speakingId = parseNumber _speakingId;
                 };
 
                 if (_unit in GVAR(keyedMicRadios)) then {
-                    GVAR(speaking_cache_valid) = false;
+                    _unit setVariable [QGVAR(speakingCacheDirty), true]; // the other talkers are unchanged
                     // clear out their signal caches from sys_signal call backs.
                     EGVAR(sys_signal,signalCache) deleteAt _radioId;
 
