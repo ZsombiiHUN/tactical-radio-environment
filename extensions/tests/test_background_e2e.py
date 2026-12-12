@@ -203,17 +203,28 @@ check("capture starts for the game's process", capturing is not None)
 time.sleep(1.0)
 supported = not re.search(r"cannot capture the game's sound|activation failed|starting the capture failed", log_since(mark))
 
-winsound.PlaySound(tone_wav, winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP)
+try:
+    winsound.PlaySound(tone_wav, winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_LOOP)
+except RuntimeError:
+    pass  # no audio device: the capture checks below are skipped
 time.sleep(0.5)
 mark = log_size()
 send("startRadioSpeaking:radio1,")
-check("talker log: battlefield sound on for a radio transmission",
-      wait_log(r"Radio transmission: battlefield sound on", 5, mark) is not None, log_since(mark)[-300:])
+first = wait_log(r"Radio transmission: battlefield sound (on|not sent: .*)", 5, mark)
+if first and "not being captured" in first.group(1):
+    # No audio device (CI runners): Windows has no sound to capture, so nothing can go out
+    supported = False
+if supported:
+    check("talker log: battlefield sound on for a radio transmission", first is not None and first.group(1) == "on", log_since(mark)[-300:])
+else:
+    check("talker log: says the game's sound is not captured", first is not None and "not being captured" in first.group(1), log_since(mark)[-300:])
+    print("SKIP band checks: this machine cannot capture process audio")
 stream = os.path.join(work, "stream.raw")
 host.run(f"capture 3000 {stream}")
 send("stopRadioSpeaking:")
 report = wait_log(r"Radio transmission ended: ([\d.]+) s, battlefield sound allowed (\d+)%, sounding (\d+)%, peak (-?\d+) dBFS, rms (-?\d+) dBFS, paused by: (.*)", 5, mark)
-check("talker log: report at the end of the transmission", report is not None, log_since(mark)[-300:])
+if supported:
+    check("talker log: report at the end of the transmission", report is not None, log_since(mark)[-300:])
 if report and supported:
     seconds, allowed, sounding, peak = float(report.group(1)), int(report.group(2)), int(report.group(3)), int(report.group(4))
     check("talker report: whole transmission allowed, game sound in it, nothing paused it",
@@ -230,20 +241,24 @@ elif not supported:
     print("SKIP stream checks: this machine cannot capture process audio")
 
 # The gate closes during a transmission (map opened): the report names it
-mark = log_size()
-send("startRadioSpeaking:radio1,")
-wait_log(r"Radio transmission: battlefield sound on", 5, mark)
-host.run("capture 600 nul")
-set_gate("1,0,10,map,")
-host.run("capture 600 nul")
-send("stopRadioSpeaking:")
-paused = wait_log(r"Radio transmission ended: ([\d.]+) s, battlefield sound allowed (\d+)%.*paused by: (.*)", 5, mark)
-check("talker report: map opened halfway, about half allowed and the map named as the only pause",
-      paused is not None and 1.0 < float(paused.group(1)) < 1.5 and 30 <= int(paused.group(2)) <= 70 and paused.group(3).strip() == "map",
-      paused.group(0) if paused else log_since(mark)[-300:])
+if supported:
+    mark = log_size()
+    send("startRadioSpeaking:radio1,")
+    wait_log(r"Radio transmission: battlefield sound on", 5, mark)
+    host.run("capture 600 nul")
+    set_gate("1,0,10,map,")
+    host.run("capture 600 nul")
+    send("stopRadioSpeaking:")
+    paused = wait_log(r"Radio transmission ended: ([\d.]+) s, battlefield sound allowed (\d+)%.*paused by: (.*)", 5, mark)
+    check("talker report: map opened halfway, about half allowed and the map named as the only pause",
+          paused is not None and 1.0 < float(paused.group(1)) < 1.5 and 30 <= int(paused.group(2)) <= 70 and paused.group(3).strip() == "map",
+          paused.group(0) if paused else log_since(mark)[-300:])
 set_gate("1,1,10,,")
 
-winsound.PlaySound(None, 0)
+try:
+    winsound.PlaySound(None, 0)
+except RuntimeError:
+    pass
 
 # ------------------------------------------------------------------------------------------- listener
 # Client 2 transmits on the radio with the band: its stream (the one captured above) is taken apart, and the level
