@@ -43,3 +43,11 @@ add_executable(tre_jamming_test tre_jamming_test.cpp ${PROJECT_SOURCE_DIR}/src/A
 target_include_directories(tre_jamming_test PRIVATE ${PROJECT_SOURCE_DIR}/src/ACRE2Arma/signal/models)
 target_compile_features(tre_jamming_test PRIVATE cxx_std_17)
 set_target_properties(tre_jamming_test PROPERTIES FOLDER Tests)
+
+# Performance of the plugin's audio path with simulated talkers (not in run_tests.py: timing depends on the machine)
+set(ACRE_NAME "tre_perf")
+acre_set_linker_options()
+add_executable(tre_perf tre_perf.cpp)
+target_link_libraries(tre_perf ACRE2Core ACRE2Shared)
+target_compile_features(tre_perf PRIVATE cxx_std_17)
+set_target_properties(tre_perf PROPERTIES FOLDER Tests)

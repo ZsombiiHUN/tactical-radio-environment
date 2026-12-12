@@ -406,7 +406,7 @@ void SpatialPost::process(short *samples, const int frames, const int channels, 
 
                 const float filtered = m_lowPass[c].process(delayed);
                 const float out = bypass ? delayed : filtered;
-                samples[index] = static_cast<short>(std::lround(std::min(1.0f, std::max(-1.0f, out)) * 32767.0f));
+                samples[index] = toShort(std::min(1.0f, std::max(-1.0f, out)) * 32767.0f);
             }
             m_writePos = (m_writePos + 1) % kDelayLength;
         }

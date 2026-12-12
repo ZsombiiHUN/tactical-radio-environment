@@ -159,6 +159,13 @@ float softClip(float x);
 // Output safety limiter: linear below 0.9, so it only touches rare peaks.
 float safetyClip(float x);
 
+// A sample already scaled to 16-bit range (about +-32767) to a short: clamped, rounded to nearest in one instruction
+// (std::lround is a library call per sample, a measurable share of the audio thread's time: tests/tre_perf.cpp).
+inline short toShort(const float scaled) {
+    const float clamped = scaled < -32768.0f ? -32768.0f : (scaled > 32767.0f ? 32767.0f : scaled);
+    return static_cast<short>(_mm_cvtss_si32(_mm_set_ss(clamped)));
+}
+
 enum class RadioProfile : int {
     analog = 0,
     digital = 1
