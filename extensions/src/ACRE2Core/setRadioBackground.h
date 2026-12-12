@@ -19,6 +19,8 @@ RPC_FUNCTION(setRadioBackground) {
     const float32_t gain = vMessage->getParameterAsFloat(2);
 
     CEngine::getInstance()->getSoundEngine()->setRadioBackground(enabled, open, gain);
+    // Also a regular check during a transmission, in case TeamSpeak missed telling about a channel change
+    CEngine::getInstance()->recheckRadioBackground();
     return acre::Result::ok;
 }
 public:

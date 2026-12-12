@@ -20,6 +20,16 @@ namespace {
 
     using clock_type = std::chrono::steady_clock;
 
+    // Radio background: the game's process ID from its pipe connection (0 when Windows cannot tell)
+    constexpr std::chrono::seconds kProcessLookupRetry{2};
+    uint32_t gameProcessId(const HANDLE pipe) {
+        ULONG processId = 0;
+        if (!GetNamedPipeClientProcessId(pipe, &processId)) {
+            return 0;
+        }
+        return static_cast<uint32_t>(processId);
+    }
+
     bool timedOut(const clock_type::time_point &since) {
         return (clock_type::now() - since) > std::chrono::milliseconds(PIPE_TIMEOUT);
     }
@@ -383,14 +393,14 @@ acre::Result CNamedPipeServer::readLoop() {
         CEngine::getInstance()->getClient()->updateShouldSwitchTS3Channel(false);
         CEngine::getInstance()->getClient()->unMuteAll();
         CEngine::getInstance()->getSoundEngine()->onClientGameConnected();
-        {
-            // The game's process: the radio background captures its sound
-            ULONG processId = 0;
-            if (!GetNamedPipeClientProcessId(pipe, &processId)) {
-                processId = 0;
-            }
-            CEngine::getInstance()->getSoundEngine()->setGameProcess(static_cast<uint32_t>(processId));
+        // The game's process: the radio background captures its sound. Voice works without it; when Windows cannot
+        // tell the process yet, the lookup is tried again every kProcessLookupRetry while the game stays connected.
+        uint32_t processId = gameProcessId(pipe);
+        if (processId == 0) {
+            LOG("Radio background: cannot get the game's process ID (%d), trying again", GetLastError());
         }
+        CEngine::getInstance()->getSoundEngine()->setGameProcess(processId);
+        clock_type::time_point nextProcessLookup = clock_type::now() + kProcessLookupRetry;
         this->setConnectedRead(true);
 
         clock_type::time_point lastMessage = clock_type::now();
@@ -402,6 +412,15 @@ acre::Result CNamedPipeServer::readLoop() {
             //Run channel switch to server channel
             if (CEngine::getInstance()->getClient()->shouldSwitchTS3Channel()) {
                 CEngine::getInstance()->getClient()->moveToServerTS3Channel();
+            }
+
+            if (processId == 0 && clock_type::now() >= nextProcessLookup) {
+                nextProcessLookup = clock_type::now() + kProcessLookupRetry;
+                processId = gameProcessId(pipe);
+                if (processId != 0) {
+                    LOG("Radio background: game process ID found (%u)", processId);
+                    CEngine::getInstance()->getSoundEngine()->setGameProcess(processId);
+                }
             }
 
             if (!readPending) {

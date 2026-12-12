@@ -125,13 +125,17 @@ void BackgroundRing::push(const float *samples, const int count) {
     const uint32_t write = m_write.load(std::memory_order_relaxed);
     const uint32_t read = m_read.load(std::memory_order_acquire);
     const uint32_t used = write - read;
-    // Full (nobody is transmitting, so nobody reads): drop the new audio, the consumer flushes before it starts
+    // Full (nobody is transmitting, or the consumer stalled): drop the new audio and tell the consumer, which then
+    // throws the old audio away instead of playing it late
     const int space = static_cast<int>(kCapacity - (std::min)(used, static_cast<uint32_t>(kCapacity)));
     const int toWrite = (std::min)(count, space);
     for (int i = 0; i < toWrite; ++i) {
         m_buffer[(write + static_cast<uint32_t>(i)) & (kCapacity - 1)] = samples[i];
     }
     m_write.store(write + static_cast<uint32_t>(toWrite), std::memory_order_release);
+    if (toWrite < count) {
+        m_overflow.store(true, std::memory_order_release);
+    }
 }
 
 int BackgroundRing::available() const {
@@ -139,17 +143,25 @@ int BackgroundRing::available() const {
 }
 
 void BackgroundRing::flush() {
+    m_overflow.store(false, std::memory_order_relaxed);
     m_read.store(m_write.load(std::memory_order_acquire), std::memory_order_release);
     m_primed = false;
 }
 
-int BackgroundRing::pop(float *out, const int count) {
+int BackgroundRing::pop(float *out, const int count, uint32_t *first) {
     if (out == nullptr || count <= 0) {
         return 0;
+    }
+    if (m_overflow.exchange(false, std::memory_order_acq_rel)) {
+        // The buffer ran full and audio was dropped: what is in it is old, start over with fresh audio
+        flush();
     }
     uint32_t read = m_read.load(std::memory_order_relaxed);
     const uint32_t write = m_write.load(std::memory_order_acquire);
     int buffered = static_cast<int>(write - read);
+    if (first != nullptr) {
+        *first = read;
+    }
     if (!m_primed) {
         if (buffered < kTargetLatency) {
             std::memset(out, 0, sizeof(float) * static_cast<size_t>(count));
@@ -161,6 +173,9 @@ int BackgroundRing::pop(float *out, const int count) {
         // Fell behind: jump to the target delay
         read = write - static_cast<uint32_t>(kTargetLatency);
         buffered = kTargetLatency;
+    }
+    if (first != nullptr) {
+        *first = read;
     }
     const int toRead = (std::min)(count, buffered);
     for (int i = 0; i < toRead; ++i) {
@@ -205,6 +220,62 @@ void BackgroundLeveller::process(float *samples, const int count) {
             x *= kPeak / m_envelope;
         }
         samples[i] = x;
+    }
+}
+
+void BackgroundFeed::restart(BackgroundRing &ring) {
+    ring.flush();
+    m_leveller.reset();
+    m_open = false;
+    m_openedAt = m_closedAt = ring.writePosition();
+}
+
+void BackgroundFeed::read(BackgroundRing &ring, float *out, const int count, bool open, const float gain, const bool send) {
+    if (out == nullptr || count <= 0) {
+        return;
+    }
+    if (!send) {
+        // Keep the ring moving (fresh audio when sending resumes), send silence, fade in again afterwards
+        ring.pop(out, count);
+        std::memset(out, 0, sizeof(float) * static_cast<size_t>(count));
+        m_leveller.reset();
+        open = false;
+    }
+    // Where in the captured sound the gate changed: everything pushed so far was captured before this moment
+    if (open != m_open) {
+        m_open = open;
+        (open ? m_openedAt : m_closedAt) = ring.writePosition();
+    }
+    if (!send) {
+        m_leveller.setTarget(false, gain);
+        m_leveller.process(out, count);
+        return;
+    }
+    // Admitted: captured after the gate last opened and, while it is closed, before it closed. Positions only grow,
+    // so that is one run [admitFrom, admitTo) of the block; everything else is silenced.
+    uint32_t first = 0;
+    const int got = ring.pop(out, count, &first);
+    int admitFrom = 0;
+    while (admitFrom < got && static_cast<int32_t>(first + static_cast<uint32_t>(admitFrom) - m_openedAt) < 0) {
+        ++admitFrom;
+    }
+    int admitTo = got;
+    if (!m_open) {
+        admitTo = admitFrom;
+        while (admitTo < got && static_cast<int32_t>(first + static_cast<uint32_t>(admitTo) - m_closedAt) < 0) {
+            ++admitTo;
+        }
+    }
+    std::fill(out, out + admitFrom, 0.0f);
+    std::fill(out + admitTo, out + count, 0.0f);
+    m_leveller.setTarget(open, gain);
+    if (open) {
+        // The fade-in runs over real sound only: not over the silence while the buffer fills at the start of a
+        // transmission or over silenced audio from before the gate opened (the sound would start with a click)
+        m_leveller.process(out + admitFrom, admitTo - admitFrom);
+    } else {
+        // Fading out: the gain falls over the whole block, so it is down when the gate opens again
+        m_leveller.process(out, count);
     }
 }
 

@@ -25,25 +25,40 @@ CSoundEngine::~CSoundEngine() {
 }
 
 void CSoundEngine::setGameProcess(const uint32_t processId) {
+    std::lock_guard<std::mutex> lock(this->m_captureControl);
     this->m_gameProcess.store(processId, std::memory_order_release);
     if (processId == 0) {
         this->m_backgroundEnabled.store(false, std::memory_order_release);
         this->m_backgroundOpen.store(false, std::memory_order_release);
     }
-    this->updateCapture();
+    this->applyCapture();
 }
 
 void CSoundEngine::setRadioBackground(const bool enabled, const bool open, const float gain) {
+    std::lock_guard<std::mutex> lock(this->m_captureControl);
+    if (this->m_gameProcess.load(std::memory_order_acquire) == 0) {
+        // No game connected (an update that was still queued when it disconnected): nothing to capture for
+        return;
+    }
     this->m_backgroundGain.store(gain, std::memory_order_relaxed);
     this->m_backgroundOpen.store(enabled && open, std::memory_order_relaxed);
     this->m_backgroundUpdated.store(steadyMilliseconds(), std::memory_order_relaxed);
     if (this->m_backgroundEnabled.exchange(enabled, std::memory_order_acq_rel) != enabled) {
-        this->updateCapture();
+        this->applyCapture();
     }
 }
 
+void CSoundEngine::shutdownCapture() {
+    std::lock_guard<std::mutex> lock(this->m_captureControl);
+    this->m_gameProcess.store(0, std::memory_order_release);
+    this->m_backgroundEnabled.store(false, std::memory_order_release);
+    this->m_backgroundOpen.store(false, std::memory_order_release);
+    this->m_backgroundBand.store(false, std::memory_order_release);
+    this->applyCapture();
+}
+
 // Captures the game's sound only while the radio background is allowed and a game is connected
-void CSoundEngine::updateCapture() {
+void CSoundEngine::applyCapture() {
     if (this->m_capture == nullptr) {
         return;
     }
@@ -62,9 +77,14 @@ bool CSoundEngine::radioBackgroundReady() const {
 void CSoundEngine::setBackgroundBand(const bool active) {
     if (active) {
         // TeamSpeak's capture thread starts the transmission clean: no audio from before, filters reset
+        this->m_backgroundSuppressed.store(false, std::memory_order_release);
         this->m_backgroundRestart.store(true, std::memory_order_release);
     }
     this->m_backgroundBand.store(active, std::memory_order_release);
+}
+
+bool CSoundEngine::setBackgroundSuppressed(const bool suppressed) {
+    return this->m_backgroundSuppressed.exchange(suppressed, std::memory_order_acq_rel) != suppressed;
 }
 
 acre::Result CSoundEngine::onEditPlaybackVoiceDataEvent(acre::id_t id, short* samples, int sampleCount, int channels) {
@@ -190,18 +210,18 @@ acre::Result CSoundEngine::onEditCapturedVoiceDataEvent(short* samples, int samp
     }
     const tre::dsp::DenormalGuard denormals;
     if (this->m_backgroundRestart.exchange(false, std::memory_order_acq_rel)) {
-        this->m_backgroundRing.flush();
+        this->m_backgroundFeed.restart(this->m_backgroundRing);
         this->m_backgroundEncoder.reset();
-        this->m_backgroundLeveller.reset();
     }
 
-    // The game's sound (silence while it is not captured or the gate is closed), levelled, then sent above the voice
+    // The game's sound (silence while it is not captured, the gate is closed or the channel cannot take it now),
+    // levelled, then sent above the voice
     const int64_t age = steadyMilliseconds() - this->m_backgroundUpdated.load(std::memory_order_relaxed);
     const bool open = this->m_backgroundOpen.load(std::memory_order_relaxed) && age >= 0 && age < kBackgroundTimeout.count();
+    const bool send = !this->m_backgroundSuppressed.load(std::memory_order_acquire);
     this->m_backgroundScratch.resize(static_cast<size_t>(sampleCount));
-    this->m_backgroundRing.pop(this->m_backgroundScratch.data(), sampleCount);
-    this->m_backgroundLeveller.setTarget(open, this->m_backgroundGain.load(std::memory_order_relaxed));
-    this->m_backgroundLeveller.process(this->m_backgroundScratch.data(), sampleCount);
+    this->m_backgroundFeed.read(this->m_backgroundRing, this->m_backgroundScratch.data(), sampleCount, open,
+        this->m_backgroundGain.load(std::memory_order_relaxed), send);
     this->m_backgroundEncoder.process(samples, sampleCount, channels, this->m_backgroundScratch.data());
     if (edited != nullptr) {
         *edited |= 1;
