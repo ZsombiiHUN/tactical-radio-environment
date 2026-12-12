@@ -27,7 +27,9 @@ def check(name, ok, detail=""):
 
 
 # The plugin's log (test build name, appended to): the radio background checks read what this run adds
+# (its folder may not exist on a fresh machine without Arma, such as CI: then the plugin could not write the log)
 PLUGIN_LOG = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Arma 3", "tre_plugin_tretest.log")
+os.makedirs(os.path.dirname(PLUGIN_LOG), exist_ok=True)
 log_start = os.path.getsize(PLUGIN_LOG) if os.path.exists(PLUGIN_LOG) else 0
 
 
@@ -40,12 +42,18 @@ def plugin_log():
         return ""
 
 
-def wait_log(pattern, timeout, after=0):
+def wait_log(pattern, timeout, after=0, keep_alive=True):
+    """Waits for a line in the plugin log. Pings the plugin meanwhile while connected: it drops a game that says
+    nothing for PIPE_TIMEOUT (5 s)."""
     end = time.perf_counter() + timeout
+    next_ping = 0.0
     while time.perf_counter() < end:
         text = plugin_log()[after:]
         if re.search(pattern, text):
             return True
+        if keep_alive and time.perf_counter() >= next_ping:
+            call("send", ["ping:"])
+            next_ping = time.perf_counter() + 1.0
         time.sleep(0.05)
     return False
 
@@ -207,7 +215,7 @@ mark = len(plugin_log())
 send_all(["setRadioBackground:1,1,1.0,"])
 started = wait_log(rf"capturing the sound of process {pid}\b", 5, mark)
 check("radio background: capture starts for the game's process", started, f"pid {pid}")
-time.sleep(1.5)
+wait_log(r"(?!)", 1.5)  # let it run a moment, connection kept alive
 supported = not re.search(UNSUPPORTED, plugin_log()[mark:])
 send_all(["setRadioBackground:0,0,0,"])
 check("radio background: setting off stops the capture", wait_log(r"capture stopped", 5, mark))
@@ -219,7 +227,7 @@ with lock:
 send_all(["ping:"])
 check("radio background: odd values are handled", wait_pongs(base + 1, 5))
 call("close")
-check("radio background: game disconnect stops the capture", wait_log(r"capture stopped", 5, mark))
+check("radio background: game disconnect stops the capture", wait_log(r"capture stopped", 5, mark, keep_alive=False))
 
 if supported:
     # Start and stop at once, again and again (mission restarts): cancelled, never "cannot capture"
@@ -229,7 +237,7 @@ if supported:
         send_all(["setRadioBackground:1,1,1.0,"])
         call("close")
         time.sleep(0.05)
-    time.sleep(1.0)
+    wait_log(r"(?!)", 1.0, keep_alive=False)
     text = plugin_log()[mark:]
     check("radio background: stopping while starting is not reported as a failure", not re.search(UNSUPPORTED, text),
           text[-300:])
