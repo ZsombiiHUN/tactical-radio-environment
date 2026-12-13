@@ -30,8 +30,7 @@ if (!GVAR(doFullSearch)) then {
         private _mainObject = HASH_GET(GVAR(masterIdTable),_uniqueId) select 0;
         // diag_log text format["main object: %1", _mainObject];
         if (isNil "_mainObject") exitWith { GVAR(doFullSearch) = true; };
-        private _objects = [_mainObject];
-        _objects append ((everyContainer _mainObject) apply {_x select 1});
+        private _objects = [_mainObject] call FUNC(getSearchObjects);
 
         private _found = false;
         {
@@ -74,13 +73,13 @@ if (GVAR(doFullSearch)) then {
     _searchObjects append allDead;
     _searchObjects append vehicles;
     _searchObjects append (allMissionObjects "WeaponHolder");
+    _searchObjects append (agents apply {agent _x}); // Agents (e.g. ambient civilians) are not in allUnits
 
     _searchObjects = _searchObjects arrayIntersect _searchObjects; // Ensure nothing gets searched twice.
     private _cfgWeapons = configFile >> "CfgWeapons";
     {
         private _mainObject = _x;
-        private _objects = [_mainObject];
-        _objects append ((everyContainer _mainObject) apply {_x select 1});
+        private _objects = [_mainObject] call FUNC(getSearchObjects);
 
         {
             private _object = _x;
@@ -207,6 +206,20 @@ if (GVAR(doFullSearch)) then {
            } forEach _duplicates;
         };
     } forEach HASH_KEYS(_duplicateIdTable);
+    // A radio that was missing but has been found again is no longer a candidate for collection. Without this its
+    // mark stayed, and the next time the radio was missed for a moment (e.g. while it moved from a crate to a player)
+    // it was collected at once: no intent message, no chance for the owner to claim it, no grace period. The owner's
+    // radio then came back with a new ID and the preset's default channel. A mark that an owner claimed within the
+    // last 20 s is kept: that client keeps sending its claim and removes the mark itself once it loses the radio.
+    {
+        if (HASH_HASKEY(_idTable,_x)) then {
+            private _mark = HASH_GET(GVAR(markedForGC),_x);
+            if (time > (_mark select 0) + 20) then {
+                HASH_REM(GVAR(markedForGC),_x);
+            };
+        };
+    } forEach HASH_KEYS(GVAR(markedForGC));
+
     private _unaccountedForIds = HASH_KEYS(GVAR(masterIdTable)) - HASH_KEYS(_idTable) - GVAR(unacknowledgedIds);
     {
         private _radio = _x;
