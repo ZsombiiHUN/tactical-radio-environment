@@ -1,5 +1,7 @@
 [img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/01_contact.jpg[/img]
 
+[img]https://img.shields.io/github/v/release/ZsombiiHUN/tactical-radio-environment?label=Version&style=flat-square&labelColor=2b2b2b&color=e09a1a[/img] [img]https://img.shields.io/steam/subscriptions/3854366586?label=Subscribers&logo=steam&style=flat-square&labelColor=2b2b2b&color=e09a1a[/img] [img]https://img.shields.io/steam/update-date/3854366586?label=Updated&style=flat-square&labelColor=2b2b2b&color=e09a1a[/img] [img]https://img.shields.io/github/downloads/ZsombiiHUN/tactical-radio-environment/total?label=GitHub%20downloads&style=flat-square&labelColor=2b2b2b&color=e09a1a[/img] [img]https://img.shields.io/github/actions/workflow/status/ZsombiiHUN/tactical-radio-environment/ci.yml?branch=main&label=Build&style=flat-square&labelColor=2b2b2b[/img] [img]https://img.shields.io/badge/License-GPLv3-e09a1a?style=flat-square&labelColor=2b2b2b[/img]
+
 [h1]Your unit already knows ACRE2. Now hear what it can sound like.[/h1]
 TRE (Tactical Radio Environment) is built on ACRE2: the same radios, the same racks, the same missions. What's new is everything you hear, how far a radio really reaches, and a long list of ACRE2 crashes and bugs that are finally gone.
 
@@ -44,8 +46,21 @@ Unconscious players can't talk, on the radio or out loud. No radio underwater, a
 [img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/17_mount_up.jpg[/img]
 [img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/18_install.png[/img]
 
+[h2]Server admins[/h2]
+[list]
+[*]Load TRE + CBA_A3 on the server and every client, same version for all. Don't load ACRE2.
+[*][b]Key:[/b] copy @tre\keys\*.bikey to the server's keys folder. New key every release.
+[*][b]server.cfg:[/b] if you use allowedLoadFileExtensions[] or allowedPreprocessFileExtensions[], add "b64" to both, or radio beeps go silent.
+[*][b]BattlEye:[/b] not whitelisted yet, run with BattlEye off.
+[*][b]TeamSpeak:[/b] the plugin installs itself on first start (close TS first). Fallback: copy @tre\plugin\tre_win64.dll to %APPDATA%\TS3Client\plugins. Enable TRE, disable ACRE2 in Tools > Options > Addons. Run Arma and TS both as admin or neither.
+[*]Right-click your TS channel > [b]Check who has TRE[/b] to spot wrong versions.
+[*]Coming from ACRE2: missions and acre_api_fnc_ scripts work as-is; CBA settings and keybinds use new tre_ names, set them again.
+[/list]
+
 [h2]Links[/h2]
 [url=https://github.com/ZsombiiHUN/tactical-radio-environment]Source and docs[/url]  |  [url=https://github.com/ZsombiiHUN/tactical-radio-environment/issues]Bug reports[/url]  |  [url=https://github.com/ZsombiiHUN/tactical-radio-environment/releases]Release notes[/url]
 
 [h2]Credits[/h2]
 TRE is a fork of [url=https://github.com/IDI-Systems/acre2]ACRE2[/url] by IDI-Systems and the ACRE2 Team, and is not affiliated with or endorsed by them. Thank you for the foundation. GPL v3. The 3D audio uses the SADIE II HRTF database (University of York, Apache 2.0).
+
+[img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/19_support.png[/img]
