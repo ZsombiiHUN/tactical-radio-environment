@@ -1,6 +1,6 @@
 # Contributing to TRE
 
-Bug reports, ideas and pull requests are all welcome.
+Bug reports, ideas and pull requests are all welcome. Questions and chat go to the [TRE Discord](https://discord.gg/PguBGY63du). Please read the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting a bug
 
