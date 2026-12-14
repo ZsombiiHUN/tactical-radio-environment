@@ -13,7 +13,8 @@
 // Radio background (RadioBackground.h), sent by tre_sys_core_fnc_radioBackgroundPFH whenever something changes and
 // at least every 2 seconds: allowed by the settings (1/0), gate open (1/0: no map, dialog, ear ringing, music...),
 // gain of the game sound (makes up for the player's own volume settings and earplugs, times the level setting), and
-// (TRE 1.1.0-rc.2+) one word saying why the gate is closed, for the plugin log.
+// (TRE 1.1.0-rc.2+) one word saying why the gate is closed, for the plugin log, (TRE 1.1.1+) the level setting and
+// whether the player is on a vehicle intercom headset (1/0: noise-cancelling microphone, BackgroundShaper).
 RPC_FUNCTION(setRadioBackground) {
     const bool enabled = vMessage->getParameterAsInt(0) == 1;
     const bool open = vMessage->getParameterAsInt(1) == 1;
@@ -28,7 +29,14 @@ RPC_FUNCTION(setRadioBackground) {
         }
     }
 
-    CEngine::getInstance()->getSoundEngine()->setRadioBackground(enabled, open, gain, reason);
+    float32_t level = 0.5f;
+    bool headset = false;
+    if (vMessage->getParameterCount() > 5) {
+        level = vMessage->getParameterAsFloat(4);
+        headset = vMessage->getParameterAsInt(5) == 1;
+    }
+
+    CEngine::getInstance()->getSoundEngine()->setRadioBackground(enabled, open, gain, reason, level, headset);
     // Also a regular check during a transmission, in case TeamSpeak missed telling about a channel change
     CEngine::getInstance()->recheckRadioBackground();
     return acre::Result::ok;

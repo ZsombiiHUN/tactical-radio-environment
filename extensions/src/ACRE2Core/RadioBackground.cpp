@@ -223,6 +223,195 @@ void BackgroundLeveller::process(float *samples, const int count) {
     }
 }
 
+namespace {
+    // One-pole smoothing coefficient for a time constant in seconds
+    inline float smoothing(const double seconds) {
+        return static_cast<float>(1.0 - std::exp(-1.0 / (seconds * kRate)));
+    }
+    inline float fromDb(const float decibels) {
+        return std::pow(10.0f, decibels / 20.0f);
+    }
+}
+
+void BackgroundShaper::restart() {
+    m_voiceFast = 0.0f;
+    m_voiceFrame = 0.0f;
+    m_voicePeakFrame = 0.0f;
+    m_voiceFrameSamples = 0;
+    m_speakingHold = 0;
+    m_gamePower = 0.0f;
+    m_gameEnvelope = 0.0f;
+    m_gameSlow = 0.0f;
+    m_onsetHold = 0;
+    std::fill(std::begin(m_lookahead), std::end(m_lookahead), 0.0f);
+    m_lookaheadPos = 0;
+    for (float &minimum : m_floorMin) {
+        minimum = kNoFloor;
+    }
+    m_floorCurrent = kNoFloor;
+    m_floorFrames = 0;
+    m_floorPart = 0;
+    m_floorWarmup = kWarmupFrames;
+    m_headsetGain = 1.0f;
+    m_steadyGain = 1.0f;
+    m_duckGain = 1.0f;
+    m_peakEnvelope = 0.0f;
+}
+
+void BackgroundShaper::process(const short *voice, const int frames, const int channels, float *game, const float level, const bool headset) {
+    if (game == nullptr || frames <= 0) {
+        return;
+    }
+    static const float kVoiceFast = smoothing(0.010);
+    static const float kGameFast = smoothing(0.020);
+    static const float kAttackFast = smoothing(0.001);
+    static const float kGameDecision = smoothing(0.005);
+    static const float kGameSlow = smoothing(0.100);
+    static const float kRelease50ms = smoothing(0.050);
+    static const float kRelease500ms = smoothing(0.500);
+    static const float kDuckDown = smoothing(0.020);
+    static const float kDuckUp = smoothing(0.300);
+    static const float kDuck = fromDb(-kDuckDb);
+    static const float kHeadsetFloor = fromDb(-kHeadsetCutDb);
+    // Voice levels are learned per 10 ms frame of speech, in decibels: up in about 0.2 s, down in about 1 s, so they
+    // sit near the louder part of the speech and a much quieter or louder talker is followed within seconds
+    static const float kLearnUp = static_cast<float>(1.0 - std::exp(-0.01 / 0.2));
+    static const float kLearnDown = static_cast<float>(1.0 - std::exp(-0.01 / 1.0));
+    // The first second of speech of the session: from the default to this talker quickly
+    static const float kLearnFirst = static_cast<float>(1.0 - std::exp(-0.01 / 0.1));
+    static constexpr int kFirstFrames = 100;
+    constexpr float kSpeakingBelowDb = 20.0f;        // within 20 dB of the voice's level is speech
+    constexpr float kVoiceGate = 0.003f * 0.003f;   // power: under -50 dBFS is not speech
+    constexpr float kGameGate = 1e-9f;              // power: silence (buffer filling, closed gate) is not the floor
+    constexpr int kHold = static_cast<int>(0.2 * kRate);
+    constexpr int kFrame = 480;                      // 10 ms
+    constexpr int kPartFrames = 19;                  // 190 ms, kFloorParts parts = 1.5 s
+    constexpr float kFloorBias = 1.5f;               // the minimum sits under the noise's average power
+    constexpr float kOverSubtract = 4.0f;           // blade slap and engine ripple count as drone too
+    constexpr float kOnsetRatio = 2.5f;             // a shot's crack: the 5 ms level jumps over the 100 ms level
+    constexpr int kOnsetHold = static_cast<int>(0.1 * kRate);
+    constexpr float kReleaseHalf = 0.99979f;         // peak envelope halves in about 70 ms
+
+    const float scale = (std::isfinite(level) ? (std::min)((std::max)(level, 0.1f), 1.0f) : 0.5f) / 0.5f;
+    const int stride = (std::max)(channels, 1);
+    constexpr float kShortScale = 1.0f / 32768.0f;
+
+    auto learn = [this](float &value, const float measured) {
+        const float rate = m_learnedFrames < kFirstFrames ? kLearnFirst : (measured > value ? kLearnUp : kLearnDown);
+        value += (measured - value) * rate;
+    };
+    float speakingPower = std::pow(10.0f, (m_voiceDb - kSpeakingBelowDb) / 10.0f);
+    float steadyCeiling = std::pow(10.0f, (m_voiceDb - kSteadyBelowVoiceDb) / 20.0f) * scale;
+    float peakCeiling = (std::min)(std::pow(10.0f, (m_voicePeakDb - kPeakBelowVoicePeakDb) / 20.0f) * scale, BackgroundLeveller::kPeak);
+    float floor = kNoFloor;
+    for (const float minimum : m_floorMin) {
+        floor = (std::min)(floor, minimum);
+    }
+    floor = (std::min)(floor, m_floorCurrent);
+
+    for (int i = 0; i < frames; ++i) {
+        // The talker's voice: speaking now (held a moment), how loud they speak
+        const float v = voice != nullptr ? static_cast<float>(voice[static_cast<size_t>(i) * static_cast<size_t>(stride)]) * kShortScale : 0.0f;
+        m_voiceFast += (v * v - m_voiceFast) * kVoiceFast;
+        if (m_voiceFast > kVoiceGate && m_voiceFast > speakingPower) {
+            m_speakingHold = kHold;
+        } else if (m_speakingHold > 0) {
+            --m_speakingHold;
+        }
+        m_voiceFrame += v * v;
+        m_voicePeakFrame = (std::max)(m_voicePeakFrame, std::fabs(v));
+
+        float x = std::isfinite(game[i]) ? game[i] : 0.0f;
+        m_gamePower += (x * x - m_gamePower) * kGameFast;
+        // Level for the headset's decision (5 ms): the sound itself goes out kLookahead later, so the headset is
+        // already open when a shot's crack arrives
+        m_gameEnvelope += (x * x - m_gameEnvelope) * kGameDecision;
+        m_gameSlow += (x * x - m_gameSlow) * kGameSlow;
+
+        if (++m_voiceFrameSamples >= kFrame) {
+            const float power = m_voiceFrame / static_cast<float>(kFrame);
+            if (power > kVoiceGate && power > speakingPower) {
+                learn(m_voiceDb, 10.0f * std::log10(power));
+                learn(m_voicePeakDb, 20.0f * std::log10((std::max)(m_voicePeakFrame, 1e-6f)));
+                m_voiceDb = (std::min)((std::max)(m_voiceDb, -45.0f), -6.0f);
+                if (m_learnedFrames < kFirstFrames) {
+                    ++m_learnedFrames;
+                }
+                m_voicePeakDb = (std::min)((std::max)(m_voicePeakDb, m_voiceDb), 0.0f);
+                speakingPower = std::pow(10.0f, (m_voiceDb - kSpeakingBelowDb) / 10.0f);
+                steadyCeiling = std::pow(10.0f, (m_voiceDb - kSteadyBelowVoiceDb) / 20.0f) * scale;
+                peakCeiling = (std::min)(std::pow(10.0f, (m_voicePeakDb - kPeakBelowVoicePeakDb) / 20.0f) * scale, BackgroundLeveller::kPeak);
+            }
+            m_voiceFrame = 0.0f;
+            m_voicePeakFrame = 0.0f;
+            m_voiceFrameSamples = 0;
+            // Steady part of the game sound: minimum statistics (minimum of the 20 ms power over the last 1.5 s).
+            // Shots and bangs hardly move it, rotors, engines and wind are it.
+            // Not while the sound is still fading in after silence (start of a transmission, the gate opening
+            // again): the rising level would pass for a low floor and let the drone through at full level
+            if (m_gamePower <= kGameGate) {
+                m_floorWarmup = kWarmupFrames;
+            } else if (m_floorWarmup > 0) {
+                --m_floorWarmup;
+            } else {
+                m_floorCurrent = (std::min)(m_floorCurrent, m_gamePower);
+            }
+            if (++m_floorFrames >= kPartFrames) {
+                m_floorFrames = 0;
+                m_floorMin[m_floorPart] = m_floorCurrent;
+                m_floorPart = (m_floorPart + 1) % kFloorParts;
+                m_floorCurrent = kNoFloor;
+            }
+            floor = m_floorCurrent;
+            for (const float minimum : m_floorMin) {
+                floor = (std::min)(floor, minimum);
+            }
+        }
+        const bool haveFloor = floor < kNoFloor;
+
+        // Steady sound stays under the voice: the whole sound is turned down by what the steady part is over the
+        // ceiling (a bang on top of it keeps its punch)
+        float steadyTarget = 1.0f;
+        if (haveFloor) {
+            const float steadyRms = std::sqrt(kFloorBias * floor);
+            if (steadyRms > steadyCeiling) {
+                steadyTarget = steadyCeiling / steadyRms;
+            }
+        }
+        m_steadyGain += (steadyTarget - m_steadyGain) * (steadyTarget < m_steadyGain ? kRelease50ms : kRelease500ms);
+
+        // Headset: noise-cancelling microphone, the drone turned down (sound near the floor, blade slap and engine
+        // ripple), sudden sounds (a shot's crack, rising much faster than any slap) kept for a moment
+        if (m_gameEnvelope > kGameGate && m_gameEnvelope > kOnsetRatio * m_gameSlow) {
+            m_onsetHold = kOnsetHold;
+        } else if (m_onsetHold > 0) {
+            --m_onsetHold;
+        }
+        float headsetTarget = 1.0f;
+        if (headset && haveFloor && m_onsetHold == 0) {
+            const float kept = m_gamePower > kGameGate ? 1.0f - kOverSubtract * kFloorBias * floor / m_gamePower : 0.0f;
+            headsetTarget = std::sqrt((std::max)(kept, kHeadsetFloor * kHeadsetFloor));
+        }
+        m_headsetGain += (headsetTarget - m_headsetGain) * (headsetTarget > m_headsetGain ? kAttackFast : kRelease50ms);
+
+        // Quieter while the talker speaks
+        const float duckTarget = m_speakingHold > 0 ? kDuck : 1.0f;
+        m_duckGain += (duckTarget - m_duckGain) * (duckTarget < m_duckGain ? kDuckDown : kDuckUp);
+
+        const float delayed = m_lookahead[m_lookaheadPos];
+        m_lookahead[m_lookaheadPos] = x;
+        m_lookaheadPos = (m_lookaheadPos + 1) % kLookahead;
+        x = delayed * m_steadyGain * m_headsetGain * m_duckGain;
+
+        // Peaks: under the voice's peaks (and never over the leveller's limit)
+        m_peakEnvelope = (std::max)(std::fabs(x), m_peakEnvelope * kReleaseHalf);
+        if (m_peakEnvelope > peakCeiling) {
+            x *= peakCeiling / m_peakEnvelope;
+        }
+        game[i] = std::isfinite(x) ? x : 0.0f;
+    }
+}
+
 void BackgroundFeed::restart(BackgroundRing &ring) {
     ring.flush();
     m_leveller.reset();

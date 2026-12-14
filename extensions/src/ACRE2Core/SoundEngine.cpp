@@ -35,7 +35,8 @@ void CSoundEngine::setGameProcess(const uint32_t processId) {
     this->applyCapture();
 }
 
-void CSoundEngine::setRadioBackground(const bool enabled, const bool open, const float gain, const std::string &closedReason) {
+void CSoundEngine::setRadioBackground(const bool enabled, const bool open, const float gain, const std::string &closedReason,
+    const float level, const bool headset) {
     std::lock_guard<std::mutex> lock(this->m_captureControl);
     if (this->m_gameProcess.load(std::memory_order_acquire) == 0) {
         // No game connected (an update that was still queued when it disconnected): nothing to capture for
@@ -51,6 +52,8 @@ void CSoundEngine::setRadioBackground(const bool enabled, const bool open, const
         this->noteBackgroundPause(why);
     }
     this->m_backgroundGain.store(gain, std::memory_order_relaxed);
+    this->m_backgroundLevel.store(std::isfinite(level) ? level : 0.5f, std::memory_order_relaxed);
+    this->m_backgroundHeadset.store(headset, std::memory_order_relaxed);
     this->m_backgroundOpen.store(enabled && open, std::memory_order_relaxed);
     this->m_backgroundUpdated.store(steadyMilliseconds(), std::memory_order_relaxed);
     if (this->m_backgroundEnabled.exchange(enabled, std::memory_order_acq_rel) != enabled) {
@@ -138,6 +141,9 @@ CSoundEngine::BackgroundReport CSoundEngine::takeBackgroundReport() {
     report.peakDb = this->m_reportMeter.peakDb();
     report.rmsDb = this->m_reportMeter.rmsDb();
     report.pausedBy = this->m_reportPausedBy;
+    const float voice = this->m_reportVoiceLevel.load(std::memory_order_relaxed);
+    report.voiceDb = voice > 0.0f ? (std::max)(tre::dsp::BandMeter::kSilence, 20.0f * std::log10(voice)) : tre::dsp::BandMeter::kSilence;
+    report.headset = this->m_backgroundHeadset.load(std::memory_order_relaxed);
     return report;
 }
 
@@ -267,6 +273,7 @@ acre::Result CSoundEngine::onEditCapturedVoiceDataEvent(short* samples, int samp
     if (this->m_backgroundRestart.exchange(false, std::memory_order_acq_rel)) {
         this->m_backgroundFeed.restart(this->m_backgroundRing);
         this->m_backgroundEncoder.reset();
+        this->m_backgroundShaper.restart();
     }
 
     // The game's sound (silence while it is not captured, the gate is closed or the channel cannot take it now),
@@ -277,6 +284,10 @@ acre::Result CSoundEngine::onEditCapturedVoiceDataEvent(short* samples, int samp
     this->m_backgroundScratch.resize(static_cast<size_t>(sampleCount));
     this->m_backgroundFeed.read(this->m_backgroundRing, this->m_backgroundScratch.data(), sampleCount, open,
         this->m_backgroundGain.load(std::memory_order_relaxed), send);
+    // Under the talker's own voice (the microphone block, before the game sound is added to it)
+    this->m_backgroundShaper.process(samples, sampleCount, channels, this->m_backgroundScratch.data(),
+        this->m_backgroundLevel.load(std::memory_order_relaxed), this->m_backgroundHeadset.load(std::memory_order_relaxed));
+    this->m_reportVoiceLevel.store(this->m_backgroundShaper.voiceLevel(), std::memory_order_relaxed);
     this->m_backgroundEncoder.process(samples, sampleCount, channels, this->m_backgroundScratch.data());
 
     // Report of this transmission (plugin log at its end)
