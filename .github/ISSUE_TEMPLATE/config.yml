@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+- name: Report a security vulnerability
+  url: https://github.com/ZsombiiHUN/tactical-radio-environment/security/advisories/new
+  about: Report problems that others could exploit privately, never in a public issue.
+- name: Questions and help on Discord
+  url: https://discord.gg/PguBGY63du
+  about: Ask how to set up or use TRE, or chat with other players and mission makers.
+- name: Troubleshooting
+  url: https://github.com/ZsombiiHUN/tactical-radio-environment#troubleshooting
+  about: Common setup problems, such as the TeamSpeak plugin not loading or nobody hearing you.

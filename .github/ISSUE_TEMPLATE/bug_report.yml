@@ -1,0 +1,127 @@
+name: Bug report
+description: Something in TRE does not work as it should.
+labels: [bug]
+body:
+- type: markdown
+  attributes:
+    value: |
+      Thanks for taking the time to report a bug. Please reproduce it first with **only CBA_A3 and TRE** loaded (ACE3 optional) on a new, empty mission.
+      Removing `@tre` from the mod list does not show that TRE is the cause. If the bug only happens with a third-party mod, report it to that mod's author as well.
+      Security problems, such as a crash in a TRE DLL that someone else can trigger, go to [a private report](https://github.com/ZsombiiHUN/tactical-radio-environment/security/advisories/new), not here.
+
+- type: checkboxes
+  id: checks
+  attributes:
+    label: Before you report
+    options:
+    - label: I searched the [open and closed issues](https://github.com/ZsombiiHUN/tactical-radio-environment/issues?q=is%3Aissue) and this is not a duplicate.
+      required: true
+    - label: I reproduced the bug with only CBA_A3 and TRE (and optionally ACE3) loaded.
+      required: true
+
+- type: input
+  id: tre-version
+  attributes:
+    label: TRE version
+    description: From the Workshop page, the release name, or the commit SHA for a build from source.
+    placeholder: 1.1.0
+  validations:
+    required: true
+
+- type: dropdown
+  id: source
+  attributes:
+    label: Where did you get TRE?
+    options:
+    - Steam Workshop
+    - GitHub release
+    - Built from source
+  validations:
+    required: true
+
+- type: input
+  id: arma-version
+  attributes:
+    label: Arma 3 version and branch
+    description: Shown in the bottom right of the main menu.
+    placeholder: 2.20 stable
+  validations:
+    required: true
+
+- type: input
+  id: cba-version
+  attributes:
+    label: CBA_A3 version
+    placeholder: 3.18.0
+  validations:
+    required: true
+
+- type: input
+  id: teamspeak-version
+  attributes:
+    label: TeamSpeak 3 client version
+    description: Help > About in TeamSpeak.
+    placeholder: 3.6.2
+  validations:
+    required: true
+
+- type: textarea
+  id: other-mods
+  attributes:
+    label: Other mods loaded
+    description: Leave empty if you reproduced it with only CBA_A3 and TRE.
+    placeholder: ACE3 3.19.0
+
+- type: dropdown
+  id: environment
+  attributes:
+    label: Where did it happen?
+    multiple: true
+    options:
+    - Dedicated server
+    - Self-hosted multiplayer
+    - Singleplayer
+    - Editor (singleplayer)
+    - Editor (multiplayer)
+    - Virtual Arsenal or ACE Arsenal
+    - Zeus
+  validations:
+    required: true
+
+- type: textarea
+  id: description
+  attributes:
+    label: What happened?
+    description: What you saw or heard, and what you expected instead.
+  validations:
+    required: true
+
+- type: textarea
+  id: steps
+  attributes:
+    label: Steps to reproduce
+    placeholder: |
+      1. Place two players with AN/PRC-152 radios
+      2. Set both to channel 1
+      3. Transmit from player 1
+      4. Player 2 hears nothing
+  validations:
+    required: true
+
+- type: textarea
+  id: logs
+  attributes:
+    label: Log files
+    description: |
+      Upload or link (for example as a [gist](https://gist.github.com)) the files from the session with the bug:
+      - The client RPT file, and the server RPT file for a multiplayer bug. [Where to find RPT files](https://community.bistudio.com/wiki/Crash_Files#Arma_3).
+      - The extension log: `<Arma 3 folder>\logs\tre_dll.log`.
+      - For a sound, voice or radio bug, the TeamSpeak plugin log: `%LOCALAPPDATA%\Arma 3\tre_plugin.log`.
+  validations:
+    required: true
+
+- type: textarea
+  id: extra
+  attributes:
+    label: Anything else?
+    description: Screenshots, a short video, or a mission file that shows the bug.

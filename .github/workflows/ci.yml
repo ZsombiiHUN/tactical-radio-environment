@@ -12,13 +12,21 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run. Runs on main and on
+# release tags always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
     name: Validate addons
     runs-on: ubuntu-latest
     steps:
     - name: Checkout the source code
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - name: Validate config style
       run: python3 tools/config_style_checker.py
     - name: Validate radio arsenal stats
@@ -30,13 +38,13 @@ jobs:
     - name: Check file paths
       run: python3 tools/check_paths.py
     - name: Check for BOM
-      uses: arma-actions/bom-check@v1
+      uses: arma-actions/bom-check@068e0ff48e2f45abb89a35836ce085f32f20c97f # v1.1
       with:
         path: 'addons'
     - name: Validate function headers
       run: python3 docs/tools/document_functions.py . --debug
     - name: Setup HEMTT
-      uses: arma-actions/hemtt@v1
+      uses: arma-actions/hemtt@a0570ddd80d2b7be9c0f052494c0f700b42668dd # v1
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       with:
@@ -57,9 +65,11 @@ jobs:
           python: x86
     steps:
     - name: Checkout the source code
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - name: Setup Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: '3.12'
         architecture: ${{ matrix.python }}
@@ -74,7 +84,7 @@ jobs:
     - name: Build release DLLs
       run: cmake --build build-release --config RelWithDebInfo --parallel --target ACRE2TS Arma2TS ACRE2Steam acre
     - name: Upload DLLs
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: extensions-${{ matrix.arch }}
         path: |
@@ -88,9 +98,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout the source code
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - name: Download DLLs
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         pattern: extensions-*
         merge-multiple: true
@@ -100,7 +112,7 @@ jobs:
           test -f "$f" || { echo "missing $f"; exit 1; }
         done
     - name: Setup HEMTT
-      uses: arma-actions/hemtt@v1
+      uses: arma-actions/hemtt@a0570ddd80d2b7be9c0f052494c0f700b42668dd # v1
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     - name: HEMTT release (signed)
@@ -120,7 +132,7 @@ jobs:
     - name: Rename release folder
       run: mv .hemttout/release .hemttout/@tre
     - name: Upload mod
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: tre-${{ github.sha }}
         path: .hemttout/@tre
@@ -133,16 +145,30 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
     - name: Checkout the source code
-      uses: actions/checkout@v4
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
     - name: Download mod
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: tre-${{ github.sha }}
         path: '@tre'
     - name: Zip mod
       run: zip -r "tre-${GITHUB_REF_NAME}.zip" '@tre'
+    # The DLLs are not whitelisted by BattlEye, so let players and server admins
+    # prove that a zip or DLL was built here: gh attestation verify <file> -R <repo>
+    - name: Attest build provenance
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+      with:
+        subject-path: |
+          tre-${{ github.ref_name }}.zip
+          @tre/*.dll
+          @tre/plugin/*.dll
     - name: Create release
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
