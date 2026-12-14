@@ -2427,8 +2427,7 @@ Signal bandNoise(const size_t n, const float level, tre::dsp::Rng &rng) {
 }
 
 // Helicopter cockpit: broadband rotor/engine noise, blade slap about 4.5 times a second, turbine whine
-Signal rotorSound(const float seconds, const float level, tre::dsp::Rng &rng) {
-    const size_t n = static_cast<size_t>(seconds * kSampleRate);
+Signal rotorSound(const size_t n, const float level, tre::dsp::Rng &rng) {
     Signal s = bandNoise(n, 1.0f, rng);
     for (size_t i = 0; i < n; ++i) {
         const float t = static_cast<float>(i) / kSampleRate;
@@ -2443,8 +2442,7 @@ Signal rotorSound(const float seconds, const float level, tre::dsp::Rng &rng) {
 }
 
 // Rifle bursts: 4-round bursts every 1.5 s, each shot a sharp crack with a short decay; quiet in between
-Signal gunfireSound(const float seconds, const float peak, tre::dsp::Rng &rng) {
-    const size_t n = static_cast<size_t>(seconds * kSampleRate);
+Signal gunfireSound(const size_t n, const float peak, tre::dsp::Rng &rng) {
     Signal crack = bandNoise(n, 1.0f, rng);
     Signal s(n, 0.0f);
     const size_t burstEvery = static_cast<size_t>(1.5f * kSampleRate);
@@ -2462,16 +2460,20 @@ Signal gunfireSound(const float seconds, const float peak, tre::dsp::Rng &rng) {
     for (const float x : s) {
         maximum = std::max(maximum, std::fabs(x));
     }
-    for (float &x : s) {
-        x *= peak / maximum;
+    // Too short for a shot: silence, not NaN
+    if (maximum > 0.0f) {
+        for (float &x : s) {
+            x *= peak / maximum;
+        }
     }
     return s;
 }
 
 // What the talker's plugin puts in the band: the leveller (gain 1, as the game asks for a player at full volume) and,
 // unless old (TRE 1.1.0), the shaper following the voice. Both in 10 ms blocks, like TeamSpeak's capture thread.
+// closedFrom/closedTo: the gate is closed for these samples (map opened...): the leveller fades out, then in again.
 Signal shapeBackground(const Signal &voice, const Signal &game, const bool old, const float level = 0.5f, const bool headset = false,
-    float *voiceLevel = nullptr) {
+    float *voiceLevel = nullptr, const size_t closedFrom = 0, const size_t closedTo = 0) {
     tre::dsp::BackgroundLeveller leveller;
     tre::dsp::BackgroundShaper shaper;
     leveller.setTarget(true, 1.0f);
@@ -2481,12 +2483,14 @@ Signal shapeBackground(const Signal &voice, const Signal &game, const bool old, 
     std::vector<short> mic(kBlock);
     for (size_t start = 0; start < out.size(); start += kBlock) {
         const int count = static_cast<int>(std::min<size_t>(kBlock, out.size() - start));
+        const bool open = start < closedFrom || start >= closedTo;
+        leveller.setTarget(open, 1.0f);
         leveller.process(out.data() + start, count);
         if (!old) {
             for (int i = 0; i < count; ++i) {
                 mic[i] = static_cast<short>(std::lrint(std::max(-1.0f, std::min(1.0f, voice[start + i])) * 32767.0f));
             }
-            shaper.process(mic.data(), count, 1, out.data() + start, level, headset);
+            shaper.process(mic.data(), count, 1, out.data() + start, level, headset, open);
         }
     }
     if (voiceLevel != nullptr) {
@@ -2526,8 +2530,9 @@ void testBackgroundLevel() {
         x *= 0.2f; // 14 dB quieter microphone (or TeamSpeak's AGC off)
     }
     const std::vector<bool> pauses = quietMask(voiced);
-    const Signal rotor = rotorSound(kSeconds, 0.1f, rng);
-    const Signal gunfire = gunfireSound(kSeconds, 0.25f, rng);
+    const size_t frames = static_cast<size_t>(kSeconds * kSampleRate);
+    const Signal rotor = rotorSound(frames, 0.1f, rng);
+    const Signal gunfire = gunfireSound(frames, 0.25f, rng);
     const Signal ambience = bandNoise(rotor.size(), 0.004f, rng);
     auto speechDb = [&](const Signal &v) { return db(maskedRms(v, voiced, true, skip)); };
     auto talkDb = [&](const Signal &g) { return db(maskedRms(g, voiced, true, skip)); };
@@ -2600,6 +2605,16 @@ void testBackgroundLevel() {
         check(shotsPlain - shotsHeadset < 3.0f, "headset: a door gun over the rotor still comes through", fmt("%.1f dB quieter", shotsPlain - shotsHeadset));
         std::printf("   headset: rotor %.1f dB quieter (not speaking: %.1f dB)\n", cut,
             db(rms(shapeBackground(talkThenSilent, rotor, false, 0.5f, false), s4, s6)) - db(rms(shapeBackground(talkThenSilent, rotor, false, 0.5f, true), s4, s6)));
+        // The gate closes for half a second (map opened) and opens again on the same rotor: the fade-out is not
+        // taken for its noise floor, the headset turns it down again within half a second (like at the start of a
+        // transmission), not only once the fade-out has left the 1.5 s floor window
+        const size_t closeAt = static_cast<size_t>(3.0f * kSampleRate), openAt = static_cast<size_t>(3.5f * kSampleRate);
+        const size_t from = static_cast<size_t>(4.0f * kSampleRate), to = static_cast<size_t>(4.8f * kSampleRate);
+        const float steady = db(rms(plain, from, to)) - db(rms(headset, from, to));
+        const float reopened = db(rms(shapeBackground(loud, rotor, false, 0.5f, false, nullptr, closeAt, openAt), from, to)) -
+            db(rms(shapeBackground(loud, rotor, false, 0.5f, true, nullptr, closeAt, openAt), from, to));
+        check(std::fabs(steady - reopened) < 2.0f, "headset: rotor turned down again right after the gate reopens",
+            fmt("%.1f dB (steady %.1f dB)", reopened, steady));
     }
 
     // 5. The level setting moves it all: 1 is 6 dB louder than the default 0.5
@@ -2634,6 +2649,8 @@ void testBackgroundLevel() {
         std::vector<short> mic(480, 1000);
         shaper.process(mic.data(), 480, 1, bad.data(), std::numeric_limits<float>::quiet_NaN(), true);
         check(allFinite(bad), "broken input does not poison the stream", "NaN in");
+        const Signal shortFire = gunfireSound(static_cast<size_t>(0.2f * kSampleRate), 0.25f, rng);
+        check(allFinite(shortFire), "a recording too short for a shot: silent gunfire, not NaN", "0.2 s");
         check(std::fabs(tre::dsp::BackgroundShaper().voiceLevel() - tre::dsp::BackgroundShaper::kDefaultVoiceLevel) < 1e-6f,
             "before the first word: a typical voice level", "");
         const auto start = std::chrono::steady_clock::now();
@@ -2655,6 +2672,10 @@ int renderBackgroundLevel(const std::string &voicePath, const std::string &direc
     }
     std::error_code error;
     std::filesystem::create_directories(std::filesystem::path(directory), error);
+    if (error || !std::filesystem::is_directory(std::filesystem::path(directory), error)) {
+        std::fprintf(stderr, "cannot create %s: %s\n", directory.c_str(), error ? error.message().c_str() : "not a directory");
+        return 1;
+    }
     float peak = peakOf(voice);
     for (float &x : voice) {
         x *= 0.5f / std::max(peak, 1e-6f);
@@ -2664,8 +2685,7 @@ int renderBackgroundLevel(const std::string &voicePath, const std::string &direc
         x *= 0.2f;
     }
     tre::dsp::Rng rng(5);
-    const float seconds = static_cast<float>(voice.size()) / kSampleRate;
-    Signal rotor = rotorSound(seconds, 0.1f, rng);
+    Signal rotor = rotorSound(voice.size(), 0.1f, rng);
     if (!gamePath.empty()) {
         Signal game;
         if (!readWav(gamePath, game) || game.empty()) {
@@ -2676,7 +2696,7 @@ int renderBackgroundLevel(const std::string &voicePath, const std::string &direc
             rotor[i] = game[i % game.size()];
         }
     }
-    const Signal gunfire = gunfireSound(seconds, 0.25f, rng);
+    const Signal gunfire = gunfireSound(voice.size(), 0.25f, rng);
     const Signal ambience = bandNoise(voice.size(), 0.004f, rng);
     Signal fight(voice.size());
     for (size_t i = 0; i < fight.size(); ++i) {
@@ -2686,7 +2706,8 @@ int renderBackgroundLevel(const std::string &voicePath, const std::string &direc
     for (size_t i = 0; i < doorGun.size(); ++i) {
         doorGun[i] = 0.5f * rotor[i] + gunfire[i];
     }
-    auto save = [&directory](const std::string &name, Signal s) {
+    bool written = true;
+    auto save = [&directory, &written](const std::string &name, Signal s) {
         // Radio output can be quiet: same gain for every file so they compare
         for (float &x : s) {
             x = std::max(-1.0f, std::min(1.0f, x * 2.0f));
@@ -2694,6 +2715,9 @@ int renderBackgroundLevel(const std::string &voicePath, const std::string &direc
         const std::string path = directory + "/" + name + ".wav";
         if (writeWav(path, {&s})) {
             std::printf("wrote %s\n", path.c_str());
+        } else {
+            std::fprintf(stderr, "cannot write %s\n", path.c_str());
+            written = false;
         }
     };
     struct Case { const char *name; const Signal *voice; const Signal *game; bool headset; };
@@ -2712,7 +2736,7 @@ int renderBackgroundLevel(const std::string &voicePath, const std::string &direc
         save(std::string(c.name) + "_2new", throughRadio(*c.voice, shapeBackground(*c.voice, *c.game, false, 0.5f, c.headset)));
     }
     save("rotor_quietmic_3new_level1", throughRadio(quiet, shapeBackground(quiet, rotor, false, 1.0f)));
-    return 0;
+    return written ? 0 : 1;
 }
 
 // Offline radio background for codec tests (extensions/tests/background_codec_check.py): the talker's stream from a

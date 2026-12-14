@@ -245,6 +245,15 @@ void BackgroundShaper::restart() {
     m_onsetHold = 0;
     std::fill(std::begin(m_lookahead), std::end(m_lookahead), 0.0f);
     m_lookaheadPos = 0;
+    restartFloor();
+    m_gameOpen = false;
+    m_headsetGain = 1.0f;
+    m_steadyGain = 1.0f;
+    m_duckGain = 1.0f;
+    m_peakEnvelope = 0.0f;
+}
+
+void BackgroundShaper::restartFloor() {
     for (float &minimum : m_floorMin) {
         minimum = kNoFloor;
     }
@@ -252,15 +261,20 @@ void BackgroundShaper::restart() {
     m_floorFrames = 0;
     m_floorPart = 0;
     m_floorWarmup = kWarmupFrames;
-    m_headsetGain = 1.0f;
-    m_steadyGain = 1.0f;
-    m_duckGain = 1.0f;
-    m_peakEnvelope = 0.0f;
 }
 
-void BackgroundShaper::process(const short *voice, const int frames, const int channels, float *game, const float level, const bool headset) {
+void BackgroundShaper::process(const short *voice, const int frames, const int channels, float *game, const float level, const bool headset,
+    const bool open) {
     if (game == nullptr || frames <= 0) {
         return;
+    }
+    // The gate opening again: the sound may be another one now, and what was measured while it closed (the fade-out)
+    // is not its floor. The learned voice is kept.
+    if (open != m_gameOpen) {
+        m_gameOpen = open;
+        if (open) {
+            restartFloor();
+        }
     }
     static const float kVoiceFast = smoothing(0.010);
     static const float kGameFast = smoothing(0.020);
@@ -348,8 +362,9 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
             // Steady part of the game sound: minimum statistics (minimum of the 20 ms power over the last 1.5 s).
             // Shots and bangs hardly move it, rotors, engines and wind are it.
             // Not while the sound is still fading in after silence (start of a transmission, the gate opening
-            // again): the rising level would pass for a low floor and let the drone through at full level
-            if (m_gamePower <= kGameGate) {
+            // again): the rising level would pass for a low floor and let the drone through at full level. Not
+            // while the gate is closed either: the fading sound would pass for a low floor after it opens again.
+            if (!m_gameOpen || m_gamePower <= kGameGate) {
                 m_floorWarmup = kWarmupFrames;
             } else if (m_floorWarmup > 0) {
                 --m_floorWarmup;

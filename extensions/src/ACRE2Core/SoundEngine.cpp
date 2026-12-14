@@ -286,7 +286,7 @@ acre::Result CSoundEngine::onEditCapturedVoiceDataEvent(short* samples, int samp
         this->m_backgroundGain.load(std::memory_order_relaxed), send);
     // Under the talker's own voice (the microphone block, before the game sound is added to it)
     this->m_backgroundShaper.process(samples, sampleCount, channels, this->m_backgroundScratch.data(),
-        this->m_backgroundLevel.load(std::memory_order_relaxed), this->m_backgroundHeadset.load(std::memory_order_relaxed));
+        this->m_backgroundLevel.load(std::memory_order_relaxed), this->m_backgroundHeadset.load(std::memory_order_relaxed), open && send);
     this->m_reportVoiceLevel.store(this->m_backgroundShaper.voiceLevel(), std::memory_order_relaxed);
     this->m_backgroundEncoder.process(samples, sampleCount, channels, this->m_backgroundScratch.data());
 

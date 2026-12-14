@@ -178,7 +178,8 @@ public:
     void restart();
     // voice: the microphone block (interleaved 16-bit, the first channel is measured). game: frames mono samples of
     // game sound, already levelled (BackgroundLeveller), changed in place. level: the level setting (0.1-1).
-    void process(const short *voice, int frames, int channels, float *game, float level, bool headset);
+    // open: the game sound is let through (gate open, sending); while it is not, the noise floor is not measured.
+    void process(const short *voice, int frames, int channels, float *game, float level, bool headset, bool open = true);
     // Average loudness of the talker's voice while speaking (RMS, full scale 1)
     float voiceLevel() const { return std::pow(10.0f, m_voiceDb / 20.0f); }
     // Typical peaks of the talker's voice (full scale 1)
@@ -187,6 +188,8 @@ private:
     static constexpr int kFloorParts = 8;
     static constexpr float kNoFloor = 1e9f;
     static constexpr int kWarmupFrames = 8;     // 80 ms after silence: 30 ms fade-in, 20 ms smoothing, margin
+    // Forget the measured noise floor (start of a transmission, the gate opening again)
+    void restartFloor();
     // Voice (learned levels are kept from one transmission to the next)
     float m_voiceFast = 0.0f;               // power, 10 ms
     float m_voiceDb = -20.0f;               // level while speaking, dBFS (kDefaultVoiceLevel)
@@ -209,6 +212,7 @@ private:
     int m_floorFrames = 0;                  // 10 ms frames in the current part
     int m_floorPart = 0;
     int m_floorWarmup = 0;                  // 10 ms frames left before the floor is tracked again
+    bool m_gameOpen = false;                // the game sound was let through in the last block
     float m_headsetGain = 1.0f;
     float m_steadyGain = 1.0f;
     float m_duckGain = 1.0f;

@@ -54,11 +54,12 @@ private _played = ((getAudioOptionVolumes select 0) max 0) * (soundVolume max 0)
 private _gain = (GVAR(radioBackgroundLevel) / (_played max (1 / RADIO_BACKGROUND_MAX_GAIN))) min RADIO_BACKGROUND_MAX_GAIN;
 
 // On a vehicle intercom headset (pilots, tank crew...): the plugin gives them a noise-cancelling microphone, so steady
-// rotor and engine noise stays out of their transmissions. Firing from a vehicle (FFV seat) is not on a headset.
+// rotor and engine noise stays out of their transmissions. Passengers (cargo seats, even on the passenger intercom)
+// and firing from a vehicle (FFV seat) are not on a headset.
 private _vehicle = vehicle acre_player;
 private _headset = _vehicle != acre_player && {
     private _seat = (fullCrew _vehicle) select {(_x select 0) isEqualTo acre_player};
-    _seat isNotEqualTo [] && {!((_seat select 0) param [4, false])} && {
+    _seat isNotEqualTo [] && {((_seat select 0) select 1) != "cargo"} && {!((_seat select 0) param [4, false])} && {
         private _networks = count (_vehicle getVariable [QEGVAR(sys_intercom,intercomNames), []]);
         private _connected = false;
         for "_network" from 0 to _networks - 1 do {
