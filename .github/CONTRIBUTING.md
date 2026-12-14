@@ -1,28 +1,33 @@
-# Reporting an issue
+# Contributing to TRE
 
-## Before reporting
+Bug reports, ideas and pull requests are all welcome.
 
-If you have found an issue with TRE please make sure that TRE really is the cause of the problem. To do this try to reproduce the issue with using only `@CBA_A3` and `@tre` on a newly created mission.
+## Reporting a bug
 
-Indicate if the issue appears on stable or development version. In case it is the development version, please also include the commit SHA-1 hash.
+Before reporting, make sure TRE really is the cause: reproduce the bug with only `@CBA_A3` and `@tre` loaded (ACE3 optional) on a new, empty mission. Removing `@tre` from the mod list does not show that TRE is the cause. If the bug only happens together with a **third-party mod**, report it to that mod's author as well.
 
-**Please note:**
-- It's not a valid to simply remove <code>@tre</code> from the mod list to confirm that TRE is the culprit.
-- If the error happens when using a <b>third-party mod</b> contact the author of the appropriate mod and report the issue there.
+Then [open a bug report](https://github.com/ZsombiiHUN/tactical-radio-environment/issues/new/choose) and fill in the form. The RPT files, `<Arma 3 folder>\logs\tre_dll.log` and, for sound and radio bugs, `%LOCALAPPDATA%\Arma 3\tre_plugin.log` are usually what solves it. A short video helps too.
 
-## Reporting the issue
+Security problems, such as a crash in a TRE DLL that another player can trigger, are reported privately: see [SECURITY.md](SECURITY.md).
 
-Head over to the [TRE GitHub issue tracker](https://github.com/ZsombiiHUN/tactical-radio-environment/issues) and press the [New issue](https://github.com/ZsombiiHUN/tactical-radio-environment/issues/new) button in the top right corner. Add a descriptive title and complete the issue template.
+## Suggesting a feature
 
-A video of the issue might be helpful in resolving it faster.
+Search the [open and closed issues](https://github.com/ZsombiiHUN/tactical-radio-environment/issues?q=is%3Aissue) first, including the `roadmap` label. If the idea is already there, comment or add a 👍 to that issue rather than opening a new one, also when it was turned down earlier and you have something new to add.
 
+## Pull requests
 
-# Feature Requests
+1. Open an issue first for anything bigger than a small fix, so we can agree on the approach before you spend time on it.
+2. Branch off `main`, with a name such as `fix/radio-background-level` or `feat/arsenal-radio-stats`.
+3. Follow the [SQF](../docs/wiki/development/coding-guidelines-sqf.md) and [C++](../docs/wiki/development/coding-guidelines-cpp.md) guidelines and the style of the surrounding code.
+4. Before you push, run `hemtt check` and the validators that CI runs (`python3 tools/config_style_checker.py`, `tools/stringtable_validator.py`, `tools/check_paths.py`). For extension changes, build and run the extension tests as described in the [README](../README.md#building-from-source).
+5. Give the pull request a title like `System - What it does` and fill in the template, including where you tested it in game.
 
-## Background
+Every pull request must pass CI before it is merged. Pull requests are squash merged, so the title becomes the commit message on `main`.
 
-TRE has a lot of features planned. However, due to time constraints, we have managed to finish only a fraction of the job so far.
+## Releases
 
-## Requesting a feature
+Releases are made by pushing a `vX.Y.Z` tag (or `vX.Y.Z-rc.N` for a pre-release). CI builds and signs the mod, attaches the zip to a GitHub release with the notes from `.github/release-notes/<tag>.md`, and publishes build provenance for the zip and the DLLs.
 
-Before adding a new one, make sure to check the previous entries from the issue tracker and do a quick search for similar accepted and revoked suggestions; please don't reiterate requests for features that had already been accepted for inclusion, or those which were disregarded earlier, but rather comment on that issue.
+## License
+
+By contributing you agree that your contribution is licensed under the [GNU GPL v3](../LICENSE), like the rest of TRE.

@@ -1,0 +1,19 @@
+# Keeps the SHA-pinned actions in .github/workflows up to date.
+# Dependabot rewrites both the commit SHA and the version comment after it.
+version: 2
+updates:
+- package-ecosystem: github-actions
+  directory: /
+  schedule:
+    interval: weekly
+    day: monday
+  cooldown:
+    default-days: 7
+  groups:
+    github-actions:
+      patterns:
+      - '*'
+  labels:
+  - 'area: build'
+  commit-message:
+    prefix: 'CI -'
