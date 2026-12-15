@@ -105,6 +105,20 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 
 **Servers that verify signatures** (`verifySignatures = 2`): copy the `.bikey` from `@tre\keys\` into the server's `keys` folder. Every release is signed with a new key, so replace the old one when you update.
 
+## Antistasi Ultimate
+
+<p align="center">
+    <img src="extras/logos/tre_works_with_antistasi_ultimate.png" width="635" alt="Works with Antistasi Ultimate">
+</p>
+
+[Antistasi Ultimate](https://github.com/Antistasi-Ultimate-Community/A3-Antistasi-Ultimate) supports TRE natively (from its next release, [PR #1154](https://github.com/Antistasi-Ultimate-Community/A3-Antistasi-Ultimate/pull/1154)):
+
+- Enemy-held radio towers jam radios around them. The jamming gets stronger as the war level rises.
+- Enemy convoys and land attacks can bring an electronic warfare truck that jams radios until it is destroyed.
+- Three setup parameters, in the Experimental section: tower jamming (off by default), jamming power and the war level for EW trucks.
+
+<sup>Antistasi Ultimate logo used with permission. The Antistasi Ultimate team does not develop, endorse or support TRE beyond the integration code in their repository.</sup>
+
 ## Features
 
 ### Sound
