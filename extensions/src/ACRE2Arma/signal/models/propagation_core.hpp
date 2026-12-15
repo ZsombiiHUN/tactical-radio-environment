@@ -128,6 +128,7 @@ struct Terminal {
     Clutter clutter = Clutter::open;
     double clutterHeight = 0.0; // m above the ground (buildings' or trees' height)
     double coverDepth = 0.0;    // m of woodland around the antenna
+    bool prc343 = false;       // stock short-range antenna, set only for voice links
     bool indoor = false;
     double vehicleLoss = 0.0;   // dB, antenna inside a closed vehicle
     NoiseEnvironment noise = NoiseEnvironment::rural;

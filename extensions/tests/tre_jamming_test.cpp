@@ -309,6 +309,27 @@ void tableChecks() {
     }
 }
 
+void woodedJammerCheck() {
+    auto tx = at(0.0, 50.0, 1.46);
+    auto rx = at(60.0, 50.0, 1.46);
+    tx.clutter = rx.clutter = Clutter::trees;
+    tx.clutterHeight = rx.clutterHeight = 15.0;
+    tx.coverDepth = rx.coverDepth = 150.0;
+    rx.prc343 = true;
+    const FunctionTerrain hill([](double x, double) { return 56.0 - std::fabs(x - 30.0) / 5.0; }, 5.0);
+    auto link = jammerLink(kClasses[0], kTowerPowerW, tx, rx, 2400.0, kDefaultCutoff);
+    link.bandMinMHz = 2390.0;
+    link.bandMaxMHz = 2410.0;
+    LinkLoss jam;
+    const double level = jammingLevelDbm(link, &hill, &jam);
+    link.rx.prc343 = false;
+    check(level > kNoJammingDbm && std::fabs(level - jammingLevelDbm(link, &hill)) < 0.001,
+          "wooded ridge: PRC-343 correction leaves jammer level unchanged", level);
+    tx.prc343 = true;
+    const auto voice = linkLoss(tx, rx, 2400.0, &hill, 1.0);
+    check(jam.total() > voice.total() + 10.0, "wooded ridge: only the voice path receives overlap correction", jam.total() - voice.total());
+}
+
 void terrainChecks() {
     // A 60 m ridge halfway between the jammer and a listener 2 km away shields the listener: the jammer level drops
     // by more than 10 dB and the range grows a lot. The ridge is short in x so it does not block the talker.
@@ -371,6 +392,7 @@ int main(int argc, char **argv) {
     fadeChecks();
     tableChecks();
     terrainChecks();
+    woodedJammerCheck();
     analogDigitalChecks();
     if (argc > 1 && std::strcmp(argv[1], "table") == 0) {
         printTable();

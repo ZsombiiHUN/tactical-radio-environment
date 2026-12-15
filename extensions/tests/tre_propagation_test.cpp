@@ -290,6 +290,56 @@ const Radio kRadios[] = {
 constexpr double kClearQuality = 0.34;
 constexpr double kSensitivitySpan = 30.0; // sensitivityMax - sensitivityMin
 
+void shortWoodlandChecks() {
+    Radio radio = kRadios[0];
+    radio.fMHz = 2400.0;
+    double higherAntenna = 0.0;
+    for (double height : {1.46, 0.96, 0.398}) {
+        auto tx = at(0.0, 50.0, height);
+        auto rx = at(60.0, 50.0, height);
+        tx.prc343 = rx.prc343 = true;
+        tx.clutter = rx.clutter = Clutter::trees;
+        tx.clutterHeight = rx.clutterHeight = 15.0;
+        tx.coverDepth = rx.coverDepth = 150.0;
+        double previous = 0.0;
+        for (double peak : {0.0, 2.0, 4.0, 6.0, 15.0}) {
+            const FunctionTerrain hill([peak](double x, double) {
+                return 50.0 + peak * (1.0 - std::fabs(x / 30.0 - 1.0));
+            }, 5.0);
+            const double level = received(radio, tx, rx, &hill);
+            check(level < previous, "higher wooded ridge reduces PRC-343 signal", level);
+            near(level, received(radio, rx, tx, &hill), 0.001, "wooded ridge is reciprocal");
+            if (peak == 6.0) {
+                check(level < higherAntenna, "lower antenna loses signal behind a 6 m wooded ridge", level);
+                higherAntenna = level;
+            }
+            if (peak <= 6.0) {
+                check(level > radio.sensitivityMin + kClearQuality * kSensitivitySpan,
+                      "60 m PRC-343 remains clear before location variation", level);
+            }
+            auto other = rx;
+            other.prc343 = false;
+            const double original = received(radio, tx, other, &hill);
+            check(level >= original - 1e-6 && level <= original + 18.000001,
+                  "woodland correction never exceeds 18 dB", level - original);
+            if (peak == 0.0 || peak >= 10.0) {
+                near(level, original, 0.001, "flat ground and large ridges retain the original loss");
+            }
+            if (peak == 6.0) {
+                for (const auto &otherRadio : kRadios) {
+                    if (otherRadio.fMHz < 2400.0) {
+                        near(received(otherRadio, tx, rx, &hill), received(otherRadio, tx, other, &hill),
+                             0.001, "other radio bands keep their original terrain loss");
+                    }
+                }
+                near(linkLoss(tx, rx, radio.fMHz, &hill, 0.0).total(), linkLoss(tx, other, radio.fMHz, &hill, 0.0).total(),
+                     0.001, "terrain disabled removes woodland overlap");
+            }
+            previous = level;
+        }
+    }
+}
+
 void ranges() {
     std::printf("\nRange (km) to the receiver's sensitivity limit, flat ground, both soldiers alike, no location variability\n");
     std::printf("forest: both 150 m deep in 15 m woodland; town: 10 m buildings, residential noise; indoors: receiver inside\n");
@@ -335,6 +385,7 @@ void arsenal() {
 
 int main(int argc, char **argv) {
     checks();
+    shortWoodlandChecks();
     if (argc > 1 && std::strcmp(argv[1], "ranges") == 0) {
         ranges();
     }
