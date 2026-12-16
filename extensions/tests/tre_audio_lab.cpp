@@ -2435,6 +2435,421 @@ void testRadioBackground() {
     }
 }
 
+// ------------------------------------------------------------------------------ radio background level
+
+// Game sound in the background band (250-3800 Hz), scaled to an RMS
+Signal bandNoise(const size_t n, const float level, tre::dsp::Rng &rng) {
+    tre::dsp::Biquad hp1, hp2, lp1, lp2;
+    hp1.highPass(250.0f, 0.7071f);
+    hp2.highPass(250.0f, 0.7071f);
+    lp1.lowPass(3800.0f, 0.7071f);
+    lp2.lowPass(3800.0f, 0.7071f);
+    Signal s(n);
+    for (float &x : s) {
+        x = lp2.process(lp1.process(hp2.process(hp1.process(rng.bipolar()))));
+    }
+    const float r = rms(s);
+    for (float &x : s) {
+        x *= level / std::max(r, 1e-9f);
+    }
+    return s;
+}
+
+// Helicopter cockpit: broadband rotor/engine noise, blade slap about 4.5 times a second, turbine whine
+Signal rotorSound(const size_t n, const float level, tre::dsp::Rng &rng) {
+    Signal s = bandNoise(n, 1.0f, rng);
+    for (size_t i = 0; i < n; ++i) {
+        const float t = static_cast<float>(i) / kSampleRate;
+        const float slap = std::pow(std::max(0.0f, std::sin(2.0f * kPi * 4.5f * t)), 4.0f);
+        s[i] = s[i] * (0.7f + 0.8f * slap) + 0.15f * std::sin(2.0f * kPi * 2200.0f * t) + 0.3f * std::sin(2.0f * kPi * 330.0f * t);
+    }
+    const float r = rms(s);
+    for (float &x : s) {
+        x *= level / r;
+    }
+    return s;
+}
+
+// Rifle bursts: 4-round bursts every 1.5 s, each shot a sharp crack with a short decay; quiet in between
+Signal gunfireSound(const size_t n, const float peak, tre::dsp::Rng &rng) {
+    Signal crack = bandNoise(n, 1.0f, rng);
+    Signal s(n, 0.0f);
+    const size_t burstEvery = static_cast<size_t>(1.5f * kSampleRate);
+    const size_t shotEvery = static_cast<size_t>(0.09f * kSampleRate);
+    for (size_t burst = static_cast<size_t>(0.3f * kSampleRate); burst < n; burst += burstEvery) {
+        for (int shot = 0; shot < 4; ++shot) {
+            const size_t start = burst + static_cast<size_t>(shot) * shotEvery;
+            for (size_t i = start; i < n && i < start + static_cast<size_t>(0.08f * kSampleRate); ++i) {
+                const float t = static_cast<float>(i - start) / kSampleRate;
+                s[i] += crack[i] * std::exp(-t / 0.012f);
+            }
+        }
+    }
+    float maximum = 0.0f;
+    for (const float x : s) {
+        maximum = std::max(maximum, std::fabs(x));
+    }
+    // Too short for a shot: silence, not NaN
+    if (maximum > 0.0f) {
+        for (float &x : s) {
+            x *= peak / maximum;
+        }
+    }
+    return s;
+}
+
+// What the talker's plugin puts in the band: the leveller (gain 1, as the game asks for a player at full volume) and,
+// unless old (TRE 1.1.0), the shaper following the voice. Both in 10 ms blocks, like TeamSpeak's capture thread.
+// closedFrom/closedTo: the gate is closed for these samples (map opened...): the leveller fades out, then in again.
+Signal shapeBackground(const Signal &voice, const Signal &game, const bool old, const float level = 0.5f, const bool headset = false,
+    float *voiceLevel = nullptr, const size_t closedFrom = 0, const size_t closedTo = 0) {
+    tre::dsp::BackgroundLeveller leveller;
+    tre::dsp::BackgroundShaper shaper;
+    leveller.setTarget(true, 1.0f);
+    Signal out = game;
+    out.resize(voice.size(), 0.0f);
+    constexpr int kBlock = 480;
+    std::vector<short> mic(kBlock);
+    for (size_t start = 0; start < out.size(); start += kBlock) {
+        const int count = static_cast<int>(std::min<size_t>(kBlock, out.size() - start));
+        const bool open = start < closedFrom || start >= closedTo;
+        leveller.setTarget(open, 1.0f);
+        leveller.process(out.data() + start, count);
+        if (!old) {
+            for (int i = 0; i < count; ++i) {
+                mic[i] = static_cast<short>(std::lrint(std::max(-1.0f, std::min(1.0f, voice[start + i])) * 32767.0f));
+            }
+            shaper.process(mic.data(), count, 1, out.data() + start, level, headset, open);
+        }
+    }
+    if (voiceLevel != nullptr) {
+        *voiceLevel = shaper.voiceLevel();
+    }
+    return out;
+}
+
+float peakOf(const Signal &s, const size_t from = 0) {
+    float maximum = 0.0f;
+    for (size_t i = from; i < s.size(); ++i) {
+        maximum = std::max(maximum, std::fabs(s[i]));
+    }
+    return maximum;
+}
+
+// What a listener's PRC-343 makes of the talker's voice with the band: round trip, voice + game sound, the radio
+Signal throughRadio(const Signal &voice, const Signal &band) {
+    Signal voiceOut, gameOut;
+    backgroundRoundTrip(voice, band, voiceOut, gameOut);
+    for (size_t i = 0; i < voiceOut.size(); ++i) {
+        voiceOut[i] += gameOut[i];
+    }
+    using tre::dsp::RadioModel;
+    return radioWith(voiceOut, 1.0f, radios(RadioModel::prc343, RadioModel::prc343, true), false);
+}
+
+void testBackgroundLevel() {
+    std::printf("\n-- radio background level (follows the talker's voice, headset noise-cancelling)\n");
+    tre::dsp::Rng rng(23);
+    constexpr float kSeconds = 8.0f;
+    const size_t skip = static_cast<size_t>(1.5f * kSampleRate); // voice level learned, floor found
+    std::vector<bool> voiced;
+    const Signal loud = speechLike(kSeconds, 0.5f, &voiced);
+    Signal quiet = loud;
+    for (float &x : quiet) {
+        x *= 0.2f; // 14 dB quieter microphone (or TeamSpeak's AGC off)
+    }
+    const std::vector<bool> pauses = quietMask(voiced);
+    const size_t frames = static_cast<size_t>(kSeconds * kSampleRate);
+    const Signal rotor = rotorSound(frames, 0.1f, rng);
+    const Signal gunfire = gunfireSound(frames, 0.25f, rng);
+    const Signal ambience = bandNoise(rotor.size(), 0.004f, rng);
+    auto speechDb = [&](const Signal &v) { return db(maskedRms(v, voiced, true, skip)); };
+    auto talkDb = [&](const Signal &g) { return db(maskedRms(g, voiced, true, skip)); };
+    auto pauseDb = [&](const Signal &g) { return db(maskedRms(g, pauses, true, skip)); };
+
+    // 1. Voice-to-background gap over rotor noise: the same for a quiet and a loud microphone, and clear
+    const float gapOldLoud = speechDb(loud) - talkDb(shapeBackground(loud, rotor, true));
+    const float gapOldQuiet = speechDb(quiet) - talkDb(shapeBackground(quiet, rotor, true));
+    const Signal newLoud = shapeBackground(loud, rotor, false);
+    float learnedQuiet = 0.0f, learnedLoud = 0.0f;
+    const Signal newQuiet = shapeBackground(quiet, rotor, false, 0.5f, false, &learnedQuiet);
+    shapeBackground(loud, rotor, false, 0.5f, false, &learnedLoud);
+    std::printf("   learned voice level: loud %.1f dBFS (speech rms %.1f), quiet %.1f dBFS (speech rms %.1f)\n", db(learnedLoud), speechDb(loud),
+        db(learnedQuiet), speechDb(quiet));
+    const float gapLoud = speechDb(loud) - talkDb(newLoud);
+    const float gapQuiet = speechDb(quiet) - talkDb(newQuiet);
+    std::printf("   rotor, voice minus background while speaking: TRE 1.1.0 loud mic %.1f dB, quiet mic %.1f dB; now %.1f dB, %.1f dB\n",
+        gapOldLoud, gapOldQuiet, gapLoud, gapQuiet);
+    check(std::fabs(gapLoud - gapQuiet) < 2.0f, "quiet and loud microphones get the same voice-to-background balance",
+        fmt("loud %.1f dB, quiet %.1f dB (was %.1f / %.1f)", gapLoud, gapQuiet, gapOldLoud, gapOldQuiet));
+    check(std::min(gapQuiet, gapLoud) >= 12.0f && std::max(gapQuiet, gapLoud) <= 20.0f,
+        "rotor noise while speaking: about 10 dB under the voice plus 6 dB ducking (blade slap on top)", fmt("%.1f / %.1f dB", gapLoud, gapQuiet));
+    // Ducking: speaking for 3 s, then silent for 3 s (button held, or talking stopped)
+    Signal talkThenSilent = loud;
+    std::fill(talkThenSilent.begin() + static_cast<std::ptrdiff_t>(3.0f * kSampleRate), talkThenSilent.begin() + static_cast<std::ptrdiff_t>(6.0f * kSampleRate), 0.0f);
+    const Signal ducked = shapeBackground(talkThenSilent, rotor, false);
+    const size_t s2 = static_cast<size_t>(2.0f * kSampleRate), s3 = static_cast<size_t>(3.0f * kSampleRate);
+    const size_t s4 = static_cast<size_t>(4.0f * kSampleRate), s6 = static_cast<size_t>(6.0f * kSampleRate);
+    const float duck = db(rms(ducked, s4, s6)) - db(rms(ducked, s2, s3));
+    check(duck > 4.5f && duck < 7.5f, "silent with the button held: the background comes back (6 dB ducking only while speaking)", fmt("%.1f dB", duck));
+
+    // 2. Gunfire keeps its punch: shots come up to about 6 dB under the voice's peaks between words
+    {
+        const Signal oldShots = shapeBackground(talkThenSilent, gunfire, true);
+        const Signal newShots = shapeBackground(talkThenSilent, gunfire, false);
+        const Signal shotsSpeaking = shapeBackground(loud, gunfire, false);
+        const float voicePeak = db(peakOf(loud, skip));
+        const float shotNew = db(peakOf(Signal(newShots.begin() + static_cast<std::ptrdiff_t>(s4), newShots.begin() + static_cast<std::ptrdiff_t>(s6))));
+        const float shotOld = db(peakOf(Signal(oldShots.begin() + static_cast<std::ptrdiff_t>(s4), oldShots.begin() + static_cast<std::ptrdiff_t>(s6))));
+        const float shotTalking = db(peakOf(shotsSpeaking, skip));
+        std::printf("   gunfire peaks, not speaking: TRE 1.1.0 %.1f dBFS, now %.1f dBFS; while speaking now %.1f dBFS (voice peak %.1f dBFS)\n",
+            shotOld, shotNew, shotTalking, voicePeak);
+        check(shotNew > voicePeak - 10.0f && shotNew <= voicePeak - 4.0f, "gunfire when not speaking: loud, a little under the voice's peaks",
+            fmt("shots %.1f dB vs voice peak", shotNew - voicePeak));
+        check(shotTalking < voicePeak - 8.0f, "gunfire while speaking stays under the words", fmt("shots %.1f dB vs voice peak", shotTalking - voicePeak));
+        check(shotOld - shotNew < 3.0f, "gunfire keeps its punch for a loud talker (at most 3 dB quieter than TRE 1.1.0)",
+            fmt("%.1f dB quieter", shotOld - shotNew));
+    }
+
+    // 3. Quiet surroundings are left alone between words
+    {
+        const Signal before = shapeBackground(talkThenSilent, ambience, true);
+        const Signal after = shapeBackground(talkThenSilent, ambience, false);
+        const float b = db(rms(before, s4, s6)), a = db(rms(after, s4, s6));
+        check(std::fabs(b - a) < 1.0f, "quiet surroundings when not speaking: unchanged", fmt("%.1f dB -> %.1f dB", b, a));
+    }
+
+    // 4. Headset (crew on the intercom): rotor drone down, gunfire through
+    {
+        const Signal plain = shapeBackground(loud, rotor, false, 0.5f, false);
+        const Signal headset = shapeBackground(loud, rotor, false, 0.5f, true);
+        const float cut = talkDb(plain) - talkDb(headset);
+        check(cut >= 6.0f && cut <= 12.5f, "headset: steady rotor noise turned down (still audible)", fmt("%.1f dB", cut));
+        Signal fight = rotor;
+        for (size_t i = 0; i < fight.size(); ++i) {
+            fight[i] = 0.5f * rotor[i] + gunfire[i];
+        }
+        const float shotsPlain = db(peakOf(shapeBackground(loud, fight, false, 0.5f, false), skip));
+        const float shotsHeadset = db(peakOf(shapeBackground(loud, fight, false, 0.5f, true), skip));
+        check(shotsPlain - shotsHeadset < 3.0f, "headset: a door gun over the rotor still comes through", fmt("%.1f dB quieter", shotsPlain - shotsHeadset));
+        std::printf("   headset: rotor %.1f dB quieter (not speaking: %.1f dB)\n", cut,
+            db(rms(shapeBackground(talkThenSilent, rotor, false, 0.5f, false), s4, s6)) - db(rms(shapeBackground(talkThenSilent, rotor, false, 0.5f, true), s4, s6)));
+        // The gate closes for half a second (map opened) and opens again on the same rotor: the fade-out is not
+        // taken for its noise floor, the headset turns it down again within half a second (like at the start of a
+        // transmission), not only once the fade-out has left the 1.5 s floor window
+        const size_t closeAt = static_cast<size_t>(3.0f * kSampleRate), openAt = static_cast<size_t>(3.5f * kSampleRate);
+        const size_t from = static_cast<size_t>(4.0f * kSampleRate), to = static_cast<size_t>(4.8f * kSampleRate);
+        const float steady = db(rms(plain, from, to)) - db(rms(headset, from, to));
+        const float reopened = db(rms(shapeBackground(loud, rotor, false, 0.5f, false, nullptr, closeAt, openAt), from, to)) -
+            db(rms(shapeBackground(loud, rotor, false, 0.5f, true, nullptr, closeAt, openAt), from, to));
+        check(std::fabs(steady - reopened) < 2.0f, "headset: rotor turned down again right after the gate reopens",
+            fmt("%.1f dB (steady %.1f dB)", reopened, steady));
+    }
+
+    // 5. The level setting moves it all: 1 is 6 dB louder than the default 0.5
+    {
+        const float half = talkDb(shapeBackground(loud, rotor, false, 0.5f));
+        const float full = talkDb(shapeBackground(loud, rotor, false, 1.0f));
+        check(std::fabs((full - half) - 6.0f) < 1.5f, "level setting 1: 6 dB louder than the default", fmt("%.1f dB", full - half));
+    }
+
+    // 6. Understood through a PRC-343: quiet microphone over rotor noise, TRE 1.1.0 against now
+    {
+        const Signal reference = throughRadio(quiet, Signal(quiet.size(), 0.0f));
+        const float clean = intelligibility(quiet, reference, skip);
+        const float before = intelligibility(quiet, throughRadio(quiet, shapeBackground(quiet, rotor, true)), skip);
+        const float after = intelligibility(quiet, throughRadio(quiet, newQuiet), skip);
+        const float afterLoud = intelligibility(loud, throughRadio(loud, newLoud), skip);
+        std::printf("   PRC-343 intelligibility, quiet mic over rotor: no background %.2f, TRE 1.1.0 %.2f, now %.2f (loud mic now %.2f)\n",
+            clean, before, after, afterLoud);
+        check(after > before + 0.1f, "a quiet talker over rotor noise is much easier to understand", fmt("%.2f -> %.2f", before, after));
+        check(std::fabs(after - afterLoud) < 0.05f, "quiet and loud microphones are understood equally well", fmt("%.2f vs %.2f", after, afterLoud));
+        check(clean - after < 0.15f, "the background costs little intelligibility", fmt("%.2f of %.2f", after, clean));
+    }
+
+    // 7. A quiet microphone from the first word, and a talker who was much louder before: speech more than 20 dB under
+    //    the learned level is still learned (it used to be taken for noise: the background stayed over the voice)
+    {
+        auto scaledTo = [&](const Signal &v, const float targetDb) {
+            Signal s = v;
+            const float k = std::pow(10.0f, (targetDb - speechDb(v)) / 20.0f);
+            for (float &x : s) {
+                x *= k;
+            }
+            return s;
+        };
+        // One shaper for a whole session; learned voice level after each part
+        auto session = [&](const std::vector<const Signal *> &parts, const Signal &game, Signal &out, std::vector<float> &learned,
+                           const float txSeconds = 0.0f) {
+            tre::dsp::BackgroundLeveller leveller;
+            tre::dsp::BackgroundShaper shaper;
+            leveller.setTarget(true, 1.0f);
+            constexpr int kBlock = 480;
+            std::vector<short> mic(kBlock);
+            out.clear();
+            learned.clear();
+            size_t at = 0;
+            for (const Signal *part : parts) {
+                for (size_t start = 0; start + kBlock <= part->size(); start += kBlock, at += kBlock) {
+                    if (txSeconds > 0.0f && at > 0 && at % static_cast<size_t>(txSeconds * kSampleRate) == 0) {
+                        shaper.restart();
+                    }
+                    Signal block(game.begin() + static_cast<std::ptrdiff_t>(at % (game.size() - kBlock)),
+                        game.begin() + static_cast<std::ptrdiff_t>(at % (game.size() - kBlock) + kBlock));
+                    leveller.process(block.data(), kBlock);
+                    for (int i = 0; i < kBlock; ++i) {
+                        mic[i] = static_cast<short>(std::lrint(std::max(-1.0f, std::min(1.0f, (*part)[start + i])) * 32767.0f));
+                    }
+                    shaper.process(mic.data(), kBlock, 1, block.data(), 0.5f, false);
+                    out.insert(out.end(), block.begin(), block.end());
+                }
+                learned.push_back(db(shaper.voiceLevel()));
+            }
+        };
+        Signal out;
+        std::vector<float> learned;
+        for (const float micDb : { -45.0f, -47.0f }) {
+            const Signal soft = scaledTo(loud, micDb);
+            session({ &soft }, rotor, out, learned);
+            const float gap = speechDb(soft) - talkDb(out);
+            check(std::fabs(learned[0] - micDb) < 3.0f, "quiet microphone from the first word: its level is learned",
+                fmt("%.1f dBFS speech, learned %.1f dBFS", micDb, learned[0]));
+            // The learned level stops at -45 dBFS (the shaper's limit): a quieter microphone keeps the background
+            // that much less far under it
+            const float belowLimit = std::max(0.0f, -45.0f - micDb);
+            check(std::fabs(gap + belowLimit - gapLoud) < 2.0f && gap >= 12.0f,
+                "quiet microphone from the first word: background as far under the voice as for a loud one (to the -45 dBFS limit)",
+                fmt("%.1f dB (loud mic %.1f dB)", gap, gapLoud));
+        }
+        // Loud (shouting, high gain) for a while, then 28 dB quieter, then loud again; and the same in short transmissions
+        const Signal shout = scaledTo(loud, -10.0f), soft = scaledTo(loud, -38.0f), shout2 = scaledTo(loud, -12.0f);
+        session({ &shout, &soft, &soft, &shout2 }, rotor, out, learned);
+        const size_t softEnd = 3 * loud.size();
+        const float softGap = -38.0f - db(maskedRms(Signal(out.begin() + static_cast<std::ptrdiff_t>(softEnd - loud.size() / 2), out.begin() + static_cast<std::ptrdiff_t>(softEnd)),
+            std::vector<bool>(voiced.begin() + static_cast<std::ptrdiff_t>(loud.size() / 2), voiced.end()), true, 0));
+        check(std::fabs(learned[2] + 38.0f) < 3.0f, "loud talker who gets 28 dB quieter: followed down", fmt("learned %.1f dBFS after %.0f s", learned[2], 2.0f * kSeconds));
+        check(softGap >= 12.0f, "loud talker who gets quieter: background back under the voice", fmt("%.1f dB", softGap));
+        check(std::fabs(learned[3] + 12.0f) < 2.0f, "then loud again: followed back up", fmt("learned %.1f dBFS", learned[3]));
+        session({ &shout, &soft, &soft }, rotor, out, learned, 1.5f);
+        check(std::fabs(learned[2] + 38.0f) < 3.0f, "the same in 1.5 s transmissions", fmt("learned %.1f dBFS", learned[2]));
+        session({ &shout, &soft, &soft }, rotor, out, learned, 0.25f);
+        check(std::fabs(learned[2] + 38.0f) < 3.0f, "quiet speech learned across 250 ms transmissions", fmt("learned %.1f dBFS", learned[2]));
+        // Steady noise from the microphone (hum, fan) more than 20 dB under the voice is not speech: alone for 8 s
+        // after speaking, it does not bring the threshold down to itself (noise within 20 dB of the voice was always
+        // taken for speech: unchanged)
+        tre::dsp::Rng humRng(31); // own generator: the other checks keep their random sounds
+        Signal hum = bandNoise(loud.size(), 0.0063f, humRng);
+        const float humDb = db(rms(hum)); // about -44 dBFS: over the speech gate (-50)
+        const Signal talkHum = [&] { Signal s = scaledTo(loud, -16.0f); for (size_t i = 0; i < s.size(); ++i) { s[i] += hum[i]; } return s; }();
+        session({ &talkHum, &hum }, rotor, out, learned);
+        check(std::fabs(learned[1] - learned[0]) < 0.5f, "steady microphone noise 28 dB under the voice is not learned as a quieter voice",
+            fmt("hum %.1f dBFS: %.1f -> %.1f dBFS", humDb, learned[0], learned[1]));
+        session({ &talkHum, &hum }, rotor, out, learned, 0.25f);
+        check(std::fabs(learned[1] - learned[0]) < 0.5f, "steady hum ignored across 250 ms transmissions",
+            fmt("%.1f -> %.1f dBFS", learned[0], learned[1]));
+    }
+
+    // 8. Safe: never over the limit, broken input, starts with a sensible voice level
+    {
+        Signal blast = bandNoise(rotor.size(), 0.9f, rng);
+        const Signal limited = shapeBackground(loud, blast, false, 1.0f);
+        check(peakOf(limited) <= tre::dsp::BackgroundLeveller::kPeak + 1e-6f && allFinite(limited), "never over the leveller's limit",
+            fmt("peak %.3f", peakOf(limited)));
+        tre::dsp::BackgroundShaper shaper;
+        Signal bad(480, std::numeric_limits<float>::quiet_NaN());
+        std::vector<short> mic(480, 1000);
+        shaper.process(mic.data(), 480, 1, bad.data(), std::numeric_limits<float>::quiet_NaN(), true);
+        check(allFinite(bad), "broken input does not poison the stream", "NaN in");
+        const Signal shortFire = gunfireSound(static_cast<size_t>(0.2f * kSampleRate), 0.25f, rng);
+        check(allFinite(shortFire), "a recording too short for a shot: silent gunfire, not NaN", "0.2 s");
+        check(std::fabs(tre::dsp::BackgroundShaper().voiceLevel() - tre::dsp::BackgroundShaper::kDefaultVoiceLevel) < 1e-6f,
+            "before the first word: a typical voice level", "");
+        const auto start = std::chrono::steady_clock::now();
+        for (int i = 0; i < 4; ++i) {
+            shapeBackground(loud, rotor, false, 0.5f, true);
+        }
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / 4.0;
+        check(ms < 40.0, "cheap: 8 s of audio in well under 1% of a core", fmt("%.1f ms", ms));
+    }
+}
+
+// Before/after recordings for listening: the voice with game sound, through a PRC-343, TRE 1.1.0 and now.
+// game.wav (optional, 48 kHz mono) replaces the built-in rotor sound in the rotor files.
+int renderBackgroundLevel(const std::string &voicePath, const std::string &directory, const std::string &gamePath) {
+    Signal voice;
+    if (!readWav(voicePath, voice) || voice.empty()) {
+        std::fprintf(stderr, "cannot read %s (48 kHz 16-bit PCM WAV)\n", voicePath.c_str());
+        return 1;
+    }
+    std::error_code error;
+    std::filesystem::create_directories(std::filesystem::path(directory), error);
+    if (error || !std::filesystem::is_directory(std::filesystem::path(directory), error)) {
+        std::fprintf(stderr, "cannot create %s: %s\n", directory.c_str(), error ? error.message().c_str() : "not a directory");
+        return 1;
+    }
+    float peak = peakOf(voice);
+    for (float &x : voice) {
+        x *= 0.5f / std::max(peak, 1e-6f);
+    }
+    Signal quiet = voice;
+    for (float &x : quiet) {
+        x *= 0.2f;
+    }
+    tre::dsp::Rng rng(5);
+    Signal rotor = rotorSound(voice.size(), 0.1f, rng);
+    if (!gamePath.empty()) {
+        Signal game;
+        if (!readWav(gamePath, game) || game.empty()) {
+            std::fprintf(stderr, "cannot read %s\n", gamePath.c_str());
+            return 1;
+        }
+        for (size_t i = 0; i < rotor.size(); ++i) {
+            rotor[i] = game[i % game.size()];
+        }
+    }
+    const Signal gunfire = gunfireSound(voice.size(), 0.25f, rng);
+    const Signal ambience = bandNoise(voice.size(), 0.004f, rng);
+    Signal fight(voice.size());
+    for (size_t i = 0; i < fight.size(); ++i) {
+        fight[i] = gunfire[i] + ambience[i] * 4.0f;
+    }
+    Signal doorGun(voice.size());
+    for (size_t i = 0; i < doorGun.size(); ++i) {
+        doorGun[i] = 0.5f * rotor[i] + gunfire[i];
+    }
+    bool written = true;
+    auto save = [&directory, &written](const std::string &name, Signal s) {
+        // Radio output can be quiet: same gain for every file so they compare
+        for (float &x : s) {
+            x = std::max(-1.0f, std::min(1.0f, x * 2.0f));
+        }
+        const std::string path = directory + "/" + name + ".wav";
+        if (writeWav(path, {&s})) {
+            std::printf("wrote %s\n", path.c_str());
+        } else {
+            std::fprintf(stderr, "cannot write %s\n", path.c_str());
+            written = false;
+        }
+    };
+    struct Case { const char *name; const Signal *voice; const Signal *game; bool headset; };
+    const Case cases[] = {
+        { "rotor_quietmic", &quiet, &rotor, false },
+        { "rotor_loudmic", &voice, &rotor, false },
+        { "rotor_pilot_headset", &voice, &rotor, true },
+        { "rotor_pilot_headset_quietmic", &quiet, &rotor, true },
+        { "doorgun_pilot_headset", &voice, &doorGun, true },
+        { "firefight_loudmic", &voice, &fight, false },
+        { "firefight_quietmic", &quiet, &fight, false },
+        { "quiet_surroundings", &voice, &ambience, false },
+    };
+    for (const Case &c : cases) {
+        save(std::string(c.name) + "_1old", throughRadio(*c.voice, shapeBackground(*c.voice, *c.game, true)));
+        save(std::string(c.name) + "_2new", throughRadio(*c.voice, shapeBackground(*c.voice, *c.game, false, 0.5f, c.headset)));
+    }
+    save("rotor_quietmic_3new_level1", throughRadio(quiet, shapeBackground(quiet, rotor, false, 1.0f)));
+    return written ? 0 : 1;
+}
+
 // Offline radio background for codec tests (extensions/tests/background_codec_check.py): the talker's stream from a
 // voice and a game sound recording, and the listener's split of a (codec-decoded) stream.
 int backgroundEncode(const std::string &voicePath, const std::string &gamePath, const std::string &outPath) {
@@ -2506,6 +2921,7 @@ int main(int argc, char **argv) {
         testX3DAudioPower();
         testMessages();
         testRadioBackground();
+        testBackgroundLevel();
         testPerformance();
         testDigitalRecovery();
         std::printf("\n%d of %d checks passed\n", g_checks - g_failures, g_checks);
@@ -2517,6 +2933,9 @@ int main(int argc, char **argv) {
     if (argc == 4 && std::string(argv[1]) == "render") {
         return render(argv[2], argv[3]);
     }
+    if ((argc == 4 || argc == 5) && std::string(argv[1]) == "bglevel") {
+        return renderBackgroundLevel(argv[2], argv[3], argc == 5 ? argv[4] : "");
+    }
     if (argc == 5 && std::string(argv[1]) == "bgencode") {
         return backgroundEncode(argv[2], argv[3], argv[4]);
     }
@@ -2524,6 +2943,7 @@ int main(int argc, char **argv) {
         return backgroundDecode(argv[2], argv[3], argv[4]);
     }
     std::printf("usage:\n  tre_audio_lab test\n  tre_audio_lab render <voice.wav (48 kHz 16-bit)> <output dir>\n  tre_audio_lab analyze <voice.wav>\n"
+                "  tre_audio_lab bglevel <voice.wav> <dir> [game.wav]          radio background level: before/after through a PRC-343\n"
                 "  tre_audio_lab bgencode <voice.wav> <game.wav> <stream.wav>   radio background: talker's stream\n"
                 "  tre_audio_lab bgdecode <stream.wav> <voice.wav> <game.wav>   radio background: listener's split\n");
     return 2;

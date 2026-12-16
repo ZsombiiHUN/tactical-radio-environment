@@ -19,6 +19,7 @@
 #include "RadioBackgroundData.h"
 
 #include <atomic>
+#include <cmath>
 #include <cstdint>
 #include <vector>
 
@@ -151,6 +152,95 @@ private:
     float m_targetGain = 0.0f;
     float m_gain = 0.0f;
     float m_envelope = 0.0f;
+};
+
+// Keeps the game sound under the talker's own voice (TRE 1.1.1). The leveller alone sends it at the same level for
+// everyone, so a player with a quiet microphone was buried and steady noise (rotors, engines) came out about as loud
+// as the voice. This follows each talker's voice level instead:
+//  - steady sound (wind, distant fire, engines) stays kSteadyBelowVoiceDb under the talker's average voice loudness,
+//  - short loud sounds (shots, explosions) may come up to kPeakBelowVoicePeakDb under the voice's peaks,
+//  - while the talker is speaking it is kDuckDb quieter still (held for a moment after each word, so it does not
+//    pump); between words and with the button held in silence it comes back,
+//  - headset (crew on a vehicle intercom: pilots, tank crew...): a noise-cancelling microphone. Sound at the steady
+//    noise floor (rotor, engine) is turned down by kHeadsetCutDb, sound well above it (shots, bangs, blade slap) passes.
+// The level setting moves all of these together: 0.5 (default) gives the values below, 1 is 6 dB louder.
+class BackgroundShaper {
+public:
+    static constexpr float kSteadyBelowVoiceDb = 10.0f;
+    static constexpr float kPeakBelowVoicePeakDb = 6.0f;
+    static constexpr float kDuckDb = 6.0f;
+    static constexpr float kHeadsetCutDb = 12.0f;
+    // Before the talker has said anything: a typical voice after TeamSpeak's processing (RMS, full scale 1)
+    static constexpr float kDefaultVoiceLevel = 0.1f;
+
+    BackgroundShaper() { restart(); }
+    // Start of a transmission: forget the sound of the last one, keep what was learned about the voice
+    void restart();
+    // voice: the microphone block (interleaved 16-bit, the first channel is measured). game: frames mono samples of
+    // game sound, already levelled (BackgroundLeveller), changed in place. level: the level setting (0.1-1).
+    // open: the game sound is let through (gate open, sending); while it is not, the noise floor is not measured.
+    void process(const short *voice, int frames, int channels, float *game, float level, bool headset, bool open = true);
+    // Average loudness of the talker's voice while speaking (RMS, full scale 1)
+    float voiceLevel() const { return std::pow(10.0f, m_voiceDb / 20.0f); }
+    // Typical peaks of the talker's voice (full scale 1)
+    float voicePeak() const { return std::pow(10.0f, m_voicePeakDb / 20.0f); }
+private:
+    static constexpr int kFloorParts = 8;
+    static constexpr float kNoFloor = 1e9f;
+    static constexpr int kWarmupFrames = 8;     // 80 ms after silence: 30 ms fade-in, 20 ms smoothing, margin
+    // Forget the measured noise floor (start of a transmission, the gate opening again)
+    static constexpr int kFrame = 480; // 10 ms at 48 kHz
+    static constexpr float kVoiceGate = 0.003f * 0.003f; // -50 dBFS
+    static constexpr float kGameGate = 1e-9f;
+    struct VoiceLimits {
+        float speakingPower;
+        float steadyCeiling;
+        float peakCeiling;
+    };
+    VoiceLimits voiceLimits(float scale) const;
+    bool learnVoiceFrame(float speakingPower);
+    void updateFloor();
+    float noiseFloor() const;
+    void restartFloor();
+    // Voice (learned levels are kept from one transmission to the next)
+    float m_voiceFast = 0.0f;               // power, 10 ms
+    float m_voiceDb = -20.0f;               // level while speaking, dBFS (kDefaultVoiceLevel)
+    float m_voicePeakDb = -6.0f;            // peaks while speaking, dBFS
+    float m_voiceFrame = 0.0f;              // power summed over the current 10 ms frame
+    float m_voicePeakFrame = 0.0f;
+    int m_voiceFrameSamples = 0;
+    int m_learnedFrames = 0;                // speech frames learned from (the first ones learn fast)
+    int m_speakingHold = 0;                 // samples left of "speaking"
+    // Speech quieter than the learned level by more than the speech threshold (a quiet microphone from the start, or
+    // a talker who was much louder before): the threshold comes down to it after a while, so it is learned too.
+    // Only sound that rises and falls like speech counts, not steady noise from the microphone.
+    static constexpr float kNoQuietSpeech = 0.0f; // over any learned level: the threshold follows m_voiceDb only
+    static constexpr int kMicWindow = 50;         // 10 ms frames: 0.5 s of microphone frame levels
+    float m_quietSpeechDb = kNoQuietSpeech; // level of the missed speech, dBFS
+    int m_quietSpeechFrames = 0;            // speech frames learned since the threshold came down
+    int m_missedFrames = 0;                 // speech-like frames under the threshold since the last speech
+    float m_missedPeakDb = -120.0f;         // loudest of them, dBFS
+    float m_micWindow[kMicWindow] = {};     // microphone frame levels, dBFS
+    int m_micWindowPos = 0;
+    int m_micWindowFill = 0;                // frames in the window since the transmission started
+    // Game
+    float m_gamePower = 0.0f;               // power, 20 ms
+    float m_gameEnvelope = 0.0f;            // power, 5 ms (headset: onsets)
+    float m_gameSlow = 0.0f;                // power, 100 ms (headset: onsets)
+    int m_onsetHold = 0;                    // samples left of the headset kept open for a sudden sound
+    static constexpr int kLookahead = 240;  // 5 ms: the game sound goes out this much later
+    float m_lookahead[kLookahead] = {};
+    int m_lookaheadPos = 0;
+    float m_floorMin[kFloorParts] = {};     // minimum statistics: minimum of each 190 ms part of the last 1.5 s
+    float m_floorCurrent = kNoFloor;
+    int m_floorFrames = 0;                  // 10 ms frames in the current part
+    int m_floorPart = 0;
+    int m_floorWarmup = 0;                  // 10 ms frames left before the floor is tracked again
+    bool m_gameOpen = false;                // the game sound was let through in the last block
+    float m_headsetGain = 1.0f;
+    float m_steadyGain = 1.0f;
+    float m_duckGain = 1.0f;
+    float m_peakEnvelope = 0.0f;
 };
 
 // TeamSpeak's capture thread: the game sound for one block of microphone audio, taken from the ring and levelled.

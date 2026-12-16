@@ -15,8 +15,14 @@ listening on the radio hear it through their radio's sound, so it sounds like it
   - players standing next to you hear only your voice: they hear the battlefield themselves, so there is no echo;
   - radios get your voice and the battlefield sound.
 - Only while you transmit on a radio. Direct speech, intercom and Zeus are not affected.
-- Gunfire and explosions are held below your voice, so they cannot drown it out. Radios still duck the voice a little
-  on loud bangs, like a real radio's audio compressor does.
+- The background follows how loud **you** speak, so a quiet microphone and a loud one get the same balance:
+  - steady noise (engines, rotors, wind) stays about 10 dB under your voice;
+  - while you speak it is turned down a further 6 dB, and comes back up in your pauses;
+  - gunfire and explosions keep their punch but stay a little under your voice's peaks, so they cannot drown it out.
+    Radios still duck the voice a little on loud bangs, like a real radio's audio compressor does.
+- **Vehicle crew on the intercom** (pilots, drivers, gunners; not passengers in firing-from-vehicle seats) talk through
+  a noise-cancelling headset: the steady engine and rotor noise is turned down about 12 dB more. Sudden sounds such as
+  a door gun firing still come through.
 - Your own volume settings, earplugs and ACE hearing damage do not change how loud your background goes out:
   TRE makes up for them.
 
@@ -60,7 +66,7 @@ In **Options → Addon Options → TRE** (set by the server or mission, the same
 | Setting | Default | What it does |
 |---|:---:|---|
 | Battlefield sound on the radio | On | Turns the feature on or off. |
-| Battlefield sound on the radio: level | 0.5 | How loud the background goes out next to the voice. |
+| Battlefield sound on the radio: level | 0.5 | How loud the background goes out next to your voice. 1 is 6 dB louder, 0.25 is 6 dB quieter. |
 
 ## Troubleshooting
 
