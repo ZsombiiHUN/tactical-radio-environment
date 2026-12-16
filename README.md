@@ -220,6 +220,8 @@ All settings are in **Options → Addon Options → TRE**.
 | 3D headphone intensity | 100% | Each player | Blends stereo panning and HRTF. |
 | Radio noise level | 100% | Each player | Adjusts static and crackle independently of voice. |
 | Radio sidetone | 0% | Each player | Plays a filtered copy of your microphone locally in the selected radio ear during PTT. |
+| Allow radio speaker names | Off | Server | Permits a speaker list for decoded radio traffic. |
+| Show radio speaker names | Off | Each player | Shows radio, channel and name. Choose left or right under Radio speaker position. Full-duplex and spectator overrides are excluded. |
 | Enhanced Audio | On | Each player | Realistic radio voice, muffling walls, distance and facing. Off gives the ACRE2 sound. |
 | 3D Headphone Audio | On | Each player | HRTF placement and room sound. Turn it off for loudspeakers or surround sound. |
 | Unconscious players cannot speak | On | Server | Mutes unconscious players. |

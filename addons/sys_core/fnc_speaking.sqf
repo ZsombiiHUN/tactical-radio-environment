@@ -29,6 +29,8 @@ private _radioParamsSorted = [[],[]];
 #endif
 
 private _sentMicRadios = [];
+private _showNames = GVAR(allowTalkers) && {GVAR(showTalkers)};
+private _talkers = [];
 if (GVAR(keyedMicRadios) isNotEqualTo []) then {
 
     #ifdef ENABLE_PERFORMANCE_COUNTERS
@@ -135,7 +137,8 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                 // if (!GVAR(speaking_cache_valid)) then {
                 private _sourceRadios = _sources select _forEachIndex;
                 private _hearableRadios = [_recRadio, "handleMultipleTransmissions", _sourceRadios] call EFUNC(sys_data,transEvent);
-                if (GVAR(fullDuplex) || {(toLower _recRadio) in ACRE_SPECTATOR_RADIOS}) then {
+                private _bypass = GVAR(fullDuplex) || {(toLower _recRadio) in ACRE_SPECTATOR_RADIOS};
+                if (_bypass) then {
                     _hearableRadios = _sourceRadios;
                 };
                 // HASH_SET(GVAR(coreCache),_recRadio + "hmt_cache",_hearableRadios);
@@ -200,6 +203,12 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                             TRACE_3("volume (normal)",_params select 0,_headsetVolume,_volumeModifier);
                         };
                         _params set [1, _signalData select 0];
+                        if (_showNames && {!_bypass} && {(_params select 0) > 0} && {(_params select 1) > 0}
+                            && {!isNull _unit} && {!IS_MUTED(_unit)} && {[_unit] call FUNC(canUnderstand)}) then {
+                            private _channel = [_recRadio] call EFUNC(api,getRadioChannel);
+                            private _model = getText (configFile >> "CfgWeapons" >> _recRadio >> "displayName");
+                            _talkers pushBackUnique format ["%1  CH %2   %3", _model, _channel, name _unit];
+                        };
                         _speakingRadios pushBack _params;
                     };
                 } forEach _hearableRadios;
@@ -297,3 +306,27 @@ if (ACRE_IS_SPECTATOR) then {
 #endif
 
 GVAR(speaking_cache_valid) = true;
+
+// Use a plain text control. Player names never become markup.
+disableSerialization;
+private _ctrl = uiNamespace getVariable [QGVAR(talkerControl), controlNull];
+if (!_showNames && {isNull _ctrl}) exitWith {};
+if (_talkers isEqualTo []) then {
+    if (!isNull _ctrl) then {ctrlDelete _ctrl};
+} else {
+    if (isNull _ctrl) then {
+        _ctrl = (findDisplay 46) ctrlCreate ["RscStructuredText", -1];
+        uiNamespace setVariable [QGVAR(talkerControl), _ctrl];
+        _ctrl ctrlSetBackgroundColor [0, 0, 0, 0.45];
+    };
+    private _width = 0.36 * safeZoneW;
+    private _xPos = safeZoneX + 0.02 * safeZoneW + GVAR(talkerPosition) * (0.96 * safeZoneW - _width);
+    _ctrl ctrlSetPosition [_xPos, safeZoneY + 0.25 * safeZoneH, _width, 0.05 * count _talkers];
+    private _lines = [];
+    {
+        if (_forEachIndex > 0) then {_lines pushBack lineBreak};
+        _lines pushBack _x;
+    } forEach _talkers;
+    _ctrl ctrlSetStructuredText composeText _lines;
+    _ctrl ctrlCommit 0;
+};
