@@ -210,6 +210,8 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 
 ## Settings
 
+See the [TMF example and JSRS test notes](docs/wiki/user/tmf-jsrs.md) for multiplayer setup and test results.
+
 All settings are in **Options → Addon Options → TRE**.
 
 | Setting | Default | Who sets it | What it does |

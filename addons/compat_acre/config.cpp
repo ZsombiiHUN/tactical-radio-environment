@@ -61,3 +61,9 @@ class CfgPatches {
 
 #include "CfgEventHandlers.hpp"
 #include "CfgVehicles.hpp"
+
+// TMF embeds these ACRE spectator controls in its spectator display.
+class tre_sys_spectator_RscRadios;
+class tre_sys_spectator_RscSpeaking;
+class acre_sys_spectator_RscRadios: tre_sys_spectator_RscRadios {};
+class acre_sys_spectator_RscSpeaking: tre_sys_spectator_RscSpeaking {};

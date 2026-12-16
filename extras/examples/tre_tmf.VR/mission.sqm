@@ -1,0 +1,147 @@
+version=54;
+class EditorData
+{
+	moveGridStep=1;
+	angleGridStep=0.2617994;
+	scaleGridStep=1;
+	autoGroupingDist=10;
+	toggles=1;
+	class ItemIDProvider
+	{
+		nextID=70;
+	};
+	class Camera
+	{
+		pos[]={3989.6064,30,3991.3909};
+		dir[]={0,-0.70710683,0.70710683};
+		up[]={0,0.70710677,0.70710677};
+		aside[]={0.99999994,0,-0};
+	};
+};
+binarizationWanted=0;
+addons[]=
+{
+    "tre_api",
+    "tmf_acre2"
+};
+class AddonsMetaData {};
+randomSeed=3229276;
+class ScenarioData { author="TRE"; };
+class CustomAttributes
+{
+    class Category0
+    {
+        name="TMF_MissionAcre2Attributes";
+        class Attribute0
+        {
+            property="TMF_AcreNetworkEnabled";
+            expression="false";
+            class Value { class data { class type { type[]={"BOOL"}; }; value=1; }; };
+        };
+        class Attribute1
+        {
+            property="TMF_AcreSettings";
+            expression="false";
+            class Value { class data {
+                class type { type[]={"STRING"}; };
+                value="[[[1],[[""ALPHA"",""Alpha group"",""ACRE_PRC152"",[],false],[""BRAVO"",""Bravo group"",""ACRE_PRC152"",[],false]]]]";
+            }; };
+        };
+        nAttributes=2;
+    };
+    nCategories=1;
+};
+class Mission
+{
+    class Intel { year=2035; month=6; day=1; hour=12; };
+    class Entities
+    {
+        items=2;
+        class Item0
+        {
+            dataType="Group";
+            class Attributes {};
+            side="West";
+            id=0;
+            class Entities
+            {
+                items=2;
+                class Item0
+                {
+                    dataType="Object";
+                    side="West";
+                    flags=6;
+                    id=1;
+                    type="B_Soldier_F";
+                    class PositionInfo { position[]={3990,5.0014,4016}; };
+                    class Attributes
+                    {
+                        isPlayable=1;
+                        isPlayer=1;
+                        description="Alpha 1";
+                        init="group this setVariable ['TMF_Channellist',[0]]; this setVariable ['tmf_assignGear_faction','TRE_Test']; this setVariable ['tmf_assignGear_role','operator']; this addBackpack 'B_AssaultPack_blk'; this unlinkItem 'ItemRadio';";
+                    };
+                };
+                class Item1
+                {
+                    dataType="Object";
+                    side="West";
+                    flags=4;
+                    id=2;
+                    type="B_Soldier_F";
+                    class PositionInfo { position[]={3990,5.0014,4012}; };
+                    class Attributes
+                    {
+                        isPlayable=1;
+                        isPlayer=0;
+                        description="Alpha 2";
+                        init="group this setVariable ['TMF_Channellist',[0]]; this setVariable ['tmf_assignGear_faction','TRE_Test']; this setVariable ['tmf_assignGear_role','operator']; this addBackpack 'B_AssaultPack_blk'; this unlinkItem 'ItemRadio';";
+                    };
+                };
+            };
+        };
+        class Item1
+        {
+            dataType="Group";
+            class Attributes {};
+            side="West";
+            id=3;
+            class Entities
+            {
+                items=2;
+                class Item0
+                {
+                    dataType="Object";
+                    side="West";
+                    flags=6;
+                    id=4;
+                    type="B_Soldier_F";
+                    class PositionInfo { position[]={4000,5.0014,4016}; };
+                    class Attributes
+                    {
+                        isPlayable=1;
+                        isPlayer=0;
+                        description="Bravo 1";
+                        init="group this setVariable ['TMF_Channellist',[1]]; this setVariable ['tmf_assignGear_faction','TRE_Test']; this setVariable ['tmf_assignGear_role','operator']; this addBackpack 'B_AssaultPack_blk'; this unlinkItem 'ItemRadio';";
+                    };
+                };
+                class Item1
+                {
+                    dataType="Object";
+                    side="West";
+                    flags=4;
+                    id=5;
+                    type="B_Soldier_F";
+                    class PositionInfo { position[]={4000,5.0014,4012}; };
+                    class Attributes
+                    {
+                        isPlayable=1;
+                        isPlayer=0;
+                        description="Bravo 2";
+                        init="group this setVariable ['TMF_Channellist',[1]]; this setVariable ['tmf_assignGear_faction','TRE_Test']; this setVariable ['tmf_assignGear_role','operator']; this addBackpack 'B_AssaultPack_blk'; this unlinkItem 'ItemRadio';";
+                    };
+                };
+            };
+        };
+    };
+};
