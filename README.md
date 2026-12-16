@@ -214,6 +214,8 @@ All settings are in **Options → Addon Options → TRE**.
 
 | Setting | Default | Who sets it | What it does |
 |---|:---:|---|---|
+| Allow radio speaker names | Off | Server | Permits a speaker list for decoded radio traffic. |
+| Show radio speaker names | Off | Each player | Shows radio, channel and name. Choose left or right under Radio speaker position. Full-duplex and spectator overrides are excluded. |
 | Enhanced Audio | On | Each player | Realistic radio voice, muffling walls, distance and facing. Off gives the ACRE2 sound. |
 | 3D Headphone Audio | On | Each player | HRTF placement and room sound. Turn it off for loudspeakers or surround sound. |
 | Unconscious players cannot speak | On | Server | Mutes unconscious players. |

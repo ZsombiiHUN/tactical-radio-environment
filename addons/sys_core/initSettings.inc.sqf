@@ -254,3 +254,7 @@
     true, // Global: forced the same for everyone, set by the server/mission
     {}
 ] call CBA_fnc_addSetting;
+
+[QGVAR(allowTalkers), "CHECKBOX", "Allow radio speaker names", "TRE", false, 1] call CBA_fnc_addSetting;
+[QGVAR(showTalkers), "CHECKBOX", "Show radio speaker names", "TRE", false] call CBA_fnc_addSetting;
+[QGVAR(talkerPosition), "LIST", "Radio speaker position", "TRE", [[0, 1], ["Left", "Right"], 1]] call CBA_fnc_addSetting;
