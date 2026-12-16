@@ -22,7 +22,7 @@
 params ["_command", "_params", ["_threaded", false], ["_callBack",{}], ["_callBackArgs",[]]];
 
 if (_threaded isEqualTo 2) exitWith {
-    // callExtensionArgs has a max execution time of 1000ms, so cannot be used for some calls (like init)
+    // callExtensionArgs has a max execution time of 1000ms
     // need to be sure callExtension will parse arg array into an expected format
 #ifdef USE_DEBUG_EXTENSIONS
     ("tre_dynload" callExtension ["calla", ["z\tre\tre_x64.dll", _command] + _params]) params ["_msg", "_index"];

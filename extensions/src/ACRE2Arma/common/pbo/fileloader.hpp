@@ -37,12 +37,6 @@ namespace acre {
 
             };
 
-            //@TODO: yea this is not the best way to do this...
-            //Initialize the fileloader before threads start eating it.
-            void poke() {
-                return;
-            }
-
             bool get_file(std::string path_, std::string _extension, file_entry_p &entry_) {
                 std::string working_path = path_;
                 // remove leading slash

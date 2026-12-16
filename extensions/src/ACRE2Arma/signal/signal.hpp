@@ -366,11 +366,16 @@ namespace acre {
             }
 
             bool load_antenna(const arguments &args_, std::string &result) {
-                if (acre::signal::antenna_library::get().load_antenna(args_.as_string(0), args_.as_string(1))) {
-                    result = "1";
-                    return true;
-                }
+                const auto name = args_.as_string(0);
+                const auto path = args_.as_string(1);
                 result = "0";
+                if (name.empty() || path.empty()) return true;
+                acre::controller::get().enqueue_startup([name, path] {
+                    if (!acre::signal::antenna_library::get().load_antenna(name, path)) {
+                        LOG(ERROR) << "Failed to load antenna " << name << " [" << path << "]";
+                    }
+                });
+                result = "1"; // Accepted for loading
                 return true;
             }
 

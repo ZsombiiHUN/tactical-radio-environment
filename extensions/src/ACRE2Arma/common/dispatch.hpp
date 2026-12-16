@@ -4,6 +4,7 @@
 #include <mutex>
 #include <atomic>
 #include <queue>
+#include <functional>
 
 #include "shared.hpp"
 #include "arguments.hpp"
@@ -114,56 +115,60 @@ namespace acre {
             _modules.push_back(module_);
         }
 
+        // PreStart runs before SQF installs its callback handler. These jobs
+        // survive mission resets and must finish before mission requests.
+        void enqueue_startup(std::function<void()> job) {
+            std::lock_guard<std::mutex> lock(_messages_lock);
+            _startup.push(std::move(job));
+        }
+
     protected:
         void monitor() {
             while (!_stop) {
-
-                bool empty = false;
-                {
-                    std::lock_guard<std::mutex> lock(_messages_lock);
-                    empty = _messages.empty();
+                std::unique_lock<std::mutex> lock(_messages_lock);
+                if (!_startup.empty()) {
+                    auto job = std::move(_startup.front());
+                    _startup.pop();
+                    lock.unlock();
+                    job();
+                    continue;
                 }
-                while (!empty) {
-                    if (_ready) {
-                        _messages_lock.lock();
-                        dispatch_message _message = std::move(_messages.front());
-                        _messages.pop();
-                        _messages_lock.unlock();
- 
+                if (!_ready || _messages.empty()) {
+                    lock.unlock();
+                    sleep(5);
+                    continue;
+                }
+                dispatch_message _message = std::move(_messages.front());
+                _messages.pop();
+                lock.unlock();
+
 #ifdef _DEBUG
-                            LOG(TRACE) << "dispatch[threaded]:\t[" << _message.command << "]";
-                            if (_message.args.size() > 0) {
-                                LOG(TRACE) << "\t{ " << _message.args.to_string() << " }";
-                            }
+                    LOG(TRACE) << "dispatch[threaded]:\t[" << _message.command << "]";
+                    if (_message.args.size() > 0) {
+                        LOG(TRACE) << "\t{ " << _message.args.to_string() << " }";
+                    }
 #endif
-                        std::string result_message;
-                        std::int32_t result_dummy = 0;
-                        dispatcher::call(_message.command, _message.args, result_message, result_dummy);
-                        std::stringstream ss;
-                        ss << "[" << _message.id << ",[" << result_message << "]]";
+                std::string result_message;
+                std::int32_t result_dummy = 0;
+                dispatcher::call(_message.command, _message.args, result_message, result_dummy);
+                std::stringstream ss;
+                ss << "[" << _message.id << ",[" << result_message << "]]";
 
-                        bool callback_recieved = false; // call back buffer can only hold 100 messages a frame (doubt acre will ever hit this limit)
-                        while (!_stop && !callback_recieved) {
-                            std::int32_t callback_buffer_remaining = callbackFunc("ACRE_TR", _message.command.c_str(), ss.str().c_str());
-                            // LOG(TRACE) << "sending callback [id: " << _message.id << ", buffer: " << callback_buffer_remaining << "]";
-                            if (callback_buffer_remaining > -1) {
-                                callback_recieved = true;
-                            } else {
-                                std::this_thread::sleep_for(std::chrono::milliseconds(5));
-                            }
-                        }
-
-                        {
-                            std::lock_guard<std::mutex> lock(_messages_lock);
-                            empty = _messages.empty();
-                        }
+                bool callback_received = false; // call back buffer can only hold 100 messages a frame (doubt acre will ever hit this limit)
+                while (!_stop && !callback_received) {
+                    std::int32_t callback_buffer_remaining = callbackFunc("ACRE_TR", _message.command.c_str(), ss.str().c_str());
+                    // LOG(TRACE) << "sending callback [id: " << _message.id << ", buffer: " << callback_buffer_remaining << "]";
+                    if (callback_buffer_remaining > -1) {
+                        callback_received = true;
+                    } else {
+                        std::this_thread::sleep_for(std::chrono::milliseconds(5));
                     }
                 }
-                sleep(5);
             }
         }
         std::atomic_bool                _stop;
 
+        std::queue<std::function<void()>> _startup;
         std::queue<dispatch_message>    _messages;
         std::mutex                      _messages_lock;
 
