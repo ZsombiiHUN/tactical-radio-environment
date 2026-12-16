@@ -120,7 +120,7 @@ public:
     void push(const float *samples, int count);
     // Consumer: always fills count samples (silence where there is no game sound). Returns the samples of real audio;
     // first (optional) gets the position of the first of them (see writePosition).
-    int pop(float *out, int count, uint32_t *first = nullptr);
+    int pop(float *out, int count, uint32_t *first = nullptr, int primeSamples = kTargetLatency);
     // Consumer: forget what is buffered (start of a transmission: no stale audio).
     void flush();
     int available() const;

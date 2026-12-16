@@ -13,6 +13,10 @@ acre::Result CAcreSettings::save(std::string filename) {
     }
     iniFile << "[tre]\n";
     iniFile << "lastVersion = " << ACRE_VERSION << ";\n";
+    iniFile << "roomStrength = " << roomStrength.load() << ";\n";
+    iniFile << "hrtfStrength = " << hrtfStrength.load() << ";\n";
+    iniFile << "radioNoiseLevel = " << radioNoiseLevel.load() << ";\n";
+    iniFile << "sidetone = " << sidetone.load() << ";\n";
     iniFile << "globalVolume = " << this->m_GlobalVolume << ";\n";
     iniFile << "premixGlobalVolume = " << this->m_PremixGlobalVolume << ";\n";
     iniFile << "disableRadioNoise = " << (this->m_DisableRadioNoise ? "true" : "false") << ";\n";
@@ -41,6 +45,10 @@ acre::Result CAcreSettings::load(std::string filename) {
     }
 
     this->m_LastVersion = config.Get("tre", "lastVersion", ACRE_VERSION);
+    roomStrength = tre::dsp::unitLevel(static_cast<float>(config.GetReal("tre", "roomStrength", 1.0f)));
+    hrtfStrength = tre::dsp::unitLevel(static_cast<float>(config.GetReal("tre", "hrtfStrength", 1.0f)));
+    radioNoiseLevel = tre::dsp::unitLevel(static_cast<float>(config.GetReal("tre", "radioNoiseLevel", 1.0f)));
+    sidetone = tre::dsp::unitLevel(static_cast<float>(config.GetReal("tre", "sidetone", 0.0f)));
     this->m_GlobalVolume = (float)config.GetReal("tre", "globalVolume", 1.0f);
     this->m_PremixGlobalVolume = (float)config.GetReal("tre", "premixGlobalVolume", 1.0f);
     this->m_DisableRadioNoise = config.GetBoolean("tre", "disableRadioNoise", false);

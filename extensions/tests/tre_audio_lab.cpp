@@ -7,6 +7,7 @@
 // (SpatialCues.h, including the 3D headphone audio), CFilterRadio (old ACRE2 radio sound, for comparison) and CTextMessage (message parsing).
 
 #include "AudioDsp.h"
+#include "PlayerAudio.h"
 #include "RadioVoice.h"
 #include "RadioNoise.h"
 #include "FilterRadio.h"
@@ -2941,6 +2942,33 @@ int main(int argc, char **argv) {
         testSpatial();
         testBinaural();
         testRoom();
+        {
+            using namespace tre::dsp;
+            check(sidetoneGain(0, 0, 0, 2) == 0 && sidetoneGain(1, -1, 0, 2) == .25f
+                && sidetoneGain(1, -1, 1, 2) == 0 && sidetoneGain(1, 1, 0, 2) == 0
+                && sidetoneGain(1, 1, 1, 2) == .25f && sidetoneGain(1, 1, 0, 1) == .25f, "sidetone off and ear routing", "");
+            SidetoneFilter filter;
+            BackgroundRing ring;
+            float impulse[480] = {1};
+            for (float &x : impulse) x = filter.process(x);
+            ring.push(impulse, 480);
+            check(ring.pop(impulse, 480, nullptr, 1) == 480 && impulse[0] > .2f && std::fabs(impulse[479]) < .001f,
+                "filtered sidetone available on first block", "");
+            ring.push(impulse, 480);
+            ring.flush();
+            check(ring.pop(impulse, 480, nullptr, 1) == 0 && impulse[0] == 0, "sidetone clears on release", "");
+        }
+        using namespace tre::dsp;
+        check(unitLevel(-1) == 0 && unitLevel(2) == 1 && unitLevel(NAN) == 0, "player audio inputs bounded", "");
+        check(roomLevel(.3f, 0) == 0 && roomLevel(.3f, 1) == .3f, "room endpoints", "");
+        check(blendPan(.1f, .8f, 0) == .1f && blendPan(.1f, .8f, 1) == .8f, "headphone endpoints", "");
+        {
+            RadioVoice dry, full;
+            std::vector<float> zero(4800), hiss(4800);
+            dry.process(zero.data(), 4800, .35f, RadioProfile::analog, 0.f, false);
+            full.process(hiss.data(), 4800, .35f, RadioProfile::analog, 1.f, false);
+            check(peakOf(zero) < 1e-5f && peakOf(hiss) > .001f, "FM noise endpoints", "");
+        }
         testX3DAudioPower();
         testMessages();
         testRadioBackground();

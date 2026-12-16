@@ -148,7 +148,7 @@ void BackgroundRing::flush() {
     m_primed = false;
 }
 
-int BackgroundRing::pop(float *out, const int count, uint32_t *first) {
+int BackgroundRing::pop(float *out, const int count, uint32_t *first, const int primeSamples) {
     if (out == nullptr || count <= 0) {
         return 0;
     }
@@ -163,7 +163,7 @@ int BackgroundRing::pop(float *out, const int count, uint32_t *first) {
         *first = read;
     }
     if (!m_primed) {
-        if (buffered < kTargetLatency) {
+        if (buffered < primeSamples) {
             std::memset(out, 0, sizeof(float) * static_cast<size_t>(count));
             return 0;
         }
