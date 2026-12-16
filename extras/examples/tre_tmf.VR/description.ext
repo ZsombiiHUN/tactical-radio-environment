@@ -1,0 +1,8 @@
+onLoadName = "TRE and TMF radio checks";
+class CfgLoadouts {
+    class TRE_Test {
+        class operator {
+            radios[] = {"ACRE_PRC152"};
+        };
+    };
+};

@@ -214,6 +214,8 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 
 Enhanced Audio plays a short sound when a transmission starts, chosen per radio family under Radio receive sound: Tones (default), Static or the classic click. Encrypted channels have their own sound. Radios without a configured family keep the original click.
 
+See the [TMF example and JSRS test notes](docs/wiki/user/tmf-jsrs.md) for multiplayer setup and test results.
+
 All settings are in **Options → Addon Options → TRE**.
 
 | Setting | Default | Who sets it | What it does |
