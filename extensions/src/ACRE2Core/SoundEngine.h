@@ -46,9 +46,11 @@ public:
     // The process ID of the connected game (0 when none), from the game's pipe connection.
     void setGameProcess(uint32_t processId);
     // From the game (setRadioBackground): allowed by the settings, gate open (no map, dialog, menu...), the gain of
-    // the game sound, and why the gate is closed (one word, empty when open; older mods send none). Not refreshed for
-    // kBackgroundTimeout counts as a closed gate.
-    void setRadioBackground(bool enabled, bool open, float gain, const std::string &closedReason = std::string());
+    // the game sound, and why the gate is closed (one word, empty when open; older mods send none), the level setting
+    // and whether the player is on a vehicle intercom headset (BackgroundShaper; older mods: 0.5 and no). Not
+    // refreshed for kBackgroundTimeout counts as a closed gate.
+    void setRadioBackground(bool enabled, bool open, float gain, const std::string &closedReason = std::string(),
+        float level = 0.5f, bool headset = false);
     // Allowed by the game's setting (and a game is connected)
     bool radioBackgroundEnabled() const { return m_backgroundEnabled.load(std::memory_order_acquire); }
     // True when the game sound can be sent: allowed, and the game's sound is being captured.
@@ -69,6 +71,8 @@ public:
         float peakDb = tre::dsp::BandMeter::kSilence;
         float rmsDb = tre::dsp::BandMeter::kSilence;
         std::string pausedBy; // space separated, empty when the gate never closed
+        float voiceDb = tre::dsp::BandMeter::kSilence; // the talker's average voice level the background followed
+        bool headset = false;                          // headset noise-cancelling was on at the end
     };
     BackgroundReport takeBackgroundReport();
     // Something kept the game sound out of the current band transmission for a while (shown in its report)
@@ -87,11 +91,15 @@ private:
     std::mutex m_captureControl;
     tre::dsp::BackgroundEncoder m_backgroundEncoder;
     tre::dsp::BackgroundFeed m_backgroundFeed;
+    tre::dsp::BackgroundShaper m_backgroundShaper; // TeamSpeak's capture thread only
     std::vector<float> m_backgroundScratch;
     std::atomic<uint32_t> m_gameProcess{0};
     std::atomic<bool> m_backgroundEnabled{false};
     std::atomic<bool> m_backgroundOpen{false};
     std::atomic<float> m_backgroundGain{0.0f};
+    std::atomic<float> m_backgroundLevel{0.5f};
+    std::atomic<bool> m_backgroundHeadset{false};
+    std::atomic<float> m_reportVoiceLevel{0.0f};
     std::atomic<int64_t> m_backgroundUpdated{0}; // steady clock, ms
     std::atomic<bool> m_backgroundBand{false};
     std::atomic<bool> m_backgroundRestart{false};

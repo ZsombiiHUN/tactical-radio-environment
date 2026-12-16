@@ -263,9 +263,9 @@ acre::Result CEngine::localStopSpeaking( void ) {
         // What went out: "gate open" is the share of time the game allowed it, "sound" the share with game sound
         // in it (silence in a quiet spot is normal), and what paused it
         const CSoundEngine::BackgroundReport report = this->getSoundEngine()->takeBackgroundReport();
-        LOG("Radio transmission ended: %.1f s, battlefield sound allowed %d%%, sounding %d%%, peak %.0f dBFS, rms %.0f dBFS, paused by: %s",
-            report.seconds, report.openPercent, report.soundPercent, report.peakDb, report.rmsDb,
-            report.pausedBy.empty() ? "nothing" : report.pausedBy.c_str());
+        LOG("Radio transmission ended: %.1f s, battlefield sound allowed %d%%, sounding %d%%, peak %.0f dBFS, rms %.0f dBFS, voice %.0f dBFS, headset %s, paused by: %s",
+            report.seconds, report.openPercent, report.soundPercent, report.peakDb, report.rmsDb, report.voiceDb,
+            report.headset ? "yes" : "no", report.pausedBy.empty() ? "nothing" : report.pausedBy.c_str());
     } else {
         this->getSoundEngine()->setBackgroundBand(false);
     }

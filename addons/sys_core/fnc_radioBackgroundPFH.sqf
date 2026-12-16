@@ -11,8 +11,9 @@
  * ACE's ear ringing and heartbeat need no pause: their sounds (52 Hz rumble and 8.8 kHz tone, heartbeat below 250 Hz)
  * lie outside the 250-3800 Hz band that is sent. Pausing for them closed the gate for 11 s every 3 s while a player
  * kept shooting, so nothing went out in a firefight.
- * The gain makes up for the player's own effects volume and for earplugs or hearing damage (fadeSound), so every
- * player's background goes out about as loud, times the background level setting.
+ * The gain makes up for the player's own effects volume and for earplugs or hearing damage (fadeSound), times the
+ * background level setting. The plugin then keeps the sound under the talker's own voice (BackgroundShaper): the
+ * level setting goes along for that, and whether the player is on a vehicle intercom headset (noise-cancelling).
  * Why the gate is closed goes to the plugin too (its log says what kept the background out of a transmission), and to
  * the RPT when it changes.
  *
@@ -52,7 +53,23 @@ private _open = _closed == "";
 private _played = ((getAudioOptionVolumes select 0) max 0) * (soundVolume max 0);
 private _gain = (GVAR(radioBackgroundLevel) / (_played max (1 / RADIO_BACKGROUND_MAX_GAIN))) min RADIO_BACKGROUND_MAX_GAIN;
 
-private _state = [_enabled, _open, (round (_gain * 20)) / 20, _closed];
+// On a vehicle intercom headset (pilots, tank crew...): the plugin gives them a noise-cancelling microphone, so steady
+// rotor and engine noise stays out of their transmissions. Passengers (cargo seats, even on the passenger intercom)
+// and firing from a vehicle (FFV seat) are not on a headset.
+private _vehicle = vehicle acre_player;
+private _headset = _vehicle != acre_player && {
+    private _seat = (fullCrew _vehicle) select {(_x select 0) isEqualTo acre_player};
+    _seat isNotEqualTo [] && {((_seat select 0) select 1) != "cargo"} && {!((_seat select 0) param [4, false])} && {
+        private _networks = count (_vehicle getVariable [QEGVAR(sys_intercom,intercomNames), []]);
+        private _connected = false;
+        for "_network" from 0 to _networks - 1 do {
+            if ([_vehicle, acre_player, _network] call EFUNC(sys_intercom,isInIntercom)) exitWith { _connected = true; };
+        };
+        _connected
+    }
+};
+
+private _state = [_enabled, _open, (round (_gain * 20)) / 20, _closed, GVAR(radioBackgroundLevel), [0, 1] select _headset];
 if (_state isNotEqualTo GVAR(radioBackgroundState) || {diag_tickTime >= GVAR(radioBackgroundNextSend)}) then {
     if (_closed isNotEqualTo (GVAR(radioBackgroundState) param [3, ""])) then {
         private _change = if (_open) then {"on"} else {format ["paused: %1", _closed]};

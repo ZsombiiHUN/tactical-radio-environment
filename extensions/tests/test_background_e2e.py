@@ -222,13 +222,16 @@ else:
 stream = os.path.join(work, "stream.raw")
 host.run(f"capture 3000 {stream}")
 send("stopRadioSpeaking:")
-report = wait_log(r"Radio transmission ended: ([\d.]+) s, battlefield sound allowed (\d+)%, sounding (\d+)%, peak (-?\d+) dBFS, rms (-?\d+) dBFS, paused by: (.*)", 5, mark)
+report = wait_log(r"Radio transmission ended: ([\d.]+) s, battlefield sound allowed (\d+)%, sounding (\d+)%, peak (-?\d+) dBFS, rms (-?\d+) dBFS, voice (-?\d+) dBFS, headset (yes|no), paused by: (.*)", 5, mark)
 if supported:
     check("talker log: report at the end of the transmission", report is not None, log_since(mark)[-300:])
 if report and supported:
     seconds, allowed, sounding, peak = float(report.group(1)), int(report.group(2)), int(report.group(3)), int(report.group(4))
     check("talker report: whole transmission allowed, game sound in it, nothing paused it",
-          2.5 < seconds < 3.5 and allowed >= 95 and sounding >= 80 and peak > -60 and report.group(6).strip() == "nothing", report.group(0))
+          2.5 < seconds < 3.5 and allowed >= 95 and sounding >= 80 and peak > -60 and report.group(8).strip() == "nothing", report.group(0))
+    # The gate here is set the 1.1.0 way (no level, no headset): no headset noise-cancelling
+    check("talker report: the talker's voice level, no headset when the game does not say so",
+          -60 < int(report.group(6)) < 0 and report.group(7) == "no", report.group(0))
 samples = read_raw(stream) if os.path.exists(stream) else ()
 settle = RATE // 2
 if samples and supported:
