@@ -189,6 +189,18 @@ private:
     static constexpr float kNoFloor = 1e9f;
     static constexpr int kWarmupFrames = 8;     // 80 ms after silence: 30 ms fade-in, 20 ms smoothing, margin
     // Forget the measured noise floor (start of a transmission, the gate opening again)
+    static constexpr int kFrame = 480; // 10 ms at 48 kHz
+    static constexpr float kVoiceGate = 0.003f * 0.003f; // -50 dBFS
+    static constexpr float kGameGate = 1e-9f;
+    struct VoiceLimits {
+        float speakingPower;
+        float steadyCeiling;
+        float peakCeiling;
+    };
+    VoiceLimits voiceLimits(float scale) const;
+    bool learnVoiceFrame(float speakingPower);
+    void updateFloor();
+    float noiseFloor() const;
     void restartFloor();
     // Voice (learned levels are kept from one transmission to the next)
     float m_voiceFast = 0.0f;               // power, 10 ms

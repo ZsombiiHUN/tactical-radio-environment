@@ -2703,6 +2703,8 @@ void testBackgroundLevel() {
         check(std::fabs(learned[3] + 12.0f) < 2.0f, "then loud again: followed back up", fmt("learned %.1f dBFS", learned[3]));
         session({ &shout, &soft, &soft }, rotor, out, learned, 1.5f);
         check(std::fabs(learned[2] + 38.0f) < 3.0f, "the same in 1.5 s transmissions", fmt("learned %.1f dBFS", learned[2]));
+        session({ &shout, &soft, &soft }, rotor, out, learned, 0.25f);
+        check(std::fabs(learned[2] + 38.0f) < 3.0f, "quiet speech learned across 250 ms transmissions", fmt("learned %.1f dBFS", learned[2]));
         // Steady noise from the microphone (hum, fan) more than 20 dB under the voice is not speech: alone for 8 s
         // after speaking, it does not bring the threshold down to itself (noise within 20 dB of the voice was always
         // taken for speech: unchanged)
@@ -2713,6 +2715,9 @@ void testBackgroundLevel() {
         session({ &talkHum, &hum }, rotor, out, learned);
         check(std::fabs(learned[1] - learned[0]) < 0.5f, "steady microphone noise 28 dB under the voice is not learned as a quieter voice",
             fmt("hum %.1f dBFS: %.1f -> %.1f dBFS", humDb, learned[0], learned[1]));
+        session({ &talkHum, &hum }, rotor, out, learned, 0.25f);
+        check(std::fabs(learned[1] - learned[0]) < 0.5f, "steady hum ignored across 250 ms transmissions",
+            fmt("%.1f -> %.1f dBFS", learned[0], learned[1]));
     }
 
     // 8. Safe: never over the limit, broken input, starts with a sensible voice level
