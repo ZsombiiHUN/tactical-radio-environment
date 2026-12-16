@@ -4,6 +4,7 @@ class CfgWeapons {
 
     class ACRE_BF888S: ACRE_BaseRadio {
         // TRE radio sound (microphone, voice coding, receiver and speaker), see extensions/src/ACRE2Core/RadioVoice.h
+        tre_rxSoundType = "Civil";
         tre_soundModel = 8;
         displayName = QUOTE(NAME_BF888S);
         useActionTitle = QUOTE(NAME_BF888S);

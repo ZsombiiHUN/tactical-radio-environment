@@ -278,3 +278,6 @@
 [QGVAR(allowTalkers), "CHECKBOX", "Allow radio speaker names", "TRE", false, 1] call CBA_fnc_addSetting;
 [QGVAR(showTalkers), "CHECKBOX", "Show radio speaker names", "TRE", false] call CBA_fnc_addSetting;
 [QGVAR(talkerPosition), "LIST", "Radio speaker position", "TRE", [[0, 1], ["Left", "Right"], 1]] call CBA_fnc_addSetting;
+
+[QGVAR(squelchTail), "CHECKBOX", "Analog squelch tail", "TRE", true] call CBA_fnc_addSetting;
+[QGVAR(rxSoundStyle), "LIST", "Radio receive sound", "TRE", [[0, 1, 2], ["Static", "Tones", "Classic click"], 1]] call CBA_fnc_addSetting;

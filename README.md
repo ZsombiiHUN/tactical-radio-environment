@@ -212,6 +212,8 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 
 **Ctrl+Tab** cycles normal, shout and whisper. Change the key under Configure Addons in the controls menu. Tab and scroll still adjust the same voice range continuously. The server's voice curve determines how far you carry.
 
+Enhanced Audio plays a short sound when a transmission starts, chosen per radio family under Radio receive sound: Tones (default), Static or the classic click. Encrypted channels have their own sound. Radios without a configured family keep the original click.
+
 All settings are in **Options → Addon Options → TRE**.
 
 | Setting | Default | Who sets it | What it does |
@@ -222,6 +224,8 @@ All settings are in **Options → Addon Options → TRE**.
 | Radio sidetone | 0% | Each player | Plays a filtered copy of your microphone locally in the selected radio ear during PTT. |
 | Allow radio speaker names | Off | Server | Permits a speaker list for decoded radio traffic. |
 | Show radio speaker names | Off | Each player | Shows radio, channel and name. Choose left or right under Radio speaker position. Full-duplex and spectator overrides are excluded. |
+| Analog squelch tail | On | Each player | Switch off to use a short click at the end of reception. |
+| Radio receive sound | Tones | Each player | Sound when a transmission starts. Tones: key-up tones per radio family. Static: short static bursts and clicks per radio family, a hiss and beep on encrypted channels. Classic click: the ACRE2 click. |
 | Enhanced Audio | On | Each player | Realistic radio voice, muffling walls, distance and facing. Off gives the ACRE2 sound. |
 | 3D Headphone Audio | On | Each player | HRTF placement and room sound. Turn it off for loudspeakers or surround sound. |
 | Unconscious players cannot speak | On | Server | Mutes unconscious players. |
