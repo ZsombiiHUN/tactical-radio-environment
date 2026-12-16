@@ -20,6 +20,7 @@
 params ["_unit", "_onRadio", "_radio"];
 
 if (!_onRadio ||
+    { GVAR(animateRadioLoaded) && {missionNamespace getVariable ["tsp_cba_radio", false]} } ||
     { !isNull objectParent _unit } ||
     { cameraView in GVAR(disallowedViews) } ||
     { ace_common_isReloading } ||
