@@ -85,10 +85,11 @@ class Client:
                                      env=dict(os.environ, LOCALAPPDATA=str(self.work)),
                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, text=True)
-        stack.callback(self.close)
         self.lines = queue.Queue()
         self.commands = queue.Queue()
-        threading.Thread(target=self.read, daemon=True).start()
+        self.reader = threading.Thread(target=self.read, daemon=True)
+        self.reader.start()
+        stack.callback(self.close)
         for _ in range(150):
             if self.call("connect") == 0:
                 return
@@ -134,10 +135,16 @@ class Client:
     def close(self):
         try:
             self.call("disconnect")
-            self.proc.communicate("quit\n", timeout=10)
+            # The reader owns stdout until EOF. communicate() would race it.
+            self.proc.stdin.write("quit\n")
+            self.proc.stdin.close()
+            self.proc.wait(timeout=10)
         except (OSError, subprocess.TimeoutExpired):
             self.proc.kill()
             self.proc.wait()
+        finally:
+            self.reader.join()
+            self.proc.stdout.close()
 
 
 def envelope(signal):
