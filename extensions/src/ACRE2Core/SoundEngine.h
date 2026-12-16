@@ -8,6 +8,7 @@
 
 #include "SoundMixer.h"
 #include "RadioBackground.h"
+#include "PlayerAudio.h"
 
 #include <atomic>
 #include <chrono>
@@ -80,7 +81,13 @@ public:
     // Plugin shutdown (after the game pipe and the RPC worker stopped): no capture thread or handle stays behind.
     void shutdownCapture();
     static constexpr std::chrono::milliseconds kBackgroundTimeout{5000};
+    std::atomic<int> monitorEar{0};
+    std::atomic<bool> monitoring{false};
 private:
+    tre::dsp::BackgroundRing monitorRing;
+    std::vector<float> monitorInput, monitorOutput;
+    tre::dsp::SidetoneFilter monitorFilter;
+
     // Starts or stops the capture for the current game process and setting; caller holds m_captureControl
     void applyCapture();
 

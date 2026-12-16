@@ -210,10 +210,16 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 
 ## Settings
 
+**Ctrl+Tab** cycles normal, shout and whisper. Change the key under Configure Addons in the controls menu. Tab and scroll still adjust the same voice range continuously. The server's voice curve determines how far you carry.
+
 All settings are in **Options → Addon Options → TRE**.
 
 | Setting | Default | Who sets it | What it does |
 |---|:---:|---|---|
+| Room sound strength | 100% | Each player | Scales reverb with 3D Headphone Audio enabled. |
+| 3D headphone intensity | 100% | Each player | Blends stereo panning and HRTF. |
+| Radio noise level | 100% | Each player | Adjusts static and crackle independently of voice. |
+| Radio sidetone | 0% | Each player | Plays a filtered copy of your microphone locally in the selected radio ear during PTT. |
 | Enhanced Audio | On | Each player | Realistic radio voice, muffling walls, distance and facing. Off gives the ACRE2 sound. |
 | 3D Headphone Audio | On | Each player | HRTF placement and room sound. Turn it off for loudspeakers or surround sound. |
 | Unconscious players cannot speak | On | Server | Mutes unconscious players. |

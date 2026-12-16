@@ -9,7 +9,7 @@
 #define BASE_DISTORTION_LEVEL 0.43f
 #define RADIO_BLOCK_SIZE 4096
 
-acre::Result CFilterRadio::process(short* samples, int sampleCount, int channels, acre::volume_t value, bool noise, const bool isLoudSpeaker,
+acre::Result CFilterRadio::process(short* samples, int sampleCount, int channels, acre::volume_t value, float noise, const bool isLoudSpeaker,
     const bool enhanced, const float signalModel) {
     const int total = sampleCount * channels;
     if (value <= 0.0f) {
@@ -40,7 +40,7 @@ acre::Result CFilterRadio::process(short* samples, int sampleCount, int channels
 }
 
 // The ACRE2 radio sound, kept for players who turn TRE's enhanced audio off.
-void CFilterRadio::processLegacy(float *buffer, int count, acre::volume_t value, bool noise, const bool isLoudSpeaker) {
+void CFilterRadio::processLegacy(float *buffer, int count, acre::volume_t value, float noise, const bool isLoudSpeaker) {
     float *floatPointer[1] = { buffer };
 
     // Boost it
@@ -49,8 +49,8 @@ void CFilterRadio::processLegacy(float *buffer, int count, acre::volume_t value,
     }
 
     if (noise) {
-        this->mixPinkNoise(buffer, count, value);
-        this->mixWhiteNoise(buffer, count, value);
+        this->mixPinkNoise(buffer, count, 1.25f - (1.25f - value) * noise);
+        this->mixWhiteNoise(buffer, count, 1.25f - (1.25f - value) * noise);
     }
 
     // Mix noise

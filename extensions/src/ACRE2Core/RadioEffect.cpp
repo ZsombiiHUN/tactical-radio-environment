@@ -12,7 +12,7 @@ CRadioEffect::~CRadioEffect() {
 }
 void CRadioEffect::process(short *samples, int sampleCount) {
     CAcreSettings *settings = CAcreSettings::getInstance();
-    const bool noise = !this->getParam("disableNoise") && !settings->getDisableRadioNoise();
+    const float noise = this->getParam("disableNoise") || settings->getDisableRadioNoise() ? 0.0f : settings->radioNoiseLevel.load();
     const bool isLoudSpeaker = getParam("isLoudSpeaker") > 0.0f;
     const bool enhanced = !settings->getDisableEnhancedAudio();
     // Radios of the link (tre::dsp::packRadioSetup): 0/1 from old mod versions mean a generic analog/digital radio
