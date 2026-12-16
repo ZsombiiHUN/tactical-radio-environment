@@ -143,6 +143,25 @@ if ([findDisplay 0] isNotEqualTo allDisplays) then {
         [_wrpLocation]
     ] call FUNC(callExt);
 };
+
+// Antennas load in the background (sys_antenna preStart). This threaded call is answered after every queued load.
+[
+    "antenna_status",
+    [],
+    true,
+    {
+        params ["", "_failed"];
+        if (_failed isEqualTo []) then {
+            INFO("All binary antenna data loaded");
+        } else {
+            {
+                WARNING_1("Binary antenna data for %1 could not be loaded",_x);
+            } forEach _failed;
+        };
+    },
+    []
+] call FUNC(callExt);
+
 [] call FUNC(getClientIdLoop);
 
 

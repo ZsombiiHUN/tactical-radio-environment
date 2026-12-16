@@ -24,8 +24,8 @@ namespace acre {
     bool controller::init(const arguments &_args, std::string & result) {
         if (!_initiated) {
             _initiated = true;
-            acre::pbo::fileloader::get().poke();
             add_module(std::make_shared<acre::signal::controller>());
+            enqueue_startup([] { acre::pbo::fileloader::get(); });
         }
         return true;
     }

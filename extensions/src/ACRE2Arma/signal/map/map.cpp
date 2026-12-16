@@ -184,10 +184,9 @@ acre::signal::map::map(const acre::wrp::landscape_p wrp_) {
         }
     }
 
-    _map_elevations = new float[_map_size * _map_size];
-    std::copy(wrp_->elevations.data.begin(),
-            wrp_->elevations.data.end(),
-            stdext::checked_array_iterator<float32_t *>(_map_elevations, _map_size * _map_size));
+    const size_t count = static_cast<size_t>(_map_size) * _map_size;
+    _map_elevations = new float[count]();
+    std::copy_n(wrp_->elevations.data.begin(), (std::min)(count, wrp_->elevations.data.size()), _map_elevations);
 
     if (strcmp(wrp_->filetype, "8WVR") == 0) {
         _generate_peaks(); // These WRP formats do not contain the peaks.

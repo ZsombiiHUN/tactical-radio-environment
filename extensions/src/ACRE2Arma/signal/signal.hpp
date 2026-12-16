@@ -64,6 +64,9 @@ namespace acre {
 
             std::map<std::string, std::vector<signal_map_result>> _signal_map_areas;
 
+            // Antennas that failed to load. Written and read only on the worker thread.
+            std::vector<std::string> _failed_antennas;
+
             float32_t _get_percentage(const float32_t s_, const float32_t min_, const float32_t max_) {
                 return (std::min)((std::max)(((s_ - min_) / (max_ - min_)), 0.0f), 1.0f);
             }
@@ -157,6 +160,7 @@ namespace acre {
                 acre::controller::get().add("process_jamming", std::bind(&controller::process_jamming, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("peaks", std::bind(&controller::peaks, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("load_antenna", std::bind(&controller::load_antenna, this, std::placeholders::_1, std::placeholders::_2));
+                acre::controller::get().add("antenna_status", std::bind(&controller::antenna_status, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("signal_map", std::bind(&controller::signal_map, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("signal_map_progress", std::bind(&controller::signal_map_progress, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("signal_map_get_sample_data", std::bind(&controller::signal_map_get_sample_data, this, std::placeholders::_1, std::placeholders::_2));
@@ -366,11 +370,34 @@ namespace acre {
             }
 
             bool load_antenna(const arguments &args_, std::string &result) {
-                if (acre::signal::antenna_library::get().load_antenna(args_.as_string(0), args_.as_string(1))) {
-                    result = "1";
-                    return true;
-                }
+                const auto name = args_.as_string(0);
+                const auto path = args_.as_string(1);
                 result = "0";
+                if (name.empty() || path.empty()) return true;
+                acre::controller::get().enqueue_startup([this, name, path] {
+                    if (!acre::signal::antenna_library::get().load_antenna(name, path)) {
+                        LOG(ERROR) << "Failed to load antenna " << name << " [" << path << "]";
+                        _failed_antennas.push_back(name);
+                    }
+                });
+                result = "1"; // Accepted for loading
+                return true;
+            }
+
+            // Threaded: runs after the startup queue, so every queued antenna load has finished.
+            bool antenna_status(const arguments &args_, std::string &result) {
+                std::stringstream ss;
+                ss << "[";
+                for (size_t i = 0; i < _failed_antennas.size(); ++i) {
+                    if (i > 0) ss << ",";
+                    std::string name = _failed_antennas[i];
+                    for (size_t pos = name.find('"'); pos != std::string::npos; pos = name.find('"', pos + 2)) {
+                        name.insert(pos, 1, '"');
+                    }
+                    ss << "\"" << name << "\"";
+                }
+                ss << "]";
+                result = ss.str();
                 return true;
             }
 

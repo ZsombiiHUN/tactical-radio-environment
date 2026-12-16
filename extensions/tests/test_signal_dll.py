@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 # Commands as a mission (or a broken script) could send them through callExtension. The signal commands run on the
@@ -49,11 +50,37 @@ def child(dll_path, index):
     dll.RVExtensionArgs.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.POINTER(ctypes.c_char_p), ctypes.c_int]
     dll.RVExtensionArgs.restype = ctypes.c_int
     callback_type = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p)
-    callback = callback_type(lambda name, function, data: 0)
+    callbacks = []
+    received = threading.Event()
+
+    @callback_type
+    def callback(name, function, data):
+        callbacks.append((function, data))
+        received.set()
+        return 0
     dll.RVExtensionRegisterCallback.argtypes = [callback_type]
     dll.RVExtensionRegisterCallback(callback)
     out = ctypes.create_string_buffer(10240)
+    start = time.perf_counter()
     dll.RVExtension(out, len(out), b"init:")
+    if index == -1:
+        elapsed_ms = (time.perf_counter() - start) * 1000
+        # PreStart has no SQF callback handler. Neither repeated init nor
+        # antenna loading should consume the first mission callback ID.
+        dll.RVExtension(out, len(out), b"init:")
+        dll.RVExtension(out, len(out), b"load_antenna:test,missing.aba,")
+        accepted = out.value == b"1"
+        dll.RVExtension(out, len(out), b"reset:")
+        dll.RVExtension(out, len(out), b"process_signal:")
+        # The failed antenna load is reported in the RPT through this threaded call, after the startup queue
+        dll.RVExtension(out, len(out), b"antenna_status:")
+        deadline = time.monotonic() + 10
+        while len(callbacks) < 2 and time.monotonic() < deadline:
+            received.wait(0.1)
+        dll.RVExtension(out, len(out), b"stop:")
+        print(f"result init {elapsed_ms:.2f} ms, accepted={accepted}, callbacks={callbacks!r}")
+        expected = [(b"process_signal", b"[0,[[]]]"), (b"antenna_status", b'[1,[["test"]]]')]
+        return 0 if accepted and callbacks == expected else 1
     if index < len(CALLS):
         for call in CALLS[index]:
             dll.RVExtension(out, len(out), call.encode())
@@ -77,21 +104,20 @@ def main():
     dll_path = os.path.abspath(sys.argv[1])
     # The extension writes its logs into the working directory
     log_dir = tempfile.TemporaryDirectory(prefix="tre_signal_test_")
-    for index in range(len(CALLS) + len(ARGS_CALLS)):
-        what = CALLS[index] if index < len(CALLS) else ARGS_CALLS[index - len(CALLS)]
+    for index, what in enumerate(["startup"] + CALLS + ARGS_CALLS, start=-1):
         try:
             proc = subprocess.run([sys.executable, "-I", os.path.abspath(__file__), dll_path, str(index)], capture_output=True, text=True,
                                   timeout=60, cwd=log_dir.name)
             ok = proc.returncode == 0
             results = [line for line in proc.stdout.splitlines() if line.startswith("result ")]
-            detail = results[-1] if ok and results else f"exit {proc.returncode & 0xFFFFFFFF:#x}"
+            detail = results[-1] if results else f"exit {proc.returncode & 0xFFFFFFFF:#x}"
         except subprocess.TimeoutExpired:
             ok = False
             detail = "hung"
         print(f"{'PASS' if ok else 'FAIL'} {what!r}  [{detail}]")
         failures += not ok
     log_dir.cleanup()
-    total = len(CALLS) + len(ARGS_CALLS)
+    total = 1 + len(CALLS) + len(ARGS_CALLS)
     print(f"{total - failures}/{total} passed")
     return 1 if failures else 0
 
