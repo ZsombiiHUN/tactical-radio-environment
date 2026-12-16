@@ -2749,6 +2749,29 @@ void testBackgroundLevel() {
             fmt("%.1f -> %.1f dBFS", learned[0], learned[1]));
     }
 
+    // Measure both signals at the listener. Most of the blast energy is below the radio band.
+    {
+        const Signal mic = sine(300.0f, 0.09f, 4.0f);
+        Signal game(mic.size(), 0.0f), receivedVoice, receivedGame;
+        const Signal rumble = sine(90.0f, 0.09f, 1.0f);
+        const Signal body = sine(520.0f, 0.045f, 1.0f);
+        const size_t start = static_cast<size_t>(2 * kSampleRate);
+        for (size_t i = 0; i < rumble.size(); ++i) {
+            game[start + i] = (rumble[i] + body[i]) * std::exp(-static_cast<float>(i) / (0.18f * kSampleRate));
+        }
+        backgroundRoundTrip(mic, shapeBackground(mic, game, false), receivedVoice, receivedGame);
+        auto impactDb = [&](const Signal &s) {
+            return db(rms(Signal(s.begin() + start, s.begin() + start + static_cast<size_t>(kSampleRate / 10))));
+        };
+        const float gap = impactDb(receivedGame) - impactDb(receivedVoice);
+        check(gap > 2.0f && gap < 8.0f, "blast above ongoing speech at receiver for first 100 ms", fmt("%+.1f dB", gap));
+        for (float &sample : game) {
+            sample *= 0.05f;
+        }
+        backgroundRoundTrip(mic, shapeBackground(mic, game, false), receivedVoice, receivedGame);
+        check(impactDb(receivedGame) < impactDb(receivedVoice) - 20.0f, "faint rumble stays under speech", "");
+    }
+
     // 8. Safe: never over the limit, broken input, starts with a sensible voice level
     {
         Signal blast = bandNoise(rotor.size(), 0.9f, rng);

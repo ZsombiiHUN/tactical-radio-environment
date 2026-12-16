@@ -154,11 +154,11 @@ private:
     float m_envelope = 0.0f;
 };
 
-// Keeps the game sound under the talker's own voice (TRE 1.1.1). The leveller alone sends it at the same level for
+// Balances game sound against the talker's own voice. The leveller alone sends it at the same level for
 // everyone, so a player with a quiet microphone was buried and steady noise (rotors, engines) came out about as loud
 // as the voice. This follows each talker's voice level instead:
 //  - steady sound (wind, distant fire, engines) stays kSteadyBelowVoiceDb under the talker's average voice loudness,
-//  - short loud sounds (shots, explosions) may come up to kPeakBelowVoicePeakDb under the voice's peaks,
+//  - shots stay below voice peaks, but sudden bass-heavy blasts can briefly exceed them,
 //  - while the talker is speaking it is kDuckDb quieter still (held for a moment after each word, so it does not
 //    pump); between words and with the button held in silence it comes back,
 //  - headset (crew on a vehicle intercom: pilots, tank crew...): a noise-cancelling microphone. Sound at the steady
@@ -228,6 +228,13 @@ private:
     float m_gameEnvelope = 0.0f;            // power, 5 ms (headset: onsets)
     float m_gameSlow = 0.0f;                // power, 100 ms (headset: onsets)
     int m_onsetHold = 0;                    // samples left of the headset kept open for a sudden sound
+    float m_bass = 0.0f;
+    float m_bassPower = 0.0f;
+    int m_blastWarmup = 0;
+    int m_blastHold = 0;
+    float m_blastMix = 0.0f;
+    float m_delayedBass = 0.0f;
+    float m_residualBass = 0.0f;
     static constexpr int kLookahead = 240;  // 5 ms: the game sound goes out this much later
     float m_lookahead[kLookahead] = {};
     int m_lookaheadPos = 0;
