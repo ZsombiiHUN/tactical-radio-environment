@@ -199,6 +199,18 @@ private:
     int m_voiceFrameSamples = 0;
     int m_learnedFrames = 0;                // speech frames learned from (the first ones learn fast)
     int m_speakingHold = 0;                 // samples left of "speaking"
+    // Speech quieter than the learned level by more than the speech threshold (a quiet microphone from the start, or
+    // a talker who was much louder before): the threshold comes down to it after a while, so it is learned too.
+    // Only sound that rises and falls like speech counts, not steady noise from the microphone.
+    static constexpr float kNoQuietSpeech = 0.0f; // over any learned level: the threshold follows m_voiceDb only
+    static constexpr int kMicWindow = 50;         // 10 ms frames: 0.5 s of microphone frame levels
+    float m_quietSpeechDb = kNoQuietSpeech; // level of the missed speech, dBFS
+    int m_quietSpeechFrames = 0;            // speech frames learned since the threshold came down
+    int m_missedFrames = 0;                 // speech-like frames under the threshold since the last speech
+    float m_missedPeakDb = -120.0f;         // loudest of them, dBFS
+    float m_micWindow[kMicWindow] = {};     // microphone frame levels, dBFS
+    int m_micWindowPos = 0;
+    int m_micWindowFill = 0;                // frames in the window since the transmission started
     // Game
     float m_gamePower = 0.0f;               // power, 20 ms
     float m_gameEnvelope = 0.0f;            // power, 5 ms (headset: onsets)

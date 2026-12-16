@@ -239,6 +239,10 @@ void BackgroundShaper::restart() {
     m_voicePeakFrame = 0.0f;
     m_voiceFrameSamples = 0;
     m_speakingHold = 0;
+    // The missed-speech count and the lowered threshold are kept, like the learned voice: a quiet talker who makes
+    // short transmissions is still learned. The microphone window starts again (no silence before the button).
+    m_micWindowPos = 0;
+    m_micWindowFill = 0;
     m_gamePower = 0.0f;
     m_gameEnvelope = 0.0f;
     m_gameSlow = 0.0f;
@@ -288,14 +292,23 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
     static const float kDuck = fromDb(-kDuckDb);
     static const float kHeadsetFloor = fromDb(-kHeadsetCutDb);
     // Voice levels are learned per 10 ms frame of speech, in decibels: up in about 0.2 s, down in about 1 s, so they
-    // sit near the louder part of the speech and a much quieter or louder talker is followed within seconds
+    // sit near the louder part of the speech and a much quieter or louder talker is followed within seconds (speech
+    // more than kSpeakingBelowDb under the learned level brings the threshold down first: kMissedFrames)
     static const float kLearnUp = static_cast<float>(1.0 - std::exp(-0.01 / 0.2));
     static const float kLearnDown = static_cast<float>(1.0 - std::exp(-0.01 / 1.0));
     // The first second of speech of the session: from the default to this talker quickly
     static const float kLearnFirst = static_cast<float>(1.0 - std::exp(-0.01 / 0.1));
     static constexpr int kFirstFrames = 100;
-    constexpr float kSpeakingBelowDb = 20.0f;        // within 20 dB of the voice's level is speech
+    static constexpr float kSpeakingBelowDb = 20.0f; // within 20 dB of the voice's level is speech
     constexpr float kVoiceGate = 0.003f * 0.003f;   // power: under -50 dBFS is not speech
+    // Speech missed by the threshold: a frame over the gate and kModulationDb over the quietest frame of the last
+    // 0.5 s (speech rises and falls between syllables, steady microphone noise does not). After this many of them
+    // with no speech caught in between, the threshold comes down to their level: quickly while the talker's level
+    // is still being learned for the first time, after a second of missed speech later on (not for a quieter word).
+    constexpr float kModulationDb = 6.0f;
+    constexpr int kMissedFramesFirst = 10;
+    constexpr int kMissedFrames = 100;
+    constexpr int kQuietSpeechFrames = 100;         // then 1 s of speech learned: the threshold follows the voice again
     constexpr float kGameGate = 1e-9f;              // power: silence (buffer filling, closed gate) is not the floor
     constexpr int kHold = static_cast<int>(0.2 * kRate);
     constexpr int kFrame = 480;                      // 10 ms
@@ -314,7 +327,11 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
         const float rate = m_learnedFrames < kFirstFrames ? kLearnFirst : (measured > value ? kLearnUp : kLearnDown);
         value += (measured - value) * rate;
     };
-    float speakingPower = std::pow(10.0f, (m_voiceDb - kSpeakingBelowDb) / 10.0f);
+    // Speech threshold: kSpeakingBelowDb under the learned level, or under the missed speech's level while that is lower
+    auto speakingPowerOf = [this]() {
+        return std::pow(10.0f, ((std::min)(m_voiceDb, m_quietSpeechDb) - kSpeakingBelowDb) / 10.0f);
+    };
+    float speakingPower = speakingPowerOf();
     float steadyCeiling = std::pow(10.0f, (m_voiceDb - kSteadyBelowVoiceDb) / 20.0f) * scale;
     float peakCeiling = (std::min)(std::pow(10.0f, (m_voicePeakDb - kPeakBelowVoicePeakDb) / 20.0f) * scale, BackgroundLeveller::kPeak);
     float floor = kNoFloor;
@@ -344,17 +361,46 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
 
         if (++m_voiceFrameSamples >= kFrame) {
             const float power = m_voiceFrame / static_cast<float>(kFrame);
+            const float powerDb = 10.0f * std::log10((std::max)(power, 1e-12f));
+            // Quietest frame of the last 0.5 s, before this one goes in (only once the window is full: right after
+            // the button is pressed there is nothing to compare with)
+            float recentMinDb = powerDb;
+            for (int k = 0; k < m_micWindowFill; ++k) {
+                recentMinDb = (std::min)(recentMinDb, m_micWindow[k]);
+            }
+            const bool windowFull = m_micWindowFill >= kMicWindow;
+            m_micWindow[m_micWindowPos] = powerDb;
+            m_micWindowPos = (m_micWindowPos + 1) % kMicWindow;
+            m_micWindowFill = (std::min)(m_micWindowFill + 1, kMicWindow);
             if (power > kVoiceGate && power > speakingPower) {
-                learn(m_voiceDb, 10.0f * std::log10(power));
+                learn(m_voiceDb, powerDb);
                 learn(m_voicePeakDb, 20.0f * std::log10((std::max)(m_voicePeakFrame, 1e-6f)));
                 m_voiceDb = (std::min)((std::max)(m_voiceDb, -45.0f), -6.0f);
                 if (m_learnedFrames < kFirstFrames) {
                     ++m_learnedFrames;
                 }
                 m_voicePeakDb = (std::min)((std::max)(m_voicePeakDb, m_voiceDb), 0.0f);
-                speakingPower = std::pow(10.0f, (m_voiceDb - kSpeakingBelowDb) / 10.0f);
+                m_missedFrames = 0;
+                m_missedPeakDb = -120.0f;
+                // The lowered threshold has done its job once the learned level is down to the missed speech, or
+                // after a second of speech learned (a loud talker again later is not held to the quiet threshold)
+                if (m_quietSpeechDb != kNoQuietSpeech && (m_voiceDb <= m_quietSpeechDb || ++m_quietSpeechFrames >= kQuietSpeechFrames)) {
+                    m_quietSpeechDb = kNoQuietSpeech;
+                    m_quietSpeechFrames = 0;
+                }
+                speakingPower = speakingPowerOf();
                 steadyCeiling = std::pow(10.0f, (m_voiceDb - kSteadyBelowVoiceDb) / 20.0f) * scale;
                 peakCeiling = (std::min)(std::pow(10.0f, (m_voicePeakDb - kPeakBelowVoicePeakDb) / 20.0f) * scale, BackgroundLeveller::kPeak);
+            } else if (power > kVoiceGate && windowFull && powerDb >= recentMinDb + kModulationDb) {
+                // Sounds like speech, but under the threshold
+                m_missedPeakDb = (std::max)(m_missedPeakDb, powerDb);
+                if (++m_missedFrames >= (m_learnedFrames < kFirstFrames ? kMissedFramesFirst : kMissedFrames)) {
+                    m_quietSpeechDb = m_missedPeakDb;
+                    m_quietSpeechFrames = 0;
+                    m_missedFrames = 0;
+                    m_missedPeakDb = -120.0f;
+                    speakingPower = speakingPowerOf();
+                }
             }
             m_voiceFrame = 0.0f;
             m_voicePeakFrame = 0.0f;

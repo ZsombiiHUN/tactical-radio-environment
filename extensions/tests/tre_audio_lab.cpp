@@ -2638,7 +2638,84 @@ void testBackgroundLevel() {
         check(clean - after < 0.15f, "the background costs little intelligibility", fmt("%.2f of %.2f", after, clean));
     }
 
-    // 7. Safe: never over the limit, broken input, starts with a sensible voice level
+    // 7. A quiet microphone from the first word, and a talker who was much louder before: speech more than 20 dB under
+    //    the learned level is still learned (it used to be taken for noise: the background stayed over the voice)
+    {
+        auto scaledTo = [&](const Signal &v, const float targetDb) {
+            Signal s = v;
+            const float k = std::pow(10.0f, (targetDb - speechDb(v)) / 20.0f);
+            for (float &x : s) {
+                x *= k;
+            }
+            return s;
+        };
+        // One shaper for a whole session; learned voice level after each part
+        auto session = [&](const std::vector<const Signal *> &parts, const Signal &game, Signal &out, std::vector<float> &learned,
+                           const float txSeconds = 0.0f) {
+            tre::dsp::BackgroundLeveller leveller;
+            tre::dsp::BackgroundShaper shaper;
+            leveller.setTarget(true, 1.0f);
+            constexpr int kBlock = 480;
+            std::vector<short> mic(kBlock);
+            out.clear();
+            learned.clear();
+            size_t at = 0;
+            for (const Signal *part : parts) {
+                for (size_t start = 0; start + kBlock <= part->size(); start += kBlock, at += kBlock) {
+                    if (txSeconds > 0.0f && at > 0 && at % static_cast<size_t>(txSeconds * kSampleRate) == 0) {
+                        shaper.restart();
+                    }
+                    Signal block(game.begin() + static_cast<std::ptrdiff_t>(at % (game.size() - kBlock)),
+                        game.begin() + static_cast<std::ptrdiff_t>(at % (game.size() - kBlock) + kBlock));
+                    leveller.process(block.data(), kBlock);
+                    for (int i = 0; i < kBlock; ++i) {
+                        mic[i] = static_cast<short>(std::lrint(std::max(-1.0f, std::min(1.0f, (*part)[start + i])) * 32767.0f));
+                    }
+                    shaper.process(mic.data(), kBlock, 1, block.data(), 0.5f, false);
+                    out.insert(out.end(), block.begin(), block.end());
+                }
+                learned.push_back(db(shaper.voiceLevel()));
+            }
+        };
+        Signal out;
+        std::vector<float> learned;
+        for (const float micDb : { -45.0f, -47.0f }) {
+            const Signal soft = scaledTo(loud, micDb);
+            session({ &soft }, rotor, out, learned);
+            const float gap = speechDb(soft) - talkDb(out);
+            check(std::fabs(learned[0] - micDb) < 3.0f, "quiet microphone from the first word: its level is learned",
+                fmt("%.1f dBFS speech, learned %.1f dBFS", micDb, learned[0]));
+            // The learned level stops at -45 dBFS (the shaper's limit): a quieter microphone keeps the background
+            // that much less far under it
+            const float belowLimit = std::max(0.0f, -45.0f - micDb);
+            check(std::fabs(gap + belowLimit - gapLoud) < 2.0f && gap >= 12.0f,
+                "quiet microphone from the first word: background as far under the voice as for a loud one (to the -45 dBFS limit)",
+                fmt("%.1f dB (loud mic %.1f dB)", gap, gapLoud));
+        }
+        // Loud (shouting, high gain) for a while, then 28 dB quieter, then loud again; and the same in short transmissions
+        const Signal shout = scaledTo(loud, -10.0f), soft = scaledTo(loud, -38.0f), shout2 = scaledTo(loud, -12.0f);
+        session({ &shout, &soft, &soft, &shout2 }, rotor, out, learned);
+        const size_t softEnd = 3 * loud.size();
+        const float softGap = -38.0f - db(maskedRms(Signal(out.begin() + static_cast<std::ptrdiff_t>(softEnd - loud.size() / 2), out.begin() + static_cast<std::ptrdiff_t>(softEnd)),
+            std::vector<bool>(voiced.begin() + static_cast<std::ptrdiff_t>(loud.size() / 2), voiced.end()), true, 0));
+        check(std::fabs(learned[2] + 38.0f) < 3.0f, "loud talker who gets 28 dB quieter: followed down", fmt("learned %.1f dBFS after %.0f s", learned[2], 2.0f * kSeconds));
+        check(softGap >= 12.0f, "loud talker who gets quieter: background back under the voice", fmt("%.1f dB", softGap));
+        check(std::fabs(learned[3] + 12.0f) < 2.0f, "then loud again: followed back up", fmt("learned %.1f dBFS", learned[3]));
+        session({ &shout, &soft, &soft }, rotor, out, learned, 1.5f);
+        check(std::fabs(learned[2] + 38.0f) < 3.0f, "the same in 1.5 s transmissions", fmt("learned %.1f dBFS", learned[2]));
+        // Steady noise from the microphone (hum, fan) more than 20 dB under the voice is not speech: alone for 8 s
+        // after speaking, it does not bring the threshold down to itself (noise within 20 dB of the voice was always
+        // taken for speech: unchanged)
+        tre::dsp::Rng humRng(31); // own generator: the other checks keep their random sounds
+        Signal hum = bandNoise(loud.size(), 0.0063f, humRng);
+        const float humDb = db(rms(hum)); // about -44 dBFS: over the speech gate (-50)
+        const Signal talkHum = [&] { Signal s = scaledTo(loud, -16.0f); for (size_t i = 0; i < s.size(); ++i) { s[i] += hum[i]; } return s; }();
+        session({ &talkHum, &hum }, rotor, out, learned);
+        check(std::fabs(learned[1] - learned[0]) < 0.5f, "steady microphone noise 28 dB under the voice is not learned as a quieter voice",
+            fmt("hum %.1f dBFS: %.1f -> %.1f dBFS", humDb, learned[0], learned[1]));
+    }
+
+    // 8. Safe: never over the limit, broken input, starts with a sensible voice level
     {
         Signal blast = bandNoise(rotor.size(), 0.9f, rng);
         const Signal limited = shapeBackground(loud, blast, false, 1.0f);
