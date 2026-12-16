@@ -258,6 +258,9 @@ void BackgroundShaper::restart() {
 }
 
 void BackgroundShaper::restartFloor() {
+    m_bass = m_bassPower = m_delayedBass = m_residualBass = m_blastMix = 0.0f;
+    m_blastHold = 0;
+    m_blastWarmup = kWarmupFrames * kFrame;
     for (float &minimum : m_floorMin) {
         minimum = kNoFloor;
     }
@@ -403,6 +406,8 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
     constexpr float kOverSubtract = 4.0f;           // blade slap and engine ripple count as drone too
     constexpr float kOnsetRatio = 2.5f;             // a shot's crack: the 5 ms level jumps over the 100 ms level
     constexpr int kOnsetHold = static_cast<int>(0.1 * kRate);
+    static const float kBassStep = smoothing(1.0 / (kTwoPi * 180.0));
+    constexpr int kBlastHold = static_cast<int>(0.16 * kRate);
     constexpr float kReleaseHalf = 0.99979f;         // peak envelope halves in about 70 ms
 
     const float scale = (std::isfinite(level) ? (std::min)((std::max)(level, 0.1f), 1.0f) : 0.5f) / 0.5f;
@@ -456,7 +461,8 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
 
         // Headset: noise-cancelling microphone, the drone turned down (sound near the floor, blade slap and engine
         // ripple), sudden sounds (a shot's crack, rising much faster than any slap) kept for a moment
-        if (m_gameEnvelope > kGameGate && m_gameEnvelope > kOnsetRatio * m_gameSlow) {
+        const bool onset = m_gameEnvelope > kGameGate && m_gameEnvelope > kOnsetRatio * m_gameSlow;
+        if (onset) {
             m_onsetHold = kOnsetHold;
         } else if (m_onsetHold > 0) {
             --m_onsetHold;
@@ -475,12 +481,32 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
         const float delayed = m_lookahead[m_lookaheadPos];
         m_lookahead[m_lookaheadPos] = x;
         m_lookaheadPos = (m_lookaheadPos + 1) % kLookahead;
-        x = delayed * m_steadyGain * m_headsetGain * m_duckGain;
+        // A strong bass onset distinguishes a blast from a short broadband crack.
+        // Ignore the initial capture fade-in, which also looks like a sudden onset.
+        m_bass += (x - m_bass) * kBassStep;
+        m_bassPower += (m_bass * m_bass - m_bassPower) * kGameDecision;
+        if (m_blastWarmup > 0) {
+            --m_blastWarmup;
+        } else if (open && onset && m_bassPower > 0.0001f && m_bassPower > 0.4f * m_gameEnvelope) {
+            m_blastHold = kBlastHold;
+        } else if (m_blastHold > 0) {
+            --m_blastHold;
+        }
+        m_blastMix += m_blastHold > 0 ? (1.0f - m_blastMix) * kAttackFast : -m_blastMix * kRelease50ms;
+        // Boost the part that survives the radio bandpass. Sub-bass alone would
+        // otherwise drive the limiter and leave very little at the listener.
+        m_delayedBass += (delayed - m_delayedBass) * kBassStep;
+        const float high = delayed - m_delayedBass;
+        m_residualBass += (high - m_residualBass) * kBassStep;
+        const float normal = delayed * m_steadyGain * m_headsetGain * m_duckGain;
+        const float blast = (high - m_residualBass) * 5.0f * scale;
+        x = normal + m_blastMix * (blast - normal);
 
-        // Peaks: under the voice's peaks (and never over the leveller's limit)
+        // Lift the usual -6 dB ceiling to +6 dB for blasts, keeping the absolute limit.
+        const float ceiling = (std::min)(BackgroundLeveller::kPeak, limits.peakCeiling * (1.0f + 3.0f * m_blastMix));
         m_peakEnvelope = (std::max)(std::fabs(x), m_peakEnvelope * kReleaseHalf);
-        if (m_peakEnvelope > limits.peakCeiling) {
-            x *= limits.peakCeiling / m_peakEnvelope;
+        if (m_peakEnvelope > ceiling) {
+            x *= ceiling / m_peakEnvelope;
         }
         game[i] = std::isfinite(x) ? x : 0.0f;
     }

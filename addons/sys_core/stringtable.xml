@@ -500,7 +500,7 @@
             <Turkish>Rafta Gelen Mesajları Göster</Turkish>
         </Key>
         <Key ID="STR_TRE_sys_core_radioBackgroundLevel_description">
-            <English>How loud the sound around a talker comes through on the radio. It always follows each talker's own voice: steady noise stays well under it, gunfire and explosions a little under its peaks, and it gets quieter while they speak. Crew on a vehicle intercom have noise-cancelling headsets that keep rotor and engine noise down.</English>
+            <English>How loud the sound around a talker comes through on the radio. Steady noise and gunfire get quieter during speech. Loud, bass-heavy explosions can briefly drown out the voice. Crew on a vehicle intercom have noise-cancelling headsets that keep rotor and engine noise down.</English>
         </Key>
         <Key ID="STR_TRE_sys_core_radioBackgroundLevel_displayName">
             <English>Battlefield sound on the radio: level</English>
