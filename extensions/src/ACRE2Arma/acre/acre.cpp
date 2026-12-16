@@ -89,6 +89,9 @@ void __stdcall RVExtension(char *output, int outputSize, const char *function) {
     else if (command == "signal_map") {
         _threaded = true;
     }
+    else if (command == "antenna_status") {
+        _threaded = true;
+    }
 
     acre::controller::get().call(command, _args, result_string, result_dummy, _threaded);
     if (!result_string.empty()) {

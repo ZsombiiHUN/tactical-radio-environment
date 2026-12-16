@@ -72,10 +72,15 @@ def child(dll_path, index):
         accepted = out.value == b"1"
         dll.RVExtension(out, len(out), b"reset:")
         dll.RVExtension(out, len(out), b"process_signal:")
-        received.wait(10)
+        # The failed antenna load is reported in the RPT through this threaded call, after the startup queue
+        dll.RVExtension(out, len(out), b"antenna_status:")
+        deadline = time.monotonic() + 10
+        while len(callbacks) < 2 and time.monotonic() < deadline:
+            received.wait(0.1)
         dll.RVExtension(out, len(out), b"stop:")
         print(f"result init {elapsed_ms:.2f} ms, accepted={accepted}, callbacks={callbacks!r}")
-        return 0 if accepted and callbacks == [(b"process_signal", b"[0,[[]]]")] else 1
+        expected = [(b"process_signal", b"[0,[[]]]"), (b"antenna_status", b'[1,[["test"]]]')]
+        return 0 if accepted and callbacks == expected else 1
     if index < len(CALLS):
         for call in CALLS[index]:
             dll.RVExtension(out, len(out), call.encode())
