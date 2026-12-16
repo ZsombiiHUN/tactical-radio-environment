@@ -254,3 +254,6 @@
     true, // Global: forced the same for everyone, set by the server/mission
     {}
 ] call CBA_fnc_addSetting;
+
+[QGVAR(squelchTail), "CHECKBOX", "Analog squelch tail", "TRE", true] call CBA_fnc_addSetting;
+[QGVAR(rxSoundStyle), "LIST", "Radio receive sound", "TRE", [[0, 1, 2], ["Static", "Tones", "Classic click"], 1]] call CBA_fnc_addSetting;

@@ -21,7 +21,7 @@
 params ["_radioId", "_volume"];
 
 private _sound = "Acre_GenericClickOff";
-if (EGVAR(sys_core,enhancedAudio)) then {
+if (EGVAR(sys_core,enhancedAudio) && {EGVAR(sys_core,squelchTail)}) then {
     private _channel = [_radioId, "getCurrentChannelData"] call EFUNC(sys_data,dataEvent);
     private _encryption = 0;
     if (!isNil "_channel") then {

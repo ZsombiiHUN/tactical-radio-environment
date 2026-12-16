@@ -368,7 +368,7 @@ if (_transmissionsChanged) then {
                 //diag_log "BEEP!";
                 SCRATCH_SET(_radioId,"hasBeeped",true);
                 private _volume = [_radioId, "getVolume"] call EFUNC(sys_data,dataEvent);
-                [_radioId, "Acre_GenericClickOn", [0,0,0], [0,1,0], _volume] call EFUNC(sys_radio,playRadioSound);
+                [_radioId, ([_radioId] call EFUNC(sys_radio,receiveStartSound)), [0,0,0], [0,1,0], _volume] call EFUNC(sys_radio,playRadioSound);
             };
         };
     } else {
