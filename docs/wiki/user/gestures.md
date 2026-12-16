@@ -18,3 +18,12 @@ To differentiate between using two types of radios, by default some radios will 
 There are two settings in regards to this component. You can enable/disable the overall functionality as well as prevent aim down sights.
 
 Goal of preventing aiming down sights is to model a slightly more realistic environment. When this is enabled, if you're talking on the radio, you cannot aim down your sights, this is because you're using one hand to activate the radio. You can still fire one handed from this position but it's less than accurate. Is you're already aiming down your sights when you key the radio, you will stop aiming down sights.
+
+## Animation mods
+
+TRE works with radio animation mods written for ACRE2:
+
+- **[Animate - Radio](https://steamcommunity.com/sharedfiles/filedetails/?id=3283635033)** (TSP): while its *Radio Animations* setting is on, TRE's own gestures stay off so the two don't fight over the arm. The radio it puts in the hand uses TRE's radio models.
+- **[WBK Immersive Animations](https://steamcommunity.com/sharedfiles/filedetails/?id=3165450999)**: it plays its own radio gesture only when TRE's gestures are off. Without ACE TRE's gestures never play, so WBK takes over.
+
+Mods that read ACRE2 setting names (`acre_sys_gestures_enabled`, ...) get the value of the matching TRE setting.

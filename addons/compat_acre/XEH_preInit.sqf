@@ -5,6 +5,12 @@
  * Runs after all other TRE components (see requiredAddons), so their functions exist already.
  */
 
+ADDON = false;
+
+PREP_RECOMPILE_START;
+#include "XEH_PREP.hpp"
+PREP_RECOMPILE_END;
+
 // ACRE2 itself replaces our acre_* addon aliases when both mods are loaded
 if (!isNumber (configFile >> "CfgPatches" >> "acre_main" >> "treAlias")) then {
     ERROR_WITH_TITLE("TRE","ACRE2 and TRE are both loaded. Load only one of them.");
@@ -21,3 +27,10 @@ private _count = 0;
     };
 } forEach allVariables missionNamespace;
 INFO_1("%1 ACRE2 function names linked to TRE",_count);
+
+// ACRE2 setting names (acre_sys_gestures_enabled, ...) for mods that read them; not when ACRE2 itself is loaded
+if (isNumber (configFile >> "CfgPatches" >> "acre_main" >> "treAlias")) then {
+    ["CBA_SettingChanged", LINKFUNC(settingChanged)] call CBA_fnc_addEventHandler;
+};
+
+ADDON = true;
