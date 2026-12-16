@@ -9,7 +9,10 @@
 //   capture <ms> <out.raw>       microphone blocks (10 ms, 48 kHz mono, a quiet 300 Hz hum) through the plugin's
 //                                capture hook in real time; what TeamSpeak would send goes to out.raw (16-bit)
 //   playback <client> <in.raw>   in.raw (16-bit mono 48 kHz) as voice of that client through the playback hook
-//   command <text>               a plugin command from client 2's TRE plugin
+//   command <text>               a plugin command from the peer's TRE plugin
+//   transmit / receive / drain   file-backed audio for test_duplex.py
+// With --duplex or --second after the channel metadata, report outgoing plugin
+// commands as "relay ...". --second also swaps the local and peer IDs.
 // Each command answers "done <command>" on stdout.
 #include <windows.h>
 #include <cmath>
@@ -36,8 +39,8 @@ static int g_codec = 0;
 static int g_quality = 0;
 static std::string g_listenerMeta;
 static bool g_listenerHasMeta = false;
-constexpr anyID kOwnId = 1;
-constexpr anyID kListenerId = 2;
+static anyID g_ownId = 1;
+static anyID g_listenerId = 2;
 constexpr uint64 kChannel = 7;
 
 static char *copyString(const std::string &text) {
@@ -46,7 +49,11 @@ static char *copyString(const std::string &text) {
     return copy;
 }
 static unsigned int fakeFreeMemory(void *pointer) { free(pointer); return 0; }
-static unsigned int fakeGetClientID(uint64, anyID *result) { *result = kOwnId; return 0; }
+static void relayCommand(uint64, const char *, const char *command, int, const anyID *, const char *) {
+    printf("relay %s\n", command);
+    fflush(stdout);
+}
+static unsigned int fakeGetClientID(uint64, anyID *result) { *result = g_ownId; return 0; }
 static unsigned int fakeGetChannelOfClient(uint64, anyID, uint64 *result) { *result = kChannel; return 0; }
 static unsigned int fakeGetChannelVariableAsInt(uint64, uint64 channel, size_t flag, int *result) {
     if (channel != kChannel) {
@@ -67,8 +74,8 @@ static unsigned int fakeGetChannelClientList(uint64, uint64 channel, anyID **res
         return 1;
     }
     anyID *list = static_cast<anyID *>(malloc(3 * sizeof(anyID)));
-    list[0] = kOwnId;
-    list[1] = kListenerId;
+    list[0] = g_ownId;
+    list[1] = g_listenerId;
     list[2] = 0;
     *result = list;
     return 0;
@@ -77,7 +84,7 @@ static unsigned int fakeGetClientVariableAsString(uint64, anyID client, size_t f
     if (flag != CLIENT_META_DATA) {
         return 1;
     }
-    if (client == kListenerId) {
+    if (client == g_listenerId) {
         *result = copyString(g_listenerHasMeta ? g_listenerMeta : std::string());
         return 0;
     }
@@ -94,6 +101,7 @@ typedef void (*shutdown_t)();
 typedef void (*connectStatus_t)(uint64, int, unsigned int);
 typedef void (*captured_t)(uint64, short *, int, int, int *);
 typedef void (*playback_t)(uint64, anyID, short *, int, int);
+typedef void (*mixed_t)(uint64, short *, int, int, const unsigned int *, unsigned int *);
 typedef void (*command_t)(uint64, const char *, const char *);
 typedef void (*commandV23_t)(uint64, const char *, const char *, anyID, const char *, const char *);
 
@@ -109,6 +117,7 @@ static void waitTick(const ULONGLONG start, const int block) {
 static void runCommands(HMODULE plugin, const int seconds) {
     auto captured = (captured_t) GetProcAddress(plugin, "ts3plugin_onEditCapturedVoiceDataEvent");
     auto playback = (playback_t) GetProcAddress(plugin, "ts3plugin_onEditPlaybackVoiceDataEvent");
+    auto mixed = (mixed_t) GetProcAddress(plugin, "ts3plugin_onEditMixedPlaybackVoiceDataEvent");
     auto command = (command_t) GetProcAddress(plugin, "ts3plugin_onPluginCommandEvent");
     auto commandV23 = (commandV23_t) GetProcAddress(plugin, "ts3plugin_onPluginCommandEvent_v23");
     const ULONGLONG end = GetTickCount64() + static_cast<ULONGLONG>(seconds) * 1000ULL;
@@ -123,7 +132,41 @@ static void runCommands(HMODULE plugin, const int seconds) {
         }
         char path[MAX_PATH] = {};
         int number = 0;
-        if (sscanf_s(text.c_str(), "capture %d %259s", &number, path, static_cast<unsigned>(sizeof(path))) == 2 && captured != nullptr) {
+        // Fixed filenames in each host's private working directory. Mono microphone,
+        // mono transport and stereo listener output, all signed 16-bit PCM at 48 kHz.
+        if ((text == "transmit" || text == "receive" || text == "drain") && captured && playback && mixed) {
+            const bool tx = text == "transmit";
+            const bool drain = text == "drain";
+            FILE *in = nullptr, *out = nullptr;
+            if (!drain) fopen_s(&in, tx ? "mic.raw" : "wire.raw", "rb");
+            fopen_s(&out, tx ? "wire.raw" : "speaker.raw", "wb");
+            int b = 0;
+            short block[480];
+            const ULONGLONG start = GetTickCount64();
+            while (out && (drain ? b < 25 : in && fread(block, sizeof(short), 480, in) == 480)) {
+                if (tx) {
+                    int edited = 2;
+                    captured(1, block, 480, 1, &edited);
+                    if (!(edited & 2)) memset(block, 0, sizeof(block));
+                    if (fwrite(block, sizeof(short), 480, out) != 480) break;
+                } else {
+                    if (!drain) playback(1, g_listenerId, block, 480, 1);
+                    short stereo[960] = {};
+                    const unsigned int speakers[] = {1, 2};
+                    unsigned int mask = 3;
+                    mixed(1, stereo, 480, 2, speakers, &mask);
+                    if (fwrite(stereo, sizeof(short), 960, out) != 960) break;
+                }
+                waitTick(start, b++);
+            }
+            if (in) fclose(in);
+            if (out) fclose(out);
+            if (!b) {
+                printf("error %s\n", text.c_str());
+                fflush(stdout);
+                continue;
+            }
+        } else if (sscanf_s(text.c_str(), "capture %d %259s", &number, path, static_cast<unsigned>(sizeof(path))) == 2 && captured != nullptr) {
             FILE *out = nullptr;
             fopen_s(&out, path, "wb");
             short block[480];
@@ -159,7 +202,7 @@ static void runCommands(HMODULE plugin, const int seconds) {
         } else if (text.compare(0, 8, "command ") == 0) {
             const std::string body = text.substr(8);
             if (commandV23 != nullptr) {
-                commandV23(1, "tre_win64", body.c_str(), kListenerId, "listener", "uid");
+                commandV23(1, "tre_win64", body.c_str(), g_listenerId, "listener", "uid");
             } else if (command != nullptr) {
                 command(1, "tre_win64", body.c_str());
             }
@@ -191,6 +234,13 @@ int main(int argc, char **argv) {
     funcs.getConfigPath = &stubPath;
     funcs.getPluginPath = &stubPluginPath;
     if (channel) {
+        if (argc >= 9 && (strcmp(argv[8], "--second") == 0 || strcmp(argv[8], "--duplex") == 0)) {
+            funcs.sendPluginCommand = &relayCommand;
+        }
+        if (argc >= 9 && strcmp(argv[8], "--second") == 0) {
+            g_ownId = 2;
+            g_listenerId = 1;
+        }
         g_codec = atoi(argv[5]);
         g_quality = atoi(argv[6]);
         g_listenerHasMeta = strcmp(argv[7], "-") != 0;
