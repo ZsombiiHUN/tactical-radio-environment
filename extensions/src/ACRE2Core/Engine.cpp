@@ -46,7 +46,13 @@ acre::Result CEngine::initialize(IClient *client, IServer *externalServer, std::
         std::string acrePluginLog{"tre_plugin.log"};
 #endif
         std::array<char, MAX_PATH> appDataPath{""};
+#ifdef ACRE_PIPE_SUFFIX
+        // Match the test runners' LOCALAPPDATA so they can isolate logs in a writable directory.
+        const DWORD length = GetEnvironmentVariableA("LOCALAPPDATA", appDataPath.data(), MAX_PATH);
+        if (length > 0 && length < MAX_PATH) {
+#else
         if (SUCCEEDED(SHGetFolderPath(NULL, CSIDL_LOCAL_APPDATA, NULL, 0, appDataPath.data()))) {
+#endif
             acrePluginLog = std::string(appDataPath.data()) + "\\Arma 3\\" + acrePluginLog;
         }
         g_Log = (Log *) new Log(acrePluginLog.c_str());

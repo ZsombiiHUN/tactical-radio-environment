@@ -337,7 +337,9 @@ FrameLink::State FrameLink::next(const float quality, Rng &rng) {
     ++m_frames;
     float rate = digitalFrameErrorRate(quality);
     if (m_lastErrored) {
-        rate = std::min(1.0f, rate * 1.8f); // errors come in bursts (fades)
+        // Preserve the usual burst rate, but retain at least 35% of the normal
+        // recovery chance. A true outage (rate == 1) still drops every frame.
+        rate = std::min(1.8f * rate, 0.65f + 0.35f * rate);
     }
     const bool hit = rate > 0.0f && rng.uniform() < rate;
     m_lastErrored = hit;

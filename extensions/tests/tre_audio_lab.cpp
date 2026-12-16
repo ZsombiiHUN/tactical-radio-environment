@@ -686,6 +686,35 @@ void testRadioAnalog() {
     }
 }
 
+// Keep additional voice instances after the existing audio tests. Their default RNG
+// seeds depend on construction order, including those used for analog noise.
+void testDigitalRecovery() {
+    using tre::dsp::RadioModel;
+    tre::dsp::FrameLink link;
+    tre::dsp::Rng rng(123457u);
+    int recoveries = 0;
+    bool wasMuted = false;
+    for (int i = 0; i < 1000; ++i) {
+        const auto state = link.next(0.14f, rng);
+        if (wasMuted && state == tre::dsp::FrameLink::good) {
+            ++recoveries;
+        }
+        wasMuted = state == tre::dsp::FrameLink::muted;
+    }
+    check(recoveries > 10, "steady weak signal recovers repeatedly after burst mutes", fmt("%.0f recoveries", double(recoveries)));
+
+    const Signal voice = speechLike(8.0f, 0.5f);
+    const auto prr = radios(RadioModel::prc343, RadioModel::prc343);
+    for (const auto &setup : {prr, radios(RadioModel::prc148, RadioModel::prc148, true),
+                              radios(RadioModel::prc152, RadioModel::prc152, true)}) {
+        tre::dsp::RadioVoice fading;
+        radioWith(voice, 0.14f, setup, true, false, &fading);
+        check(fading.digitalMutedFrames() > 0 && fading.digitalFrames() - fading.digitalErrorFrames() > 5,
+              "weak digital speech has both dropouts and decoded frames",
+              fmt("%.0f muted, %.0f decoded", fading.digitalMutedFrames(), fading.digitalFrames() - fading.digitalErrorFrames()));
+    }
+}
+
 void testRadioDigital() {
     std::printf("\n-- digital radio\n");
     using tre::dsp::RadioProfile;
@@ -2478,6 +2507,7 @@ int main(int argc, char **argv) {
         testMessages();
         testRadioBackground();
         testPerformance();
+        testDigitalRecovery();
         std::printf("\n%d of %d checks passed\n", g_checks - g_failures, g_checks);
         return g_failures == 0 ? 0 : 1;
     }

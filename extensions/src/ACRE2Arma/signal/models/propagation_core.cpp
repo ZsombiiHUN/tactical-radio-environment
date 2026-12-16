@@ -502,6 +502,17 @@ LinkLoss linkLoss(const Terminal &tx, const Terminal &rx, const double fMHz, con
     const double txHeight = (std::max)(tx.antennaAsl - txGround, 0.3);
     const double rxHeight = (std::max)(rx.antennaAsl - rxGround, 0.3);
 
+    // Woodland (P.833): the part of the path inside the trees around each antenna that is below the canopy, split
+    // when the trees around both ends add up to more than the whole path
+    double txDepth = (tx.clutter == Clutter::trees && txHeight < tx.clutterHeight) ? tx.coverDepth : 0.0;
+    double rxDepth = (rx.clutter == Clutter::trees && rxHeight < rx.clutterHeight) ? rx.coverDepth : 0.0;
+    if (txDepth + rxDepth > distance3d) {
+        const double scale = distance3d / (txDepth + rxDepth);
+        txDepth *= scale;
+        rxDepth *= scale;
+    }
+    loss.vegetation = vegetationLoss(fMHz, txDepth) + vegetationLoss(fMHz, rxDepth);
+
     if (distance2d >= 1.0) {
         // Long paths (P.1812 with P.2108 section 3.1): the terrain path from the top of the ground cover (10 m on open
         // ground), plus the loss of getting down to each antenna
@@ -516,28 +527,38 @@ LinkLoss linkLoss(const Terminal &tx, const Terminal &rx, const double fMHz, con
         const double ground = planeEarthLoss(fGHz, distance3d, txHeight, rxHeight) - freeSpace;
         const double obstacles = obstacleLoss(profile, txGround + txHeight, rxGround + rxHeight, fGHz) * terrainScale;
 
+        double shortLoss = ground + obstacles;
+        if (tx.prc343 && rx.prc343 && fMHz >= 2400.0 && fMHz < 2500.0 &&
+            distance2d < 150.0 && obstacles > 0.0 && loss.vegetation > 0.0) {
+            // On short wooded paths, some of the direct woodland path is bypassed by
+            // diffraction. Limit the overlap by both losses, leaving ground loss intact.
+            // Measure relief from the ground chord so changing posture cannot increase the credit.
+            double ridge = 0.0;
+            for (size_t i = 1; i + 1 < profile.h.size(); ++i) {
+                const double t = profile.d[i] / profile.d.back();
+                ridge = (std::max)(ridge, profile.h[i] - (txGround + t * (rxGround - txGround)));
+            }
+            const auto fade = [](double x) {
+                x = clampTo(x, 0.0, 1.0);
+                return 1.0 - x * x * (3.0 - 2.0 * x);
+            };
+            // Gameplay calibration for the 60 m, 6 m ridge case. No adjustment at
+            // 150 m or beyond, or for a ridge 10 m above the chord or higher.
+            const double overlap = (std::min)({18.0, 0.95 * loss.vegetation, 0.7 * obstacles});
+            shortLoss -= overlap * fade((distance2d - 60.0) / 90.0) * fade((ridge - 6.0) / 4.0);
+        }
+
         // P.2108 gives minimum path lengths for its clutter corrections (0.25 km for one end, 1 km for both ends):
         // below 250 m the lower of the two applies, from 1 km the long-path model, blended in between
         const double blend = clampTo(std::log10(distance2d / kShortPathEnd) / std::log10(kLongPathStart / kShortPathEnd), 0.0, 1.0);
-        if (ground + obstacles < raisedTerrain + cover) {
-            loss.terrain = (1.0 - blend) * (ground + obstacles) + blend * raisedTerrain;
+        if (shortLoss < raisedTerrain + cover) {
+            loss.terrain = (1.0 - blend) * shortLoss + blend * raisedTerrain;
             loss.clutter = blend * cover;
         } else {
             loss.terrain = raisedTerrain;
             loss.clutter = cover;
         }
     }
-
-    // Woodland (P.833): the part of the path inside the trees around each antenna that is below the canopy, split
-    // when the trees around both ends add up to more than the whole path
-    double txDepth = (tx.clutter == Clutter::trees && txHeight < tx.clutterHeight) ? tx.coverDepth : 0.0;
-    double rxDepth = (rx.clutter == Clutter::trees && rxHeight < rx.clutterHeight) ? rx.coverDepth : 0.0;
-    if (txDepth + rxDepth > distance3d) {
-        const double scale = distance3d / (txDepth + rxDepth);
-        txDepth *= scale;
-        rxDepth *= scale;
-    }
-    loss.vegetation = vegetationLoss(fMHz, txDepth) + vegetationLoss(fMHz, rxDepth);
 
     const double elevationDeg = std::atan2(std::fabs(dz), (std::max)(distance2d, 1.0)) * 180.0 / kPi;
     if (tx.indoor) {

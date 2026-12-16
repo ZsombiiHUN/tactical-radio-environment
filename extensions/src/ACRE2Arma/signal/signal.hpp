@@ -231,8 +231,11 @@ namespace acre {
                 const float32_t power_mW = args_.as_float(acre_signalArgument_power);
                 const float32_t scale = args_.as_float(acre_signalArgument_terrainScaling);
 
-                const tre::propagation::Terminal tx = terminal_from_args(args_, tx_pos, acre_signalArgument_txGround);
-                const tre::propagation::Terminal rx = terminal_from_args(args_, rx_pos, acre_signalArgument_rxGround);
+                auto tx = terminal_from_args(args_, tx_pos, acre_signalArgument_txGround);
+                auto rx = terminal_from_args(args_, rx_pos, acre_signalArgument_rxGround);
+                // Only the PRC-343 uses this antenna. Jammer paths never set these flags.
+                tx.prc343 = tx_antenna_name == "ACRE_2HALFINCH_UHF_TNC";
+                rx.prc343 = rx_antenna_name == "ACRE_2HALFINCH_UHF_TNC";
 
                 acre::signal::result signal_result;
                 tre::propagation::LinkLoss breakdown;
