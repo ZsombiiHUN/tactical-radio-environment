@@ -255,6 +255,26 @@
     {}
 ] call CBA_fnc_addSetting;
 
+[
+    QGVAR(roomStrength), "SLIDER", "Room sound strength", "TRE", [0, 1, 1, 2, true], false,
+    {["roomStrength", _this] call FUNC(setPluginSetting)}
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(hrtfStrength), "SLIDER", "3D headphone intensity", "TRE", [0, 1, 1, 2, true], false,
+    {["hrtfStrength", _this] call FUNC(setPluginSetting)}
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(radioNoiseLevel), "SLIDER", "Radio noise level", "TRE", [0, 1, 1, 2, true], false,
+    {["radioNoiseLevel", _this] call FUNC(setPluginSetting)}
+] call CBA_fnc_addSetting;
+
+[
+    QGVAR(sidetone), "SLIDER", "Radio sidetone", "TRE", [0, 1, 0, 2, true], false,
+    {["sidetone", _this] call FUNC(setPluginSetting)}
+] call CBA_fnc_addSetting;
+
 [QGVAR(allowTalkers), "CHECKBOX", "Allow radio speaker names", "TRE", false, 1] call CBA_fnc_addSetting;
 [QGVAR(showTalkers), "CHECKBOX", "Show radio speaker names", "TRE", false] call CBA_fnc_addSetting;
 [QGVAR(talkerPosition), "LIST", "Radio speaker position", "TRE", [[0, 1], ["Left", "Right"], 1]] call CBA_fnc_addSetting;

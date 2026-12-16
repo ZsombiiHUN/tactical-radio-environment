@@ -222,7 +222,7 @@ void FmLink::updateChannel(const float quality, Rng &rng) {
     }
 }
 
-float FmLink::process(const float x, const float quality, const bool noise, Rng &rng) {
+float FmLink::process(const float x, const float quality, const float noise, Rng &rng) {
     if (m_blockPos == 0) {
         updateChannel(quality, rng);
     }
@@ -238,7 +238,7 @@ float FmLink::process(const float x, const float quality, const bool noise, Rng 
     // Channel and discriminator
     deviation *= m_voiceGain;
     if (noise && m_clickRate > 0.0f && rng.uniform() < m_clickRate / kSampleRate) {
-        deviation += (rng.uniform() < 0.5f ? -kClickImpulse : kClickImpulse);
+        deviation += noise * (rng.uniform() < 0.5f ? -kClickImpulse : kClickImpulse);
         ++m_clickCount;
     }
 
@@ -246,11 +246,11 @@ float FmLink::process(const float x, const float quality, const bool noise, Rng 
     m_deState = kEmphasisPole * m_deState + (1.0f - kEmphasisPole) * deviation;
     float y = m_deState * kDeEmphasisNorm;
     if (noise) {
-        y += rng.bipolar() * 1.7320508f * m_hiss;
+        y += noise * rng.bipolar() * 1.7320508f * m_hiss;
         if (m_keyUp > 0) {
             // squelch opens on the carrier a moment before the receiver is fully quieted
             const float t = static_cast<float>(m_keyUp) / (0.04f * kSampleRate);
-            y += rng.bipolar() * 0.2f * t * t * t * std::min(1.0f, m_hissScale);
+            y += noise * rng.bipolar() * 0.2f * t * t * t * std::min(1.0f, m_hissScale);
             --m_keyUp;
         }
     }
@@ -767,7 +767,7 @@ void RadioVoice::reset() {
     m_speakerHigh.reset();
 }
 
-float RadioVoice::processCvsd(const float x, const float quality, const bool noise) {
+float RadioVoice::processCvsd(const float x, const float quality, const float noise) {
     if (m_cvsdFramePos == 0) {
         m_cvsdState = m_link.next(quality, m_rng);
     }
@@ -783,16 +783,16 @@ float RadioVoice::processCvsd(const float x, const float quality, const bool noi
     }
     const bool muted = m_cvsdState == FrameLink::muted;
     m_cvsdMute += ((muted ? 0.0f : 1.0f) - m_cvsdMute) * kSmooth2ms;
-    return m_cvsd.process(x, errorRate, false, m_rng) * m_cvsdMute;
+    return m_cvsd.process(x, errorRate * noise, false, m_rng) * m_cvsdMute;
 }
 
-void RadioVoice::process(float *samples, const int count, const float quality, const RadioProfile profile, const bool noise, const bool loudSpeaker) {
+void RadioVoice::process(float *samples, const int count, const float quality, const RadioProfile profile, const float noise, const bool loudSpeaker) {
     RadioSetup setup;
     setup.profile = profile;
     process(samples, count, quality, setup, noise, loudSpeaker);
 }
 
-void RadioVoice::process(float *samples, const int count, const float quality, const RadioSetup &setup, const bool noise, const bool loudSpeaker) {
+void RadioVoice::process(float *samples, const int count, const float quality, const RadioSetup &setup, const float noise, const bool loudSpeaker) {
     const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     if (!m_configured || setup != m_setup) {
         configure(setup);

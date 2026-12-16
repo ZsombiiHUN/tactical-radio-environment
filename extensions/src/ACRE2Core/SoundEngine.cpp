@@ -250,9 +250,23 @@ acre::Result CSoundEngine::onEditMixedPlaybackVoiceDataEvent(short* samples, int
     memset(samples, 0x00, (sampleCount*channels)*sizeof(short) );
     this->getSoundMixer()->mixDown(samples, sampleCount, channels, speakerMask);
 
+    const float monitorGain = CAcreSettings::getInstance()->sidetone.load();
+    const int ear = monitorEar.load();
+    const bool listen = monitoring.load() && monitorGain > 0;
+    if (listen) {
+        monitorOutput.resize(sampleCount);
+        monitorRing.pop(monitorOutput.data(), sampleCount, nullptr, 1); // no extra prebuffer for local speech
+    } else {
+        monitorRing.flush();
+    }
+
     for (int x = 0; x < sampleCount * channels; x += channels) {
         for (int i = 0; i < channels; i++) {
-            float result = static_cast<float>(samples[x + i]) * CAcreSettings::getInstance()->getGlobalVolume();
+            float result = static_cast<float>(samples[x + i]);
+            if (listen) {
+                result += tre::dsp::sidetoneGain(monitorGain, ear, i, channels) * monitorOutput[x / channels];
+            }
+            result *= CAcreSettings::getInstance()->getGlobalVolume();
 
             if (result > LIMITER::max()) result = LIMITER::max();
             else if (result < LIMITER::min()) result = LIMITER::min();
@@ -265,6 +279,17 @@ acre::Result CSoundEngine::onEditMixedPlaybackVoiceDataEvent(short* samples, int
 }
 
 acre::Result CSoundEngine::onEditCapturedVoiceDataEvent(short* samples, int sampleCount, int channels, int *edited) {
+    // Take the local microphone before the optional game audio band is encoded.
+    if (monitoring.load() && CAcreSettings::getInstance()->sidetone.load() > 0 && samples && sampleCount > 0 && channels > 0) {
+        monitorInput.resize(sampleCount);
+        for (int i = 0; i < sampleCount; ++i) {
+            const float x = samples[i * channels];
+            monitorInput[i] = monitorFilter.process(x);
+        }
+        monitorRing.push(monitorInput.data(), sampleCount);
+    } else {
+        monitorFilter = {};
+    }
     // Only during a radio transmission that carries the background band (CEngine::localStartSpeaking decides)
     if (!this->m_backgroundBand.load(std::memory_order_acquire) || samples == nullptr || sampleCount <= 0 || channels <= 0) {
         return acre::Result::ok;
