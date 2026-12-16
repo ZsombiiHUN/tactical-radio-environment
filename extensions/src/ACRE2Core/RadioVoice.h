@@ -165,7 +165,7 @@ public:
     void configure(const RadioCharacter &transmitter, const RadioCharacter &receiver);
     void reset();
     // x: microphone audio after the AGC. Returns the receiver's audio.
-    float process(float x, float quality, bool noise, Rng &rng);
+    float process(float x, float quality, float noise, Rng &rng);
     int clicks() const { return m_clickCount; }
     float carrierToNoise() const { return m_cnrDb; }
 private:
@@ -275,9 +275,9 @@ public:
     // quality: signal quality 0..1 from the game (1 = perfect).
     // noise: false removes hiss and clicks (setting, intercom).
     // loudSpeaker: radio heard through its external speaker.
-    void process(float *samples, int count, float quality, const RadioSetup &setup, bool noise, bool loudSpeaker);
+    void process(float *samples, int count, float quality, const RadioSetup &setup, float noise, bool loudSpeaker);
     // Generic radio (old mod versions, other mods' radios).
-    void process(float *samples, int count, float quality, RadioProfile profile, bool noise, bool loudSpeaker);
+    void process(float *samples, int count, float quality, RadioProfile profile, float noise, bool loudSpeaker);
     void reset();
 
     VoiceCodec codec() const { return m_codec; }
@@ -292,7 +292,7 @@ public:
 private:
     void configure(const RadioSetup &setup);
     void configureSpeaker(const RadioCharacter &speaker);
-    float processCvsd(float x, float quality, bool noise);
+    float processCvsd(float x, float quality, float noise);
 
     RadioSetup m_setup;
     bool m_configured = false;

@@ -2,6 +2,16 @@
 
 // Receive-end sound of analog channels (fnc_playReceiveEndSound); the plugin can only play sounds loaded first
 LOAD_SOUND(TRE_SquelchTail);
+LOAD_SOUND(TRE_RxStatic_Civil);
+LOAD_SOUND(TRE_RxStatic_Vintage);
+LOAD_SOUND(TRE_RxStatic_Modern);
+LOAD_SOUND(TRE_RxStatic_Digital);
+LOAD_SOUND(TRE_RxStatic_Secure);
+LOAD_SOUND(TRE_RxTones_Civil);
+LOAD_SOUND(TRE_RxTones_Vintage);
+LOAD_SOUND(TRE_RxTones_Modern);
+LOAD_SOUND(TRE_RxTones_Digital);
+LOAD_SOUND(TRE_RxTones_Secure);
 
 if (isServer) then {
     // Close the radio if it was opened in case of disconnection in order to prevent dead lock state

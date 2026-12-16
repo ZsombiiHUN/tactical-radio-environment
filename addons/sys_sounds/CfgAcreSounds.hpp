@@ -1,6 +1,37 @@
 //CfgAcreSounds.hpp
 
 class CfgAcreSounds {
+    // Receive-start sounds, picked by sys_radio_fnc_receiveStartSound (tools/rx_start.py)
+    class TRE_RxStatic_Civil {
+        sound = QPATHTOF(sounds\rx_static_civil.b64);
+    };
+    class TRE_RxStatic_Vintage {
+        sound = QPATHTOF(sounds\rx_static_vintage.b64);
+    };
+    class TRE_RxStatic_Modern {
+        sound = QPATHTOF(sounds\rx_static_modern.b64);
+    };
+    class TRE_RxStatic_Digital {
+        sound = QPATHTOF(sounds\rx_static_digital.b64);
+    };
+    class TRE_RxStatic_Secure {
+        sound = QPATHTOF(sounds\rx_static_secure.b64);
+    };
+    class TRE_RxTones_Civil {
+        sound = QPATHTOF(sounds\rx_tones_civil.b64);
+    };
+    class TRE_RxTones_Vintage {
+        sound = QPATHTOF(sounds\rx_tones_vintage.b64);
+    };
+    class TRE_RxTones_Modern {
+        sound = QPATHTOF(sounds\rx_tones_modern.b64);
+    };
+    class TRE_RxTones_Digital {
+        sound = QPATHTOF(sounds\rx_tones_digital.b64);
+    };
+    class TRE_RxTones_Secure {
+        sound = QPATHTOF(sounds\rx_tones_secure.b64);
+    };
     class Acre_GenericClickOn {
         sound = QPATHTOF(sounds\mic_click_new_on.b64);
     };

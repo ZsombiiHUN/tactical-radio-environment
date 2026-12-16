@@ -63,7 +63,8 @@ if (ACRE_ACTIVE_PTTKEY == -2) then {
                 // diag_log text format["ASSIGNED ACRE_BROADCASTING_RADIOID KEYDOWN: %1", ACRE_BROADCASTING_RADIOID];
                 GVAR(pttKeyDown) = true;
 
-                ["startRadioSpeaking", _sendRadio] call EFUNC(sys_rpc,callRemoteProcedure);
+                private _ear = [_sendRadio, "getState", "ACRE_INTERNAL_RADIOSPATIALIZATION"] call EFUNC(sys_data,dataEvent);
+                ["startRadioSpeaking", [_sendRadio, if (isNil "_ear") then {0} else {_ear}]] call EFUNC(sys_rpc,callRemoteProcedure);
                 [] call FUNC(showBroadCastHint);
             };
         };

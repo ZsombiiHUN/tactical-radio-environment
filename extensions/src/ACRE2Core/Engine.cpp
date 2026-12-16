@@ -187,6 +187,7 @@ acre::Result CEngine::localStartSpeaking(const acre::Speaking speakingType, cons
     // send a start speaking event to everyone
     TRACE("Local START speaking: %d, %s", speakingType, radioId.c_str());
     this->getSelf()->lock();
+    this->getSoundEngine()->monitoring = speakingType == acre::Speaking::radio;
     this->getSelf()->setCurrentRadioId(radioId);
     this->getSelf()->setSpeakingType(speakingType);
     this->getSelf()->clearSoundChannels();
@@ -263,6 +264,7 @@ void CEngine::recheckRadioBackground() {
 }
 
 acre::Result CEngine::localStopSpeaking( void ) {
+    this->getSoundEngine()->monitoring = false;
     this->getSelf()->setSpeaking(false);
     if (this->getSoundEngine()->getBackgroundBand()) {
         this->getSoundEngine()->setBackgroundBand(false);

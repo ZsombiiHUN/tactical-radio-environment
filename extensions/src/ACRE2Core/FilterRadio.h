@@ -18,7 +18,7 @@ public:
     // samples: mono audio. value: signal quality 0..1. noise: hiss and clicks allowed.
     // enhanced: TRE radio voice; false keeps the ACRE2 sound.
     // signalModel: the radios of the link, tre::dsp::packRadioSetup (0 generic analog, 1 generic digital); only used when enhanced.
-    acre::Result process(short* samples, int sampleCount, int channels, acre::volume_t value, bool noise, const bool isLoudSpeaker,
+    acre::Result process(short* samples, int sampleCount, int channels, acre::volume_t value, float noise, const bool isLoudSpeaker,
         const bool enhanced, const float signalModel);
 
     Dsp::SimpleFilter<Dsp::RBJ::HighPass, 1> m_HighPass;
@@ -28,7 +28,7 @@ public:
     Dsp::RingModulate m_RingModulate;
     tre::dsp::RadioVoice m_voice;
 protected:
-    void processLegacy(float *buffer, int count, acre::volume_t value, bool noise, const bool isLoudSpeaker);
+    void processLegacy(float *buffer, int count, acre::volume_t value, float noise, const bool isLoudSpeaker);
     acre::Result mixWhiteNoise(float *buffer, int numSamples, acre::volume_t signal);
     acre::Result mixPinkNoise(float *buffer, int numSamples, acre::volume_t signal);
 };
