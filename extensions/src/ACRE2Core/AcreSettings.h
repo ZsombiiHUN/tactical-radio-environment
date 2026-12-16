@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Macros.h"
+#include "PlayerAudio.h"
 #include "Singleton.h"
 #include "Lockable.h"
 
@@ -20,6 +21,11 @@ public:
 
     DECLARE_MEMBER(std::string, LastVersion);
 
+public:
+    std::atomic<float> roomStrength{1.0f};
+    std::atomic<float> hrtfStrength{1.0f};
+    std::atomic<float> radioNoiseLevel{1.0f};
+    std::atomic<float> sidetone{0.0f};
     DECLARE_MEMBER(float, GlobalVolume);
     DECLARE_MEMBER(float, PremixGlobalVolume);
 
