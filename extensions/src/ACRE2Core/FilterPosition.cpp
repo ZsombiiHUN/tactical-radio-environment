@@ -148,7 +148,18 @@ acre::Result CFilterPosition::process(short* samples, int sampleCount, int chann
     // TRE 3D headphone audio: voices in the world (direct speech and radio loudspeakers, not intercom) on stereo
     // output are placed around the listener with an HRTF instead of being panned. X3DAudio still gives the distance
     // attenuation: it pans by amplitude, so the sum of its matrix is the voice's gain.
-    const bool useBinaural = binaural && isWorld && channels == 2 && speakingType != static_cast<float32_t>(acre::Speaking::intercom)
+    const float strength = CAcreSettings::getInstance()->hrtfStrength.load();
+    const float level = params->getParam("curveScale");
+    const auto model = CEngine::getInstance()->getSoundEngine()->getCurveModel();
+    const bool direct = speakingType == static_cast<float32_t>(acre::Speaking::direct)
+        && (model == acre::CurveModel::selectableA || model == acre::CurveModel::selectableB);
+    const bool whisper = direct && level > 0 && level <= 0.11f;
+    const bool shout = direct && level >= 1.29f;
+    const auto voiceCutoff = [=](float hz) {
+        return whisper ? hz * 0.45f : (shout ? (std::min)(20000.0f, hz * 1.2f) : hz);
+    };
+    if (shout) killCoef *= 1.1f;
+    const bool useBinaural = strength > 0 && binaural && isWorld && channels == 2 && speakingType != static_cast<float32_t>(acre::Speaking::intercom)
         && !CAcreSettings::getInstance()->getDisableHrtf();
     if (useBinaural) {
         float matrixSum = 0.0f;
@@ -160,7 +171,7 @@ acre::Result CFilterPosition::process(short* samples, int sampleCount, int chann
             speakingType == static_cast<float32_t>(acre::Speaking::direct));
         // The HRTF already makes sounds behind the listener duller: only distance and talker direction set the tone.
         const float cutoff = CAcreSettings::getInstance()->getDisableEnhancedAudio() ? 20000.0f
-            : tre::dsp::spatialCutoff(cues.distance, cues.talkerFacing, 1.0f);
+            : voiceCutoff(tre::dsp::spatialCutoff(cues.distance, cues.talkerFacing, 1.0f));
 
         thread_local std::vector<float> mono;
         thread_local std::vector<float> left;
@@ -174,8 +185,8 @@ acre::Result CFilterPosition::process(short* samples, int sampleCount, int chann
         binaural->process(mono.data(), left.data(), right.data(), sampleCount, cues.head, cues.distance, gain, cutoff);
         // A loud voice right next to one ear can go over full scale: soft limit instead of clipping.
         for (int f = 0; f < sampleCount; ++f) {
-            samples[f * 2] = tre::dsp::toShort(tre::dsp::safetyClip(left[f]) * 32767.0f);
-            samples[f * 2 + 1] = tre::dsp::toShort(tre::dsp::safetyClip(right[f]) * 32767.0f);
+            samples[f * 2] = tre::dsp::toShort(tre::dsp::blendPan(mono[f] * 32768.0f * Matrix[0] * killCoef, tre::dsp::safetyClip(left[f]) * 32767.0f, strength));
+            samples[f * 2 + 1] = tre::dsp::toShort(tre::dsp::blendPan(mono[f] * 32768.0f * Matrix[1] * killCoef, tre::dsp::safetyClip(right[f]) * 32767.0f, strength));
         }
 
         // Room sound: reverb falls off more slowly with distance than the direct sound.
@@ -194,7 +205,7 @@ acre::Result CFilterPosition::process(short* samples, int sampleCount, int chann
 
     for (int x = 0; x < sampleCount * channels; x+=channels) {
         for (int i = 0; i < channels; i++) {
-            samples[x+i] = (short)(samples[x+i] * Matrix[i] * killCoef);
+            samples[x+i] = tre::dsp::toShort(samples[x+i] * Matrix[i] * killCoef);
         }
     }
 
@@ -205,7 +216,7 @@ acre::Result CFilterPosition::process(short* samples, int sampleCount, int chann
         && !CAcreSettings::getInstance()->getDisableEnhancedAudio()) {
         const SpatialCues cues = computeSpatialCues(listener_position, vector_listenerDirection, speaker_position, vector_speakerDirection,
             speakingType == static_cast<float32_t>(acre::Speaking::direct));
-        post->process(samples, sampleCount, channels, cues.cutoff, cues.lateral);
+        post->process(samples, sampleCount, channels, voiceCutoff(cues.cutoff), cues.lateral);
     }
 
     return acre::Result::ok;

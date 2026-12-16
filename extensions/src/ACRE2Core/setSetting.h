@@ -17,6 +17,14 @@ RPC_FUNCTION(setSetting) {
         if (CAcreSettings::getInstance()->getPremixGlobalVolume() != value) {
             CAcreSettings::getInstance()->setPremixGlobalVolume(value);
         }
+    } else if (name == "roomStrength") {
+        CAcreSettings::getInstance()->roomStrength = tre::dsp::unitLevel(value);
+    } else if (name == "hrtfStrength") {
+        CAcreSettings::getInstance()->hrtfStrength = tre::dsp::unitLevel(value);
+    } else if (name == "radioNoiseLevel") {
+        CAcreSettings::getInstance()->radioNoiseLevel = tre::dsp::unitLevel(value);
+    } else if (name == "sidetone") {
+        CAcreSettings::getInstance()->sidetone = tre::dsp::unitLevel(value);
     } else if (name == "disableEnhancedAudio") {
         if (CAcreSettings::getInstance()->getDisableEnhancedAudio() != (value != 1)) {
             CAcreSettings::getInstance()->setDisableEnhancedAudio(value != 1);

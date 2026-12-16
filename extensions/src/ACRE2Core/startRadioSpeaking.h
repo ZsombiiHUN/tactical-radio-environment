@@ -17,6 +17,8 @@ RPC_FUNCTION(startRadioSpeaking) {
 
     const std::string radioId = vMessage->getParameterAsString(0);
 
+    auto *audio = CEngine::getInstance()->getSoundEngine();
+    audio->monitorEar = vMessage->getParameterCount() > 1 ? vMessage->getParameterAsInt(1) : 0;
     CEngine::getInstance()->getClient()->localStartSpeaking(acre::Speaking::radio, radioId);
 
     return acre::Result::ok;
