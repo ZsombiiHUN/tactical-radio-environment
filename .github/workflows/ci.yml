@@ -38,9 +38,12 @@ jobs:
     - name: Check file paths
       run: python3 tools/check_paths.py
     - name: Check for BOM
-      uses: arma-actions/bom-check@068e0ff48e2f45abb89a35836ce085f32f20c97f # v1.1
-      with:
-        path: 'addons'
+      # Plain grep instead of arma-actions/bom-check: that action builds a Docker image and fails when Docker Hub refuses the runner
+      run: |
+        if grep -rlI $'^\xEF\xBB\xBF' addons; then
+          echo "::error::The files above start with a UTF-8 BOM; save them without one"
+          exit 1
+        fi
     - name: Validate function headers
       run: python3 docs/tools/document_functions.py . --debug
     - name: Setup HEMTT
