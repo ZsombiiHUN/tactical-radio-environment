@@ -1,4 +1,22 @@
 #include "script_component.hpp"
+/*
+ * Author: TRE contributors
+ * Returns the CfgAcreSounds class a receiving radio plays when a transmission starts.
+ * The radio's tre_rxSoundType (Civil, Vintage, Modern, Digital; Secure on encrypted channels) picks the sound
+ * from the set chosen in the Radio receive sound setting. Without a type, with Classic click or with
+ * enhanced audio off it returns the original click.
+ *
+ * Arguments:
+ * 0: Unique Radio ID <STRING>
+ *
+ * Return Value:
+ * Sound class name <STRING>
+ *
+ * Example:
+ * ["ACRE_PRC152_ID_1"] call tre_sys_radio_fnc_receiveStartSound
+ *
+ * Public: No
+ */
 
 params ["_radioId"];
 private _type = getText (configFile >> "CfgWeapons" >> _radioId >> "tre_rxSoundType");
