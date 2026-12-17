@@ -22,3 +22,8 @@
 #define SET_UI_VAR(var1,var2) uiNamespace setVariable [QUOTE(var1), var2]
 
 #include "\z\tre\addons\sys_intercom\script_acre_rackIntercom_defines.hpp"
+
+// Receive squelch (fnc_updateReception): once open, the squelch closes only this many dB under its opening level...
+#define RX_SQUELCH_HYSTERESIS 3
+// ...and only after the signal has stayed under that level this long (s), so short dips do not chop the audio
+#define RX_SQUELCH_HOLD 0.5

@@ -22,18 +22,7 @@
 
 params ["_radioId", "", "_eventData", "", ""];
 
-private _txId = _eventData select 0;
-private _currentTransmissions = SCRATCH_GET(_radioId,"currentTransmissions");
-_currentTransmissions = _currentTransmissions - [_txId];
-
-if (_currentTransmissions isEqualTo []) then {
-    private _beeped = SCRATCH_GET(_radioId,"hasBeeped");
-    private _pttDown = SCRATCH_GET_DEF(_radioId,"PTTDown",false);
-    if (!_pttDown && {!isNil "_beeped"} && {_beeped}) then {
-        private _volume = [_radioId, "getVolume"] call EFUNC(sys_data,dataEvent);
-        [_radioId, _volume] call EFUNC(sys_radio,playReceiveEndSound);
-    };
-    SCRATCH_SET(_radioId,"hasBeeped",false);
-};
+_eventData params ["_txId"];
+[_radioId, _txId] call EFUNC(sys_radio,endReception);
 
 true;

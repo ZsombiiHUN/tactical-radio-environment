@@ -40,7 +40,6 @@ params ["_radioId","","_radios"];
 if !([_radioId] call EFUNC(sys_radio,canUnitReceive)) exitWith { [] };
 
 if (SCRATCH_GET_DEF(_radioId,"PTTDown",false) && {!EGVAR(sys_core,fullDuplex)}) exitWith { [] };
-private _beeped = SCRATCH_GET(_radioId,"hasBeeped");
 private _found = false;
 private _transmissionsChanged = false;
 
@@ -48,7 +47,8 @@ private _lastSignalTime = SCRATCH_GET_DEF(_radioId,"lastSignalTime",diag_tickTim
 
 
 if (diag_tickTime - _lastSignalTime > 1) then {
-    SCRATCH_SET(_radioId,"currentTransmissions",[]);
+    // Nothing received for over a second: whatever comes next is a new reception
+    [_radioId] call EFUNC(sys_radio,resetReception);
 };
 
 SCRATCH_SET(_radioId,"lastSignalTime",diag_tickTime);
@@ -210,46 +210,19 @@ if (_transmissionsChanged) then {
 
 
     if (_okRadios isNotEqualTo []) then {
-        private _signalData = (_okRadios select 0) select 2;
-        _signalData params ["_signalPercent","_signalDbM"];
         private _channelNum = [_radioId, "getCurrentChannel"] call EFUNC(sys_data,dataEvent);
         private _channels = [_radioId, "getState", "channels"] call EFUNC(sys_data,dataEvent);
         private _channel = HASHLIST_SELECT(_channels,_channelNum);
         private _squelch = (-116 - 7) + HASH_GET(_channel,"squelch");
-        // diag_log text format["squelch: %1 signal: %2", _squelch, _signalDbM];
-        if (_signalDbM < _squelch) then {
-            _okRadios = [];
-            private _pttDown = SCRATCH_GET_DEF(_radioId,"PTTDown",false);
-            if (!_pttDown) then {
-                if (!isNil "_beeped" && {_beeped}) then {
-                    private _volume = [_radioId, "getVolume"] call EFUNC(sys_data,dataEvent);
-                    [_radioId, "Acre_GenericClickOff", [0, 0, 0], [0, 1, 0], _volume] call EFUNC(sys_radio,playRadioSound);
-                };
-            };
-            SCRATCH_SET(_radioId,"hasBeeped",false);
-        } else {
-            if (isNil "_beeped" || {!_beeped}) then {
-                //diag_log "BEEP!";
-                SCRATCH_SET(_radioId,"hasBeeped",true);
-                private _volume = [_radioId, "getVolume"] call EFUNC(sys_data,dataEvent);
-                [_radioId, ([_radioId] call EFUNC(sys_radio,receiveStartSound)), [0, 0, 0], [0, 1, 0], _volume] call EFUNC(sys_radio,playRadioSound);
-            };
-        };
+        _okRadios = [_radioId, _okRadios, _squelch] call EFUNC(sys_radio,updateReception);
     } else {
-        private _pttDown = SCRATCH_GET_DEF(_radioId,"PTTDown",false);
-        if (!_pttDown) then {
-            if (!isNil "_beeped" && {_beeped}) then {
-                private _volume = [_radioId, "getVolume"] call EFUNC(sys_data,dataEvent);
-                [_radioId, "Acre_GenericClickOff", [0, 0, 0], [0, 1, 0], _volume] call EFUNC(sys_radio,playRadioSound);
-            };
-        };
-        SCRATCH_SET(_radioId,"hasBeeped",false);
+        [_radioId, [], 0] call EFUNC(sys_radio,updateReception);
     };
 
     // Cache it
     SCRATCH_SET(_radioId,"currentTransmissionRadioCache",_okRadios);
-    //Force a recalculation if data is not ready
-    if (_areAllRadiosInitialized) then {
+    // Force a recalculation if data is not ready, or while the squelch is holding open on a weak signal
+    if (_areAllRadiosInitialized && {SCRATCH_GET_DEF(_radioId,"rxSquelchBelowSince",-1) < 0}) then {
         SCRATCH_SET(_radioId,"lastSortTime",diag_tickTime);
     } else {
         SCRATCH_SET(_radioId,"lastSortTime",-4);
