@@ -24,6 +24,9 @@
 
 #define ACRE_REVEAL_AMOUNT 1.6
 
+// Radio volume on a lowered headset (fnc_headsetVolume)
+#define LOWERED_HEADSET_VOLUME 0.15
+
 #define MAX_DIRECT_RANGE 300
 #define NEAR_RADIO_RANGE 150
 // Seconds to wait for a speaker who still looks unconscious to show up awake (fnc_remoteStartSpeaking)

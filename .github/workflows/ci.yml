@@ -37,6 +37,8 @@ jobs:
       run: python3 tools/stringtable_checkDefined.py
     - name: Check file paths
       run: python3 tools/check_paths.py
+    - name: Check that a lowered headset turns down all radio audio
+      run: python3 tools/headset_volume_checker.py
     - name: Check for BOM
       # Plain grep instead of arma-actions/bom-check: that action builds a Docker image and fails when Docker Hub refuses the runner
       run: |
