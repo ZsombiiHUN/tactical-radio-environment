@@ -14,6 +14,13 @@
 // With --duplex or --second after the channel metadata, report outgoing plugin
 // commands as "relay ...". --second also swaps the local and peer IDs.
 // Each command answers "done <command>" on stdout.
+//
+// ts_host.exe <plugin.dll> <seconds> <config dir> --events
+// loads the plugin but leaves the rest to commands on stdin (for test_connect.py), like a user clicking in TeamSpeak:
+//   init / shutdown              the plugin is switched on / off in Tools > Options > Addons
+//   current <tab>                the selected server tab (0 = none); a plugin switched on asks for it
+//   connect <tab> / disconnect <tab>   that server tab connects to / disconnects from its TeamSpeak server
+//   quit
 #include <windows.h>
 #include <cmath>
 #include <cstdio>
@@ -216,12 +223,73 @@ static void runCommands(HMODULE plugin, const int seconds) {
     }
 }
 
+// ------------------------------------------------------------------ server events (--events)
+static uint64 g_currentTab = 0;
+static uint64 g_connectedTabs = 0; // bit n = tab n is on its server
+static uint64 eventsCurrentTab() { return g_currentTab; }
+static unsigned int eventsConnectionStatus(uint64 tab, int *result) {
+    *result = (tab < 64 && (g_connectedTabs >> tab) & 1) ? STATUS_CONNECTION_ESTABLISHED : STATUS_DISCONNECTED;
+    return 0;
+}
+
+static int runEvents(HMODULE plugin, const int seconds) {
+    auto init = (init_t) GetProcAddress(plugin, "ts3plugin_init");
+    auto shutdown = (shutdown_t) GetProcAddress(plugin, "ts3plugin_shutdown");
+    auto connectStatus = (connectStatus_t) GetProcAddress(plugin, "ts3plugin_onConnectStatusChangeEvent");
+    if (!init || !shutdown || !connectStatus) {
+        printf("missing exports\n");
+        return 1;
+    }
+    bool running = false;
+    const ULONGLONG end = GetTickCount64() + static_cast<ULONGLONG>(seconds) * 1000ULL;
+    char line[256];
+    while (GetTickCount64() < end && fgets(line, sizeof(line), stdin) != nullptr) {
+        std::string text(line);
+        while (!text.empty() && (text.back() == '\n' || text.back() == '\r')) {
+            text.pop_back();
+        }
+        if (text == "quit") {
+            break;
+        }
+        unsigned long long tab = 0;
+        const ULONGLONG t0 = GetTickCount64();
+        if (text == "init") {
+            printf("init: %d\n", init());
+            running = true;
+        } else if (text == "shutdown") {
+            shutdown();
+            running = false;
+        } else if (sscanf_s(text.c_str(), "current %llu", &tab) == 1) {
+            g_currentTab = tab;
+        } else if (sscanf_s(text.c_str(), "connect %llu", &tab) == 1) {
+            g_connectedTabs |= 1ULL << (tab & 63);
+            if (running) connectStatus(tab, STATUS_CONNECTION_ESTABLISHED, 0); // a disabled plugin gets no events
+        } else if (sscanf_s(text.c_str(), "disconnect %llu", &tab) == 1) {
+            g_connectedTabs &= ~(1ULL << (tab & 63));
+            if (running) connectStatus(tab, STATUS_DISCONNECTED, 0);
+        } else {
+            printf("unknown %s\n", text.c_str());
+            fflush(stdout);
+            continue;
+        }
+        printf("done %s (%llu ms)\n", text.c_str(), GetTickCount64() - t0);
+        fflush(stdout);
+    }
+    if (running) {
+        shutdown();
+    }
+    printf("exit\n");
+    fflush(stdout);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc < 4) {
         return 2;
     }
     strncpy_s(g_configDir, argv[3], _TRUNCATE);
     const bool channel = argc >= 8 && strcmp(argv[4], "--channel") == 0;
+    const bool events = argc >= 5 && strcmp(argv[4], "--events") == 0;
 
     TS3Functions funcs;
     void **slots = reinterpret_cast<void **>(&funcs);
@@ -233,6 +301,10 @@ int main(int argc, char **argv) {
     funcs.getResourcesPath = &stubPath;
     funcs.getConfigPath = &stubPath;
     funcs.getPluginPath = &stubPluginPath;
+    if (events) {
+        funcs.getCurrentServerConnectionHandlerID = &eventsCurrentTab;
+        funcs.getConnectionStatus = &eventsConnectionStatus;
+    }
     if (channel) {
         if (argc >= 9 && (strcmp(argv[8], "--second") == 0 || strcmp(argv[8], "--duplex") == 0)) {
             funcs.sendPluginCommand = &relayCommand;
@@ -281,6 +353,11 @@ int main(int argc, char **argv) {
     setFunctionPointers(funcs);
     if (registerPluginID) {
         registerPluginID("acre2_test");
+    }
+    if (events) {
+        printf("loaded\n");
+        fflush(stdout);
+        return runEvents(plugin, atoi(argv[2]));
     }
     printf("init: %d\n", init());
     // Simulate "connected to a TeamSpeak server": this is what starts the plugin's pipe server
