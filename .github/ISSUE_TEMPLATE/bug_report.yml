@@ -24,7 +24,7 @@ body:
   attributes:
     label: TRE version
     description: From the Workshop page, the release name, or the commit SHA for a build from source.
-    placeholder: 1.1.0
+    placeholder: 1.1.1
   validations:
     required: true
 
