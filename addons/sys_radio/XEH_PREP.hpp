@@ -20,6 +20,9 @@ PREP(setRadioOpenState);
 PREP(setRadioSpatial);
 PREP(playReceiveEndSound);
 PREP(receiveStartSound);
+PREP(updateReception);
+PREP(endReception);
+PREP(resetReception);
 PREP(getRadioSpatial);
 
 PREP(getRadioBaseClassname);
