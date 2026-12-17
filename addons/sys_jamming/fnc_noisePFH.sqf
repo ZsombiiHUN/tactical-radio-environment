@@ -66,6 +66,8 @@ if (GVAR(enabled) && {!isNull acre_player} && {alive acre_player} && {([] call F
                             private _ear = [_radioId, "getState", "ACRE_INTERNAL_RADIOSPATIALIZATION"] call EFUNC(sys_data,dataEvent);
                             if (isNil "_ear") then { _ear = 0; };
                             _position = [_ear * 2, 0, 0];
+                            // On the headset: quieter while it is lowered, like the voices
+                            _volume = [_volume] call EFUNC(sys_core,headsetVolume);
                         };
                         // Analog, the radio's own receiver and speaker (tre::dsp::packRadioSetup)
                         private _setup = 2 * _rxModel + 32 * _rxModel + 512 * _speakerModel;

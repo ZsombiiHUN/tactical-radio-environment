@@ -195,10 +195,7 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                             _params set [5, 1];
 
                             // Scale radio volume for a lowered headset (local copy, so it does not compound per transmitter)
-                            private _headsetVolume = _radioVolume;
-                            if (GVAR(lowered)) then {
-                                _headsetVolume = _headsetVolume * 0.15;
-                            };
+                            private _headsetVolume = [_radioVolume] call FUNC(headsetVolume);
                             _params set [0, _headsetVolume * _volumeModifier];
                             TRACE_3("volume (normal)",_params select 0,_headsetVolume,_volumeModifier);
                         };

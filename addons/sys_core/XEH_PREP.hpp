@@ -31,6 +31,7 @@ PREP(handleMultiPttKeyPress);
 PREP(handleMultiPttKeyPressUp);
 PREP(hasAccessToVehicleSystem);
 PREP(hasItem);
+PREP(headsetVolume);
 PREP(inRange);
 PREP(inZeus);
 PREP(isHeadUnderwater);

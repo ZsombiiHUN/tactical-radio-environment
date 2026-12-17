@@ -45,6 +45,8 @@ if ([_radioId, "isExternalAudio"] call EFUNC(sys_data,dataEvent)) then {
         _ear = 0;
     };
     _position = [_ear*2, 0, 0];
+    // On the headset: quieter while it is lowered, like the voices
+    _volume = [_volume] call EFUNC(sys_core,headsetVolume);
 };
 
 [_className, _position, _direction, _volume*_volumeModifier*_attenuate, _isWorld] call EFUNC(sys_sounds,playSound);
