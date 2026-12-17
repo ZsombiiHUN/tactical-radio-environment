@@ -1,6 +1,6 @@
 [img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/01_contact.jpg[/img]
 
-[img]https://img.shields.io/github/v/release/ZsombiiHUN/tactical-radio-environment?label=Version&style=flat-square&labelColor=2b2b2b&color=e09a1a[/img] [img]https://img.shields.io/steam/subscriptions/3854366586?label=Subscribers&logo=steam&style=flat-square&labelColor=2b2b2b&color=e09a1a[/img] [img]https://img.shields.io/steam/update-date/3854366586?label=Updated&style=flat-square&labelColor=2b2b2b&color=e09a1a[/img] [img]https://img.shields.io/github/downloads/ZsombiiHUN/tactical-radio-environment/total?label=GitHub%20downloads&style=flat-square&labelColor=2b2b2b&color=e09a1a[/img] [img]https://img.shields.io/github/actions/workflow/status/ZsombiiHUN/tactical-radio-environment/ci.yml?branch=main&label=Build&style=flat-square&labelColor=2b2b2b[/img] [img]https://img.shields.io/badge/License-GPLv3-e09a1a?style=flat-square&labelColor=2b2b2b[/img]
+[img]https://img.shields.io/github/v/release/ZsombiiHUN/tactical-radio-environment?label=Version&style=flat-square&labelColor=2b2b2b&color=e09a1a[/img] [img]https://img.shields.io/steam/subscriptions/3854366586?label=Subscribers&logo=steam&style=flat-square&labelColor=2b2b2b&color=e09a1a[/img] [img]https://img.shields.io/steam/update-date/3854366586?label=Updated&style=flat-square&labelColor=2b2b2b&color=e09a1a[/img] [img]https://img.shields.io/github/downloads/ZsombiiHUN/tactical-radio-environment/total?label=GitHub%20downloads&style=flat-square&labelColor=2b2b2b&color=e09a1a[/img]
 
 [h1]Your unit already knows ACRE2. Now hear what it can sound like.[/h1]
 TRE (Tactical Radio Environment) is built on ACRE2: the same radios, the same racks, the same missions. What's new is everything you hear, how far a radio really reaches, and a long list of ACRE2 crashes and bugs that are finally gone.
@@ -8,7 +8,12 @@ TRE (Tactical Radio Environment) is built on ACRE2: the same radios, the same ra
 [b]Needs:[/b] [url=https://steamcommunity.com/workshop/filedetails/?id=450814997]CBA_A3[/url], TeamSpeak 3.6+, Windows 10+. Don't load it together with ACRE2.
 [b]BattlEye:[/b] the DLLs aren't whitelisted yet, so play with BattlEye off for now.
 
-[img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/22_two_hundred.png[/img]
+[img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/23_four_hundred.png[/img]
+
+[h2]New in 1.1.1[/h2]
+Start Arma once with TeamSpeak closed so TRE installs the new plugin. Everyone needs the same version. [url=https://github.com/ZsombiiHUN/tactical-radio-environment/releases/tag/v1.1.1]Release notes[/url]
+[img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/24_new_in_111.png[/img]
+[img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/25_fixed_in_111.png[/img]
 
 [img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/02_same_kit.jpg[/img]
 No mission rework and no new radio training. Load TRE instead of ACRE2, start Arma once, and the TeamSpeak plugin installs itself. Your ACRE_ class names, presets and acre_api_fnc_ scripts keep working.
@@ -38,7 +43,7 @@ Put a jammer on a tower, a truck or a soldier from Eden, Zeus or a script. It ru
 
 [img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/13_under_fire.jpg[/img]
 [img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/14_battlefield.png[/img]
-When you key up, your platoon hears the fight around you through the radio: gunfire, engines, rotors. Players next to you get your voice only, so there's no echo. Only Arma's sound is sent, never Discord or music. Needs Windows 11 and a TeamSpeak channel on Opus Voice quality 5 or higher.
+When you key up, your platoon hears the fight around you through the radio: gunfire, engines, rotors. Players next to you get your voice only, so there's no echo. Only Arma's sound is sent, never Discord or music. It follows how loud you talk, so engines and rotors stay under your voice. Needs Windows 11 and a TeamSpeak channel on Opus Voice quality 5 or higher.
 
 [img]https://raw.githubusercontent.com/ZsombiiHUN/tactical-radio-environment/main/extras/workshop/v2/15_man_down.jpg[/img]
 Unconscious players can't talk, on the radio or out loud. No radio underwater, and none with your hands cuffed.
@@ -55,9 +60,17 @@ Unconscious players can't talk, on the radio or out loud. No radio underwater, a
 [*][b]Key:[/b] copy @tre\keys\*.bikey to the server's keys folder. New key every release.
 [*][b]server.cfg:[/b] if you use allowedLoadFileExtensions[] or allowedPreprocessFileExtensions[], add "b64" to both, or radio beeps go silent.
 [*][b]BattlEye:[/b] not whitelisted yet, run with BattlEye off.
-[*][b]TeamSpeak:[/b] the plugin installs itself on first start (close TS first). Fallback: copy @tre\plugin\tre_win64.dll to %APPDATA%\TS3Client\plugins. Enable TRE, disable ACRE2 in Tools > Options > Addons. Run Arma and TS both as admin or neither.
+[*][b]TeamSpeak:[/b] the plugin installs itself on first start (close TS first). Fallback: copy @tre\plugin\tre_win64.dll to %APPDATA%\TS3Client\plugins. Enable TRE, disable ACRE2 in Tools > Options > Addons.
 [*]Right-click your TS channel > [b]Check who has TRE[/b] to spot wrong versions.
 [*]Coming from ACRE2: missions and acre_api_fnc_ scripts work as-is; CBA settings and keybinds use new tre_ names, set them again.
+[/list]
+
+[h2]TeamSpeak doesn't see Arma?[/h2]
+[list]
+[*]TeamSpeak 3 must be [b]connected to a server[/b]. TRE waits until it is. TeamSpeak 5 isn't supported.
+[*]Tools > Options > Addons: [b]TRE enabled[/b], ACRE2 disabled.
+[*]Running TeamSpeak as administrator is fine. Don't start Arma inside a sandbox.
+[*]Still stuck? Open an [url=https://github.com/ZsombiiHUN/tactical-radio-environment/issues]issue[/url] with your RPT.
 [/list]
 
 [h2]Links[/h2]
