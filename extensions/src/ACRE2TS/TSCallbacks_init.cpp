@@ -95,7 +95,23 @@ void ts3plugin_currentServerConnectionChanged(uint64 serverConnectionHandlerID) 
     //TRACE("currentServerConnectionChanged %llu (%llu)", (long long unsigned int)serverConnectionHandlerID, (long long unsigned int)ts3Functions.getCurrentServerConnectionHandlerID());
 }
 
+// The server tab TRE was started on (0 = not started). Other tabs connecting, failing to connect or being closed
+// must not stop TRE: that closed the game pipe for good while the player's own tab stayed on its server.
+static uint64 servingTab = 0;
+
+static bool tabConnected(const uint64 tab) {
+    int status = STATUS_DISCONNECTED;
+    return (tab != 0) && (ts3Functions.getConnectionStatus != nullptr)
+        && (ts3Functions.getConnectionStatus(tab, &status) == ERROR_ok) && (status == STATUS_CONNECTION_ESTABLISHED);
+}
+
 void ts3plugin_onConnectStatusChangeEvent(uint64 id, int status, unsigned int err) {
+
+    if ((status == STATUS_DISCONNECTED) && (servingTab != 0) && (id != servingTab)) {
+        LOG("Server tab %llu disconnected, TRE stays on tab %llu", static_cast<unsigned long long>(id),
+            static_cast<unsigned long long>(servingTab));
+        return;
+    }
 
     if (status == STATUS_CONNECTION_ESTABLISHED) {
 
@@ -110,10 +126,19 @@ void ts3plugin_onConnectStatusChangeEvent(uint64 id, int status, unsigned int er
         ts3Functions.requestChannelSubscribeAll(ts3Functions.getCurrentServerConnectionHandlerID(), NULL);
         if (CEngine::getInstance()->getClient()->getState() != acre::State::running) {
             CEngine::getInstance()->getClient()->start(static_cast<acre::id_t>(id));
+            servingTab = id;
         }
     } else if (status == STATUS_DISCONNECTED) {
         if (CEngine::getInstance()->getClient()->getState() != acre::State::stopped  && CEngine::getInstance()->getClient()->getState() != acre::State::stopping) {
             CEngine::getInstance()->getClient()->stop();
+        }
+        servingTab = 0;
+        // Still on a server in the selected tab (another tab than the one that just left): carry on there
+        const uint64 current = ts3Functions.getCurrentServerConnectionHandlerID();
+        if ((current != id) && tabConnected(current)) {
+            LOG("Server tab %llu disconnected, TRE moves to tab %llu", static_cast<unsigned long long>(id),
+                static_cast<unsigned long long>(current));
+            ts3plugin_onConnectStatusChangeEvent(current, STATUS_CONNECTION_ESTABLISHED, 0);
         }
     }
 }
@@ -130,4 +155,5 @@ void ts3plugin_shutdown() {
         CEngine::getInstance()->getClient()->stop();
     }
     CEngine::getInstance()->stop();
+    servingTab = 0;
 }
