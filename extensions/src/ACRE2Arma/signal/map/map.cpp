@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <limits>
 
 #include <glm/geometric.hpp>
 #include <glm/gtx/intersect.hpp>
@@ -17,6 +18,12 @@ namespace {
     // inside uint32_t, and is far above any real terrain (Arma grids are a few thousand cells).
     constexpr uint32_t max_map_size = 65535u;
 
+    // Check the byte count too, including on 32-bit builds.
+    bool valid_grid(uint32_t edge, float32_t cell) {
+        return edge > 0 && edge <= max_map_size && cell > 0 && std::isfinite(cell)
+            && static_cast<uint64_t>(edge) * edge <= (std::numeric_limits<size_t>::max)() / sizeof(float32_t);
+    }
+
     // Number of elevation cells, computed in size_t so the square cannot wrap before it is widened.
     inline size_t elevation_cell_count(const uint32_t map_size_) {
         return static_cast<size_t>(map_size_) * static_cast<size_t>(map_size_);
@@ -25,7 +32,7 @@ namespace {
 
 acre::signal::map::map(const std::string xyz_path_, const uint32_t map_size_, const float32_t cell_size_, MapClimate mapClimate_)
 : _mapClimate(mapClimate_) {
-    // The size arguments were ignored before, so the buffer was sized from uninitialized members
+    if (!valid_grid(map_size_, cell_size_)) return;
     this->_map_size = map_size_;
     this->_cell_size = cell_size_;
     const size_t elevation_count = elevation_cell_count(_map_size);
@@ -55,7 +62,7 @@ acre::signal::map::map(const std::string xyz_path_, const uint32_t map_size_, co
 }
 
 acre::signal::map::map(const std::string bin_path_)
-    : _map_elevations(nullptr), _map_size(0u), _cell_size(0.0f), _inv_cell_size(0.0f), _mapClimate(MapClimate::continentalTemperate) {
+{
     // On any failure the map is left empty (_map_size == 0, no buffer) instead of half-loaded.
     std::ifstream bin_file(bin_path_, std::ifstream::binary);
 
@@ -77,12 +84,8 @@ acre::signal::map::map(const std::string bin_path_)
         return;
     }
 
-    if (map_size == 0u || map_size > max_map_size) {
-        LOG(ERROR) << "Map cache: invalid map size " << map_size << " in " << bin_path_;
-        return;
-    }
-    if (!(cell_size > 0.0f) || !std::isfinite(cell_size)) {
-        LOG(ERROR) << "Map cache: invalid cell size " << cell_size << " in " << bin_path_;
+    if (!valid_grid(map_size, cell_size)) {
+        LOG(ERROR) << "Map cache: invalid dimensions in " << bin_path_;
         return;
     }
 
@@ -145,16 +148,20 @@ void acre::signal::map::load_asc_header(const std::string &ascHeaderPath) {
 }
 
 acre::signal::map::map(const std::string asc_path_, const bool use_degrees_) {
-    this->_map_elevations = nullptr;
     std::ifstream asc_file(asc_path_);
-
     if (asc_file.is_open()) {
         std::string line;
         std::smatch matches;
-        std::regex exp("(\\w+?)\\s+([^\\s].+)");
+        // A numeric first row belongs to the terrain, even when it starts with a positive height.
+        std::regex exp("\\s*([A-Za-z_]\\w*)\\s+(\\S+)\\s*");
         while (std::getline(asc_file, line) && std::regex_match(line.cbegin(), line.cend(), matches, exp)) {
             std::cout << matches[1] << ": " << matches[2] << "\n";
             asc_header[matches[1].str()] = std::stod(matches[2].str().c_str());
+        }
+
+        for (double edge : {asc_header["nrows"], asc_header["ncols"]}) {
+            if (!(edge >= 1 && edge <= max_map_size) || edge != std::floor(edge)
+                || !valid_grid(static_cast<uint32_t>(edge), 10.0f)) return;
         }
 
         std::vector<std::string> row_data;
@@ -183,10 +190,8 @@ acre::signal::map::map(const std::string asc_path_, const bool use_degrees_) {
         for (auto it = row_data.rbegin(); it != row_data.rend(); ++it) {
             std::string row_string = *it;
             std::stringstream ss(row_string);
-            std::string item;
-            const char delim = ' ';
-            while (std::getline(ss, item, delim)) {
-                float32_t elev = std::stof(item.c_str());
+            float32_t elev;
+            while (ss >> elev) {
                 if (elev == asc_header["nodata_value"]){
                     elev = 0.0f;
                 }
@@ -200,13 +205,6 @@ acre::signal::map::map(const std::string asc_path_, const bool use_degrees_) {
                 elevation_index += pad_length;
             }
         }
-        if (asc_header["ncols"] > asc_header["nrows"]) {
-            for (int32_t y = 0; y < asc_header["nrows"] - asc_header["ncols"]; ++y) {
-                for (int32_t x = 0; x < asc_header["ncols"]; ++x) {
-                    ++elevation_index; // the buffer is zero-filled
-                }
-            }
-        }
         std::cout << "Size: " << elevation_index << "\n";
     }
 
@@ -216,6 +214,7 @@ acre::signal::map::map(const std::string asc_path_, const bool use_degrees_) {
 }
 acre::signal::map::map(const acre::wrp::landscape_p wrp_) {
     this->_mapClimate = MapClimate::continentalTemperate;
+    if (!wrp_ || !valid_grid(wrp_->map_size_x, wrp_->map_grid_size)) return;
     this->_map_size = wrp_->map_size_x;
     this->_cell_size = wrp_->map_grid_size;
     this->_inv_cell_size = 1 / this->_cell_size;

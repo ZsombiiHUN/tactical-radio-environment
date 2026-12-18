@@ -91,11 +91,11 @@ namespace acre {
             std::unordered_map<std::string, float64_t> asc_header;
             std::vector<glm::vec3> peaks;
         protected:
-            float32_t        *_map_elevations;
-            uint32_t          _map_size;
-            float32_t         _cell_size;
-            float32_t         _inv_cell_size;
-            MapClimate _mapClimate;
+            float32_t        *_map_elevations = nullptr;
+            uint32_t          _map_size = 0u;
+            float32_t         _cell_size = 0.0f;
+            float32_t         _inv_cell_size = 0.0f;
+            MapClimate _mapClimate = MapClimate::continentalTemperate;
 
             void _generate_peaks();
 

@@ -4,6 +4,7 @@
 #include "logging.hpp"
 #include "map/map.hpp"
 #include <iostream>
+#include <cmath>
 #include <fstream>
 #include <thread>
 #include <mutex>
@@ -168,8 +169,7 @@ void draw_bitmap(const int32_t offset_x_, const int32_t offset_y_, const int32_t
     }
 
     std::vector<uint8_t> png_data;
-    // One spare row and column: the row index below runs from size_y down to 1.
-    png_data.resize((static_cast<size_t>(size_x) + 1u) * (static_cast<size_t>(size_y) + 1u) * 4u);
+    png_data.resize(static_cast<size_t>(size_x) * size_y * 4u);
     std::fill(png_data.begin(), png_data.end(), 0);
 
     float32_t min_height = 10000.0f;
@@ -264,10 +264,10 @@ void draw_bitmap(const int32_t offset_x_, const int32_t offset_y_, const int32_t
                 //colorR = colorG = colorB = 254;
             }
             //image.set_pixel(x - offset_x, (size_y - 1) - (y - offset_y), colorR, colorG, colorB);
-            png_data[4 * size_x * (size_y - image_y) + 4 * image_x + 0] = static_cast<uint8_t>(colorR);
-            png_data[4 * size_x * (size_y - image_y) + 4 * image_x + 1] = static_cast<uint8_t>(colorG);
-            png_data[4 * size_x * (size_y - image_y) + 4 * image_x + 2] = static_cast<uint8_t>(colorB);
-            png_data[4 * size_x * (size_y - image_y) + 4 * image_x + 3] = 128;
+            png_data[4 * size_x * (size_y - 1 - image_y) + 4 * image_x + 0] = static_cast<uint8_t>(colorR);
+            png_data[4 * size_x * (size_y - 1 - image_y) + 4 * image_x + 1] = static_cast<uint8_t>(colorG);
+            png_data[4 * size_x * (size_y - 1 - image_y) + 4 * image_x + 2] = static_cast<uint8_t>(colorB);
+            png_data[4 * size_x * (size_y - 1 - image_y) + 4 * image_x + 3] = 128;
             //draw_square(png_data, size_x, size_y, 1, x, y, colorR, colorG, colorB, 128);
         }
     }
@@ -332,6 +332,7 @@ int main(int argc, char **argv) {
     acre::wrp::LandscapeResult ok = acre::signal::map_loader::get().get_map(config["asc_header_file"], map, loaded);
     //map = std::make_shared<acre::signal::map>(config["bin_map_file"]);
     //map->load_asc_header(config["asc_header_file"]);
+    if (!map || !map->map_size()) return 1;
     signal_processor = new acre::signal::model::propagation(map);
 
     const float64_t tx_pos_lat = std::stod(config["tx_pos_lat"]);
@@ -401,17 +402,17 @@ int main(int argc, char **argv) {
         height = height - ((map->cell_size()*map->map_size()) - (start_y + height));
     }
 
-    const uint32_t count_x = static_cast<uint32_t>(std::floor(width / sample_size));
-    const uint32_t count_y = static_cast<uint32_t>(std::floor(height / sample_size));
-    const uint32_t image_size_x = static_cast<uint32_t>(std::floor(width / sample_size) * sample_size);
-    const uint32_t image_size_y = static_cast<uint32_t>(std::floor(height / sample_size) * sample_size);
-
-    if (count_x == 0u || count_y == 0u || image_size_x == 0u || image_size_y == 0u
-        || image_size_x > max_image_dimension || image_size_y > max_image_dimension) {
-        std::cerr << "Signal map size " << image_size_x << "x" << image_size_y << " (" << count_x << "x" << count_y
-            << " samples) is outside 1.." << max_image_dimension << ", check sample_size and the map.\n";
+    // Each sample fills a whole square of pixels. Validate before division or narrowing.
+    if (!(sample_size >= 1 && sample_size <= max_image_dimension && sample_size == std::floor(sample_size)
+        && width >= sample_size && width <= max_image_dimension && height >= sample_size && height <= max_image_dimension)) {
+        std::cerr << "Invalid map dimensions or non-integral sample size\n";
         return 1;
     }
+    const auto square = static_cast<uint32_t>(sample_size);
+    const uint32_t count_x = static_cast<uint32_t>(width) / square;
+    const uint32_t count_y = static_cast<uint32_t>(height) / square;
+    const uint32_t image_size_x = count_x * square;
+    const uint32_t image_size_y = count_y * square;
 
     uint32_t thread_count = 6u;
 

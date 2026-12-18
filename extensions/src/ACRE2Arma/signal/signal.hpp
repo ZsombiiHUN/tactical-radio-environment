@@ -1,6 +1,8 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include "shared.hpp"
 #include "controller.hpp"
 #include <sstream>
@@ -455,9 +457,18 @@ namespace acre {
                 const float32_t width = (std::max)((std::min)(end_pos.x, map_extent) - start_x, 0.0f);
                 const float32_t height = (std::max)((std::min)(end_pos.y, map_extent) - start_y, 0.0f);
 
-                const uint32_t count_x = (int32_t)std::floor(width / sample_size);
-                const uint32_t count_y = (int32_t)std::floor(height / sample_size);
-
+                const double cols = std::floor(static_cast<double>(width) / sample_size);
+                const double rows = std::floor(static_cast<double>(height) / sample_size);
+                const auto max_steps = (std::numeric_limits<uint32_t>::max)();
+                std::vector<signal_map_result> samples;
+                if (!(static_cast<double>(sample_size) <= max_steps && cols >= 1 && rows >= 1 && cols * rows <= max_steps)
+                    || cols * rows > samples.max_size()) {
+                    _total_signal_map_steps = 0;
+                    result = "[]";
+                    return true;
+                }
+                const auto count_x = static_cast<uint32_t>(cols);
+                const auto count_y = static_cast<uint32_t>(rows);
                 _total_signal_map_steps = count_x * count_y;
 
                 acre::signal::antenna_p tx_antenna;
@@ -473,68 +484,33 @@ namespace acre {
                     return true;
                 }
 
-                uint32_t thread_count = 1;
+                // Keep the full grid for queries, but only draw samples inside the image.
+                samples.resize(_total_signal_map_steps);
+                signal_map_chunk(&samples, start_y, start_x, 0, count_y, count_x, sample_size,
+                    rx_antenna_height, tx_pos, tx_dir, tx_antenna, rx_antenna, f, power, 12.0f, omnidirectional);
 
-                uint32_t y_chunk_size, y_chunk_remainder;
-                if (count_y > thread_count) {
-                    y_chunk_size = (uint32_t)std::floor(count_y / thread_count);
-                    y_chunk_remainder = count_y % thread_count;
-                } else {
-                    y_chunk_size = 1;
-                    thread_count = count_y;
-                    y_chunk_remainder = 0;
-                }
-                std::vector<std::thread> thread_pool;
-                std::vector<std::vector<signal_map_result>> result_sets;
-                result_sets.resize(thread_count);
-
-                for (uint32_t i = 0; i < thread_count; ++i) {
-                    std::vector<signal_map_result> *result_entry = &result_sets[i];
-                    result_entry->resize(static_cast<size_t>(y_chunk_size) * count_x);
-                    thread_pool.push_back(std::thread(&acre::signal::controller::signal_map_chunk, this, result_entry, start_y, start_x, y_chunk_size*i, y_chunk_size, count_x, sample_size,
-                        rx_antenna_height, tx_pos, tx_dir, tx_antenna, rx_antenna, f, power, 12.0f, omnidirectional));
-                }
-
-                if (y_chunk_remainder) {
-                    std::vector<signal_map_result> *result_entry = &result_sets[thread_count];
-                    result_entry->resize(static_cast<size_t>(y_chunk_size) * count_x);
-                    thread_pool.push_back(std::thread(&acre::signal::controller::signal_map_chunk, this, result_entry, start_y, start_x, y_chunk_size*thread_count, y_chunk_remainder, count_x, sample_size,
-                        rx_antenna_height, tx_pos, tx_dir, tx_antenna, rx_antenna, f, power, 12.0f, omnidirectional));
-                }
-
-                for (size_t c = 0; c < thread_pool.size(); ++c) {
-                    thread_pool[c].join();
-                }
-
-                std::vector<uint8_t> png_data;
-                png_data.resize(4096 * 4096 * 4);
-                std::fill(png_data.begin(), png_data.end(), 0);
-                int32_t c = 0;
-                std::vector<signal_map_result> total_results;
-                for (auto results : result_sets) {
-                    int32_t y_count = 0;
-                    for (uint32_t y = (c * y_chunk_size); y < (c * y_chunk_size) + y_chunk_size - 1; ++y) {
-                        for (uint32_t x = 0; x < count_x; ++x) {
-                            const float32_t s = results.at(static_cast<size_t>(y_count) * count_x + x).result.result_dbm;
-                            const float32_t p = _get_percentage(s, lower_sensitivity, upper_sensitivity);
-                            draw_square(png_data, 4096, static_cast<uint32_t>(sample_size), x, y, static_cast<uint8_t>(255.0f * (1.0f - p)), static_cast<uint8_t>(255.0f * p), 0, static_cast<uint8_t>(225.0f * p));
-                        }
-                        y_count++;
+                constexpr uint32_t edge = 4096;
+                const auto square = static_cast<uint32_t>(sample_size);
+                const uint32_t visible = 1 + (edge - 1) / square;
+                std::vector<uint8_t> png_data(edge * edge * 4, 0);
+                for (uint32_t y = 0; y < (std::min)(count_y, visible); ++y) {
+                    for (uint32_t x = 0; x < (std::min)(count_x, visible); ++x) {
+                        const float32_t s = samples[static_cast<size_t>(y) * count_x + x].result.result_dbm;
+                        const float32_t p = _get_percentage(s, lower_sensitivity, upper_sensitivity);
+                        draw_square(png_data, edge, square, x, y, static_cast<uint8_t>(255.0f * (1.0f - p)), static_cast<uint8_t>(255.0f * p), 0, static_cast<uint8_t>(225.0f * p));
                     }
-                    total_results.insert(std::end(total_results), std::begin(results), std::end(results));
-                    c++;
                 }
                 lodepng::State state;
                 state.encoder.auto_convert = false;
                 std::vector<unsigned char> png;
-                const uint32_t error = lodepng::encode(png, png_data, 4096u, 4096u, state);
+                const uint32_t error = lodepng::encode(png, png_data, edge, edge, state);
 
                 char path[FILENAME_MAX];
                 _getcwd(path, sizeof(path));
                 std::string output_path = std::string(path);
                 output_path += "\\userconfig\\" + id + ".png";
                 //GetModuleFileName(NULL, path, len);
-                _signal_map_areas[id] = total_results;
+                _signal_map_areas[id] = std::move(samples);
                 if (!error) {
                     lodepng::save_file(png, output_path.c_str());
                 }
