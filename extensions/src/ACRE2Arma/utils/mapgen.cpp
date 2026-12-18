@@ -26,6 +26,10 @@
 
 INITIALIZE_EASYLOGGINGPP
 
+// Largest image edge mapgen will allocate for. Keeps every RGBA byte offset (4 * x * y) well inside
+// int32_t/uint32_t, which the pixel indexing below relies on, and is far beyond any real terrain.
+constexpr int64_t max_image_dimension = 16384;
+
 #define READ_STRING(output) { \
                                     std::stringstream ss; \
                                       for (int32_t x = 0; x < 2056;x++) { char byte = 0; stream_.read((char *)&byte, 1);  if (byte == 0x00) break; ss << byte;  } \
@@ -158,8 +162,14 @@ void draw_bitmap(const int32_t offset_x_, const int32_t offset_y_, const int32_t
     //land_grad = bitmap_image("d:\\land_grad.bmp");
     //sea_grad = bitmap_image("d:\\sea_grad.bmp");
 
+    if (size_x <= 0 || size_y <= 0 || size_x > max_image_dimension || size_y > max_image_dimension) {
+        std::cerr << "draw_bitmap: image size " << size_x << "x" << size_y << " is outside 1.." << max_image_dimension << "\n";
+        return;
+    }
+
     std::vector<uint8_t> png_data;
-    png_data.resize((size_x + 1) * (size_y + 1) * 4);
+    // One spare row and column: the row index below runs from size_y down to 1.
+    png_data.resize((static_cast<size_t>(size_x) + 1u) * (static_cast<size_t>(size_y) + 1u) * 4u);
     std::fill(png_data.begin(), png_data.end(), 0);
 
     float32_t min_height = 10000.0f;
@@ -394,7 +404,14 @@ int main(int argc, char **argv) {
     const uint32_t count_x = static_cast<uint32_t>(std::floor(width / sample_size));
     const uint32_t count_y = static_cast<uint32_t>(std::floor(height / sample_size));
     const uint32_t image_size_x = static_cast<uint32_t>(std::floor(width / sample_size) * sample_size);
-    const uint32_t image_size_y = static_cast<uint32_t>(std::floor(width / sample_size) * sample_size);
+    const uint32_t image_size_y = static_cast<uint32_t>(std::floor(height / sample_size) * sample_size);
+
+    if (count_x == 0u || count_y == 0u || image_size_x == 0u || image_size_y == 0u
+        || image_size_x > max_image_dimension || image_size_y > max_image_dimension) {
+        std::cerr << "Signal map size " << image_size_x << "x" << image_size_y << " (" << count_x << "x" << count_y
+            << " samples) is outside 1.." << max_image_dimension << ", check sample_size and the map.\n";
+        return 1;
+    }
 
     uint32_t thread_count = 6u;
 
@@ -409,7 +426,7 @@ int main(int argc, char **argv) {
     }
     std::vector<std::thread> thread_pool;
     std::vector<signal_map_result_p> results;
-    results.resize(count_x * count_y);
+    results.resize(static_cast<size_t>(count_x) * static_cast<size_t>(count_y));
 
     for (uint32_t i = 0u; i < thread_count; ++i) {
         thread_pool.push_back(std::thread(&signal_map_chunk, &results, start_y, start_x, y_chunk_size*i, y_chunk_size, count_x, sample_size,
@@ -426,7 +443,7 @@ int main(int argc, char **argv) {
     progress_thread.join();
     
     std::vector<uint8_t> png_data;
-    png_data.resize(image_size_x * image_size_y * 4u);
+    png_data.resize(static_cast<size_t>(image_size_x) * static_cast<size_t>(image_size_y) * 4u);
     std::fill(png_data.begin(), png_data.end(), 0);
     std::string sampleDataJson = "";
     for (uint32_t y = 0u; y < count_y; ++y) {

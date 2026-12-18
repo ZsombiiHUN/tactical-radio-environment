@@ -490,14 +490,14 @@ namespace acre {
 
                 for (uint32_t i = 0; i < thread_count; ++i) {
                     std::vector<signal_map_result> *result_entry = &result_sets[i];
-                    result_entry->resize(y_chunk_size*count_x);
+                    result_entry->resize(static_cast<size_t>(y_chunk_size) * count_x);
                     thread_pool.push_back(std::thread(&acre::signal::controller::signal_map_chunk, this, result_entry, start_y, start_x, y_chunk_size*i, y_chunk_size, count_x, sample_size,
                         rx_antenna_height, tx_pos, tx_dir, tx_antenna, rx_antenna, f, power, 12.0f, omnidirectional));
                 }
 
                 if (y_chunk_remainder) {
                     std::vector<signal_map_result> *result_entry = &result_sets[thread_count];
-                    result_entry->resize(y_chunk_size*count_x);
+                    result_entry->resize(static_cast<size_t>(y_chunk_size) * count_x);
                     thread_pool.push_back(std::thread(&acre::signal::controller::signal_map_chunk, this, result_entry, start_y, start_x, y_chunk_size*thread_count, y_chunk_remainder, count_x, sample_size,
                         rx_antenna_height, tx_pos, tx_dir, tx_antenna, rx_antenna, f, power, 12.0f, omnidirectional));
                 }
@@ -515,7 +515,7 @@ namespace acre {
                     int32_t y_count = 0;
                     for (uint32_t y = (c * y_chunk_size); y < (c * y_chunk_size) + y_chunk_size - 1; ++y) {
                         for (uint32_t x = 0; x < count_x; ++x) {
-                            const float32_t s = results.at(y_count * count_x + x).result.result_dbm;
+                            const float32_t s = results.at(static_cast<size_t>(y_count) * count_x + x).result.result_dbm;
                             const float32_t p = _get_percentage(s, lower_sensitivity, upper_sensitivity);
                             draw_square(png_data, 4096, static_cast<uint32_t>(sample_size), x, y, static_cast<uint8_t>(255.0f * (1.0f - p)), static_cast<uint8_t>(255.0f * p), 0, static_cast<uint8_t>(225.0f * p));
                         }
@@ -545,12 +545,23 @@ namespace acre {
             }
 
             void draw_square(std::vector<uint8_t> &image_, const uint32_t image_size_, const uint32_t square_size_, const uint32_t x_, const uint32_t y_, const uint8_t r_, const uint8_t g_, const uint8_t b_, const  uint8_t a_) {
-                for (uint32_t y = y_*square_size_; y < y_*square_size_+square_size_; ++y) {
-                    for (uint32_t x = x_*square_size_; x < x_*square_size_+square_size_; ++x) {
-                        image_[4 * image_size_ * ((image_size_ - 1) - y) + 4 * x + 0] = r_;
-                        image_[4 * image_size_ * ((image_size_ - 1) - y) + 4 * x + 1] = g_;
-                        image_[4 * image_size_ * ((image_size_ - 1) - y) + 4 * x + 2] = b_;
-                        image_[4 * image_size_ * ((image_size_ - 1) - y) + 4 * x + 3] = a_;
+                // Squares that fall past the fixed-size image are clipped; an area larger than the image
+                // used to write past the end of the buffer.
+                const uint64_t x_begin = static_cast<uint64_t>(x_) * square_size_;
+                const uint64_t y_begin = static_cast<uint64_t>(y_) * square_size_;
+                const uint64_t x_end = (std::min)(x_begin + square_size_, static_cast<uint64_t>(image_size_));
+                const uint64_t y_end = (std::min)(y_begin + square_size_, static_cast<uint64_t>(image_size_));
+                for (uint64_t y = y_begin; y < y_end; ++y) {
+                    const size_t row = static_cast<size_t>(4u) * image_size_ * static_cast<size_t>((image_size_ - 1u) - y);
+                    for (uint64_t x = x_begin; x < x_end; ++x) {
+                        const size_t pixel = row + static_cast<size_t>(4u * x);
+                        if (pixel + 3u >= image_.size()) {
+                            return;
+                        }
+                        image_[pixel + 0] = r_;
+                        image_[pixel + 1] = g_;
+                        image_[pixel + 2] = b_;
+                        image_[pixel + 3] = a_;
                     }
                 }
             }

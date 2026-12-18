@@ -5,24 +5,37 @@
 #include <sstream>
 #include <regex>
 #include <algorithm>
+#include <cmath>
+#include <memory>
 
 #include <glm/geometric.hpp>
 #include <glm/gtx/intersect.hpp>
 #include <glm/gtx/normal.hpp>
+
+namespace {
+    // Largest grid edge the elevation buffer accepts. It keeps every cell index (x + y * size)
+    // inside uint32_t, and is far above any real terrain (Arma grids are a few thousand cells).
+    constexpr uint32_t max_map_size = 65535u;
+
+    // Number of elevation cells, computed in size_t so the square cannot wrap before it is widened.
+    inline size_t elevation_cell_count(const uint32_t map_size_) {
+        return static_cast<size_t>(map_size_) * static_cast<size_t>(map_size_);
+    }
+}
 
 acre::signal::map::map(const std::string xyz_path_, const uint32_t map_size_, const float32_t cell_size_, MapClimate mapClimate_)
 : _mapClimate(mapClimate_) {
     // The size arguments were ignored before, so the buffer was sized from uninitialized members
     this->_map_size = map_size_;
     this->_cell_size = cell_size_;
-    const uint32_t elevation_count = _map_size * _map_size;
+    const size_t elevation_count = elevation_cell_count(_map_size);
     this->_map_elevations = new float32_t[elevation_count];
     std::fill(this->_map_elevations, this->_map_elevations + elevation_count, 0.0f);
     this->_inv_cell_size = 1.0f / _cell_size;
 
     std::string line;
     std::ifstream xyz_file(xyz_path_);
-    uint32_t elevation_index = 0;
+    size_t elevation_index = 0;
 
     if (xyz_file.is_open()) {
         while (elevation_index < elevation_count && std::getline(xyz_file, line)) {
@@ -41,31 +54,77 @@ acre::signal::map::map(const std::string xyz_path_, const uint32_t map_size_, co
     _generate_peaks();
 }
 
-acre::signal::map::map(const std::string bin_path_) : _mapClimate(MapClimate::continentalTemperate) {
+acre::signal::map::map(const std::string bin_path_)
+    : _map_elevations(nullptr), _map_size(0u), _cell_size(0.0f), _inv_cell_size(0.0f), _mapClimate(MapClimate::continentalTemperate) {
+    // On any failure the map is left empty (_map_size == 0, no buffer) instead of half-loaded.
     std::ifstream bin_file(bin_path_, std::ifstream::binary);
 
     if (!bin_file.is_open()){
+        LOG(ERROR) << "Map cache: unable to open " << bin_path_;
         return;
     }
 
-    bin_file.read((char *) &_map_size, sizeof(uint32_t));
-    bin_file.read((char *) &_cell_size, sizeof(float32_t));
-    this->_map_elevations = new float[_map_size * _map_size];
-    bin_file.read((char *) _map_elevations, _map_size * _map_size * sizeof(float32_t));
-    _inv_cell_size = 1 / _cell_size;
+    bin_file.seekg(0, std::ios::end);
+    const std::streamoff file_size = bin_file.tellg();
+    bin_file.seekg(0, std::ios::beg);
 
-    size_t peak_size = 0;
-    bin_file.read((char *) &peak_size, sizeof(size_t));
-
-    for (size_t i = 1; i <= peak_size; ++i) {
-        float32_t x, y, z;
-        bin_file.read((char *) &x, sizeof(float32_t));
-        bin_file.read((char *) &y, sizeof(float32_t));
-        bin_file.read((char *) &z, sizeof(float32_t));
-        peaks.push_back(glm::vec3(x, y, z));
+    uint32_t map_size = 0u;
+    float32_t cell_size = 0.0f;
+    bin_file.read(reinterpret_cast<char *>(&map_size), sizeof(map_size));
+    bin_file.read(reinterpret_cast<char *>(&cell_size), sizeof(cell_size));
+    if (!bin_file) {
+        LOG(ERROR) << "Map cache: truncated header in " << bin_path_;
+        return;
     }
 
-    bin_file.close();
+    if (map_size == 0u || map_size > max_map_size) {
+        LOG(ERROR) << "Map cache: invalid map size " << map_size << " in " << bin_path_;
+        return;
+    }
+    if (!(cell_size > 0.0f) || !std::isfinite(cell_size)) {
+        LOG(ERROR) << "Map cache: invalid cell size " << cell_size << " in " << bin_path_;
+        return;
+    }
+
+    const size_t elevation_count = elevation_cell_count(map_size);
+    const size_t elevation_bytes = elevation_count * sizeof(float32_t);
+    const std::streamoff header_bytes = static_cast<std::streamoff>(sizeof(map_size) + sizeof(cell_size));
+    // Check the file really holds the grid before allocating, so a corrupt header cannot request gigabytes.
+    if (file_size < header_bytes || static_cast<uint64_t>(file_size - header_bytes) < static_cast<uint64_t>(elevation_bytes)) {
+        LOG(ERROR) << "Map cache: " << bin_path_ << " is too short for a " << map_size << "x" << map_size << " grid";
+        return;
+    }
+
+    std::unique_ptr<float32_t[]> elevations(new float32_t[elevation_count]);
+    bin_file.read(reinterpret_cast<char *>(elevations.get()), static_cast<std::streamsize>(elevation_bytes));
+    if (!bin_file) {
+        LOG(ERROR) << "Map cache: failed to read elevations from " << bin_path_;
+        return;
+    }
+
+    size_t peak_size = 0;
+    bin_file.read(reinterpret_cast<char *>(&peak_size), sizeof(peak_size));
+    if (!bin_file) {
+        LOG(ERROR) << "Map cache: failed to read peak count from " << bin_path_;
+        return;
+    }
+
+    std::vector<glm::vec3> loaded_peaks;
+    for (size_t i = 0; i < peak_size; ++i) {
+        float32_t xyz[3];
+        bin_file.read(reinterpret_cast<char *>(xyz), sizeof(xyz));
+        if (!bin_file) {
+            LOG(ERROR) << "Map cache: truncated peak list in " << bin_path_;
+            return;
+        }
+        loaded_peaks.push_back(glm::vec3(xyz[0], xyz[1], xyz[2]));
+    }
+
+    this->_map_size = map_size;
+    this->_cell_size = cell_size;
+    this->_inv_cell_size = 1.0f / cell_size;
+    this->_map_elevations = elevations.release();
+    this->peaks = std::move(loaded_peaks);
 }
 
 void acre::signal::map::load_asc_header(const std::string &ascHeaderPath) {
@@ -116,10 +175,10 @@ acre::signal::map::map(const std::string asc_path_, const bool use_degrees_) {
         this->_mapClimate = MapClimate::continentalTemperate;
         this->_cell_size = 10.0f;
         this->_inv_cell_size = 1.0f / _cell_size;
-        const uint32_t elevation_count = this->_map_size * this->_map_size;
+        const size_t elevation_count = elevation_cell_count(this->_map_size);
         this->_map_elevations = new float32_t[elevation_count];
         std::fill(this->_map_elevations, this->_map_elevations + elevation_count, 0.0f);
-        uint32_t elevation_index = 0;
+        size_t elevation_index = 0;
 
         for (auto it = row_data.rbegin(); it != row_data.rend(); ++it) {
             std::string row_string = *it;
@@ -184,7 +243,7 @@ acre::signal::map::map(const acre::wrp::landscape_p wrp_) {
         }
     }
 
-    const size_t count = static_cast<size_t>(_map_size) * _map_size;
+    const size_t count = elevation_cell_count(_map_size);
     _map_elevations = new float[count]();
     std::copy_n(wrp_->elevations.data.begin(), (std::min)(count, wrp_->elevations.data.size()), _map_elevations);
 
@@ -318,12 +377,22 @@ void acre::signal::map::terrain_profile(const glm::vec3 &start_pos_, const glm::
 }
 
 void acre::signal::map::write_cache(const std::string &bin_path_) {
+    if (_map_elevations == nullptr || _map_size == 0u || _map_size > max_map_size) {
+        LOG(ERROR) << "Map cache: refusing to write " << bin_path_ << ", map is empty or oversized (" << _map_size << ")";
+        return;
+    }
+
     const size_t peak_size = peaks.size();
     std::ofstream bin_file(bin_path_, std::ofstream::binary);
+    if (!bin_file.is_open()) {
+        LOG(ERROR) << "Map cache: unable to create " << bin_path_;
+        return;
+    }
 
+    const size_t elevation_bytes = elevation_cell_count(_map_size) * sizeof(float32_t);
     bin_file.write((char *) &_map_size, sizeof(uint32_t));
     bin_file.write((char *) &_cell_size, sizeof(float32_t));
-    bin_file.write((char *) _map_elevations, _map_size * _map_size * sizeof(float32_t));
+    bin_file.write((char *) _map_elevations, static_cast<std::streamsize>(elevation_bytes));
     bin_file.write((char *) &peak_size, sizeof(size_t));
     for (auto peak : peaks) {
         const float32_t x = peak.x;
@@ -407,6 +476,9 @@ void acre::signal::map::_generate_peaks() {
 }
 
 float32_t acre::signal::map::_internal_elevation(const int32_t x_, const int32_t y_) {
+    if (_map_elevations == nullptr || _map_size == 0u) {
+        return 0.0f; // empty map, e.g. a cache file that failed validation
+    }
     return _map_elevations[glm::max((glm::min(x_, static_cast<int32_t>(_map_size - 1u))), 0)
         + glm::max((glm::min(y_, static_cast<int32_t>(_map_size - 1u))), 0)
         * _map_size];

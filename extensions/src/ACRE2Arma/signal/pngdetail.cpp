@@ -364,7 +364,7 @@ void displayPalette(const std::vector<unsigned char>& buffer)
     std::vector<size_t> count(256, 0);
     size_t outofbounds = 0;
 
-    for (size_t i = 0; i < w * h; i++)
+    for (size_t i = 0; i < static_cast<size_t>(w) * h; i++)
     {
       int value = lodepng::getPaletteValue(&out[0], i, state.info_raw.bitdepth);
       count[value]++;
@@ -397,7 +397,7 @@ void displayPalettePixels(const std::vector<unsigned char>& buffer)
   if (state.info_png.color.colortype == LCT_PALETTE)
   {
     std::cout << "Pixel palette indices:" << std::endl;
-    for (size_t i = 0; i < w * h; i++)
+    for (size_t i = 0; i < static_cast<size_t>(w) * h; i++)
     {
       int value = lodepng::getPaletteValue(&out[0], i, state.info_raw.bitdepth);
       std::cout << value << ", ";
