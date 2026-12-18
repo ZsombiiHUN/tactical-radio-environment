@@ -42,7 +42,8 @@
     <a href="#settings">Settings</a> •
     <a href="#moving-from-acre2">Moving from ACRE2</a> •
     <a href="#troubleshooting">Troubleshooting</a> •
-    <a href="#building-from-source">Building</a>
+    <a href="#building-from-source">Building</a> •
+    <a href="#support-tre">Support TRE</a>
 </p>
 
 ---
@@ -346,6 +347,21 @@ Every push and pull request runs addon validators, HEMTT check, 64-bit and 32-bi
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. Before reporting a bug, try to reproduce it with only `@CBA_A3` and `@tre` loaded. See [CONTRIBUTING.md](.github/CONTRIBUTING.md) and open an [issue](https://github.com/ZsombiiHUN/tactical-radio-environment/issues/new/choose).
+
+## Support TRE
+
+<p align="center">
+    <a href="https://ko-fi.com/zsombii"><img src="extras/workshop/v2/28_donate_ask.png" width="720" alt="Keep TRE on the air: tip on Ko-fi or sponsor on GitHub"></a>
+</p>
+
+TRE is free and open source, and it stays that way. If it made your ops better and you want to help, you can support development:
+
+- **[Ko-fi](https://ko-fi.com/zsombii)**: a one-off tip of any amount, no account needed.
+- **[GitHub Sponsors](https://github.com/sponsors/ZsombiiHUN)**: monthly or one-time.
+
+Donations go to me (ZsombiiHUN), the TRE maintainer, not to IDI-Systems or the ACRE2 Team. They pay for my time on TRE (bug fixes, new radios, compatibility work and support) and for project costs such as test hardware and the DLCs I test compatibility with. Progress toward the monthly goal is shown on Ko-fi.
+
+Donating is always optional. Nothing in TRE is locked behind it, and supporters get no early builds or say over the roadmap. Rating TRE on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3854366586), reporting bugs and sharing it with your unit help just as much.
 
 ## License and credits
 
