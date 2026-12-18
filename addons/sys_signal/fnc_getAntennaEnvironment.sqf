@@ -8,7 +8,7 @@
  * Arguments:
  * 0: Object the antenna belongs to (unit, vehicle, ground spike antenna, weapon holder) <OBJECT>
  * 1: Antenna position ASL <ARRAY>
- * 2: Other antenna position ASL, omit for a local survey <ARRAY> (default: [])
+ * 2: Other antenna position ASL, woodland depth is measured towards it <ARRAY>
  *
  * Return Value:
  * [ground ASL (m), ground cover (CLUTTER_*), cover height (m), woodland depth (m), indoors (0/1),
@@ -20,23 +20,13 @@
  * Public: No
  */
 
-params ["_object", "_posASL", ["_otherASL", []]];
+params ["_object", "_posASL", "_otherASL"];
 
 // Several receivers can share the same antenna in the same frame. Only the
 // local properties belong in its cache. Never write a path into the shared array.
 private _forPath = {
     if ((_this select 1) != CLUTTER_TREES) exitWith { _this };
     private _result = +_this;
-    // Older survey scripts have no bearing. Preserve their radial estimate.
-    if (_otherASL isEqualTo []) exitWith {
-        _result set [3, WOODLAND_RADIUS];
-        {
-            private _count = count (nearestTerrainObjects [_posASL, ["TREE", "SMALL TREE"], _x, false, true]);
-            if (_count < WOODLAND_TREES * (_x / WOODLAND_RADIUS) ^ 2 * 0.6) exitWith {};
-            _result set [3, _x];
-        } forEach [60, 120, WOODLAND_MAX_DEPTH];
-        _result
-    };
     _result set [3, [_posASL, _otherASL] call FUNC(getWoodlandDepth)];
     _result
 };

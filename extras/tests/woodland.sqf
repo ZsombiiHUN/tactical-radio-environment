@@ -35,8 +35,6 @@ tre_sys_signal_woodlandSamples set ["[14390,22000]", [diag_tickTime + 60,1]];
 [abs (([_a,_west] call _depth) - 20/3) < 0.01, "partial density"] call _check;
 tre_sys_signal_woodlandPaths = createHashMap;
 tre_sys_signal_woodlandSamples = createHashMap;
-private _survey = [_obj,_a] call _env;
-[(_survey select 3) == 240, "legacy survey"] call _check;
 private _open = [_obj,[23200,18000,40],_a] call _env;
 [(_open select 1) == 0 && {(_open select 3) == 0} && {count tre_sys_signal_woodlandSamples == 0}, "open ground skips samples"] call _check;
 private _start = diag_tickTime;
