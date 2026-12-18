@@ -213,7 +213,10 @@ def prepped_functions(addon):
         folder_prep = os.path.join(addon, folder, "__PREP__.sqf")
         if os.path.exists(folder_prep):
             for module, name in re.findall(r"\bPREP_MODULE\((\w+),\s*(\w+)\)", strip(read(folder_prep))):
-                if os.path.exists(os.path.join(addon, module, "fnc_" + name + ".sqf")):
+                # Arma and Windows ignore the case of file names, Linux (CI) does not
+                folder_path = os.path.join(addon, module)
+                files = {file.lower() for file in os.listdir(folder_path)} if os.path.isdir(folder_path) else set()
+                if ("fnc_" + name + ".sqf").lower() in files:
                     functions.add(name.lower())
     return functions
 
