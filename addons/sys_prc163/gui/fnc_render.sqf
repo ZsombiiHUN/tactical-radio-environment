@@ -71,7 +71,7 @@ private _bottom = if (GVAR(entry) != "") then {
 private _rows = [
     format ["XB:OFF   M%1   %2", _focus + 1, [dayTime, "HH:MM"] call BIS_fnc_timeToString],
     format ["%1 VOL %2  VULOS", _ears, "||||||||||" select [0, _volume]],
-    format ["%1-%2  %3", _preset + 1, HASH_GET(_data,"description") select [0, 8], HASH_GET(_data,"frequencyRX") toFixed 3],
+    format ["%1-%2  %3", _preset + 1, HASH_GET(_data,"description") select [0, 10], HASH_GET(_data,"frequencyRX") toFixed 3],
     format ["%1   VOC   %2   %3", ["LOS", "SEC"] select (HASH_GET(_data,"encryption") == 1), HASH_GET(_data,"modulation"), _status],
     format ["M%1  %2  %3 %4", _other + 1, [_otherPreset + 1, 2] call CBA_fnc_formatNumber, HASH_GET(_otherData,"frequencyRX") toFixed 3, _otherStatus],
     _bottom
