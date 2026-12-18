@@ -36,11 +36,15 @@
 #define BUILDINGS_URBAN 10
 #define BUILDINGS_DENSE_URBAN 25
 
-// Woodland: at least WOODLAND_TREES trees within WOODLAND_RADIUS m; it extends to larger radii while the tree density
-// stays above WOODLAND_EXTENT_DENSITY of that
+// Classify the antenna locally, then measure woodland only towards the other antenna.
 #define WOODLAND_RADIUS 30
 #define WOODLAND_TREES 15
-#define WOODLAND_EXTENT_DENSITY 0.6
+#define WOODLAND_MAX_DEPTH 240
+#define WOODLAND_STEP 20
+#define WOODLAND_SAMPLE_RADIUS 15
+// Three trees in a 15 m disk is 80% of the local classification density.
+#define WOODLAND_FULL_COUNT 3
+#define WOODLAND_CACHE_MAX 1024
 
 // Fewer buildings than this within NOISE_RADIUS m: quiet rural radio noise
 #define NOISE_RADIUS 300

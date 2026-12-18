@@ -37,7 +37,6 @@ private _stale = _cachedF != _f || {_version != GVAR(version)} || {diag_tickTime
 if (!_stale || {_running > 0 && {diag_tickTime - _time < 5 * JAM_CACHE_TIME}}) exitWith { _level };
 
 private _cutoff = GVAR(cutoff);
-private _rxEnvironment = [_antennaObject, _antennaPos] call EFUNC(sys_signal,getAntennaEnvironment);
 
 GVAR(jamRound) = GVAR(jamRound) + 1;
 private _round = GVAR(jamRound);
@@ -61,7 +60,8 @@ _cache set [5, 1];
         private _jammerPos = [_object, _height] call FUNC(jammerAntennaPosition);
         // Straight distance, as the extension measures it (it also fades the jammer out before the cut-off)
         if ((_jammerPos distance _antennaPos) <= _cutoff) then {
-            private _jammerEnvironment = [_object, _jammerPos] call EFUNC(sys_signal,getAntennaEnvironment);
+            private _rxEnvironment = [_antennaObject, _antennaPos, _jammerPos] call EFUNC(sys_signal,getAntennaEnvironment);
+            private _jammerEnvironment = [_object, _jammerPos, _antennaPos] call EFUNC(sys_signal,getAntennaEnvironment);
             _cache set [5, (_cache select 5) + 1];
             [
                 "process_jamming",

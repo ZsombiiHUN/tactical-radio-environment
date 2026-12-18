@@ -8,18 +8,38 @@
  * Arguments:
  * 0: Object the antenna belongs to (unit, vehicle, ground spike antenna, weapon holder) <OBJECT>
  * 1: Antenna position ASL <ARRAY>
+ * 2: Other antenna position ASL, omit for a local survey <ARRAY> (default: [])
  *
  * Return Value:
  * [ground ASL (m), ground cover (CLUTTER_*), cover height (m), woodland depth (m), indoors (0/1),
  *  vehicle loss (dB), noise environment (NOISE_*)] <ARRAY>
  *
  * Example:
- * [player, getPosASL player] call tre_sys_signal_fnc_getAntennaEnvironment
+ * [player, getPosASL player, getPosASL cursorObject] call tre_sys_signal_fnc_getAntennaEnvironment
  *
  * Public: No
  */
 
-params ["_object", "_posASL"];
+params ["_object", "_posASL", ["_otherASL", []]];
+
+// Several receivers can share the same antenna in the same frame. Only the
+// local properties belong in its cache. Never write a path into the shared array.
+private _forPath = {
+    if ((_this select 1) != CLUTTER_TREES) exitWith { _this };
+    private _result = +_this;
+    // Older survey scripts have no bearing. Preserve their radial estimate.
+    if (_otherASL isEqualTo []) exitWith {
+        _result set [3, WOODLAND_RADIUS];
+        {
+            private _count = count (nearestTerrainObjects [_posASL, ["TREE", "SMALL TREE"], _x, false, true]);
+            if (_count < WOODLAND_TREES * (_x / WOODLAND_RADIUS) ^ 2 * 0.6) exitWith {};
+            _result set [3, _x];
+        } forEach [60, 120, WOODLAND_MAX_DEPTH];
+        _result
+    };
+    _result set [3, [_posASL, _otherASL] call FUNC(getWoodlandDepth)];
+    _result
+};
 
 _posASL params ["_posX", "_posY", "_posZ"];
 
@@ -35,7 +55,7 @@ if (isNil "_cache") then {
 };
 private _cached = _cache getOrDefault [_key, []];
 if (_cached isNotEqualTo [] && {(_cached select 0) > diag_tickTime} && {(_cached select 1) isEqualTo _parent} && {(_cached select 2) isEqualTo _turnedOut}) exitWith {
-    _cached select 3
+    (_cached select 3) call _forPath
 };
 if (count _cache > ENVIRONMENT_CACHE_MAX) then {
     _cache = createHashMap;
@@ -68,23 +88,15 @@ private _buildingCount = count _buildings;
 
 private _clutter = CLUTTER_OPEN;
 private _coverHeight = 0;
-private _coverDepth = 0;
 if (_buildingCount >= BUILDINGS_SUBURBAN) then {
     _clutter = [CLUTTER_SUBURBAN, CLUTTER_URBAN, CLUTTER_DENSE_URBAN] select ((parseNumber (_buildingCount >= BUILDINGS_URBAN)) + (parseNumber (_buildingCount >= BUILDINGS_DENSE_URBAN)));
     _coverHeight = [_buildings, 2.5, 10] call _medianHeight;
 } else {
-    // Woodland: enough trees around, and how far it goes
+    // Local woodland classification and canopy height
     private _trees = nearestTerrainObjects [_pos2D, ["TREE", "SMALL TREE"], WOODLAND_RADIUS, false, true];
     if (count _trees >= WOODLAND_TREES) then {
         _clutter = CLUTTER_TREES;
         _coverHeight = [_trees, 3, 15] call _medianHeight;
-        _coverDepth = WOODLAND_RADIUS;
-        {
-            private _radius = _x;
-            private _count = count (nearestTerrainObjects [_pos2D, ["TREE", "SMALL TREE"], _radius, false, true]);
-            if (_count < WOODLAND_TREES * (_radius / WOODLAND_RADIUS) ^ 2 * WOODLAND_EXTENT_DENSITY) exitWith {};
-            _coverDepth = _radius;
-        } forEach [WOODLAND_RADIUS * 2, WOODLAND_RADIUS * 4, WOODLAND_RADIUS * 8];
     };
 };
 
@@ -130,8 +142,8 @@ if (!isNull _unit && {isNull objectParent _unit}) then {
     if (_walls >= 2) then { _indoor = 1; };
 };
 
-private _environment = [_ground, _clutter, _coverHeight, _coverDepth, _indoor, _vehicleLoss, _noise];
+private _environment = [_ground, _clutter, _coverHeight, 0, _indoor, _vehicleLoss, _noise];
 _cache set [_key, [diag_tickTime + ENVIRONMENT_CACHE_TIME, _parent, _turnedOut, _environment]];
 TRACE_3("antenna environment",_object,_posASL,_environment);
 
-_environment
+_environment call _forPath

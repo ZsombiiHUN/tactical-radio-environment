@@ -5,3 +5,4 @@
 ## Fixes
 - **Spectated talker's voice position (#89):** when spectating a player in first person (ACE or Arma spectator), their voice came from behind and to the side. It now comes from inside your head, like your own voice.
 - **API:** `tre_api_fnc_setRadioSpeaker` and `tre_api_fnc_setRadioAudioSource` returned nothing on success; they now return `true` as documented.
+- **Radio range at forest edges (#78)** now accounts for trees along the path toward the other antenna. Trees behind you have less effect when you transmit into a clearing.

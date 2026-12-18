@@ -30,10 +30,10 @@ if (_count == 0) then {
 
     {
         private _txAntenna = _x;
-        private _txEnvironment = [_txAntenna select 1, _txAntenna select 2] call FUNC(getAntennaEnvironment);
         {
             private _rxAntenna = _x;
-            private _rxEnvironment = [_rxAntenna select 1, _rxAntenna select 2] call FUNC(getAntennaEnvironment);
+            private _txEnvironment = [_txAntenna select 1, _txAntenna select 2, _rxAntenna select 2] call FUNC(getAntennaEnvironment);
+            private _rxEnvironment = [_rxAntenna select 1, _rxAntenna select 2, _txAntenna select 2] call FUNC(getAntennaEnvironment);
 
             _count = _count + 1;
             private _id = format ["%1_%2_%3_%4", _transmitterClass, (_txAntenna select 0), _receiverClass, (_rxAntenna select 0)];
