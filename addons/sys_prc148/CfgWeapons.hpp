@@ -6,6 +6,15 @@ class CfgWeapons {
         // TRE radio sound (microphone, voice coding, receiver and speaker), see extensions/src/ACRE2Core/RadioVoice.h
         tre_rxSoundType = "Modern";
         tre_soundModel = 2;
+        // TRE radio framework (docs/wiki/frameworks/creating-new-radio.md)
+        tre_gesture = "headset";
+        tre_fastChannelBlock = 16;
+        tre_audioPaths[] = {"INTAUDIO", "TOPAUDIO", "TOPSIDETON", "SIDEAUDIO", "SIDESIDETON"};
+        tre_speakerAudioPath = "INTAUDIO";
+        tre_headsetAudioPath = "TOPAUDIO";
+        tre_channelNameField = "label";
+        tre_sidePresets = 1;
+        tre_racks[] = {"ACRE_VRC111"};
         displayName = QUOTE(NAME_PRC148);
         useActionTitle = QUOTE(NAME_PRC148);
         model = QPATHTOF(Data\models\prc148.p3d);

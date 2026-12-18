@@ -138,7 +138,9 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                 private _sourceRadios = _sources select _forEachIndex;
                 private _hearableRadios = [_recRadio, "handleMultipleTransmissions", _sourceRadios] call EFUNC(sys_data,transEvent);
                 private _bypass = GVAR(fullDuplex) || {(toLower _recRadio) in ACRE_SPECTATOR_RADIOS};
-                if (_bypass) then {
+                // A multi-channel radio routes each transmission to one of its receivers, so it handles full duplex and
+                // spectating itself (see tre_sys_radio_fnc_receiverCount)
+                if (_bypass && {([_recRadio] call EFUNC(sys_radio,receiverCount)) < 2}) then {
                     _hearableRadios = _sourceRadios;
                 };
                 // HASH_SET(GVAR(coreCache),_recRadio + "hmt_cache",_hearableRadios);
@@ -173,7 +175,9 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                 {
                     _on = [_x select 1, "getOnOffState"] call EFUNC(sys_data,dataEvent);
                     if (_on == 1) then {
-                        _x params ["_unit", "", "_signalData", "_params"];
+                        // Route: [volume, ear, channel label] of the receiver that heard it (multi-channel radios)
+                        _x params ["_unit", "", "_signalData", "_params", ["_route", []]];
+                        private _gain = _route param [0, _radioVolume];
                         if (!HASH_HASKEY(_compiledParams,netId _unit)) then {
                             HASH_SET(_compiledParams,netId _unit,[]);
                         };
@@ -184,10 +188,12 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                             // This should be moved to plugin probably.
                             _params set [4, _radioPos];
                             _params set [5, _muffle];
-                            _params set [0, _radioVolume * _volumeModifier * _attenuate * _occlusion];
+                            _params set [0, _gain * _volumeModifier * _attenuate * _occlusion];
                             TRACE_5("volume (loudspeaker)",_params select 0,_radioVolume,_volumeModifier,_attenuate,_occlusion);
                         } else {
-                            private _ear = [_recRadio, "getState", "ACRE_INTERNAL_RADIOSPATIALIZATION"] call EFUNC(sys_data,dataEvent);
+                            private _ear = if (_route isNotEqualTo []) then {_route select 1} else {
+                                [_recRadio, "getState", "ACRE_INTERNAL_RADIOSPATIALIZATION"] call EFUNC(sys_data,dataEvent)
+                            };
                             if (isNil "_ear") then {
                                 _ear = 0;
                             };
@@ -195,14 +201,16 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                             _params set [5, 1];
 
                             // Scale radio volume for a lowered headset (local copy, so it does not compound per transmitter)
-                            private _headsetVolume = [_radioVolume] call FUNC(headsetVolume);
+                            private _headsetVolume = [_gain] call FUNC(headsetVolume);
                             _params set [0, _headsetVolume * _volumeModifier];
                             TRACE_3("volume (normal)",_params select 0,_headsetVolume,_volumeModifier);
                         };
                         _params set [1, _signalData select 0];
                         if (_showNames && {!_bypass} && {(_params select 0) > 0} && {(_params select 1) > 0}
                             && {!isNull _unit} && {!IS_MUTED(_unit)} && {[_unit] call FUNC(canUnderstand)}) then {
-                            private _channel = [_recRadio] call EFUNC(api,getRadioChannel);
+                            private _channel = if (_route isNotEqualTo []) then {_route select 2} else {
+                                [_recRadio] call EFUNC(api,getRadioChannel)
+                            };
                             private _model = getText (configFile >> "CfgWeapons" >> _recRadio >> "displayName");
                             _talkers pushBackUnique format ["%1  CH %2   %3", _model, _channel, name _unit];
                         };

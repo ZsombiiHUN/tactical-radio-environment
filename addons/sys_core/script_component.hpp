@@ -20,6 +20,11 @@
 // tre::dsp::RadioModel::vehicleSpeaker (RadioVoice.h): loudspeaker of a vehicle radio rack
 #define TRE_SOUND_VEHICLE_SPEAKER 10
 
+// PTT key index of receiver 0 of the active multi-channel radio; receiver n is PTT_KEY_RECEIVER - n
+// (fnc_handleMultiPttKeyPress)
+#define PTT_KEY_RECEIVER -3
+#define RECEIVER_PTT_KEYS 2
+
 #include "\z\tre\addons\sys_components\script_acre_component_defines.hpp"
 
 #define ACRE_REVEAL_AMOUNT 1.6

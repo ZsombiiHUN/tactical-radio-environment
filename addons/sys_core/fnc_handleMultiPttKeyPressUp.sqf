@@ -4,7 +4,7 @@
  * Used to handle key up of multiPttKeyPress.
  *
  * Arguments:
- * None
+ * 0: Radio PTT index, see fnc_handleMultiPttKeyPress <NUMBER> (default: none, releases whatever is keyed)
  *
  * Return Value:
  * Handled <BOOL>
@@ -33,6 +33,12 @@ DFUNC(doHandleMultiPttKeyPressUp) = {
         _this set [0, _args];
     };
 };
+
+// Releasing another key than the one keying a receiver (or a receiver key that did not key) does not stop the
+// transmission. [] is a forced release.
+if (_this isNotEqualTo [] && {ACRE_ACTIVE_PTTKEY <= PTT_KEY_RECEIVER || {(_this select 0) <= PTT_KEY_RECEIVER}} && {
+    ACRE_ACTIVE_PTTKEY != (_this select 0)
+}) exitWith {false};
 
 if (ACRE_ACTIVE_PTTKEY != -2) then {
     ACRE_ACTIVE_PTTKEY = -2;

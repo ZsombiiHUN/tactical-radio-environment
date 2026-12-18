@@ -20,12 +20,5 @@
 
 params ["_rackId", "", "_eventData", ""];
 
-if (([_rackId] call FUNC(getMountedRadio)) != "") exitWith {false}; // If a radio is already mounted we can't mount another.
-
-private _mountable = false;
-private _radioId = _eventData;
-private _baseClass = toLower (BASE_CLASS_CONFIG(_radioId));
-
-if (_baseClass in ["acre_sem70"]) then { _mountable = true; };
-
-_mountable
+// The radio's CfgWeapons tre_racks[] lists the racks it fits
+[_rackId, _eventData] call FUNC(radioFitsRack)

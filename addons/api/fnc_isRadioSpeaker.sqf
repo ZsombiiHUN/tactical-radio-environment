@@ -1,7 +1,8 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Returns true or false whether the provided radio ID has audio source set to speaker or not.
+ * Returns true or false whether the provided radio ID has audio source set to speaker or not. Radios with a
+ * loudspeaker name its audio source in CfgWeapons tre_speakerAudioPath.
  *
  * Arguments:
  * 0: Radio ID <STRING>
@@ -20,13 +21,6 @@ params [
 ];
 
 private _radioType = [_radioId] call FUNC(getBaseRadio);
-private _audioSource = [_radioId] call FUNC(getRadioAudioSource);
+private _speakerPath = getText (configFile >> "CfgWeapons" >> _radioType >> "tre_speakerAudioPath");
 
-if (_radioType in ["ACRE_PRC148", "ACRE_PRC152"] && {_audioSource == "INTAUDIO"}) exitWith {
-    true
-};
-if (_radioType in ["ACRE_SEM70", "ACRE_SEM52SL"] && {_audioSource == "INTSPEAKER"}) exitWith {
-    true
-};
-
-false
+_speakerPath != "" && {([_radioId] call FUNC(getRadioAudioSource)) == _speakerPath}

@@ -150,6 +150,17 @@ class CfgAcreDataInterface {
             required = 1;
             returnType = ACRE_DATA_RETURNTYPE_BOOL;
         };
+
+        // Multi-channel radios only (CfgAcreComponents tre_receivers > 1, see tre_sys_radio_fnc_receiverCount)
+        class getReceiveChannelData: DefaultGetter {
+            required = 0;
+            returnType = ACRE_DATA_RETURNTYPE_ARRAY;
+        };
+
+        class getTransmitChannel: DefaultGetter {
+            required = 0;
+            returnType = ACRE_DATA_RETURNTYPE_SCALAR;
+        };
     };
     
     class DefaultRackInterface : DefaultComponentInterface {        

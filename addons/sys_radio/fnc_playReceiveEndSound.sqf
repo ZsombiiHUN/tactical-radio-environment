@@ -8,6 +8,8 @@
  * Arguments:
  * 0: Unique Radio ID <STRING>
  * 1: Volume <NUMBER>
+ * 2: Receiver sound info [volume, ear, channel data] of a radio with several receivers, see
+ *    fnc_filterTransmissions <ARRAY> (default: [], the radio's own)
  *
  * Return Value:
  * None
@@ -22,7 +24,10 @@ params ["_radioId", "_volume"];
 
 private _sound = "Acre_GenericClickOff";
 if (EGVAR(sys_core,enhancedAudio) && {EGVAR(sys_core,squelchTail)}) then {
-    private _channel = [_radioId, "getCurrentChannelData"] call EFUNC(sys_data,dataEvent);
+    private _channel = (_this param [2, []]) param [2, []];
+    if (_channel isEqualTo []) then {
+        _channel = [_radioId, "getCurrentChannelData"] call EFUNC(sys_data,dataEvent);
+    };
     private _encryption = 0;
     if (!isNil "_channel") then {
         if (HASH_HASKEY(_channel,"encryption")) then {
@@ -36,4 +41,7 @@ if (EGVAR(sys_core,enhancedAudio) && {EGVAR(sys_core,squelchTail)}) then {
     };
 };
 
-[_radioId, _sound, [0, 0, 0], [0, 1, 0], _volume] call FUNC(playRadioSound);
+private _args = [_radioId, _sound, [0, 0, 0], [0, 1, 0], _volume];
+private _audio = _this param [2, []];
+if (_audio isNotEqualTo []) then {_args pushBack (_audio select 1)};
+_args call FUNC(playRadioSound);

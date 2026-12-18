@@ -32,6 +32,7 @@ PREP(getRackFromRadio);
 PREP(getRackLetterFromRadio);
 PREP(getMountableRadios);
 PREP(getMountedRadio);
+PREP(radioFitsRack);
 PREP(getWiredIntercoms);
 PREP(mountRadio);
 PREP(unmountRadio);

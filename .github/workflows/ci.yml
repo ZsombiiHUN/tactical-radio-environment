@@ -31,6 +31,8 @@ jobs:
       run: python3 tools/config_style_checker.py
     - name: Validate radio arsenal stats
       run: python3 tools/radio_stats_checker.py
+    - name: Check that every radio is wired up
+      run: python3 tools/radio_checker.py
     - name: Validate stringtables
       run: python3 tools/stringtable_validator.py
     - name: Check that used strings are defined

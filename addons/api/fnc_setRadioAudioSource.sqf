@@ -6,6 +6,8 @@
  * Possible Values for ACRE_PRC152: ["INTAUDIO", "TOPAUDIO"]
  * Possible Values for ACRE_SEM52SL: ["INTSPEAKER", "HEADSET"]
  * Possible Values for ACRE_SEM70: ["INTSPEAKER", "HEADSET"]
+ * Possible Values for ACRE_PRC163: ["INTAUDIO", "TOPAUDIO"]
+ * (a radio's values are its CfgWeapons tre_audioPaths[])
  *
  * Arguments:
  * 0: Radio ID <STRING>
@@ -26,21 +28,10 @@ params [
 ];
 
 private _radioType = [_radioId] call FUNC(getBaseRadio);
+// Audio sources of the radio: CfgWeapons tre_audioPaths[]
+private _audioSources = getArray (configFile >> "CfgWeapons" >> _radioType >> "tre_audioPaths");
+if !(_audioSource in _audioSources) exitWith {false};
 
-if (_radioType isEqualTo "ACRE_PRC148" && {_audioSource in ["INTAUDIO", "TOPAUDIO", "TOPSIDETON", "SIDEAUDIO", "SIDESIDETON"]}) exitWith {
-    [_radioId, "setState", ["audioPath", _audioSource]] call EFUNC(sys_data,dataEvent)
-};
+[_radioId, "setState", ["audioPath", _audioSource]] call EFUNC(sys_data,dataEvent);
 
-if (_radioType isEqualTo "ACRE_PRC152" && {_audioSource in ["INTAUDIO", "TOPAUDIO"]}) exitWith {
-    [_radioId, "setState", ["audioPath", _audioSource]] call EFUNC(sys_data,dataEvent)
-};
-
-if (_radioType isEqualTo "ACRE_SEM52SL" && {_audioSource in ["INTSPEAKER", "HEADSET"]}) exitWith {
-    [_radioId, "setState", ["audioPath", _audioSource]] call EFUNC(sys_data,dataEvent)
-};
-
-if (_radioType isEqualTo "ACRE_SEM70" && {_audioSource in ["INTSPEAKER", "HEADSET"]}) exitWith {
-    [_radioId, "setState", ["audioPath", _audioSource]] call EFUNC(sys_data,dataEvent)
-};
-
-false
+true

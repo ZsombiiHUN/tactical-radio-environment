@@ -80,7 +80,12 @@ namespace {
         { "intercom",        150.0f, 5000.0f, 3000.0f, 2.0f, 1.3f, VoiceCodec::wired, false, 120.0f, 5500.0f, 0.0f, 300.0f, 2000.0f, 1.0f, 2.0f, 5500.0f, 1.0f, 1.32f },
         // Loudspeaker of a vehicle radio rack (LS-671 / LS-454 class): only the speaker fields are used
         { "vehicle speaker", 250.0f, 3400.0f, 2000.0f, 0.0f, 2.0f, VoiceCodec::lpc,   false,  300.0f, 3000.0f, 1.0f, 220.0f, 1300.0f, 1.0f, 3.0f, 4500.0f, 1.0f, 1.00f },
+        // PRC-163: current generation (2019+), low noise wideband receiver, MELPe/TSM vocoder on secure channels,
+        // small high-mounted speaker (brighter and thinner than the PRC-152's front speaker)
+        { "PRC-163",         250.0f, 3400.0f, 2600.0f, 1.5f, 1.7f, VoiceCodec::lpc,   false,  280.0f, 3200.0f, 0.8f, 520.0f, 2300.0f, 1.2f, 4.5f, 5600.0f, 1.15f, 1.06f },
     };
+    static_assert(sizeof(kCharacters) / sizeof(kCharacters[0]) == static_cast<size_t>(RadioModel::count), "one character per radio model");
+    static_assert(static_cast<int>(RadioModel::count) <= 16, "packRadioSetup stores 4 bits per model");
 
     RadioModel validModel(const int value) {
         return (value >= 0 && value < static_cast<int>(RadioModel::count)) ? static_cast<RadioModel>(value) : RadioModel::generic;

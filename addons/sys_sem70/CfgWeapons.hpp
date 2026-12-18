@@ -6,6 +6,12 @@ class CfgWeapons {
         // TRE radio sound (microphone, voice coding, receiver and speaker), see extensions/src/ACRE2Core/RadioVoice.h
         tre_rxSoundType = "Vintage";
         tre_soundModel = 7;
+        // TRE radio framework (docs/wiki/frameworks/creating-new-radio.md)
+        tre_gesture = "headset";
+        tre_audioPaths[] = {"INTSPEAKER", "HEADSET"};
+        tre_speakerAudioPath = "INTSPEAKER";
+        tre_headsetAudioPath = "HEADSET";
+        tre_racks[] = {"ACRE_SEM90"};
         displayName = QUOTE(NAME_SEM70);
         useActionTitle = QUOTE(NAME_SEM70);
         picture = QPATHTOF(data\ui\sem70_icon.paa);

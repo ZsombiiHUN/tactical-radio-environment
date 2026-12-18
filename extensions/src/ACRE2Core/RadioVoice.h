@@ -48,8 +48,15 @@ enum class RadioModel : int {
     bf888s = 8,         // Baofeng BF-888S (cheap UHF handheld)
     intercom = 9,       // vehicle intercom (wired)
     vehicleSpeaker = 10, // loudspeaker of a vehicle radio rack
+    prc163 = 11,        // AN/PRC-163 two-channel handheld
+    // New radios go here (CfgWeapons tre_soundModel). The setup packs 4 bits per model (packRadioSetup): 12-15 free.
     count
 };
+
+// Models that carry a voice (all but the vehicle rack loudspeaker, which only has a speaker).
+constexpr bool isVoiceModel(const RadioModel model) {
+    return model != RadioModel::vehicleSpeaker && model != RadioModel::count;
+}
 
 enum class VoiceCodec : int {
     fm = 0,

@@ -43,15 +43,15 @@ class CfgAcreComponents {
                 setSpatial = QFUNC(setSpatial);
                 getSpatial = QFUNC(getSpatial);
 
-                setChannelData = QFUNC(setChannelData);            // [channelNumber, [channelData] ]
                 getChannelData = QFUNC(getCurrentChannelData);            // [channelNumber] = channelData
                 getCurrentChannelData = QFUNC(getCurrentChannelData);        // channelData (of current channel)
+                setChannelData = QEFUNC(sys_data,noApiSystemFunction); // not implemented: the PRC-77 has fixed channel data
 
 
                 getCurrentChannel = QFUNC(getCurrentChannel);        // [] = channelNumber
                 setCurrentChannel = QFUNC(setCurrentChannel);        // [channelNumber]
+                getStates = QEFUNC(sys_data,noApiSystemFunction); // not implemented
 
-                getStates = QFUNC(getStates);                // [] = [ [stateName, stateData], [stateName, stateData] ]
                 getState = QFUNC(getState);                // [stateName] = stateData
                 setState = QFUNC(setState);                // [stateName, stateData] = sets state
                 setStateCritical = QFUNC(setState);

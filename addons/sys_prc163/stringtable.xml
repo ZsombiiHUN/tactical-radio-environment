@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project name="TRE">
+    <Package name="sys_prc163">
+        <Key ID="STR_TRE_sys_prc163_bandLimits_description">
+            <English>Each channel of the AN/PRC-163 only works in its real bands (L3Harris data sheet): channel 1 (M1) 30-88, 118-174 and 225-512 MHz, channel 2 (M2) 225-450 MHz. Off: both channels cover 30-512 MHz, so channel 2 also works on the VHF nets of the other radios.</English>
+            <German>Jeder Kanal des AN/PRC-163 arbeitet nur in seinen echten Bändern (L3Harris-Datenblatt): Kanal 1 (M1) 30-88, 118-174 und 225-512 MHz, Kanal 2 (M2) 225-450 MHz. Aus: beide Kanäle decken 30-512 MHz ab, Kanal 2 funktioniert also auch in den VHF-Netzen der anderen Funkgeräte.</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_bandLimits_displayName">
+            <English>AN/PRC-163 band limits</English>
+            <German>AN/PRC-163 Bandgrenzen</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_descriptionShort">
+            <English>AN/PRC-163 two-channel handheld radio</English>
+            <German>AN/PRC-163 Zweikanal-Handfunkgerät</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_display">
+            <English>Ear of the channel in focus (right click: loudspeaker)</English>
+            <German>Ohr des ausgewählten Kanals (Rechtsklick: Lautsprecher)</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_focus1">
+            <English>Channel 1 (M1)</English>
+            <German>Kanal 1 (M1)</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_focus2">
+            <English>Channel 2 (M2)</English>
+            <German>Kanal 2 (M2)</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyClear">
+            <English>Clear entry</English>
+            <German>Eingabe löschen</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyDigit0">
+            <English>Preset digit 0</English>
+            <German>Kanalziffer 0</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyDigit1">
+            <English>Preset digit 1</English>
+            <German>Kanalziffer 1</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyDigit2">
+            <English>Preset digit 2</English>
+            <German>Kanalziffer 2</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyDigit3">
+            <English>Preset digit 3</English>
+            <German>Kanalziffer 3</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyDigit4">
+            <English>Preset digit 4</English>
+            <German>Kanalziffer 4</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyDigit5">
+            <English>Preset digit 5</English>
+            <German>Kanalziffer 5</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyDigit6">
+            <English>Preset digit 6</English>
+            <German>Kanalziffer 6</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyDigit7">
+            <English>Preset digit 7</English>
+            <German>Kanalziffer 7</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyDigit8">
+            <English>Preset digit 8</English>
+            <German>Kanalziffer 8</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyDigit9">
+            <English>Preset digit 9</English>
+            <German>Kanalziffer 9</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyEnter">
+            <English>Go to the entered preset</English>
+            <German>Zum eingegebenen Kanal</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyNext">
+            <English>Next preset</English>
+            <German>Nächster Kanal</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_keyPrevious">
+            <English>Previous preset</English>
+            <German>Vorheriger Kanal</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_knobPreset">
+            <English>Preset selector FP, 1-15 (right click: back)</English>
+            <German>Kanalwahlschalter FP, 1-15 (Rechtsklick: zurück)</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_knobVolume">
+            <English>Volume (right click: down, at the lowest: power off)</English>
+            <German>Lautstärke (Rechtsklick: leiser, ganz leise: aus)</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_outOfBand">
+            <English>AN/PRC-163: the preset of channel %1 is out of its band</English>
+            <German>AN/PRC-163: die Voreinstellung von Kanal %1 liegt außerhalb seines Bandes</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_presetRange">
+            <English>USE 1-%1</English>
+            <German>1-%1</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_setFP">
+            <English>SET FP</English>
+            <German>AUF FP</German>
+        </Key>
+    </Package>
+</Project>
