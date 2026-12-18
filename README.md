@@ -351,7 +351,7 @@ Bug reports, ideas and pull requests are welcome. Before reporting a bug, try to
 ## Support TRE
 
 <p align="center">
-    <a href="https://ko-fi.com/ZsombiiHUN"><img src="extras/workshop/v2/29_donate_ask.png" width="720" alt="Keep TRE on the air: tip on Ko-fi or sponsor on GitHub"></a>
+    <a href="https://ko-fi.com/ZsombiiHUN"><img src="extras/workshop/v2/28_donate_ask.png" width="720" alt="Keep TRE on the air: tip on Ko-fi or sponsor on GitHub"></a>
 </p>
 
 TRE is free and open source, and it stays that way. If it made your ops better and you want to help, you can support development:
