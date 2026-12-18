@@ -53,6 +53,18 @@ if (_bothSpectating || {_isIntercomAttenuate}) then {
         _emitterPos = AGLToASL (_unit modelToWorldVisual (_unit selectionPosition "head")); //; eyePos _unit;
         _emitterDir = eyeDirection _unit;
         _emitterUnderwater = [_unit] call FUNC(isHeadUnderwater);
+
+        // Spectating the talker in first person (ACE or vanilla spectator): the camera sits at the talker's eyes,
+        // a few centimetres in front of the "head" bone, so the plugin would place the voice behind and to the
+        // side of the listener. Hear their voice from inside the head instead, like your own.
+        if (
+            ACRE_IS_SPECTATOR
+            && {cameraOn isEqualTo vehicle _unit}
+            && {(_emitterPos distance _listenerPos) < FIRST_PERSON_SPECTATE_DISTANCE}
+        ) then {
+            _emitterPos = _listenerPos;
+            _emitterDir = ACRE_LISTENER_DIR;
+        };
     };
 };
 

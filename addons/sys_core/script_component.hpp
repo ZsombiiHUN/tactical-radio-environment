@@ -27,6 +27,11 @@
 // Radio volume on a lowered headset (fnc_headsetVolume)
 #define LOWERED_HEADSET_VOLUME 0.15
 
+// Talker's head closer than this (m) to a spectator's first-person camera on them counts as "inside their head"
+// (fnc_processDirectSpeaker). Eye camera to "head" bone is ~0.1-0.2 m. Kept small because cameraOn is the whole
+// vehicle for crew, and neighbouring seats (helicopter benches) can put two heads ~0.5 m apart.
+#define FIRST_PERSON_SPECTATE_DISTANCE 0.3
+
 #define MAX_DIRECT_RANGE 300
 #define NEAR_RADIO_RANGE 150
 // Seconds to wait for a speaker who still looks unconscious to show up awake (fnc_remoteStartSpeaking)
