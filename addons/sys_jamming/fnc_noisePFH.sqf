@@ -23,27 +23,23 @@ private _noisy = createHashMap;
 if (GVAR(enabled) && {!isNull acre_player} && {alive acre_player} && {([] call FUNC(getActiveJammers)) isNotEqualTo []}) then {
     {
         private _radioId = _x;
-        private _receiving = (diag_tickTime - SCRATCH_GET_DEF(_radioId,"lastSignalTime",-100) < NOISE_RECEIVE_HOLD)
-            && {SCRATCH_GET_DEF(_radioId,"receivingSignal",0) > 0};
         private _digitalOnly = getNumber (configFile >> "CfgWeapons" >> _radioId >> "tre_digitalVoiceOnly") == 1;
-        if (!_receiving && {!_digitalOnly} && {!SCRATCH_GET_DEF(_radioId,"PTTDown",false)}
+        if (!_digitalOnly && {!SCRATCH_GET_DEF(_radioId,"PTTDown",false)}
             && {([_radioId, "getOnOffState"] call EFUNC(sys_data,dataEvent)) == 1}) then {
-            private _channel = [_radioId, "getCurrentChannelData"] call EFUNC(sys_data,dataEvent);
-            private _encryption = HASH_GET(_channel,"encryption");
-            private _f = HASH_GET(_channel,"frequencyRX");
-            if ((isNil "_encryption" || {_encryption != 1}) && {!isNil "_f"}) then {
+            {
+                _x params ["_key", "_f", "_squelch", "_gain", "_ear"];
                 private _jamming = [_radioId, _f] call FUNC(getJamming);
                 if (_jamming > JAM_NONE) then {
                     private _baseClass = [_radioId] call EFUNC(sys_radio,getRadioBaseClassname);
                     private _noiseFloor = getNumber (configFile >> "CfgAcreComponents" >> _baseClass >> "sensitivityMin");
                     _noiseFloor = 10 * log (10 ^ (_noiseFloor / 10) + 10 ^ (_jamming / 10));
-                    private _above = _noiseFloor - ([_radioId] call FUNC(getSquelchLevel));
+                    private _above = _noiseFloor - _squelch;
                     if (_above > 0) then {
                         // Just past the squelch some quieting is left; NOISE_FULL_ABOVE_SQUELCH dB above it, all noise
                         private _quality = 0.4 * (1 - (_above / NOISE_FULL_ABOVE_SQUELCH)) max 0;
 
                         private _isWorld = [_radioId, "isExternalAudio"] call EFUNC(sys_data,dataEvent);
-                        private _volume = ([_radioId, "getVolume"] call EFUNC(sys_data,dataEvent)) * EGVAR(sys_core,globalVolume);
+                        private _volume = _gain * EGVAR(sys_core,globalVolume);
                         private _position = [0, 0, 0];
                         private _speakerModel = [_radioId] call EFUNC(sys_core,radioSoundModel);
                         private _rxModel = _speakerModel;
@@ -63,8 +59,6 @@ if (GVAR(enabled) && {!isNull acre_player} && {alive acre_player} && {([] call F
                             };
                             _volume = _volume * ([_position, ACRE_LISTENER_POS, acre_player] call EFUNC(sys_core,findOcclusion)) ^ 3;
                         } else {
-                            private _ear = [_radioId, "getState", "ACRE_INTERNAL_RADIOSPATIALIZATION"] call EFUNC(sys_data,dataEvent);
-                            if (isNil "_ear") then { _ear = 0; };
                             _position = [_ear * 2, 0, 0];
                             // On the headset: quieter while it is lowered, like the voices
                             _volume = [_volume] call EFUNC(sys_core,headsetVolume);
@@ -72,11 +66,11 @@ if (GVAR(enabled) && {!isNull acre_player} && {alive acre_player} && {([] call F
                         // Analog, the radio's own receiver and speaker (tre::dsp::packRadioSetup)
                         private _setup = 2 * _rxModel + 32 * _rxModel + 512 * _speakerModel;
 
-                        ["setRadioNoise", [_radioId, _quality, (_volume max 0) min 1, _position, _isWorld, _setup, _isWorld]] call EFUNC(sys_rpc,callRemoteProcedure);
-                        _noisy set [_radioId, true];
+                        ["setRadioNoise", [_key, _quality, (_volume max 0) min 1, _position, _isWorld, _setup, _isWorld]] call EFUNC(sys_rpc,callRemoteProcedure);
+                        _noisy set [_key, true];
                     };
                 };
-            };
+            } forEach ([_radioId] call FUNC(getIdleReceivers));
         };
     } forEach ([] call EFUNC(sys_data,getPlayerRadioList));
 };

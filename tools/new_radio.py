@@ -206,7 +206,7 @@ class Scaffold:
         if entry not in text and anchor in text:
             line_end = text.index("\n", text.index(anchor)) + 1
             self.write(CLASS_NAMES_DOC, text[:line_end] + entry + text[line_end:])
-        page_name = re.sub(r"[^a-z0-9]+", "-", self.display.lower()).strip("-")
+        page_name = self.page_name
         self.write(os.path.join(RADIO_DOCS, page_name + ".md"), PAGE.format(display=self.display, CLASS=self.radio))
         sidebar = read(SIDEBAR)
         items = list(re.finditer(r"\n    - title: [^\n]*\n      url: /wiki/radios/[^\n]*\n      output: web, pdf\n", sidebar))
@@ -233,6 +233,12 @@ class Scaffold:
             sys.exit("No template addons/sys_{}".format(self.template))
         if os.path.exists(self.target):
             sys.exit("addons/sys_{} exists already".format(self.name))
+        self.page_name = re.sub(r"[^a-z0-9]+", "-", self.display.lower()).strip("-")
+        if not self.page_name:
+            sys.exit("The display name needs at least one ASCII letter or digit")
+        page = os.path.join(RADIO_DOCS, self.page_name + ".md")
+        if os.path.lexists(page) or "/wiki/radios/" + self.page_name in read(SIDEBAR).split():
+            sys.exit("Radio documentation already exists for " + self.page_name)
         self.copy()
         self.reception()
         self.display_name()

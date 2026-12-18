@@ -25,6 +25,9 @@ private _receivers = HASH_GET(_radioData,"receivers");
 private _result = [];
 {
     private _data = [_radioId, "getChannelData", _x select RX_CHANNEL, _radioData] call FUNC(getChannelData);
+    private _key = RECEIVER_KEY(_radioId,_forEachIndex);
+    private _audio = [_key, (_x select RX_VOLUME) ^ 3, _x select RX_EAR];
+    HASH_SET(_data,"receiverAudio",_audio);
     _result pushBack ([[], _data] select ([_forEachIndex, HASH_GET(_data,"frequencyRX")] call EFUNC(sys_prc163,isInBand)));
 } forEach _receivers;
 _result

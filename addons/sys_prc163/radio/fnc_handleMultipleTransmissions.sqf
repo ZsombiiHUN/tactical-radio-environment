@@ -2,7 +2,7 @@
 /*
  * Author: TRE contributors
  * Transmission event handleMultipleTransmissions: which transmissions the AN/PRC-163 hears. Both channels (M1 and
- * M2) receive at once: every transmission goes to the first channel tuned to its frequency, the channel in focus
+ * M2) receive at once: each transmission goes to the first channel that can hear it, the channel in focus
  * first (two channels on the same net play it once), and each channel has its own squelch, receive sounds,
  * volume and ear (tre_sys_radio_fnc_filterTransmissions). Like every half duplex radio, it hears nothing while it
  * transmits.
@@ -50,7 +50,6 @@ private _result = [];
             private _txData = [_x select 1, "getCurrentChannelData"] call EFUNC(sys_data,dataEvent);
             HASH_GET(_txData,"frequencyTX") == _frequency && {HASH_GET(_txData,"mode") == HASH_GET(_rxData,"mode")}
         };
-        _pending = _pending - _matched;
     };
     private _gain = (_receiver select RX_VOLUME) ^ 3;
     private _ear = _receiver select RX_EAR;
@@ -60,6 +59,9 @@ private _result = [];
         private _squelch = SQUELCH_BASE + HASH_GET(_rxData,"squelch");
         [_radioId, _matched, _rxData, _squelch, _key, [_gain, _ear, _rxData]] call EFUNC(sys_radio,filterTransmissions)
     };
+    // Filtering may change signal strength. Deduplicate by transmitter only after this receiver opens.
+    private _heardIds = _heard apply {_x select 1};
+    _pending = _pending select {!((_x select 1) in _heardIds)};
     private _route = [_gain, _ear, format ["M%1 %2", _index + 1, [(_receiver select RX_CHANNEL) + 1, 2] call CBA_fnc_formatNumber]];
     {
         private _entry = +_x;

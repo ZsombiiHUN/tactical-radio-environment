@@ -71,6 +71,41 @@
     private _available = [[_one, _two], [_id], false] call tre_sys_modes_fnc_checkAvailability;
     [_available isEqualTo [[_one, [_id]], [_two, [_id]]], "both nets available"] call _check;
 
+    // Idle jammer audio uses the receiver's own gain, ear and squelch even without focus.
+    private _channels = [_id, "getState", "channels"] call _event;
+    private _first = _channels select 0;
+    private _second = _channels select 1;
+    private _freq1 = _first getVariable "frequencyRX";
+    _second setVariable ["squelch", 7];
+    private _idle = [_id] call tre_sys_jamming_fnc_getIdleReceivers;
+    [_idle isEqualTo [[_id + "#rx0", _freq1, -113, 0.125, -1], [_id + "#rx1", _freq163, -109, 1, 1]], "independent idle jammer routes"] call _check;
+    _second setVariable ["squelch", 3];
+    _first setVariable ["encryption", 1];
+    [(([_id] call tre_sys_jamming_fnc_getIdleReceivers) apply {_x select 0}) isEqualTo [_id + "#rx1"], "encrypted M1 leaves analog M2 noise"] call _check;
+    _first setVariable ["encryption", 0];
+    [(([_one] call tre_sys_jamming_fnc_getIdleReceivers) apply {_x select 0}) isEqualTo [_one], "single receiver keeps its noise ID"] call _check;
+
+    // Seed two fresh propagation results. Keep the active jammer snapshot in the same frame.
+    private _antenna = "Land_HelipadEmpty_F" createVehicleLocal [0, 0, 0];
+    private _savedEnabled = tre_sys_jamming_enabled;
+    isNil {
+        tre_sys_jamming_enabled = true;
+        tre_sys_jamming_activeFrame = diag_frameNo;
+        tre_sys_jamming_active = [["test", [], []]];
+        {
+            _x params ["_frequency", "_level"];
+            private _key = format ["%1_f%2", _id, _frequency toFixed 6];
+            tre_sys_jamming_jamCache set [_key, [_frequency, _level, diag_tickTime, getPosASL _antenna,
+                tre_sys_jamming_version, 0, 0, 0, _antenna, getPosASL _antenna]];
+        } forEach [[_freq1, -82], [_freq163, -101]];
+        private _levels = [_freq1, _freq163, _freq1] apply {[_id, _x] call tre_sys_jamming_fnc_getJamming};
+        [_levels isEqualTo [-82, -101, -82], "alternating jammer frequencies keep separate levels"] call _check;
+        tre_sys_jamming_activeFrame = -1;
+        tre_sys_jamming_enabled = _savedEnabled;
+        {tre_sys_jamming_jamCache deleteAt format ["%1_f%2", _id, _x toFixed 6]} forEach [_freq1, _freq163];
+    };
+    deleteVehicle _antenna;
+
     // ---- dual reception
     tre_sys_core_fullDuplex = false;
     tre_sys_core_interference = true;
@@ -80,8 +115,10 @@
     [(_heard apply {_x select 1}) isEqualTo [_one, _two], "dual receive"] call _check;
     [(_heard apply {_x select 4}) isEqualTo [[0.125, -1, "M1 01"], [1, 1, "M2 02"]], "per-channel volume, ear and label"] call _check;
     [(_sources select 0) isEqualTo [objNull, _one, [1, -65], []], "transmissions not modified"] call _check;
+    [([_id] call tre_sys_jamming_fnc_getIdleReceivers) isEqualTo [], "busy receivers suppress idle jammer noise"] call _check;
     [_id, "handleEndTransmission", [_one]] call tre_sys_data_fnc_transEvent;
     [([_id + "#rx1", "rxHeard", []] call tre_sys_data_fnc_getScratchData) isEqualTo [_two], "other channel still open"] call _check;
+    [(([_id] call tre_sys_jamming_fnc_getIdleReceivers) apply {_x select 0}) isEqualTo [_id + "#rx0"], "M1 idle while M2 receives"] call _check;
     [_id, "handleEndTransmission", [_two]] call tre_sys_data_fnc_transEvent;
 
     // Both channels on the same net play it once, on the channel in focus
@@ -92,6 +129,20 @@
     [count _heard == 1 && {((_heard select 0) select 4) select 2 == "M1 01"}, "same preset played once"] call _check;
     (_receivers select 1) set [0, 1];
     [_id, "setStateCritical", ["receivers", _receivers]] call _event;
+
+    // Same frequency, different receive settings. Only M2 can decode or open its squelch.
+    [_id, "handleEndTransmission", [_one]] call tre_sys_data_fnc_transEvent;
+    _second setVariable ["frequencyRX", _freq1];
+    {
+        _x params ["_field", "_value"];
+        private _original = _first getVariable _field;
+        _first setVariable [_field, _value];
+        _heard = [_id, "handleMultipleTransmissions", [_sources select 0]] call tre_sys_data_fnc_transEvent;
+        [(_heard apply {(_x select 4) select 2}) isEqualTo ["M2 02"], "M2 fallback for " + _field] call _check;
+        [_id, "handleEndTransmission", [_one]] call tre_sys_data_fnc_transEvent;
+        _first setVariable [_field, _original];
+    } forEach [["CTCSSRx", 88.5], ["modulation", "AM"], ["encryption", 1], ["squelch", 60]];
+    _second setVariable ["frequencyRX", _freq163];
 
     // ---- transmission
     {
@@ -141,6 +192,7 @@
     // ---- band limits
     tre_sys_prc163_bandLimits = true;
     private _rx = [_id] call tre_sys_radio_fnc_getReceiveChannelData;
+    [(([_id] call tre_sys_jamming_fnc_getIdleReceivers) apply {_x select 0}) isEqualTo [_id + "#rx0"], "out-of-band M2 has no noise"] call _check;
     [count _rx == 1, "band limits: M2 cannot receive a VHF preset"] call _check;
     [!([_id, "handlePTTDown", [1]] call tre_sys_data_fnc_transEvent), "band limits: M2 cannot transmit on VHF"] call _check;
     [[_id, "handlePTTDown", [0]] call tre_sys_data_fnc_transEvent, "band limits: M1 transmits on VHF"] call _check;

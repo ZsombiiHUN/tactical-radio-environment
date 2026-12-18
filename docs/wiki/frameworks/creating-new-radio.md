@@ -139,7 +139,7 @@ Older plugins play an unknown model as the generic radio.
 A radio can have several receivers that listen at the same time, like the AN/PRC-163's two channels. The core supports it with:
 
 - `tre_receivers = 2;` in `CfgAcreRadios.hpp` (`tre_sys_radio_fnc_receiverCount`).
-- `getReceiveChannelData`: channel data of every receiver, `[]` for one that cannot receive. Mode muting uses it to match a transmission to any of the receivers.
+- `getReceiveChannelData`: channel data of every receiver, `[]` for one that cannot receive. Mode muting uses it to match a transmission to any of the receivers. For independent jammer noise, include the field `receiverAudio` with the reception scratch key, volume gain and ear as a three-element array.
 - `getTransmitChannel`: the receiver that is transmitting, -1 when not transmitting. The voice message carries it as `radioId~channel`. On other machines the radio reads it from its scratch data `remoteTxChannel` in `getCurrentChannelData`, so only that receiver's net hears it.
 - `handlePTTDown` gets `[receiver index]` from the **Multi-Channel Radio Transmit on Channel 1/2** keys, `[]` from the other transmit keys.
 - `handleMultipleTransmissions` calls `filterTransmissions` once per receiver, each with its own key (`"<radioId>#rx<n>"`) and receive sounds `[volume, ear, channel data]`. It returns the hearable transmissions with a route as fifth element, `[volume, ear, label]`, so each one plays in its receiver's ear at its volume.
