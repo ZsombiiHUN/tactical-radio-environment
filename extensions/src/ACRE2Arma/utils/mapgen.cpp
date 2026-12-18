@@ -4,6 +4,7 @@
 #include "logging.hpp"
 #include "map/map.hpp"
 #include <iostream>
+#include <cmath>
 #include <fstream>
 #include <thread>
 #include <mutex>
@@ -25,6 +26,10 @@
 #include "lodepng.h"
 
 INITIALIZE_EASYLOGGINGPP
+
+// Largest image edge mapgen will allocate for. Keeps every RGBA byte offset (4 * x * y) well inside
+// int32_t/uint32_t, which the pixel indexing below relies on, and is far beyond any real terrain.
+constexpr int64_t max_image_dimension = 16384;
 
 #define READ_STRING(output) { \
                                     std::stringstream ss; \
@@ -158,8 +163,13 @@ void draw_bitmap(const int32_t offset_x_, const int32_t offset_y_, const int32_t
     //land_grad = bitmap_image("d:\\land_grad.bmp");
     //sea_grad = bitmap_image("d:\\sea_grad.bmp");
 
+    if (size_x <= 0 || size_y <= 0 || size_x > max_image_dimension || size_y > max_image_dimension) {
+        std::cerr << "draw_bitmap: image size " << size_x << "x" << size_y << " is outside 1.." << max_image_dimension << "\n";
+        return;
+    }
+
     std::vector<uint8_t> png_data;
-    png_data.resize((size_x + 1) * (size_y + 1) * 4);
+    png_data.resize(static_cast<size_t>(size_x) * size_y * 4u);
     std::fill(png_data.begin(), png_data.end(), 0);
 
     float32_t min_height = 10000.0f;
@@ -254,10 +264,10 @@ void draw_bitmap(const int32_t offset_x_, const int32_t offset_y_, const int32_t
                 //colorR = colorG = colorB = 254;
             }
             //image.set_pixel(x - offset_x, (size_y - 1) - (y - offset_y), colorR, colorG, colorB);
-            png_data[4 * size_x * (size_y - image_y) + 4 * image_x + 0] = static_cast<uint8_t>(colorR);
-            png_data[4 * size_x * (size_y - image_y) + 4 * image_x + 1] = static_cast<uint8_t>(colorG);
-            png_data[4 * size_x * (size_y - image_y) + 4 * image_x + 2] = static_cast<uint8_t>(colorB);
-            png_data[4 * size_x * (size_y - image_y) + 4 * image_x + 3] = 128;
+            png_data[4 * size_x * (size_y - 1 - image_y) + 4 * image_x + 0] = static_cast<uint8_t>(colorR);
+            png_data[4 * size_x * (size_y - 1 - image_y) + 4 * image_x + 1] = static_cast<uint8_t>(colorG);
+            png_data[4 * size_x * (size_y - 1 - image_y) + 4 * image_x + 2] = static_cast<uint8_t>(colorB);
+            png_data[4 * size_x * (size_y - 1 - image_y) + 4 * image_x + 3] = 128;
             //draw_square(png_data, size_x, size_y, 1, x, y, colorR, colorG, colorB, 128);
         }
     }
@@ -322,6 +332,7 @@ int main(int argc, char **argv) {
     acre::wrp::LandscapeResult ok = acre::signal::map_loader::get().get_map(config["asc_header_file"], map, loaded);
     //map = std::make_shared<acre::signal::map>(config["bin_map_file"]);
     //map->load_asc_header(config["asc_header_file"]);
+    if (!map || !map->map_size()) return 1;
     signal_processor = new acre::signal::model::propagation(map);
 
     const float64_t tx_pos_lat = std::stod(config["tx_pos_lat"]);
@@ -391,10 +402,17 @@ int main(int argc, char **argv) {
         height = height - ((map->cell_size()*map->map_size()) - (start_y + height));
     }
 
-    const uint32_t count_x = static_cast<uint32_t>(std::floor(width / sample_size));
-    const uint32_t count_y = static_cast<uint32_t>(std::floor(height / sample_size));
-    const uint32_t image_size_x = static_cast<uint32_t>(std::floor(width / sample_size) * sample_size);
-    const uint32_t image_size_y = static_cast<uint32_t>(std::floor(width / sample_size) * sample_size);
+    // Each sample fills a whole square of pixels. Validate before division or narrowing.
+    if (!(sample_size >= 1 && sample_size <= max_image_dimension && sample_size == std::floor(sample_size)
+        && width >= sample_size && width <= max_image_dimension && height >= sample_size && height <= max_image_dimension)) {
+        std::cerr << "Invalid map dimensions or non-integral sample size\n";
+        return 1;
+    }
+    const auto square = static_cast<uint32_t>(sample_size);
+    const uint32_t count_x = static_cast<uint32_t>(width) / square;
+    const uint32_t count_y = static_cast<uint32_t>(height) / square;
+    const uint32_t image_size_x = count_x * square;
+    const uint32_t image_size_y = count_y * square;
 
     uint32_t thread_count = 6u;
 
@@ -409,7 +427,7 @@ int main(int argc, char **argv) {
     }
     std::vector<std::thread> thread_pool;
     std::vector<signal_map_result_p> results;
-    results.resize(count_x * count_y);
+    results.resize(static_cast<size_t>(count_x) * static_cast<size_t>(count_y));
 
     for (uint32_t i = 0u; i < thread_count; ++i) {
         thread_pool.push_back(std::thread(&signal_map_chunk, &results, start_y, start_x, y_chunk_size*i, y_chunk_size, count_x, sample_size,
@@ -426,7 +444,7 @@ int main(int argc, char **argv) {
     progress_thread.join();
     
     std::vector<uint8_t> png_data;
-    png_data.resize(image_size_x * image_size_y * 4u);
+    png_data.resize(static_cast<size_t>(image_size_x) * static_cast<size_t>(image_size_y) * 4u);
     std::fill(png_data.begin(), png_data.end(), 0);
     std::string sampleDataJson = "";
     for (uint32_t y = 0u; y < count_y; ++y) {

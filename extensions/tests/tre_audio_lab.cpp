@@ -291,9 +291,9 @@ float intelligibility(const Signal &clean, const Signal &processed, const size_t
     for (int lag = 0; lag <= 100; ++lag) {
         double sum = 0.0, aa = 0.0, bb = 0.0;
         for (size_t i = skip / 48; i + lag < b.size() && i < a.size(); ++i) {
-            sum += a[i] * b[i + lag];
-            aa += a[i] * a[i];
-            bb += b[i + lag] * b[i + lag];
+            sum += static_cast<double>(a[i]) * b[i + lag];
+            aa += static_cast<double>(a[i]) * a[i];
+            bb += static_cast<double>(b[i + lag]) * b[i + lag];
         }
         const double c = (aa > 0.0 && bb > 0.0) ? sum / std::sqrt(aa * bb) : 0.0;
         if (c > bestValue) {
@@ -323,7 +323,7 @@ float intelligibility(const Signal &clean, const Signal &processed, const size_t
             for (int i = 0; i < segment; ++i) {
                 mx += x[start + i];
                 my += y[start + i];
-                energy += x[start + i] * x[start + i];
+                energy += static_cast<double>(x[start + i]) * x[start + i];
             }
             if (std::sqrt(energy / segment) < peak * 0.05f) {
                 continue; // silence in this band
