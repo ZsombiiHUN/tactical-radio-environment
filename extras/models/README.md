@@ -5,7 +5,7 @@ Extract the entire ZIP before opening a file. For editing, open a .blend file in
 | Folder | Contents |
 | --- | --- |
 | [prc117f](prc117f/) | Field-worn AN/PRC-117F, editable scene, renders and [future ideas](prc117f/README.md) |
-| [prc117f/clean](prc117f/clean/) | Clean radio scene, full-detail GLB and 25,220-triangle Lite GLB |
+| [prc117f/clean](prc117f/clean/) | Clean radio scene, full-detail GLB and 25,143-triangle Lite GLB |
 | [batteries](batteries/) | Nine textured battery GLBs and a shared Blender scene |
 | [batteries/basic](batteries/basic/) | Nine simpler battery GLBs and their shared Blender scene |
 

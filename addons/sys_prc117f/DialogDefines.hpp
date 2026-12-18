@@ -1,100 +1,57 @@
-
-#define BUTTON_W     0.027
-#define BUTTON_H    0.036
-#define BUTTONSIZE w = QUOTE(BUTTON_W*SafeZoneW); h = QUOTE(BUTTON_H*SafeZoneW)
-
-#define BUTTON_X    0.309
-#define BUTTON_Y    0.490
-
-#define BUTTON_OFFX     0.0047
-#define BUTTON_OFFY     0.0074
-
-#define BUTTON_GRID(BX,BY)  x = QUOTE(((BUTTON_X) * safeZoneW) + (((BUTTON_OFFX*safeZoneW) + (BUTTON_W*safeZoneW)) * BX) + safeZoneX);\
-                            y = QUOTE(((BUTTON_Y) * safeZoneW) + (((BUTTON_OFFY*safeZoneW) + (BUTTON_H*safeZoneW)) * BY) + safeZoneX)
-
-#define CONTROL_SetRelativePos(xpos,ypos) x = QUOTE(H_OFFSET + (xpos * 0.001)); y = QUOTE(H_OFFSET + (ypos * 0.001));
-#define CONTROL_SetDimensions(width,height) w = QUOTE(width * 0.001); h = QUOTE(height * 0.001);
+// Source pixels in the 2048 x 1024 orthographic render. Arma UI units are 4:3.
+#define PANEL_WIDTH (safeZoneW min (1.5 * safeZoneH))
+#define PANEL_RECT(px,py,pw,ph) \
+    x = QUOTE(0.5 + ((px) - 1024) * PANEL_WIDTH / 2048); \
+    y = QUOTE(0.5 + ((py) - 512) * PANEL_WIDTH / 1536); \
+    w = QUOTE((pw) * PANEL_WIDTH / 2048); \
+    h = QUOTE((ph) * PANEL_WIDTH / 1536);
+#define KEY_RECT(cx,cy) PANEL_RECT((cx) - 32,(cy) - 32,64,64)
 
 #define BEGIN_CONTROL(name, parent, idval) class name: parent { idc = idval;
 #define END_CONTROL        };
 
-/*#define ROW_SMALL_X                0.223
-#define ROW_SMALL_Y             0.360906
-#define ROW_SMALL_W             0.0057
-#define ROW_SMALL_H             0.011
-#define ROW_SMALL_OFFX             0.00721
-#define ROW_SMALL_OFFY             0.018
-#define ROW_SMALL_FONT_SIZE        0.015
+// The glass spans x 580..970 and y 302..423. Leave space for the bevel.
+#define ROW_SMALL_X 588
+#define ROW_SMALL_Y 307
+#define ROW_SMALL_W (374 / 33)
+#define ROW_SMALL_H (110 / 5)
+#define ROW_SMALL_OFFX ROW_SMALL_W
+#define ROW_SMALL_OFFY ROW_SMALL_H
+#define ROW_SMALL_FONT_SIZE 22
 
-#define ROW_LARGE_X                0.223
-#define ROW_LARGE_Y             0.360906
-#define ROW_LARGE_W             0.012
-#define ROW_LARGE_H             0.020
-#define ROW_LARGE_OFFX             0.011
-#define ROW_LARGE_OFFY             0.024
-#define ROW_LARGE_FONT_SIZE        0.025
+#define ROW_LARGE_X 588
+#define ROW_LARGE_Y 307
+#define ROW_LARGE_W (374 / 23)
+#define ROW_LARGE_H (110 / 4)
+#define ROW_LARGE_OFFX ROW_LARGE_W
+#define ROW_LARGE_OFFY ROW_LARGE_H
+#define ROW_LARGE_FONT_SIZE 30
 
-#define ROW_XLARGE_X                0.223
-#define ROW_XLARGE_Y                 0.360906
-#define ROW_XLARGE_W                 0.017
-#define ROW_XLARGE_H                 0.025
-#define ROW_XLARGE_OFFX             0.017
-#define ROW_XLARGE_OFFY             0.025
-#define ROW_XLARGE_FONT_SIZE        0.035
+#define ROW_XLARGE_X 588
+#define ROW_XLARGE_Y 307
+#define ROW_XLARGE_W (374 / 15)
+#define ROW_XLARGE_H (110 / 2)
+#define ROW_XLARGE_OFFX ROW_XLARGE_W
+#define ROW_XLARGE_OFFY ROW_XLARGE_H
+#define ROW_XLARGE_FONT_SIZE 50
 
-#define ROW_XXLARGE_X                0.223
-#define ROW_XXLARGE_Y                 0.360906
-#define ROW_XXLARGE_W                 0.012
-#define ROW_XXLARGE_H                 0.020
-#define ROW_XXLARGE_OFFX             0.011
-#define ROW_XXLARGE_OFFY             0.024
-#define ROW_XXLARGE_FONT_SIZE        0.045
-*/
-
-#define ROW_SMALL_X                0.33
-#define ROW_SMALL_Y             0.392
-#define ROW_SMALL_W             0.00438
-#define ROW_SMALL_H             0.011
-#define ROW_SMALL_OFFX             0.00438
-#define ROW_SMALL_OFFY             0.011
-#define ROW_SMALL_FONT_SIZE     0.011
-
-#define ROW_LARGE_X                0.33
-#define ROW_LARGE_Y             0.392
-#define ROW_LARGE_W             0.006284
-#define ROW_LARGE_H             0.01375
-#define ROW_LARGE_OFFX             0.006284
-#define ROW_LARGE_OFFY             0.01375
-#define ROW_LARGE_FONT_SIZE     0.015
-
-#define ROW_XLARGE_X            0.33
-#define ROW_XLARGE_Y             0.392
-#define ROW_XLARGE_W             0.009636
-#define ROW_XLARGE_H             0.0275
-#define ROW_XLARGE_OFFX         0.009636
-#define ROW_XLARGE_OFFY         0.0275
-#define ROW_XLARGE_FONT_SIZE    0.025
-
-#define ROW_XXLARGE_X            0.33
-#define ROW_XXLARGE_Y             0.392
-#define ROW_XXLARGE_W             0.012045
-#define ROW_XXLARGE_H             0.055
-#define ROW_XXLARGE_OFFX         0.012045
-#define ROW_XXLARGE_OFFY         0.055
-#define ROW_XXLARGE_FONT_SIZE     0.030
+#define ROW_XXLARGE_X 588
+#define ROW_XXLARGE_Y 307
+#define ROW_XXLARGE_W (374 / 12)
+#define ROW_XXLARGE_H (110 / 1)
+#define ROW_XXLARGE_OFFX ROW_XXLARGE_W
+#define ROW_XXLARGE_OFFY ROW_XXLARGE_H
+#define ROW_XXLARGE_FONT_SIZE 60
 
 #define COMBINE(x,y) x##y
 
 //colorBackground[] = {44/255,49/255,41/255,0};
 #define TEXT_ROW_ELEMENT(CONTROL_ID,WIDTH,HEIGHT,TEXT_X,TEXT_OFFSETX,OFFSET_NUMX,TEXT_Y,TEXT_OFFSETY,OFFSET_NUMY,FONT_SIZE)\
     BEGIN_CONTROL(CONTROL_ID,Prc117f_RscText,CONTROL_ID)\
-        x = QUOTE(((TEXT_X) * safeZoneW) + ((TEXT_OFFSETX*safeZoneW) * OFFSET_NUMX) + safeZoneX);\
-        y = QUOTE(((TEXT_Y) * safeZoneW) + ((TEXT_OFFSETY*safeZoneW) * OFFSET_NUMY) + safeZoneX);\
-        w = QUOTE(WIDTH*SafeZoneW);\
-        h = QUOTE(HEIGHT*SafeZoneW);\
+        PANEL_RECT((TEXT_X) + (TEXT_OFFSETX) * (OFFSET_NUMX),(TEXT_Y) + (TEXT_OFFSETY) * (OFFSET_NUMY),WIDTH,HEIGHT) \
         colorText[] = {1,0,0,1};\
         colorBackground[] = {0,1,0,1};\
-        sizeEx = QUOTE(FONT_SIZE*SafeZoneW);\
+        sizeEx = QUOTE((FONT_SIZE) * PANEL_WIDTH / 1536);\
         text = "";\
     END_CONTROL
 
