@@ -351,12 +351,12 @@ Bug reports, ideas and pull requests are welcome. Before reporting a bug, try to
 ## Support TRE
 
 <p align="center">
-    <a href="https://ko-fi.com/ZsombiiHUN"><img src="extras/workshop/v2/28_donate_ask.png" width="720" alt="Keep TRE on the air: tip on Ko-fi or sponsor on GitHub"></a>
+    <a href="https://ko-fi.com/zsombii"><img src="extras/workshop/v2/28_donate_ask.png" width="720" alt="Keep TRE on the air: tip on Ko-fi or sponsor on GitHub"></a>
 </p>
 
 TRE is free and open source, and it stays that way. If it made your ops better and you want to help, you can support development:
 
-- **[Ko-fi](https://ko-fi.com/ZsombiiHUN)**: a one-off tip of any amount, no account needed.
+- **[Ko-fi](https://ko-fi.com/zsombii)**: a one-off tip of any amount, no account needed.
 - **[GitHub Sponsors](https://github.com/sponsors/ZsombiiHUN)**: monthly or one-time.
 
 Donations go to me (ZsombiiHUN), the TRE maintainer, not to IDI-Systems or the ACRE2 Team. They pay for my time on TRE (bug fixes, new radios, compatibility work and support) and for project costs such as test hardware and the DLCs I test compatibility with. Progress toward the monthly goal is shown on Ko-fi.
