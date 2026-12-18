@@ -1,25 +1,21 @@
 #include "..\script_component.hpp"
 /*
  * Author: ACRE2Team
- * SHORT DESCRIPTION
+ * Clear feedback unless another key was pressed.
  *
  * Arguments:
- * 0: ARGUMENT ONE <TYPE>
- * 1: ARGUMENT TWO <TYPE>
+ * 0: Pressed key overlay <CONTROL>
+ * 1: Press sequence number <NUMBER>
  *
  * Return Value:
- * RETURN VALUE <TYPE>
+ * None
  *
  * Example:
- * [ARGUMENTS] call tre_sys_prc117f_fnc_toggleButtonPressUp
+ * [_overlay, 1] call tre_sys_prc117f_fnc_toggleButtonPressUp
  *
  * Public: No
  */
 
-private _display = uiNamespace getVariable [QGVAR(currentDisplay), displayNull];
-if (isNull _display) exitWith {};
-
-private _iconcontrol = 1000;
-private _knobImageStr = QPATHTOF(Data\knobs\prc117f_ui_keys_default.paa);
-(_display displayCtrl _iconcontrol) ctrlSetText _knobImageStr;
-SET_STATE("pressedButton",-1);
+params ["_overlay", "_sequence"];
+if (isNull _overlay || {_sequence != (_overlay getVariable "sequence")}) exitWith {};
+_overlay ctrlSetText "";
