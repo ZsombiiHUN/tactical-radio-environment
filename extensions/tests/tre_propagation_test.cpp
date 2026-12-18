@@ -8,6 +8,7 @@
 
 #include "propagation_core.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -341,6 +342,81 @@ void shortWoodlandChecks() {
     }
 }
 
+// Woodland geometry: the trees count only while the path is below the canopy, and an antenna in the open counts the
+// trees it faces
+void woodlandGeometryChecks() {
+    const auto wooded = [](Terminal t, const Clutter clutter, const double depth) {
+        t.clutter = clutter;
+        t.clutterHeight = 15.0;
+        t.coverDepth = depth;
+        return t;
+    };
+    const auto depthFrom = [](const Terminal &tx, const Terminal &rx, const Terrain *terrain) {
+        const Profile profile = buildProfile(tx, rx, terrain);
+        return canopyPathLength(profile, true, tx.antennaAsl, rx.antennaAsl, tx.clutterHeight, tx.coverDepth);
+    };
+    {
+        // Flat ground, both soldiers standing: the path never rises above 15 m trees within 150 m
+        const Terminal tx = wooded(at(0.0, 50.0, 1.5), Clutter::trees, 150.0);
+        const Terminal rx = at(300.0, 50.0, 1.5);
+        near(depthFrom(tx, rx, nullptr), 150.0, 1e-9, "level path stays in the trees for the whole depth");
+    }
+    {
+        // A helicopter 300 m up and 300 m away: 45 degrees, out of 15 m trees after 13.5 m
+        const Terminal tx = wooded(at(0.0, 50.0, 1.5), Clutter::trees, 240.0);
+        const Terminal rx = at(300.0, 50.0, 300.0);
+        near(depthFrom(tx, rx, nullptr), 14.0, 1.0, "path to an aircraft leaves the canopy at once");
+        const double helicopter = linkLoss(tx, rx, 2400.0, nullptr, 1.0).vegetation;
+        Terminal level = rx;
+        level.antennaAsl = 51.5;
+        const double ground = linkLoss(tx, level, 2400.0, nullptr, 1.0).vegetation;
+        check(helicopter < 0.5 * ground, "aircraft overhead loses far less to the trees than a soldier", helicopter);
+    }
+    {
+        // Above the canopy: no woodland at all
+        const Terminal tx = wooded(at(0.0, 50.0, 20.0), Clutter::trees, 240.0);
+        const Terminal rx = at(300.0, 50.0, 1.5);
+        near(linkLoss(tx, rx, 2400.0, nullptr, 1.0).vegetation, 0.0, 1e-9, "antenna above the canopy has no woodland loss");
+    }
+    {
+        // A hilltop antenna in trees facing a valley: the ground drops away 30 m in 100 m, so the path clears the trees
+        const FunctionTerrain slope([](double x, double) { return 100.0 - 0.3 * (std::min)(x, 300.0); }, 5.0);
+        const Terminal tx = wooded(at(0.0, 100.0, 1.5), Clutter::trees, 240.0);
+        const Terminal rx = at(600.0, 10.0, 1.5);
+        const double d = depthFrom(tx, rx, &slope);
+        check(d > 20.0 && d < 100.0, "downhill path leaves the canopy where the ground falls away", d);
+    }
+    {
+        // A hill 40 m high 150 m in front: the path climbs to clear it and leaves the trees early
+        const FunctionTerrain hill([](double x, double) { return 50.0 + 40.0 * (std::max)(0.0, 1.0 - std::fabs(x - 150.0) / 30.0); }, 5.0);
+        const Terminal tx = wooded(at(0.0, 50.0, 1.5), Clutter::trees, 240.0);
+        const Terminal rx = at(1000.0, 50.0, 1.5);
+        const double d = depthFrom(tx, rx, &hill);
+        check(d > 30.0 && d < 120.0, "path over a hill in front leaves the canopy early", d);
+    }
+    {
+        // A soldier in the open facing a forest: the trees ahead count, and nothing without them
+        const Terminal open = wooded(at(0.0, 50.0, 1.5), Clutter::open, 60.0);
+        Terminal bare = open;
+        bare.coverDepth = 0.0;
+        const Terminal rx = at(300.0, 50.0, 1.5);
+        const double facing = linkLoss(open, rx, 2400.0, nullptr, 1.0).vegetation;
+        near(facing, vegetationLoss(2400.0, 60.0), 1e-6, "antenna in the open counts the forest it faces");
+        near(linkLoss(bare, rx, 2400.0, nullptr, 1.0).vegetation, 0.0, 1e-9, "open ground with no trees ahead has no woodland loss");
+        Terminal town = open;
+        town.clutter = Clutter::urban;
+        near(linkLoss(town, rx, 2400.0, nullptr, 1.0).vegetation, 0.0, 1e-9, "built-up places never use the woodland depth");
+    }
+    {
+        // Reciprocal with different heights and terrain at both ends
+        const FunctionTerrain slope([](double x, double) { return 100.0 - 0.1 * x; }, 5.0);
+        const Terminal a = wooded(at(0.0, 100.0, 1.5), Clutter::trees, 200.0);
+        const Terminal b = wooded(at(400.0, 60.0, 4.0), Clutter::open, 50.0);
+        near(linkLoss(a, b, 2400.0, &slope, 1.0).vegetation, linkLoss(b, a, 2400.0, &slope, 1.0).vegetation, 1e-9,
+             "woodland loss is reciprocal with the angle limit");
+    }
+}
+
 void ranges() {
     std::printf("\nRange (km) to the receiver's sensitivity limit, flat ground, both soldiers alike, no location variability\n");
     std::printf("forest: both 150 m deep in 15 m woodland; town: 10 m buildings, residential noise; indoors: receiver inside\n");
@@ -387,6 +463,7 @@ void arsenal() {
 int main(int argc, char **argv) {
     checks();
     shortWoodlandChecks();
+    woodlandGeometryChecks();
     if (argc > 1 && std::strcmp(argv[1], "ranges") == 0) {
         ranges();
     }

@@ -359,6 +359,52 @@ double vegetationLoss(const double fMHz, const double depth) {
     return am * (1.0 - std::exp(-depth * vegetationSpecificAttenuation(fMHz) / am));
 }
 
+double canopyPathLength(const Profile &profile, const bool fromTx, const double antennaAsl, const double otherAsl,
+                        const double canopyHeight, const double depth) {
+    const size_t n = profile.d.size();
+    if (n < 2 || depth <= 0.0) {
+        return 0.0;
+    }
+    const double total = profile.d.back() * 1000.0;
+    if (total < 1.0) {
+        return 0.0; // straight up or down: out of the canopy at once
+    }
+    const double ae = kEffectiveEarthRadiusKm * 1000.0;
+    // Distance (m) and ground (m amsl) of profile point k, counted from this antenna
+    const auto distanceAt = [&](const size_t k) {
+        return fromTx ? profile.d[k] * 1000.0 : total - profile.d[k] * 1000.0;
+    };
+    const auto pointAt = [&](const size_t i) { return fromTx ? i : n - 1 - i; };
+
+    // P.1812 equations (8a) and (8b): the path leaves the antenna along the line to the other antenna, or along the
+    // line to the terrain horizon when that is higher (with the Earth's median curvature)
+    double slope = (otherAsl - antennaAsl) / total - total / (2.0 * ae);
+    for (size_t i = 1; i + 1 < n; ++i) {
+        const size_t k = pointAt(i);
+        const double x = distanceAt(k);
+        slope = (std::max)(slope, (profile.h[k] - antennaAsl) / x - x / (2.0 * ae));
+    }
+
+    // Walk out from the antenna until the path is a canopy height above the ground beneath it
+    const double limit = (std::min)(depth, total);
+    size_t segment = 0;
+    for (double x = 0.0; x < limit; x += 1.0) {
+        while (segment + 2 < n && distanceAt(pointAt(segment + 1)) < x) {
+            ++segment;
+        }
+        const size_t a = pointAt(segment);
+        const size_t b = pointAt(segment + 1);
+        const double xa = distanceAt(a);
+        const double xb = distanceAt(b);
+        const double t = (xb > xa) ? clampTo((x - xa) / (xb - xa), 0.0, 1.0) : 0.0;
+        const double ground = profile.h[a] + t * (profile.h[b] - profile.h[a]);
+        if (antennaAsl + slope * x - x * x / (2.0 * ae) - ground >= canopyHeight) {
+            return x;
+        }
+    }
+    return limit;
+}
+
 double planeEarthLoss(const double fGHz, const double distance, const double h1, const double h2) {
     // Two rays over flat ground, beyond the breakpoint 4 h1 h2 / lambda: 40 log d - 20 log (h1 h2) (distances in m);
     // closer than that, free space
@@ -502,10 +548,19 @@ LinkLoss linkLoss(const Terminal &tx, const Terminal &rx, const double fMHz, con
     const double txHeight = (std::max)(tx.antennaAsl - txGround, 0.3);
     const double rxHeight = (std::max)(rx.antennaAsl - rxGround, 0.3);
 
-    // Woodland (P.833): the part of the path inside the trees around each antenna that is below the canopy, split
-    // when the trees around both ends add up to more than the whole path
-    double txDepth = (tx.clutter == Clutter::trees && txHeight < tx.clutterHeight) ? tx.coverDepth : 0.0;
-    double rxDepth = (rx.clutter == Clutter::trees && rxHeight < rx.clutterHeight) ? rx.coverDepth : 0.0;
+    // Woodland (P.833): the trees towards the other antenna, for an antenna in a forest or in the open facing one, as
+    // far as the path stays below the canopy. Split when both ends add up to more than the whole path.
+    const auto woodlandDepth = [&](const Terminal &self, const bool fromTx, const double height) {
+        if ((self.clutter != Clutter::trees && self.clutter != Clutter::open) || self.coverDepth <= 0.0 ||
+            height >= self.clutterHeight) {
+            return 0.0;
+        }
+        const double ground = fromTx ? txGround : rxGround;
+        const double other = fromTx ? rxGround + rxHeight : txGround + txHeight;
+        return canopyPathLength(profile, fromTx, ground + height, other, self.clutterHeight, self.coverDepth);
+    };
+    double txDepth = woodlandDepth(tx, true, txHeight);
+    double rxDepth = woodlandDepth(rx, false, rxHeight);
     if (txDepth + rxDepth > distance3d) {
         const double scale = distance3d / (txDepth + rxDepth);
         txDepth *= scale;

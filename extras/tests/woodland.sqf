@@ -3,7 +3,9 @@ private _check = {
     params ["_ok", "_name"];
     diag_log format ["WOOD78 %1 %2", ["FAIL","PASS"] select _ok, _name];
 };
-private _depth = tre_sys_signal_fnc_getWoodlandDepth;
+// [depth, canopy height]: most checks look at the depth only
+private _depthAndHeight = tre_sys_signal_fnc_getWoodlandDepth;
+private _depth = { (_this call tre_sys_signal_fnc_getWoodlandDepth) select 0 };
 private _env = tre_sys_signal_fnc_getAntennaEnvironment;
 private _a = [14400,22000,78];
 private _east = _a vectorAdd [300,0,0];
@@ -34,9 +36,27 @@ tre_sys_signal_woodlandPaths = createHashMap;
 tre_sys_signal_woodlandSamples set ["[14390,22000]", [diag_tickTime + 60,1]];
 [abs (([_a,_west] call _depth) - 20/3) < 0.01, "partial density"] call _check;
 tre_sys_signal_woodlandPaths = createHashMap;
+tre_sys_signal_woodlandSamples set ["[14390,22000]", [diag_tickTime + 60,6,9]];
+tre_sys_signal_woodlandSamples set ["[14370,22000]", [diag_tickTime + 60,6,9]];
+private _dh = [_a,_a vectorAdd [-40,0,0]] call _depthAndHeight;
+[(_dh select 0) == 40 && {(_dh select 1) == 9}, "canopy height of the trees on the path"] call _check;
+tre_sys_signal_woodlandPaths = createHashMap;
 tre_sys_signal_woodlandSamples = createHashMap;
-private _open = [_obj,[23200,18000,40],_a] call _env;
-[(_open select 1) == 0 && {(_open select 3) == 0} && {count tre_sys_signal_woodlandSamples == 0}, "open ground skips samples"] call _check;
+private _b = [23200,18000,40];
+private _open = [_obj,_b,_b vectorAdd [300,0,0]] call _env;
+[(_open select 1) == 0 && {(_open select 3) == 0} && {(_open select 2) == 0} && {count tre_sys_signal_woodlandSamples <= 2}, "open ground stops after two empty samples"] call _check;
+// In the open facing a forest that starts 20 m away: the trees ahead count, with their canopy
+tre_sys_signal_woodlandPaths = createHashMap;
+tre_sys_signal_woodlandSamples = createHashMap;
+for "_i" from 10 to 230 step 20 do {
+    tre_sys_signal_woodlandSamples set [str [23200 + _i,18000], [diag_tickTime + 60,[0,6] select (_i > 10),12]];
+    tre_sys_signal_woodlandSamples set [str [23200 - _i,18000], [diag_tickTime + 60,[0,6] select (_i > 30),12]];
+};
+private _facing = [_obj,_b,_b vectorAdd [300,0,0]] call _env;
+[(_facing select 1) == 0 && {(_facing select 3) == 220} && {(_facing select 2) == 12}, "open antenna facing a forest counts it"] call _check;
+private _far = [_obj,_b,_b vectorAdd [-300,0,0]] call _env;
+[(_far select 3) == 0 && {(_far select 2) == 0}, "forest beyond two empty samples does not count"] call _check;
+[([_obj,_b,_b vectorAdd [300,0,0]] call _env) isEqualTo _facing && {count _facing == 7}, "open path repeat and layout"] call _check;
 private _start = diag_tickTime;
 private _paths = [];
 for "_i" from 0 to 99 do {
