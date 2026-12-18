@@ -44,5 +44,6 @@
 #define PANEL_IDD 31630
 #define PANEL_DISPLAY (findDisplay PANEL_IDD)
 #define IDC_ROW_FIRST 10
-#define LCD_ROWS 6
-#define IDC_LCD_BACKLIGHT 16
+#define LCD_ROWS 12
+#define IDC_LCD_BACKLIGHT 22
+#define IDC_LCD_VOLUME 23

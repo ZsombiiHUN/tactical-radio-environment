@@ -23,6 +23,8 @@ if (isNull _display || {_radioId isEqualTo ""}) exitWith {};
 
 private _on = ([_radioId, "getOnOffState"] call EFUNC(sys_data,dataEvent)) == 1;
 (_display displayCtrl IDC_LCD_BACKLIGHT) ctrlShow _on;
+private _bar = _display displayCtrl IDC_LCD_VOLUME;
+_bar ctrlShow _on;
 if (!_on) exitWith {
     for "_i" from 0 to LCD_ROWS - 1 do {
         (_display displayCtrl (IDC_ROW_FIRST + _i)) ctrlSetText "";
@@ -54,7 +56,9 @@ private _receiver = _receivers select _focus;
 private _other = 1 - _focus;
 ([_focus] call _channelInfo) params ["_preset", "_data", "_status"];
 ([_other] call _channelInfo) params ["_otherPreset", "_otherData", "_otherStatus"];
-private _volume = round (10 * (_receiver select RX_VOLUME));
+private _glass = _display displayCtrl IDC_LCD_BACKLIGHT;
+_bar ctrlSetPositionW ((ctrlPosition _glass select 2) * 22 / 160 * (_receiver select RX_VOLUME));
+_bar ctrlCommit 0;
 private _selector = _receiver select RX_SELECTOR;
 private _ears = ["L", "B", "R"] select ((_receiver select RX_EAR) + 1);
 
@@ -65,16 +69,22 @@ private _bottom = if (GVAR(entry) != "") then {
     if (_message == "") then {
         _message = if (_selector == 0) then {"FP"} else {format ["PRE %1", _selector]};
     };
-    format ["%1   %2", _message, ["HDST", "SPKR"] select _speaker]
+    format ["%1 %2", _message, ["HDST", "SPKR"] select _speaker]
 };
 
 private _rows = [
-    format ["XB:OFF   M%1   %2", _focus + 1, [dayTime, "HH:MM"] call BIS_fnc_timeToString],
-    format ["%1 VOL %2  VULOS", _ears, "||||||||||" select [0, _volume]],
-    format ["%1-%2  %3", _preset + 1, HASH_GET(_data,"description") select [0, 10], HASH_GET(_data,"frequencyRX") toFixed 3],
-    format ["%1   VOC   %2   %3", ["LOS", "SEC"] select (HASH_GET(_data,"encryption") == 1), HASH_GET(_data,"modulation"), _status],
-    format ["M%1  %2  %3 %4", _other + 1, [_otherPreset + 1, 2] call CBA_fnc_formatNumber, HASH_GET(_otherData,"frequencyRX") toFixed 3, _otherStatus],
-    _bottom
+    [dayTime, "HH:MM:SS"] call BIS_fnc_timeToString,
+    _ears,
+    format ["%1-%2", [_preset + 1, 2] call CBA_fnc_formatNumber, HASH_GET(_data,"description") select [0, 10]],
+    format ["%1 VOC %2 -- --", ["LOS", "SEC"] select (HASH_GET(_data,"encryption") == 1), HASH_GET(_data,"modulation")],
+    format ["%1 %2 %3", [_otherPreset + 1, 2] call CBA_fnc_formatNumber, HASH_GET(_otherData,"frequencyRX") toFixed 3, _otherStatus],
+    _bottom,
+    format ["%1 MHz", HASH_GET(_data,"frequencyRX") toFixed 3],
+    _status,
+    ["PT", "CT"] select (HASH_GET(_data,"encryption") == 1),
+    ["PT", "CT"] select (HASH_GET(_otherData,"encryption") == 1),
+    format ["M%1", _focus + 1],
+    format ["M%1", _other + 1]
 ];
 {
     (_display displayCtrl (IDC_ROW_FIRST + _forEachIndex)) ctrlSetText _x;
