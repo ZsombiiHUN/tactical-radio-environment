@@ -44,6 +44,8 @@
 #define WOODLAND_SAMPLE_RADIUS 15
 // Three trees in a 15 m disk is 80% of the local classification density.
 #define WOODLAND_FULL_COUNT 3
+// Canopy height (m) when no tree in a sample is 3 m or taller, as in fnc_getAntennaEnvironment
+#define WOODLAND_DEFAULT_HEIGHT 15
 #define WOODLAND_CACHE_MAX 1024
 
 // Fewer buildings than this within NOISE_RADIUS m: quiet rural radio noise

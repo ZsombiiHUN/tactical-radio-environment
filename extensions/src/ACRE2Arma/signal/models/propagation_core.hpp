@@ -88,6 +88,12 @@ double vegetationSpecificAttenuation(double fMHz);
 double vegetationMaximumLoss(double fMHz);
 double vegetationLoss(double fMHz, double depth);
 
+// Horizontal distance (m, at most depth) the path from an antenna travels below a canopyHeight canopy before it rises
+// above it. The path leaves at the higher of the angles to the other antenna and to the terrain horizon (P.1812
+// equations (8a), (8b)); the ground beneath it comes from the profile. fromTx: the antenna at profile index 0.
+double canopyPathLength(const Profile &profile, bool fromTx, double antennaAsl, double otherAsl, double canopyHeight,
+                        double depth);
+
 // Two-ray plane-earth loss (or free space before the breakpoint): distance and heights in m
 double planeEarthLoss(double fGHz, double distance, double h1, double h2);
 
@@ -127,7 +133,8 @@ struct Terminal {
     double groundAsl = 0.0;    // m above sea level (below 0 over the sea bed)
     Clutter clutter = Clutter::open;
     double clutterHeight = 0.0; // m above the ground (buildings' or trees' height)
-    double coverDepth = 0.0;    // m of woodland around the antenna
+    double coverDepth = 0.0;    // m of woodland from the antenna towards the other one (in the open: the trees ahead,
+                                // clutterHeight their canopy)
     bool prc343 = false;       // stock short-range antenna, set only for voice links
     bool indoor = false;
     double vehicleLoss = 0.0;   // dB, antenna inside a closed vehicle

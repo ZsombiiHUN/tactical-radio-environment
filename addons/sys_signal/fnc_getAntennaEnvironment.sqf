@@ -24,10 +24,16 @@ params ["_object", "_posASL", "_otherASL"];
 
 // Several receivers can share the same antenna in the same frame. Only the
 // local properties belong in its cache. Never write a path into the shared array.
+// In a forest, or in the open facing one: the trees towards the other antenna.
 private _forPath = {
-    if ((_this select 1) != CLUTTER_TREES) exitWith { _this };
+    private _clutter = _this select 1;
+    if (_clutter != CLUTTER_TREES && {_clutter != CLUTTER_OPEN}) exitWith { _this };
+    ([_posASL, _otherASL] call FUNC(getWoodlandDepth)) params ["_depth", "_height"];
+    if (_clutter == CLUTTER_OPEN && {_depth <= 0}) exitWith { _this };
     private _result = +_this;
-    _result set [3, [_posASL, _otherASL] call FUNC(getWoodlandDepth)];
+    _result set [3, _depth];
+    // In the open, the trees ahead are the canopy the antenna is below
+    if (_clutter == CLUTTER_OPEN) then { _result set [2, _height]; };
     _result
 };
 
