@@ -9,6 +9,7 @@
  * 2: Position <ARRAY> (unused)
  * 3: Direction <ARRAY>
  * 4: Volume <NUMBER>
+ * 5: Ear on the headset (-1 left, 0 both, 1 right), for a radio with several receivers <NUMBER> (default: the radio's)
  *
  * Return Value:
  * None
@@ -44,6 +45,8 @@ if ([_radioId, "isExternalAudio"] call EFUNC(sys_data,dataEvent)) then {
     if (isNil "_ear") then {
         _ear = 0;
     };
+    // A multi-channel radio may signal on a non-focused earpiece.
+    _ear = _this param [5, _ear];
     _position = [_ear*2, 0, 0];
     // On the headset: quieter while it is lowered, like the voices
     _volume = [_volume] call EFUNC(sys_core,headsetVolume);

@@ -35,38 +35,16 @@ if (_setupbabel) then {
 if !(_setupPresets && hasInterface) exitWith {};
 
 [{!isNull acre_player}, {
-    switch (side acre_player) do {
-        case east: {
-            ["ACRE_PRC343", "default2" ] call FUNC(setPreset);
-            ["ACRE_PRC77", "default2" ] call FUNC(setPreset);
-            ["ACRE_PRC117F", "default2" ] call FUNC(setPreset);
-            ["ACRE_PRC152", "default2" ] call FUNC(setPreset);
-            ["ACRE_PRC148", "default2" ] call FUNC(setPreset);
-            ["ACRE_PRC77", "default2" ] call FUNC(setPreset);
-        };
-        case west: {
-            ["ACRE_PRC343", "default3" ] call FUNC(setPreset);
-            ["ACRE_PRC77", "default3" ] call FUNC(setPreset);
-            ["ACRE_PRC117F", "default3" ] call FUNC(setPreset);
-            ["ACRE_PRC152", "default3" ] call FUNC(setPreset);
-            ["ACRE_PRC148", "default3" ] call FUNC(setPreset);
-            ["ACRE_PRC77", "default3" ] call FUNC(setPreset);
-        };
-        case independent: {
-            ["ACRE_PRC343", "default4" ] call FUNC(setPreset);
-            ["ACRE_PRC77", "default4" ] call FUNC(setPreset);
-            ["ACRE_PRC117F", "default4" ] call FUNC(setPreset);
-            ["ACRE_PRC152", "default4" ] call FUNC(setPreset);
-            ["ACRE_PRC148", "default4" ] call FUNC(setPreset);
-            ["ACRE_PRC77", "default4" ] call FUNC(setPreset);
-        };
-        default {
-            ["ACRE_PRC343", "default" ] call FUNC(setPreset);
-            ["ACRE_PRC77", "default" ] call FUNC(setPreset);
-            ["ACRE_PRC117F", "default" ] call FUNC(setPreset);
-            ["ACRE_PRC152", "default" ] call FUNC(setPreset);
-            ["ACRE_PRC148", "default" ] call FUNC(setPreset);
-            ["ACRE_PRC77", "default" ] call FUNC(setPreset);
-        };
+    // Radios with side presets (CfgWeapons tre_sidePresets = 1): east default2, west default3, independent default4
+    private _preset = switch (side acre_player) do {
+        case east: {"default2"};
+        case west: {"default3"};
+        case independent: {"default4"};
+        default {"default"};
     };
+    {
+        if (getNumber (configFile >> "CfgWeapons" >> _x >> "tre_sidePresets") == 1) then {
+            [_x, _preset] call FUNC(setPreset);
+        };
+    } forEach (([] call EFUNC(sys_core,getAllRadios)) select 0);
 }] call CBA_fnc_waitUntilAndExecute;

@@ -21,25 +21,13 @@ params [
     ["_fieldName", "", [""]]
 ];
 
-TRACE_1("CALLING","");
 private _baseRadio = [_radioId] call FUNC(getBaseRadio);
 TRACE_1("",_baseRadio);
-switch _baseRadio do {
-    case "ACRE_PRC148": {
-        if (_fieldName == "description" || _fieldName == "name") then {
-            _fieldName = "label";
-        };
-    };
-    case "ACRE_PRC152": {
-        if (_fieldName == "name" || _fieldName == "label") then {
-            _fieldName = "description";
-        };
-    };
-    case "ACRE_PRC117F": {
-        if (_fieldName == "description" || _fieldName == "label") then {
-            _fieldName = "name";
-        };
-    };
+// The channel name field of the radio (CfgWeapons tre_channelNameField): "name", "label" and "description" all
+// mean it
+private _nameField = getText (configFile >> "CfgWeapons" >> _baseRadio >> "tre_channelNameField");
+if (_nameField != "" && {_fieldName in ["name", "label", "description"]}) then {
+    _fieldName = _nameField;
 };
 
 _fieldName

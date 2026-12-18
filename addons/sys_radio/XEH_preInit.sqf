@@ -10,6 +10,7 @@ PREP_RECOMPILE_END;
 GVAR(radioUniqueCache) = HASH_CREATE;
 GVAR(radioBaseClassCache) = HASH_CREATE;
 GVAR(radioIsBaseClassCache) = HASH_CREATE;
+GVAR(receiverCounts) = createHashMap;
 
 GVAR(defaultRadios) = [] call EFUNC(sys_core,getAllRadios);
 

@@ -5,6 +5,8 @@ PREP(aliveMonitor);
 PREP(callExt);
 PREP(canUnderstand);
 PREP(cycleLanguage);
+PREP(decodeRadioId);
+PREP(encodeRadioId);
 PREP(findOcclusion);
 PREP(getAlive);
 PREP(getAllRadios);

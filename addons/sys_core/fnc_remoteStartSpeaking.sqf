@@ -89,6 +89,13 @@ private _result = false;
     private _isMuted = IS_MUTED(_unit);
     _unit setRandomLip true;
 
+    // A multi-channel radio sends the channel it transmits on with its ID (fnc_encodeRadioId)
+    private _txChannel = -1;
+    if (_speakingType == SPEAKING_TYPE_RADIO) then {
+        ([_radioId] call FUNC(decodeRadioId)) params ["_plainId", "_channel"];
+        _radioId = _plainId;
+        _txChannel = _channel;
+    };
     ["acre_remoteStartedSpeaking", [_unit, _speakingType, _radioId]] call CBA_fnc_localEvent; // [unit, speaking type, radio ID]
 
     if (!_isMuted) then {
@@ -96,6 +103,8 @@ private _result = false;
         _unit setVariable [QGVAR(lastSpeakingEventTime), diag_tickTime, false];
         if (_speakingType == SPEAKING_TYPE_RADIO) then { // Radio
             if ([_radioId] call EFUNC(sys_radio,radioExists)) then {
+                // Read by a multi-channel radio's getCurrentChannelData; -1 for plain radio IDs
+                SCRATCH_SET(_radioId,"remoteTxChannel",_txChannel);
                 // Handle rack radios or shared manpack radios that are simultaneously in use.
                 if (_radioId in ACRE_ACCESSIBLE_RACK_RADIOS || {_radioId in ACRE_HEARABLE_RACK_RADIOS} || {_radioId in ACRE_EXTERNALLY_USED_MANPACK_RADIOS} || {_radioId in ACRE_ACTIVE_EXTERNAL_RADIOS}) then {
                     ACRE_BLOCKED_TRANSMITTING_RADIOS pushBackUnique _radioId;

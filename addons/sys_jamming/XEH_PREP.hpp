@@ -2,6 +2,7 @@ PREP(addJammer);
 PREP(applyJamming);
 PREP(cleanup);
 PREP(getActiveJammers);
+PREP(getIdleReceivers);
 PREP(getJamming);
 PREP(getJammingAt);
 PREP(getSquelchLevel);

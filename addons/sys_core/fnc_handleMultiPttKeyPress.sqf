@@ -4,7 +4,8 @@
  * Used to handle a keypress of multiPttKeyPress.
  *
  * Arguments:
- * 0: Radio PTT index <Number>
+ * 0: Radio PTT index: 0-2 alternative PTT keys, -1 default PTT, -3 - n receiver n of the active multi-channel radio
+ *    (PTT_KEY_RECEIVER) <Number>
  *
  * Return Value:
  * Handled <BOOL>
@@ -20,6 +21,11 @@ TRACE_1("got ptt press",_this);
 if (ACRE_IS_SPECTATOR) exitWith { true };
 if (IS_MUTED(acre_player)) exitWith { true }; // Unconscious: cannot key a radio
 
+// Receiver keys transmit on one receiver of the active radio, when it has that many (multi-channel radios)
+private _receiverIndex = PTT_KEY_RECEIVER - (_this select 0);
+private _receiverKey = _receiverIndex >= 0;
+if (_receiverKey && {ACRE_ACTIVE_RADIO == "" || {_receiverIndex >= ([ACRE_ACTIVE_RADIO] call EFUNC(sys_radio,receiverCount))}}) exitWith {false};
+
 if ( GVAR(pttKeyDown) && {!isNil QGVAR(delayReleasePTT_Handle)} ) then {
     [[ACRE_BROADCASTING_RADIOID, true]] call DFUNC(doHandleMultiPttKeyPressUp);
 } else {
@@ -30,7 +36,7 @@ if (ACRE_ACTIVE_PTTKEY == -2) then {
 
     ACRE_ACTIVE_PTTKEY = _this select 0;
     private _sendRadio = "";
-    if (ACRE_ACTIVE_PTTKEY == -1) then {
+    if (_receiverKey || {ACRE_ACTIVE_PTTKEY == -1}) then {
         _sendRadio = ACRE_ACTIVE_RADIO;
     } else {
         private _radioList = [] call EFUNC(sys_data,getPlayerRadioList);
@@ -56,15 +62,16 @@ if (ACRE_ACTIVE_PTTKEY == -2) then {
     if (_sendRadio != "") then {
         private _on = [_sendRadio, "getOnOffState"] call EFUNC(sys_data,dataEvent);
         if (_on == 1) then {
-            private _initiateRadio = [_sendRadio, "handlePTTDown"] call EFUNC(sys_data,transEvent);
+            // Multi-channel radios get the receiver to transmit on, [] for their focused one
+            private _initiateRadio = [_sendRadio, "handlePTTDown", [[], [_receiverIndex]] select _receiverKey] call EFUNC(sys_data,transEvent);
 
             if (_initiateRadio) then {
                 ACRE_BROADCASTING_RADIOID = _sendRadio;
                 // diag_log text format["ASSIGNED ACRE_BROADCASTING_RADIOID KEYDOWN: %1", ACRE_BROADCASTING_RADIOID];
                 GVAR(pttKeyDown) = true;
 
-                private _ear = [_sendRadio, "getState", "ACRE_INTERNAL_RADIOSPATIALIZATION"] call EFUNC(sys_data,dataEvent);
-                ["startRadioSpeaking", [_sendRadio, if (isNil "_ear") then {0} else {_ear}]] call EFUNC(sys_rpc,callRemoteProcedure);
+                private _ear = [_sendRadio, "getSpatial"] call EFUNC(sys_data,dataEvent);
+                ["startRadioSpeaking", [[_sendRadio] call FUNC(encodeRadioId), if (isNil "_ear") then {0} else {_ear}]] call EFUNC(sys_rpc,callRemoteProcedure);
                 [] call FUNC(showBroadCastHint);
             };
         };

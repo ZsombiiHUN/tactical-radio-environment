@@ -68,6 +68,7 @@ _speakingId = parseNumber _speakingId;
                         } forEach _okRadios;
                     };
                 };
+                SCRATCH_SET(_radioId,"remoteTxChannel",-1);
                 if (HASH_HASKEY(GVAR(keyedRadioIds),_radioId)) then {
                     HASH_REM(GVAR(keyedRadioIds),_radioId);
                 };

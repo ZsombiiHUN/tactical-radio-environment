@@ -288,6 +288,14 @@
             <Chinesesimp>用左耳收听无线电</Chinesesimp>
             <Turkish>Telsiz Sol Kulak (Aktif Telsiz)</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_core_ReceiverPTTKey">
+            <English>Multi-Channel Radio Transmit on Channel %1</English>
+            <German>Mehrkanalfunkgerät: Senden auf Kanal %1</German>
+        </Key>
+        <Key ID="STR_TRE_sys_core_ReceiverPTTKey_description">
+            <English>Transmit on channel %1 of the active radio when it monitors several channels at once (AN/PRC-163), whatever channel its panel has in focus. On a single-channel radio, channel 1 is its channel.</English>
+            <German>Auf Kanal %1 des aktiven Funkgeräts senden, wenn es mehrere Kanäle gleichzeitig hört (AN/PRC-163), unabhängig vom ausgewählten Kanal. Bei einem Einkanalgerät ist Kanal 1 sein Kanal.</German>
+        </Key>
         <Key ID="STR_TRE_sys_core_RightRightEar">
             <English>Radio Right Ear (Active Radio)</English>
             <Czech>Rádio do pravého ucha</Czech>

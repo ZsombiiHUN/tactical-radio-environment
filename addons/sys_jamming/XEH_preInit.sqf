@@ -18,11 +18,11 @@ GVAR(nextId) = 0;
 // Goes up whenever a jammer changes, so cached jamming levels are recomputed
 GVAR(version) = 0;
 
-// Receiving radio ID -> [frequency, level (dBm), time, position, version, running, sum (mW), round, antenna object,
+// Radio ID (plus frequency for multi-channel radios) -> [frequency, level (dBm), time, position, version, running, sum (mW), round, antenna object,
 // its position]
 GVAR(jamCache) = createHashMap;
 GVAR(jamRound) = 0;
-// Radios playing receiver noise -> true
+// Receivers playing noise -> true
 GVAR(noisyRadios) = createHashMap;
 
 // Jammer ID -> sides last seen with a jammer that follows its owner (fnc_getActiveJammers)

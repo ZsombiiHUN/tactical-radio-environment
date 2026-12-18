@@ -6,6 +6,11 @@ class CfgWeapons {
         // TRE radio sound (microphone, voice coding, receiver and speaker), see extensions/src/ACRE2Core/RadioVoice.h
         tre_rxSoundType = "Modern";
         tre_soundModel = 4;
+        // TRE radio framework (docs/wiki/frameworks/creating-new-radio.md)
+        tre_gesture = "headset";
+        tre_channelNameField = "name";
+        tre_sidePresets = 1;
+        tre_racks[] = {"ACRE_VRC103"};
         displayName = QUOTE(NAME_PRC117F);
         useActionTitle = QUOTE(NAME_PRC117F);
         //model = QPATHTOF(Data\Models\PRC117F.p3d);

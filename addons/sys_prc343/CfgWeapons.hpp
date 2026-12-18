@@ -8,6 +8,9 @@ class CfgWeapons {
         // TRE radio sound (microphone, voice coding, receiver and speaker), see extensions/src/ACRE2Core/RadioVoice.h
         tre_rxSoundType = "Digital";
         tre_soundModel = 1;
+        // TRE radio framework (docs/wiki/frameworks/creating-new-radio.md)
+        tre_fastChannelBlock = 16;
+        tre_sidePresets = 1;
         tre_digitalVoiceOnly = 1; // CVSD over DSSS, no analog voice: no squelch tail
         displayName = QUOTE(NAME_PRC343);
         useActionTitle = QUOTE(NAME_PRC343);

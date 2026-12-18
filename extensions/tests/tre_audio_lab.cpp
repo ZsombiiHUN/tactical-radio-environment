@@ -1551,8 +1551,9 @@ void testRadioModels() {
             && codec(RadioModel::prc148, true) == VoiceCodec::cvsd && codec(RadioModel::prc152, true) == VoiceCodec::lpc
             && codec(RadioModel::prc117f, true) == VoiceCodec::lpc && codec(RadioModel::prc77, false) == VoiceCodec::fm
             && codec(RadioModel::bf888s, true) == VoiceCodec::fm && codec(RadioModel::intercom, false) == VoiceCodec::wired
-            && codec(RadioModel::generic, true) == VoiceCodec::lpc;
-        check(ok, "voice coding: PRC-343 always CVSD, PRC-148 CVSD / PRC-152 and PRC-117F vocoder when encrypted, BF-888S analog only, intercom wired",
+            && codec(RadioModel::generic, true) == VoiceCodec::lpc
+            && codec(RadioModel::prc163, false) == VoiceCodec::fm && codec(RadioModel::prc163, true) == VoiceCodec::lpc;
+        check(ok, "voice coding: PRC-343 always CVSD, PRC-148 CVSD / PRC-152, PRC-163 and PRC-117F vocoder when encrypted, BF-888S analog only, intercom wired",
             "codecFor");
     }
 
@@ -1572,7 +1573,8 @@ void testRadioModels() {
         float worst = 0.0f;
         std::string worstName = "-";
         bool finite = true;
-        for (int m = 0; m <= static_cast<int>(RadioModel::intercom); ++m) {
+        for (int m = 0; m < static_cast<int>(RadioModel::count); ++m) {
+            if (!tre::dsp::isVoiceModel(static_cast<RadioModel>(m))) continue;
             for (const bool digital : { false, true }) {
                 const Signal out = radioWith(natural, 1.0f, radios(static_cast<RadioModel>(m), static_cast<RadioModel>(m), digital), false);
                 finite = finite && allFinite(out);
@@ -1792,7 +1794,8 @@ int render(const std::string &input, const std::string &directory) {
             std::fprintf(stderr, "cannot create %s/radios: %s\n", directory.c_str(), error.message().c_str());
             return 1;
         }
-        for (int m = 0; m <= static_cast<int>(RadioModel::intercom); ++m) {
+        for (int m = 0; m < static_cast<int>(RadioModel::count); ++m) {
+            if (!tre::dsp::isVoiceModel(static_cast<RadioModel>(m))) continue;
             const RadioModel model = static_cast<RadioModel>(m);
             std::string name = tre::dsp::radioCharacter(model).name;
             std::replace(name.begin(), name.end(), ' ', '_');
@@ -1917,7 +1920,8 @@ int analyze(const std::string &input) {
     }
     const size_t settle = static_cast<size_t>(0.3f * kSampleRate);
     std::printf("%-16s %-6s  level dBFS   intelligibility at q = 1.0 / 0.6 / 0.4 / 0.3 / 0.2 / 0.1\n", "radio", "voice");
-    for (int m = 0; m <= static_cast<int>(RadioModel::intercom); ++m) {
+    for (int m = 0; m < static_cast<int>(RadioModel::count); ++m) {
+            if (!tre::dsp::isVoiceModel(static_cast<RadioModel>(m))) continue;
         const RadioModel model = static_cast<RadioModel>(m);
         for (const bool digital : { false, true }) {
             const tre::dsp::RadioSetup setup = radios(model, model, digital);

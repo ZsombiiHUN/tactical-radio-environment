@@ -28,16 +28,13 @@ private _isRackRadio = (!isNull objectParent acre_player) && {_radioId in (([veh
 if (_isManpack == 0 || {_isRackRadio}) then {
     private _channel = [_radioId] call EFUNC(api,getRadioChannel);
 
-    switch (_radioType) do {
-        case "ACRE_PRC343";
-        case "ACRE_PRC148": {
-            private _currentBlock = floor((_channel-1) / 16);
-            _channel = ((_channel + _dir) max (_currentBlock*16 + 1)) min ((_currentBlock + 1)*16);
-        };
-        case "ACRE_PRC152": {
-            _channel = (_channel + _dir + 98) % 99 + 1;
-        };
-        case "ACRE_PRC77": {
+    // How the radio steps (CfgWeapons): within blocks of tre_fastChannelBlock channels, around tre_fastChannelWrap
+    // channels, or one up and down
+    private _config = configFile >> "CfgWeapons" >> _radioType;
+    private _block = getNumber (_config >> "tre_fastChannelBlock");
+    private _wrap = getNumber (_config >> "tre_fastChannelWrap");
+    switch (true) do {
+        case (_radioType == "ACRE_PRC77"): {
             _channel = (_channel select 0) + _dir;
             if (_channel > 22) then {
                 _channel = 0;
@@ -45,6 +42,13 @@ if (_isManpack == 0 || {_isRackRadio}) then {
             if (_channel < 0) then {
                 _channel = 22;
             };
+        };
+        case (_block > 0): {
+            private _currentBlock = floor((_channel-1) / _block);
+            _channel = ((_channel + _dir) max (_currentBlock*_block + 1)) min ((_currentBlock + 1)*_block);
+        };
+        case (_wrap > 0): {
+            _channel = (_channel + _dir + _wrap - 1) % _wrap + 1;
         };
         default {
             _channel = _channel + _dir;

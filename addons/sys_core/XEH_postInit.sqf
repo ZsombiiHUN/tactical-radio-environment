@@ -67,6 +67,17 @@ if (!GVAR(aceLoaded)) then {
     [-1] call FUNC(handleMultiPttKeyPressUp)
 }, [0, [false, false, false]]] call CBA_fnc_addKeybind;
 
+// Keybinds - PTT on one channel of a multi-channel radio (AN/PRC-163): the active radio transmits on that channel
+// whatever channel its panel has in focus. Unbound by default.
+for "_receiver" from 0 to RECEIVER_PTT_KEYS - 1 do {
+    ["TRE", format ["ReceiverPTTKey%1", _receiver + 1], [
+        format [localize LSTRING(ReceiverPTTKey), _receiver + 1],
+        format [localize LSTRING(ReceiverPTTKey_description), _receiver + 1]
+    ], compile format ["[%1] call %2", PTT_KEY_RECEIVER - _receiver, QFUNC(handleMultiPttKeyPress)],
+       compile format ["[%1] call %2", PTT_KEY_RECEIVER - _receiver, QFUNC(handleMultiPttKeyPressUp)],
+       [0, [false, false, false]]] call CBA_fnc_addKeybind;
+};
+
 // Keybinds - Channel Switch
 ["TRE", "PreviousChannel", localize LSTRING(PreviousChannel), "", {
     [-1] call FUNC(switchChannelFast)

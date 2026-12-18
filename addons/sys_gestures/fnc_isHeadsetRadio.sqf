@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Checks if radio is for headset use.
+ * Checks if radio is for headset use (CfgWeapons tre_gesture = "headset").
  *
  * Arguments:
  * 0: Base radio classname <STRING>
@@ -17,7 +17,5 @@
 
 params ["_radio"];
 
-GVAR(vestRadios) = ["ACRE_PRC343","ACRE_PRC77","ACRE_SEM52SL"];
-GVAR(headsetRadios) = ["ACRE_PRC148","ACRE_PRC152","ACRE_PRC117F","ACRE_SEM70"];
-
-_radio in GVAR(headsetRadios)
+// CfgWeapons tre_gesture of the radio: "headset" (helmet gesture) or "vest" (default)
+getText (configFile >> "CfgWeapons" >> _radio >> "tre_gesture") == "headset"

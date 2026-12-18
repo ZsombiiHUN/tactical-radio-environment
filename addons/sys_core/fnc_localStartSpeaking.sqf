@@ -25,6 +25,9 @@ if (!(_speakingType isEqualType 0)) then { _speakingType = parseNumber _speaking
 
 private _onRadio = _speakingType == SPEAKING_TYPE_RADIO;
 
+if (_onRadio) then {
+    _radioId = ([_radioId] call FUNC(decodeRadioId)) select 0;
+};
 ACRE_LOCAL_SPEAKING = true;
 ["acre_startedSpeaking", [acre_player, _onRadio, _radioId, _speakingType]] call CBA_fnc_localEvent; // [unit, speaking type, radio ID]
 

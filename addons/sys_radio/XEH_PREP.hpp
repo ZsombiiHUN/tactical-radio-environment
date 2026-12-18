@@ -23,6 +23,9 @@ PREP(receiveStartSound);
 PREP(updateReception);
 PREP(endReception);
 PREP(resetReception);
+PREP(filterTransmissions);
+PREP(receiverCount);
+PREP(getReceiveChannelData);
 PREP(getRadioSpatial);
 
 PREP(getRadioBaseClassname);

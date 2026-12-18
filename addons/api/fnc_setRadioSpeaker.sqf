@@ -23,15 +23,11 @@ params [
 ];
 
 private _radioType = [_radioId] call FUNC(getBaseRadio);
+private _config = configFile >> "CfgWeapons" >> _radioType;
+// Radios with a loudspeaker name their speaker and headset audio sources in CfgWeapons
+private _audioSource = getText (_config >> (["tre_headsetAudioPath", "tre_speakerAudioPath"] select _speaker));
+if (_audioSource == "") exitWith {false};
 
-if (_radioType in ["ACRE_PRC148", "ACRE_PRC152"]) exitWith {
-    private _audioSpeaker = ["TOPAUDIO", "INTAUDIO"] select _speaker;
-    [_radioId, "setState", ["audioPath", _audioSpeaker]] call EFUNC(sys_data,dataEvent)
-};
+[_radioId, "setState", ["audioPath", _audioSource]] call EFUNC(sys_data,dataEvent);
 
-if (_radioType in ["ACRE_SEM70", "ACRE_SEM52SL"]) exitWith {
-    private _audioSpeaker = ["HEADSET", "INTSPEAKER"] select _speaker;
-    [_radioId, "setState", ["audioPath", _audioSpeaker]] call EFUNC(sys_data,dataEvent)
-};
-
-false
+true

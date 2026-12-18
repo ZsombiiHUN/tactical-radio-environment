@@ -8,6 +8,7 @@
  * Arguments:
  * 0: Receiving radio ID <STRING>
  * 1: Transmitting radio ID <STRING>
+ * 2: Receiver key, see fnc_filterTransmissions <STRING> (default: radio ID)
  *
  * Return Value:
  * No transmissions left on the radio <BOOL>
@@ -19,24 +20,30 @@
  */
 
 params ["_radioId", "_txId"];
+private _receiver = _this param [2, _radioId];
 
-private _current = SCRATCH_GET_DEF(_radioId,"currentTransmissions",[]);
+private _current = SCRATCH_GET_DEF(_receiver,"currentTransmissions",[]);
 _current = _current - [_txId];
-SCRATCH_SET(_radioId,"currentTransmissions",_current);
+SCRATCH_SET(_receiver,"currentTransmissions",_current);
 
-private _heard = SCRATCH_GET_DEF(_radioId,"rxHeard",[]);
+private _heard = SCRATCH_GET_DEF(_receiver,"rxHeard",[]);
 private _wasHeard = _txId in _heard;
 _heard = _heard - [_txId];
-SCRATCH_SET(_radioId,"rxHeard",_heard);
+SCRATCH_SET(_receiver,"rxHeard",_heard);
 
 private _noneLeft = _current isEqualTo [];
 if (_noneLeft || {_wasHeard && {_heard isEqualTo []}}) then {
-    if (SCRATCH_GET_DEF(_radioId,"rxStarted",false) && {SCRATCH_GET_DEF(_radioId,"rxSquelchOpen",false)}
+    if (SCRATCH_GET_DEF(_receiver,"rxStarted",false) && {SCRATCH_GET_DEF(_receiver,"rxSquelchOpen",false)}
         && {!SCRATCH_GET_DEF(_radioId,"PTTDown",false)}) then {
-        private _volume = [_radioId, "getVolume"] call EFUNC(sys_data,dataEvent);
-        [_radioId, _volume] call FUNC(playReceiveEndSound);
+        private _audio = if (_receiver == _radioId) then {[]} else {
+            SCRATCH_GET_DEF(_receiver,"rxAudio",[])
+        };
+        private _volume = if (_audio isEqualTo []) then {
+            [_radioId, "getVolume"] call EFUNC(sys_data,dataEvent)
+        } else {_audio select 0};
+        [_radioId, _volume, _audio] call FUNC(playReceiveEndSound);
     };
-    [_radioId, false] call FUNC(resetReception);
+    [_receiver, false] call FUNC(resetReception);
 };
 
 _noneLeft

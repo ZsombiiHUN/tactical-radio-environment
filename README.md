@@ -145,6 +145,8 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 ### Gameplay
 
 - **Unconscious players cannot speak** (vanilla incapacitated, ACE and KAT). No direct speech, radio, intercom or Zeus camera talk; held talk keys are released, and speech comes back when they wake up. Spectators are not affected.
+- **AN/PRC-163** two-channel handheld: listen to two nets at once, each in its own ear and at its own volume, and transmit on either one (keybinds **Multi-Channel Radio Transmit on Channel 1/2**). See [the radio page](docs/wiki/radios/an-prc-163.md).
+- **New radios in one command:** `tools/new_radio.py` copies a working radio as a new addon; `tools/radio_checker.py` checks that every radio is wired up. See [Creating New Radio](docs/wiki/frameworks/creating-new-radio.md).
 - **Radios do not work underwater** or when your hands are tied or you are surrendering (ACE captives).
 - **Radio jammers** (Eden and Zeus modules, `tre_api_fnc_addJammer`): radios near a jammer on its band lose range through the same propagation model, so terrain shields you. Analog radios hiss even with nobody talking, digital ones drop out; change frequency, get behind a hill or destroy the jammer. See [Radio Jamming](https://github.com/ZsombiiHUN/tactical-radio-environment/blob/main/docs/wiki/frameworks/radio-jamming.md).
 - Earplugs, combat deafness and unconscious hearing from ACE keep working as they do with ACRE2.
@@ -234,6 +236,7 @@ All settings are in **Options → Addon Options → TRE**.
 | Radios do not work underwater | On | Server | Blocks radios when your head is underwater. |
 | Restrained players cannot use radios | On | Server | Blocks radios for handcuffed or surrendering players (ACE). |
 | Battlefield sound on the radio | On | Server | Gunfire, explosions and engines around a talker go out on the radio with their voice; players next to them do not hear it twice. Also: level. Needs Windows 11 and Opus Voice quality 5+. See [the wiki page](docs/wiki/user/radio-background.md). |
+| AN/PRC-163 band limits | Off | Server | Each channel of the AN/PRC-163 only receives and transmits in its own frequency bands (M1: 30-512 MHz, M2: 225-450 MHz). Off: both channels use every preset. |
 | Jamming | On | Server | Jammers placed by the mission or Zeus degrade radios. Also: jammer strength, cut-off distance (5 km), whether jammers affect every side, range of each kind of radio under jamming, which players may add jammers. |
 
 > [!TIP]

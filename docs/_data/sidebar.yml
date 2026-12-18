@@ -117,6 +117,10 @@ entries:
       url: /wiki/radios/an-prc-152
       output: web, pdf
 
+    - title: AN/PRC-163
+      url: /wiki/radios/an-prc-163
+      output: web, pdf
+
     - title: AN/PRC-117F
       url: /wiki/radios/an-prc-117f
       output: web, pdf
