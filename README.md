@@ -214,7 +214,7 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 
 ## Settings
 
-**Ctrl+Tab** cycles normal, shout and whisper. Change the key under Configure Addons in the controls menu. Tab and scroll still adjust the same voice range continuously. The server's voice curve determines how far you carry.
+Your voice has five levels: whisper, quiet, normal, loud and shout. **Ctrl+Tab** steps to the next one (normal, loud, shout, whisper, quiet); holding **Tab** and scrolling picks one directly. Both show the same voice level display, which you can move or resize in the layout editor (Options → Game → Layout). Change the keys under Configure Addons in the controls menu. The server's voice curve determines how far you carry.
 
 Enhanced Audio plays a short sound when a transmission starts, chosen per radio family under Radio receive sound: Tones (default), Static or the classic click. Encrypted channels have their own sound. Radios without a configured family keep the original click.
 

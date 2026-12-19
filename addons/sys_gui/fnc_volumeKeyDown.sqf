@@ -32,14 +32,7 @@ if (dialog && {!(_aceProgressBar getVariable [QGVAR(mouseScrollEHAdded), false])
 inGameUISetEventHandler ["PrevAction", "true"];
 inGameUISetEventHandler ["NextAction", "true"];
 
-VOLUME_CONTROL_LAYER cutRsc [QGVAR(VolumeControl), "PLAIN"];
-
-private _ctrlLevel = uiNamespace getVariable [QGVAR(volumeControl), controlNull];
-_ctrlLevel progressSetPosition GVAR(volumeLevel);
-
-private _color = GVAR(volumeLevel) call FUNC(getVolumeColor);
-_ctrlLevel ctrlSetTextColor _color;
-
 GVAR(volumeOpen) = true;
+[GVAR(volumeLevel), 0] call FUNC(showVoiceLevel);
 
 false

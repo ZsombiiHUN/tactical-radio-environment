@@ -1,7 +1,10 @@
 // Volume Control
+PREP(cycleVoiceLevel);
 PREP(getVolumeColor);
 PREP(onMouseZChanged);
 PREP(setVoiceCurveLevel);
+PREP(setVoiceLevel);
+PREP(showVoiceLevel);
 PREP(volumeKeyDown);
 PREP(volumeKeyUp);
 

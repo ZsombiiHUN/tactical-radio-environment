@@ -26,12 +26,18 @@
 #define POS_H(N) ((N) * GUI_GRID_H)
 
 // Volume Control
-#define VOLUME_CONTROL_DEFAULT_X POS_X(14)
-#define VOLUME_CONTROL_DEFAULT_Y POS_Y(20)
-#define VOLUME_CONTROL_DEFAULT_W POS_W(12)
-#define VOLUME_CONTROL_DEFAULT_H POS_H(0.9)
+#define VOLUME_CONTROL_DEFAULT_X POS_X(17.275)
+#define VOLUME_CONTROL_DEFAULT_Y POS_Y(19.7)
+#define VOLUME_CONTROL_DEFAULT_W POS_W(5.45)
+#define VOLUME_CONTROL_DEFAULT_H POS_H(1.2)
 
 #define VOLUME_CONTROL_LAYER (QGVAR(VolumeControl) call BIS_fnc_rscLayer)
+
+// Voice level display controls (children of the RscTitles controls group)
+#define IDC_VOICE_LEVEL_BACKGROUND 1100
+#define IDC_VOICE_LEVEL_ICON 1101
+#define IDC_VOICE_LEVEL_NAME 1102
+#define IDC_VOICE_LEVEL_BAR 1110
 
 // Color scales for the volume control
 #define VOLUME_COLOR_SCALE_YELLOW_ORANGE_RED [ \
@@ -59,6 +65,10 @@
 
 // Amount that the volume level changes on every scroll wheel action
 #define VOLUME_LEVEL_CHANGE 0.25
+// Number of named voice levels (whisper, quiet, normal, loud, shout)
+#define VOLUME_LEVEL_STEPS 5
+// Seconds the volume control stays on screen after the cycle key
+#define VOLUME_CONTROL_FLASH_TIME 1.5
 
 
 // Using base definitions due to UI grids using BIS_fnc_parseNumberSafe

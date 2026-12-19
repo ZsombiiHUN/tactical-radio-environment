@@ -1,0 +1,35 @@
+
+### acre_sys_radio_fnc_receiverCount
+__Description__
+
+Number of receivers of a radio: CfgAcreComponents tre_receivers of its base class (1 when not set). A radio with
+more than one receiver (a multi-channel radio such as the AN/PRC-163) monitors several channels at once:
+- its data interface has getReceiveChannelData (channel data of every receiver, [] for a receiver that cannot
+receive) and getTransmitChannel (channel being transmitted on, -1 when not transmitting);
+- its handleMultipleTransmissions returns a 5th element per heard transmission: [volume, ear, label] of the
+receiver that heard it (see fnc_filterTransmissions);
+- its handlePTTDown gets the receiver to transmit on ([index], or [] for the focused one) from the
+"Multi-channel radio PTT" keys;
+- the voice start message carries the transmit channel ("<radio ID>~<channel>", fnc_decodeRadioId), so other
+players match the right channel.
+
+__Parameters__
+
+Index | Description | Datatype(s) | Default Value
+--- | --- | --- | ---
+0 | Radio ID or base class  | STRING | 
+
+__Return Value__
+
+Description | Datatype(s)
+--- | ---
+Number of receivers  | NUMBER
+
+__Example__
+
+```sqf
+["ACRE_PRC163_ID_1"] call tre_sys_radio_fnc_receiverCount
+```
+
+
+---

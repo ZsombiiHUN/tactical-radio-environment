@@ -32,12 +32,4 @@ if (!hasInterface) exitWith {};
     }
 ] call CBA_fnc_addItemContextMenuOption;
 
-["TRE", "CycleVoice", "Cycle whisper / normal / shout", {
-    GVAR(volumeLevel) = if (GVAR(volumeLevel) < 0.25) then {0.5} else {
-        parseNumber (GVAR(volumeLevel) < 0.75)
-    };
-    GVAR(volumeLevel) call FUNC(setVoiceCurveLevel);
-    private _label = ["Whisper", "Normal", "Shout"] select round (2 * GVAR(volumeLevel));
-    ("TRE_voiceLevel" call BIS_fnc_rscLayer) cutText [_label, "PLAIN DOWN", 0.15];
-    true
-}, {}, [DIK_TAB, [false, true, false]]] call CBA_fnc_addKeybind;
+["TRE", "CycleVoice", localize LSTRING(CycleVoiceLevel), LINKFUNC(cycleVoiceLevel), {}, [DIK_TAB, [false, true, false]]] call CBA_fnc_addKeybind;
