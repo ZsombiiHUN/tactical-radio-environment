@@ -1,4 +1,20 @@
 #include "script_component.hpp"
+/*
+ * Author: TRE
+ * Headset volume for a global volume set by ACE hearing, without the attenuation of earplugs and electronic
+ * hearing protection. Hearing damage, unconsciousness and other attenuation still apply.
+ *
+ * Arguments:
+ * 0: Global volume <NUMBER>
+ *
+ * Return Value:
+ * Headset volume <NUMBER>
+ *
+ * Example:
+ * [0.5] call tre_sys_core_fnc_hearingGain
+ *
+ * Public: No
+ */
 // ACE sends the minimum hearing capability raised to 0.33. Only undo protection
 // when this call matches that mix, preserving unrelated API volume overrides.
 params ["_volume"];

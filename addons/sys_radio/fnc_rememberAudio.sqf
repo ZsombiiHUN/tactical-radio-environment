@@ -1,4 +1,22 @@
 #include "script_component.hpp"
+/*
+ * Author: TRE
+ * Saves the player's volume or ear choice for a personal radio model (PRC-163: per receiver), when
+ * Remember radio volume and ear is on.
+ *
+ * Arguments:
+ * 0: Radio ID <STRING>
+ * 1: Event, "setVolume" or "setSpatial" <STRING>
+ * 2: Value <NUMBER>
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * ["acre_prc152_id_1", "setVolume", 0.8] call tre_sys_radio_fnc_rememberAudio
+ *
+ * Public: No
+ */
 // Called only by local controls, never by replicated events or mission setters.
 params ["_id", "_event", "_value"];
 if (!EGVAR(sys_core,rememberRadio) || {acre_player != player} || {!((toLower _id) in ([player] call EFUNC(sys_core,getGear)))}) exitWith {};

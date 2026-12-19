@@ -1,4 +1,20 @@
 #include "script_component.hpp"
+/*
+ * Author: TRE
+ * Applies the saved volume and ear choices to a newly issued personal radio, when Remember radio volume and ear is on.
+ *
+ * Arguments:
+ * 0: Radio ID <STRING>
+ * 1: Radio base class <STRING>
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * ["acre_prc163_id_1", "ACRE_PRC163"] call tre_sys_radio_fnc_restoreAudio
+ *
+ * Public: No
+ */
 params ["_id", "_model"];
 if (!EGVAR(sys_core,rememberRadio)) exitWith {};
 private _dual = _model == "ACRE_PRC163";

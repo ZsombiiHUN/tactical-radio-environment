@@ -1,4 +1,20 @@
 #include "script_component.hpp"
+/*
+ * Author: TRE
+ * Quick radio switch keybind. While it is held, the mouse wheel cycles radios, Up/Down step channels,
+ * Left/Right choose the ear and Home selects both ears. The action menu does not scroll while it is held.
+ *
+ * Arguments:
+ * 0: Key pressed (true) or released (false) <BOOL>
+ *
+ * Return Value:
+ * Handled <BOOL>
+ *
+ * Example:
+ * [true] call tre_sys_core_fnc_quickSwitch
+ *
+ * Public: No
+ */
 #include "\a3\ui_f\hpp\defineDIKCodes.inc"
 params ["_pressed"];
 disableSerialization;
@@ -8,6 +24,8 @@ if (!_pressed) exitWith {
         _display displayRemoveEventHandler ["MouseZChanged", GVAR(quickHandlers) select 0];
         _display displayRemoveEventHandler ["KeyDown", GVAR(quickHandlers) select 1];
         GVAR(quickHandlers) = nil;
+        inGameUISetEventHandler ["PrevAction", "false"];
+        inGameUISetEventHandler ["NextAction", "false"];
     };
     true
 };
@@ -30,4 +48,7 @@ private _keys = _display displayAddEventHandler ["KeyDown", {
     }
 }];
 GVAR(quickHandlers) = [_wheel, _keys];
+// MouseZChanged cannot stop the scroll wheel from opening the action menu (same approach as ACE interaction)
+inGameUISetEventHandler ["PrevAction", "true"];
+inGameUISetEventHandler ["NextAction", "true"];
 true
