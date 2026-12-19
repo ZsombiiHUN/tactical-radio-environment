@@ -1,26 +1,21 @@
-// AN/PRC-163 panel: the rendered face (data\panel.paa) with the display rows and the clickable regions on top.
-// Positions are in units of the screen height from the screen centre, so the panel keeps its shape on any screen.
-#define POS_X(value) QUOTE(0.5 + (value) * 0.9 * safeZoneH)
-#define POS_Y(value) QUOTE(0.5 + (value) * 1.05 * safeZoneH)
-#define SIZE(value) QUOTE((value) * safeZoneH)
-
-#define PANEL_W(value) SIZE((value) * 0.9)
-#define PANEL_H(value) SIZE((value) * 1.05)
-#define LCD_RECT(px,py,pw,ph) \
-    x = POS_X(-0.0998182 + (px) * 0.1996364 / 160); \
-    y = POS_Y(0.0262731 + (py) * 0.1450473 / 96); \
-    w = PANEL_W((pw) * 0.1996364 / 160); \
-    h = PANEL_H((ph) * 0.1450473 / 96);
+#include "gui\panelLayout.hpp"
 
 class RscPicture;
 class RscText;
 class RscButton;
 
 class GVAR(LcdRow): RscText {
-    style = 2; // centred
-    shadow = 0;
-    font = "PixelSplitterBold";
-    colorText[] = {0.018, 0.024, 0.008, 1};
+    style = 0; // left, fixed columns (see panelLayout.hpp)
+    // Dark grey, slightly see-through pixels with a faint drop shadow: on a real LCD the pixels sit above the reflector.
+    shadow = 1;
+    colorShadow[] = {0, 0, 0, 0.22};
+    font = "TRE_LCD";
+    colorText[] = {0.07, 0.08, 0.075, 0.9};
+    text = "";
+};
+
+class GVAR(LcdPicture): RscPicture {
+    colorText[] = {0.07, 0.08, 0.075, 0.9};
     text = "";
 };
 
@@ -46,86 +41,88 @@ class GVAR(Panel) {
             idc = -1;
             text = QPATHTOF(data\panel.paa);
             colorText[] = {0.83, 0.83, 0.80, 1};
-            x = POS_X(-0.36);
-            y = POS_Y(-0.48);
-            w = PANEL_W(0.72);
-            h = PANEL_H(0.96);
+            PANEL_FACE
         };
         // The glass uses a 160 by 96 grid. Keep the unpowered tint under the live overlay.
         class Glass: RscText {
             idc = -1;
             text = "";
             colorBackground[] = {0.14, 0.16, 0.09, 0.72};
-            LCD_RECT(0,0,160,96)
+            LCD_GLASS
         };
         class Backlight: RscPicture {
             idc = IDC_LCD_BACKLIGHT;
             text = QPATHTOF(data\lcd_ca.paa);
-            LCD_RECT(0,0,160,96)
+            LCD_GLASS
         };
-        class Clock: GVAR(LcdRow) {
-            idc = 10;
-            sizeEx = SIZE(0.013);
-            LCD_RECT(38,1,80,12)
+        class HatchOne: GVAR(LcdPicture) {
+            idc = IDC_HATCH_FIRST;
+            text = QPATHTOF(data\hatch_ca.paa);
+            LCD_HATCHONE
         };
-        class Ear: GVAR(LcdRow) {
-            idc = 11;
-            sizeEx = SIZE(0.013);
-            LCD_RECT(6,24,13,12)
+        class HatchTwo: HatchOne {
+            idc = IDC_HATCH_FIRST + 1;
+            LCD_HATCHTWO
         };
-        class Channel: GVAR(LcdRow) {
-            idc = 12;
-            style = 0;
-            sizeEx = SIZE(0.0135);
-            LCD_RECT(6,35,119,15)
+        class HatchModule: HatchOne {
+            idc = IDC_HATCH_FIRST + 2;
+            LCD_HATCHMODULE
         };
-        class Mode: GVAR(LcdRow) {
-            idc = 13;
-            sizeEx = SIZE(0.013);
-            LCD_RECT(6,49,148,13)
-        };
-        class Secondary: GVAR(LcdRow) {
-            idc = 14;
-            sizeEx = SIZE(0.011);
-            LCD_RECT(22,70,116,12)
-        };
-        class Entry: GVAR(LcdRow) {
-            idc = 15;
-            sizeEx = SIZE(0.011);
-            LCD_RECT(22,81,116,12)
-        };
-        class Frequency: GVAR(LcdRow) {
-            idc = 16;
-            sizeEx = SIZE(0.012);
-            LCD_RECT(63,24,90,12)
-        };
-        class Status: GVAR(LcdRow) {
-            idc = 17;
-            sizeEx = SIZE(0.010);
-            LCD_RECT(123,36,30,13)
-        };
-        class Security: GVAR(LcdRow) {
+        LCD_CLOCK
+        LCD_CROSSBAND
+        LCD_TABONE
+        LCD_TABTWO
+        LCD_MODULE
+        LCD_EAR
+        LCD_WAVEFORM
+        LCD_CHANNEL
+        // Picture: render sets dir_tx_ca / dir_rx_ca, or no texture when the receiver is idle.
+        class Direction: GVAR(LcdPicture) {
             idc = 18;
-            sizeEx = SIZE(0.012);
-            LCD_RECT(35,13,21,11)
+            LCD_DIRECTION
         };
-        class OtherSecurity: Security {
-            idc = 19;
-            LCD_RECT(98,13,20,11)
+        LCD_TYPEVALUE
+        LCD_TRAFFICVALUE
+        LCD_MODVALUE
+        LCD_CHANNELVALUE
+        LCD_KEYVALUE
+        LCD_TYPELABEL
+        LCD_TRAFFICLABEL
+        LCD_MODLABEL
+        LCD_CHANNELLABEL
+        LCD_KEYLABEL
+        LCD_SOFTLEFT
+        LCD_MESSAGE
+        LCD_SOFTRIGHT
+        LCD_BANNER
+        LCD_LINE1
+        LCD_LINE2
+        LCD_LINE3
+        LCD_LINE4
+        LCD_LINE5
+        class VolumeFrame: GVAR(LcdRow) {
+            idc = IDC_VOLUME_FRAME;
+            style = 64; // ST_FRAME
+            LCD_VOLUME_FRAME
         };
-        class Focus: Security {
-            idc = 20;
-            LCD_RECT(120,13,25,11)
+        class MeterFrame: VolumeFrame {
+            idc = IDC_METER_FRAME;
+            LCD_METER_FRAME
         };
-        class OtherReceiver: Security {
-            idc = 21;
-            LCD_RECT(1,74,20,13)
-        };
-        class Volume: RscText {
+        class Volume: GVAR(LcdRow) {
             idc = IDC_LCD_VOLUME;
-            text = "";
-            colorBackground[] = {0.018, 0.024, 0.008, 1};
-            LCD_RECT(39,27,22,6)
+            colorBackground[] = {0.07, 0.08, 0.075, 0.9};
+            LCD_VOLUME
+        };
+        class Meter: Volume {
+            idc = IDC_LCD_METER;
+            LCD_METER
+        };
+        // Last, so the gaps between the LCD pixels also cross the text.
+        class Grid: RscPicture {
+            idc = IDC_LCD_GRID;
+            text = QPATHTOF(data\lcd_grid_ca.paa);
+            LCD_GRID
         };
     };
 
@@ -134,169 +131,109 @@ class GVAR(Panel) {
             idc = -1;
             tooltip = CSTRING(keyDigit1);
             onMouseButtonDown = QUOTE([ARR_2('1',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(-0.0871875);
-            y = POS_Y(0.2100000);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_KEY1
         };
         class Key2: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyDigit2);
             onMouseButtonDown = QUOTE([ARR_2('2',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(-0.0414844);
-            y = POS_Y(0.2100000);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_KEY2
         };
         class Key3: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyDigit3);
             onMouseButtonDown = QUOTE([ARR_2('3',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(0.0042187);
-            y = POS_Y(0.2100000);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_KEY3
         };
         class KeyClear: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyClear);
             onMouseButtonDown = QUOTE([ARR_2('CLR',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(0.0492187);
-            y = POS_Y(0.2100000);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_KEYCLEAR
         };
         class Key4: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyDigit4);
             onMouseButtonDown = QUOTE([ARR_2('4',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(-0.0871875);
-            y = POS_Y(0.2587500);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_KEY4
         };
         class Key5: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyDigit5);
             onMouseButtonDown = QUOTE([ARR_2('5',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(-0.0414844);
-            y = POS_Y(0.2587500);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_KEY5
         };
         class Key6: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyDigit6);
             onMouseButtonDown = QUOTE([ARR_2('6',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(0.0042187);
-            y = POS_Y(0.2587500);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_KEY6
         };
         class KeyEnter: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyEnter);
             onMouseButtonDown = QUOTE([ARR_2('ENT',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(0.0492187);
-            y = POS_Y(0.2587500);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_KEYENTER
         };
         class Key7: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyDigit7);
             onMouseButtonDown = QUOTE([ARR_2('7',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(-0.0871875);
-            y = POS_Y(0.3065625);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_KEY7
         };
         class Key8: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyDigit8);
             onMouseButtonDown = QUOTE([ARR_2('8',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(-0.0414844);
-            y = POS_Y(0.3065625);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_KEY8
         };
         class Key9: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyDigit9);
             onMouseButtonDown = QUOTE([ARR_2('9',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(0.0042187);
-            y = POS_Y(0.3065625);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_KEY9
         };
         class KeyNext: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyNext);
             onMouseButtonDown = QUOTE([ARR_2('+',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(0.0492187);
-            y = POS_Y(0.3065625);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0431250);
+            PANEL_KEYNEXT
         };
         class Key0: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyDigit0);
             onMouseButtonDown = QUOTE([ARR_2('0',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(-0.0871875);
-            y = POS_Y(0.3543750);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_KEY0
         };
         class KeyPrevious: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(keyPrevious);
             onMouseButtonDown = QUOTE([ARR_2('-',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(0.0492187);
-            y = POS_Y(0.3496875);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0431250);
+            PANEL_KEYPREVIOUS
         };
         class KnobVolume: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(knobVolume);
             onMouseButtonDown = QUOTE([ARR_2('VOL',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(-0.1472727);
-            y = POS_Y(-0.3484623);
-            w = PANEL_W(0.0818182);
-            h = PANEL_H(0.0733091);
+            PANEL_KNOBVOLUME
         };
         class KnobPreset: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(knobPreset);
             onMouseButtonDown = QUOTE([ARR_2('PRE',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(0.0654545);
-            y = POS_Y(-0.3484623);
-            w = PANEL_W(0.0818182);
-            h = PANEL_H(0.0733091);
-        };
-        class Display: GVAR(Hit) {
-            idc = -1;
-            tooltip = CSTRING(display);
-            onMouseButtonDown = QUOTE([ARR_2('LCD',_this select 1)] call FUNC(onButtonPress));
-            LCD_RECT(0,0,160,96)
+            PANEL_KNOBPRESET
         };
         class Focus1: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(focus1);
             onMouseButtonDown = QUOTE([ARR_2('LEFT',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(-0.0414844);
-            y = POS_Y(0.3543750);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_FOCUS1
         };
         class Focus2: GVAR(Hit) {
             idc = -1;
             tooltip = CSTRING(focus2);
             onMouseButtonDown = QUOTE([ARR_2('RIGHT',_this select 1)] call FUNC(onButtonPress));
-            x = POS_X(0.0042187);
-            y = POS_Y(0.3543750);
-            w = PANEL_W(0.0370000);
-            h = PANEL_H(0.0390000);
+            PANEL_FOCUS2
         };
     };
 };
