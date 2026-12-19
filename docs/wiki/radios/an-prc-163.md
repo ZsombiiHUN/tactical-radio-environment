@@ -33,30 +33,61 @@ On a single-channel radio, the Channel 1 key transmits as usual and the Channel 
 
 ### Panel
 
-| Control | Left click | Right click |
-| ------- | ---------- | ----------- |
-| Volume knob | Volume up; turns the radio on | Volume down; turns the radio off at the lowest step |
-| Preset selector | Next position: FP, 1-15 | Previous position |
-| M1 / M2 | Focus channel 1 / 2 | |
-| Display | Ear of the channel in focus: both, right, left | Loudspeaker on/off |
-| + / - | Next / previous preset (FP only) | |
-| 0-9, ENT | Enter a preset number and confirm it (FP only) | |
-| CLR | Clear the entry | |
+Use the softkeys below the display to choose M1 or M2. Each receiver remembers its own FP (front panel) preset. Positions 1?15 recall fixed preset numbers. Returning to FP restores the last front panel selection.
 
-With the preset selector at FP (front panel), you choose any preset with + / - or by typing its number. Selector positions 1-15 recall presets 1-15 directly.
+| Control | Outside menus | In menus |
+| --- | --- | --- |
+| Volume knob | Click to turn on or raise volume. Right-click to lower volume or switch off at the lowest step. | Same |
+| Preset selector | Click to advance from FP through 1?15. Right-click to go back. | Same |
+| Left / right softkey | Focus M1 / M2 | Back without saving / select |
+| 0 | Cycle HOME, FREQ and GPS/TIME | Digit or space |
+| 1 CALL | NOT AVAILABLE | Digit or ABC |
+| 2 LT | Cycle backlight off, low and high | Digit or DEF |
+| 3 MODE | Toggle plain (PT) and secure (CT) | Digit or GHI |
+| 4 SQL | Toggle squelch between zero and the previous positive setting (default 3 dB) | Digit or JKL |
+| 5 ZERO | Confirm with ENT or cancel with CLR | Digit or MNO |
+| 6 / 9 | Next / previous preset in FP | Up / down in lists, digits or PQR / YZ? in editors |
+| 7 OPT | Open options | Digit or STU |
+| 8 PGM | Program a preset | Digit or VWX |
+| + / ? | Next / previous preset in FP | Cycle choices, insert a decimal point (+) or use RX for TX (?) |
+| ENT | In FP, open GO TO PRESET, enter 1?99 and press ENT | Select or save |
+| CLR | Clear message | Delete a character or go back |
 
-### Display
+ZERO hides the key number and shows ZEROIZED until power off. It leaves encryption, the stored key and communications unchanged.
 
-```
-XB:OFF   M1   14:05          channel in focus, time
-B VOL |||||  VULOS           ear (B, R, L), volume
-1-FMLOSVOC  59.375           preset, name, receive frequency (MHz)
-LOS   VOC   FM   RX          clear (LOS) or secure (SEC), modulation, status
-M2  02  59.500 --            the other channel: preset, frequency, status
-FP   HDST                    selector (FP, PRE n) or preset entry, headset or loudspeaker
-```
+### Display pages
 
-Status: `TX` transmitting, `RX` receiving, `BAND` outside the channel's band, `--` idle.
+- **HOME** highlights the selected tab. The other receiver and the unused mission module (MM) are hatched. The volume bar and ear (B, L or R) belong to the selected receiver. The arrow and meter show transmit or received signal strength. KEY shows the TEK number in CT. XB stays off and the battery stays full.
+- **FREQ** shows each preset number, RX and TX in MHz, transmit power in mW and squelch status.
+- **GPS/TIME** shows your map grid and local or UTC time.
+
+### Options and programming
+
+Press **7 OPT**. Move with 6 / 9, press ENT to open an item, choose with + / ? and confirm with ENT.
+
+- **AUDIO** sets the focused ear and the radio loudspeaker.
+- **TX POWER** changes the active preset to 250 mW, 1 W, 2 W or 5 W.
+- **DISPLAY** sets backlight and 24-hour local or UTC time.
+- **LOCK KEYPAD** leaves the knobs, softkeys and PTT available. Press **CLR then ENT** to unlock.
+- **BAND LIMITS** shows the server setting. **SYSTEM INFO** shows the TRE version and radio ID.
+
+Press **8 PGM**, enter a preset number and press ENT. Presets are shared by both receivers. Each field saves separately with ENT. The left softkey cancels the edit. After an error, press ENT or CLR to retry.
+
+- **NAME** accepts up to ten characters. Tap repeatedly to cycle through the printed letters and digit. Pause for 0.8 seconds between characters on the same key.
+- **RX FREQ / TX FREQ** accept 30?88, 118?174 or 225?512 MHz, subject to the focused receiver's band limits. For 230.5 MHz enter 230+5. Choosing USE RX copies the current RX frequency.
+- **MODULATION** selects FM, NB or AM. **ENCRYPTION** selects PT or CT. **KEY** accepts TEK 1?99.
+- **CTCSS TX / RX** accept 67?254.1 Hz or zero for none. **SQUELCH** accepts 0?116 dB above the base level.
+- **RX ONLY** disables transmission on that preset. **TX POWER** has the same choices as OPT.
+
+### Fitting the panel to a new render
+
+Edit `addons/sys_prc163/gui/panelLayout.hpp`. Set `PANEL_FACE` first. Each `PANEL_BOX` gives left, top, width and height in panel units relative to screen centre. For a face at (X, Y) with size W x H and an image of w x h pixels, convert a pixel rectangle (x, y, a, b) to (X + W * x/w, Y + H * y/h, W * a/w, H * b/h).
+
+Use that conversion for each key, softkey and knob. Put the glass origin and size into `LCD_RECT`, keeping its 160 x 96 grid. The named line and bar macros use grid coordinates. Check the corners of the glass, both knob directions and each hit area in game at different UI scales.
+
+### Display font
+
+The display uses `TRE_LCD` (in `sys_fonts`): Terminus Bold converted with FontToTGA, one bitmap for every height from 6 to 32 pixels, so Arma picks a sharp size for any screen instead of scaling one. There are two sizes, `LCD_SMALL` for status and labels and `LCD_LARGE` for the preset row and the TYPE/TRF/MOD/CHAN/KEY values, like the real radio. Text is left-aligned in fixed columns; a small-size field fits about one character per 6.5 grid units.
 
 ## Mission Editor Reference
 

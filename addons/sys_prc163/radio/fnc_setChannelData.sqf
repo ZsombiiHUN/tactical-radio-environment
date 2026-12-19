@@ -1,7 +1,7 @@
 #include "..\script_component.hpp"
 /*
  * Author: TRE contributors
- * Data event setChannelData: the channel data is stored by the system handler (tre_sys_data_fnc_handleSetChannel).
+ * Data event setChannelData: replace the preset on both local and remote events.
  *
  * Arguments:
  * 0: Radio ID <STRING>
@@ -18,4 +18,12 @@
  * Public: No
  */
 
-TRACE_1("",_this);
+params ["", "", "_eventData", "_radioData"];
+_eventData params ["_preset", "_channel"];
+
+private _channels = HASH_GET(_radioData,"channels");
+if (_preset >= 0 && {_preset < count _channels}) then {
+    HASHLIST_SET(_channels,_preset,_channel);
+};
+// Explicit nil: ending on an if-then with no value broke the caller (GIAS pre stack size violation)
+nil

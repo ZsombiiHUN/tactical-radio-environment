@@ -1,0 +1,88 @@
+// AN/PRC-163 panel: the rendered face (data\panel.paa) with the display rows and the clickable regions on top.
+// Positions are in units of the screen height from the screen centre, so the panel keeps its shape on any screen.
+#define POS_X(value) QUOTE(0.5 + (value) * 0.9 * safeZoneH)
+#define POS_Y(value) QUOTE(0.5 + (value) * 1.05 * safeZoneH)
+#define SIZE(value) QUOTE((value) * safeZoneH)
+
+#define PANEL_W(value) SIZE((value) * 0.9)
+#define PANEL_H(value) SIZE((value) * 1.05)
+#define LCD_RECT(px,py,pw,ph) \
+    x = POS_X(-0.0998182 + (px) * 0.1996364 / 160); \
+    y = POS_Y(0.0262731 + (py) * 0.1450473 / 96); \
+    w = PANEL_W((pw) * 0.1996364 / 160); \
+    h = PANEL_H((ph) * 0.1450473 / 96);
+
+#define PANEL_BOX(px,py,pw,ph) x = POS_X(px); y = POS_Y(py); w = PANEL_W(pw); h = PANEL_H(ph);
+
+#define PANEL_FACE PANEL_BOX(-0.36,-0.48,0.72,0.96)
+#define PANEL_KEY1 PANEL_BOX(-0.0871875,0.2100000,0.0370000,0.0390000)
+#define PANEL_KEY2 PANEL_BOX(-0.0414844,0.2100000,0.0370000,0.0390000)
+#define PANEL_KEY3 PANEL_BOX(0.0042187,0.2100000,0.0370000,0.0390000)
+#define PANEL_KEYCLEAR PANEL_BOX(0.0492187,0.2100000,0.0370000,0.0390000)
+#define PANEL_KEY4 PANEL_BOX(-0.0871875,0.2587500,0.0370000,0.0390000)
+#define PANEL_KEY5 PANEL_BOX(-0.0414844,0.2587500,0.0370000,0.0390000)
+#define PANEL_KEY6 PANEL_BOX(0.0042187,0.2587500,0.0370000,0.0390000)
+#define PANEL_KEYENTER PANEL_BOX(0.0492187,0.2587500,0.0370000,0.0390000)
+#define PANEL_KEY7 PANEL_BOX(-0.0871875,0.3065625,0.0370000,0.0390000)
+#define PANEL_KEY8 PANEL_BOX(-0.0414844,0.3065625,0.0370000,0.0390000)
+#define PANEL_KEY9 PANEL_BOX(0.0042187,0.3065625,0.0370000,0.0390000)
+#define PANEL_KEYNEXT PANEL_BOX(0.0492187,0.3065625,0.0370000,0.0431250)
+#define PANEL_KEY0 PANEL_BOX(-0.0871875,0.3543750,0.0370000,0.0390000)
+#define PANEL_KEYPREVIOUS PANEL_BOX(0.0492187,0.3496875,0.0370000,0.0431250)
+#define PANEL_KNOBVOLUME PANEL_BOX(-0.1472727,-0.3484623,0.0818182,0.0733091)
+#define PANEL_KNOBPRESET PANEL_BOX(0.0654545,-0.3484623,0.0818182,0.0733091)
+#define PANEL_FOCUS1 PANEL_BOX(-0.0414844,0.3543750,0.0370000,0.0390000)
+#define PANEL_FOCUS2 PANEL_BOX(0.0042187,0.3543750,0.0370000,0.0390000)
+
+#define LCD_GLASS LCD_RECT(0,0,160,96)
+#define LCD_VOLUME LCD_RECT(36,28,23,5)
+#define LCD_METER LCD_RECT(128,40,26,7)
+// Text uses the TRE_LCD font (sys_fonts, Terminus Bold) in two sizes, like the real display: small for status and labels,
+// large for the preset row and the TYPE/TRF/MOD/CHAN/KEY values. TRE_LCD has a pixel font for every height from 6 to 32,
+// so Arma picks one that matches the screen size instead of scaling a bitmap. Text is left-aligned in fixed columns;
+// only the clock, softkeys and message box are centred.
+#define LCD_SMALL 0.012
+#define LCD_LARGE 0.017
+#define LCD_LINE(label,num,px,py,pw,ph,fontSize) \
+    class label: GVAR(LcdRow) { \
+        idc = num; \
+        sizeEx = SIZE(fontSize); \
+        LCD_RECT(px,py,pw,ph) \
+    };
+#define LCD_LINE_CENTRED(label,num,px,py,pw,ph,fontSize) \
+    class label: GVAR(LcdRow) { \
+        idc = num; \
+        style = 2; \
+        sizeEx = SIZE(fontSize); \
+        LCD_RECT(px,py,pw,ph) \
+    };
+#define LCD_CLOCK LCD_LINE_CENTRED(Clock,10,42,1,76,10,LCD_SMALL)
+#define LCD_CROSSBAND LCD_LINE(Crossband,11,3,1,40,10,LCD_SMALL)
+#define LCD_TABONE LCD_LINE(TabOne,12,4,12,59,12,LCD_SMALL)
+#define LCD_TABTWO LCD_LINE(TabTwo,13,64,12,59,12,LCD_SMALL)
+#define LCD_MODULE LCD_LINE(Module,14,124,12,32,12,LCD_SMALL)
+#define LCD_EAR LCD_LINE(Ear,15,3,25,32,11,LCD_SMALL)
+#define LCD_WAVEFORM LCD_LINE(Waveform,16,61,25,95,11,LCD_SMALL)
+#define LCD_CHANNEL LCD_LINE(Channel,17,3,36,114,15,LCD_LARGE)
+#define LCD_DIRECTION LCD_LINE(Direction,18,114,37,13,13,LCD_SMALL)
+#define LCD_TYPEVALUE LCD_LINE(TypeValue,19,3,51,31,13,LCD_LARGE)
+#define LCD_TRAFFICVALUE LCD_LINE(TrafficValue,20,34,51,31,13,LCD_LARGE)
+#define LCD_MODVALUE LCD_LINE(ModValue,21,65,51,31,13,LCD_LARGE)
+#define LCD_CHANNELVALUE LCD_LINE(ChannelValue,22,96,51,31,13,LCD_LARGE)
+#define LCD_KEYVALUE LCD_LINE(KeyValue,23,127,51,29,13,LCD_LARGE)
+#define LCD_TYPELABEL LCD_LINE(TypeLabel,24,3,64,31,10,LCD_SMALL)
+#define LCD_TRAFFICLABEL LCD_LINE(TrafficLabel,25,34,64,31,10,LCD_SMALL)
+#define LCD_MODLABEL LCD_LINE(ModLabel,26,65,64,31,10,LCD_SMALL)
+#define LCD_CHANNELLABEL LCD_LINE(ChannelLabel,27,96,64,31,10,LCD_SMALL)
+#define LCD_KEYLABEL LCD_LINE(KeyLabel,28,127,64,29,10,LCD_SMALL)
+#define LCD_SOFTLEFT LCD_LINE_CENTRED(SoftLeft,29,0,79,36,12,LCD_SMALL)
+#define LCD_MESSAGE LCD_LINE_CENTRED(Message,30,35,76,90,10,LCD_SMALL)
+#define LCD_SOFTRIGHT LCD_LINE_CENTRED(SoftRight,31,124,79,36,12,LCD_SMALL)
+#define LCD_BANNER LCD_LINE_CENTRED(Banner,32,35,85,90,10,LCD_SMALL)
+#define LCD_LINE1 LCD_LINE(Line1,33,3,12,154,12,LCD_SMALL)
+#define LCD_LINE2 LCD_LINE(Line2,34,3,24,154,12,LCD_SMALL)
+#define LCD_LINE3 LCD_LINE(Line3,35,3,36,154,12,LCD_SMALL)
+#define LCD_LINE4 LCD_LINE(Line4,36,3,48,154,12,LCD_SMALL)
+#define LCD_LINE5 LCD_LINE(Line5,37,3,60,154,12,LCD_SMALL)
+#define LCD_VOLUME_FRAME LCD_RECT(35,27,25,7)
+#define LCD_METER_FRAME LCD_RECT(127,39,28,9)
