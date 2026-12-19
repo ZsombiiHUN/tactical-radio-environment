@@ -101,6 +101,11 @@ DVAR(ACRE_CURRENT_LANGUAGE_ID) = 0;
 DVAR(ACRE_SPOKEN_LANGUAGES) = [];
 
 DGVAR(monitorAIHandle) = -1;
+GVAR(aiHearingEvents) = [];          // [posASL, time, level dBA at 1 m, hold s] of recent shots/explosions
+GVAR(aiHearingFiredAdded) = false;
+GVAR(aiHearingAmmoLevels) = createHashMap;
+GVAR(aiHearingSuppressors) = createHashMap;
+GVAR(aiHearingFoliage) = createHashMap;
 
 DGVAR(languages) = [];
 

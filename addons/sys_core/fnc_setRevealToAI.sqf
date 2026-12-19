@@ -1,7 +1,8 @@
 #include "script_component.hpp"
 /*
- * Author: ACRE2Team
- * Sets whether AI can detect players speaking. This is randomized against the range of the unit, and takes into account the duration and quantity of speaking. In a nutshell, the closer you are to an AI unit and the more you speak - the better chance he has of hearing you. Also takes into account the distance a player's voice will travel.
+ * Author: ACRE2Team, TRE
+ * Sets how well AI can hear players speaking (see fnc_monitorAiPFH). 1 = realistic, 2 = voices count as 6 dB
+ * louder, 0.5 = 6 dB quieter, 0 = off.
  * Effects are local.
  *
  * Arguments:
@@ -24,16 +25,24 @@ params [
 
 if (_var == GVAR(revealToAI) && {GVAR(monitorAIHandle) != -1}) exitWith {_var};
 
-GVAR(revealToAI) == _var;
+GVAR(revealToAI) = _var;
 
 if ((GVAR(revealToAI) > 0) && {GVAR(monitorAIHandle) == -1}) then {
     GVAR(monitorAIHandle) = [DFUNC(monitorAiPFH), 0.5, []] call CBA_fnc_addPerFrameHandler;
+
+    // Shots and explosions mask voices; added once, the handler does nothing while detection is off
+    if (!GVAR(aiHearingFiredAdded)) then {
+        GVAR(aiHearingFiredAdded) = true;
+        ["AllVehicles", "Fired", {_this call FUNC(aiHearingFired)}, true, [], true] call CBA_fnc_addClassEventHandler;
+    };
+
     INFO("AI Detection Activated.");
 };
 
-if (GVAR(revealToAI) == 0) then {
+if (GVAR(revealToAI) <= 0 && {GVAR(monitorAIHandle) != -1}) then {
     [GVAR(monitorAIHandle)] call CBA_fnc_removePerFrameHandler;
     GVAR(monitorAIHandle) = -1;
+    GVAR(aiHearingEvents) = [];
     INFO("AI Detection Not Active.");
 };
 

@@ -194,6 +194,7 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 | Vehicle cabin sound | ❌ | ✅ |
 | Battlefield sound comes through on the radio | ❌ | ✅ |
 | Unconscious players muted | ❌ | ✅ |
+| AI hear players talk | in the open only, up to ~90 m for a normal voice | realistic: distance, terrain, walls, vehicles, weather, gunfire |
 | No radio underwater or when restrained | ❌ | ✅ |
 | See who has TRE in TeamSpeak | ❌ | ✅ |
 | Needs the old DirectX SDK to build | yes | no |
@@ -236,6 +237,7 @@ All settings are in **Options → Addon Options → TRE**.
 | Unconscious players cannot speak | On | Server | Mutes unconscious players. |
 | Radios do not work underwater | On | Server | Blocks radios when your head is underwater. |
 | Restrained players cannot use radios | On | Server | Blocks radios for handcuffed or surrendering players (ACE). |
+| AI Voice Detection | 1 | Server | How well AI hears players talking: a normal voice carries about 15-30 m, a yell about 100-170 m. Hills, walls, vehicles, weather, engines and gunfire make it harder. 2 = 6 dB louder, 0.5 = 6 dB quieter, 0 = off. |
 | Battlefield sound on the radio | On | Server | Gunfire, explosions and engines around a talker go out on the radio with their voice; players next to them do not hear it twice. Also: level. Needs Windows 11 and Opus Voice quality 5+. See [the wiki page](docs/wiki/user/radio-background.md). |
 | AN/PRC-163 band limits | Off | Server | Each channel of the AN/PRC-163 only receives and transmits in its own frequency bands (M1: 30-512 MHz, M2: 225-450 MHz). Off: both channels use every preset. |
 | Jamming | On | Server | Jammers placed by the mission or Zeus degrade radios. Also: jammer strength, cut-off distance (5 km), whether jammers affect every side, range of each kind of radio under jamming, which players may add jammers. |

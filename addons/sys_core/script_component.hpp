@@ -29,6 +29,52 @@
 
 #define ACRE_REVEAL_AMOUNT 1.6
 
+// AI hearing players talk (fnc_monitorAiPFH and fnc_aiHearing*). Levels are A-weighted dB.
+// Speech at 1 m for the selectable voice levels 0.1 (whisper) ... 1.3 (yell). Normal 60 dBA and loud ~70-74 dBA
+// follow measured speech data, a shout is ~80-85 dBA, a whisper ~30-40 dBA.
+#define AI_HEARING_VOICE_LEVELS [[0.1, 40], [0.4, 50], [0.7, 60], [1.0, 70], [1.3, 82]]
+// Extra outdoor loss on top of spherical spreading (air absorption, soft ground, turbulence), capped
+#define AI_HEARING_EXCESS_PER_M 0.02
+#define AI_HEARING_EXCESS_MAX 10
+// Terrain between talker and AI: path only grazes the ground / goes through a hill
+#define AI_HEARING_TERRAIN_GRAZING_LOSS 6
+#define AI_HEARING_TERRAIN_LOSS 18
+// Raise both ends this much (m) to tell a grazing path from a hill
+#define AI_HEARING_TERRAIN_CLEARANCE 2
+// Each wall surface the sound passes (a building is usually two), capped
+#define AI_HEARING_WALL_LOSS 10
+#define AI_HEARING_WALLS_MAX 40
+#define AI_HEARING_RAY_HITS 6
+// Fully closed vehicle cabin (attenuation value 0.5 and up)
+#define AI_HEARING_CABIN_LOSS 25
+// Background noise: quiet rural day / night, inside a running vehicle, running vehicle at 1 m outside
+#define AI_HEARING_DAY_NOISE 35
+#define AI_HEARING_NIGHT_NOISE 30
+#define AI_HEARING_ENGINE_INSIDE 80
+#define AI_HEARING_ENGINE_OUTSIDE 90
+// Masking from gunfire and explosions: level at 1 m over the masking window, window length (s).
+// Shot level is for audibleFire 35 (rifle) and scales with the ammo's audibleFire and the suppressor.
+#define AI_HEARING_SHOT_LEVEL 115
+#define AI_HEARING_SHOT_HOLD 2
+#define AI_HEARING_BLAST_LEVEL 130
+#define AI_HEARING_BLAST_HOLD 3
+// Ignore shots further than this from the player (m), and keep at most this many events
+#define AI_HEARING_EVENT_RANGE 2000
+#define AI_HEARING_EVENT_MAX 64
+// Detection: chance per check is 50 % at SNR_MID, rising/falling by SNR_SLOPE dB per e-fold
+#define AI_HEARING_SNR_MID 3
+#define AI_HEARING_SNR_SLOPE 2
+// Below this SNR the AI isn't checked at all (chance < 0.5 %); at SNR_SURE the full reveal amount is given
+#define AI_HEARING_SNR_MIN -8
+#define AI_HEARING_SNR_SURE 15
+// Quietest background used to size the search radius, and the radius cap (m)
+#define AI_HEARING_NOISE_FLOOR_MIN 25
+#define AI_HEARING_MAX_RANGE 300
+// Weakest reveal (vague position); same AI again after COOLDOWN s, or sooner if the amount rises by STEP
+#define AI_HEARING_REVEAL_MIN 0.3
+#define AI_HEARING_REVEAL_COOLDOWN 15
+#define AI_HEARING_REVEAL_STEP 0.4
+
 // Radio volume on a lowered headset (fnc_headsetVolume)
 #define LOWERED_HEADSET_VOLUME 0.15
 

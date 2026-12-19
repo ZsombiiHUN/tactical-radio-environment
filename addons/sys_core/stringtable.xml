@@ -530,6 +530,9 @@
         <Key ID="STR_TRE_sys_core_restrainedRadio_displayName">
             <English>Restrained players cannot use radios</English>
         </Key>
+        <Key ID="STR_TRE_sys_core_revealToAI_description">
+            <English>How well AI hears players talking. 1 = realistic: a normal voice carries about 15-30 m, a yell about 100-170 m, a whisper a few metres. Hills, walls, closed vehicles, wind, rain, engines and gunfire make it harder. 2 = voices count as 6 dB louder, 0.5 = 6 dB quieter, 0 = off.</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_revealToAI_displayName">
             <English>AI Voice Detection</English>
             <Czech>Detekce hlasu hráčů AIčky</Czech>
