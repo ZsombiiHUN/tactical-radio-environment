@@ -1,6 +1,13 @@
 PREP(addDisplayPassthroughKeys);
 PREP(addGear);
 PREP(addLanguageType);
+PREP(aiHearingAmmoLevel);
+PREP(aiHearingCabinLoss);
+PREP(aiHearingFired);
+PREP(aiHearingIsFoliage);
+PREP(aiHearingNoise);
+PREP(aiHearingPathLoss);
+PREP(aiHearingVoiceLevel);
 PREP(aliveMonitor);
 PREP(callExt);
 PREP(canUnderstand);

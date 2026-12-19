@@ -177,7 +177,7 @@
 [
     QGVAR(revealToAI),
     "SLIDER",
-    localize LSTRING(revealToAI_displayName),
+    [localize LSTRING(revealToAI_displayName), localize LSTRING(revealToAI_description)],
     "TRE",
     [0, 2.50, 1, 2],
     true,
