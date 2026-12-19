@@ -15,6 +15,21 @@
             <Chinesesimp>蓝，洋红，红</Chinesesimp>
             <Turkish>Mavi, Mor, Kırmızı</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_gui_CycleVoiceLevel">
+            <English>Cycle Voice Level</English>
+            <Czech>Přepnout úroveň hlasu</Czech>
+            <French>Changer le niveau de voix</French>
+            <Spanish>Cambiar nivel de voz</Spanish>
+            <Italian>Cambia livello voce</Italian>
+            <Polish>Zmień poziom głosu</Polish>
+            <Portuguese>Alternar nível de voz</Portuguese>
+            <Russian>Переключить громкость голоса</Russian>
+            <German>Stimmlautstärke wechseln</German>
+            <Japanese>声の大きさを切り替え</Japanese>
+            <Chinese>切換音量等級</Chinese>
+            <Chinesesimp>切换音量等级</Chinesesimp>
+            <Turkish>Ses seviyesini değiştir</Turkish>
+        </Key>
         <Key ID="STR_TRE_sys_gui_GreenOrangeRed">
             <English>Green, Orange, Red</English>
             <Czech>Zelená , Oranžová , Červená</Czech>
@@ -74,6 +89,81 @@
             <Chinese>TRE - 載具資訊</Chinese>
             <Chinesesimp>TRE - 载具资讯</Chinesesimp>
             <Turkish>TRE - Araç Bilgisi</Turkish>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_VoiceLevelLoud">
+            <English>Loud</English>
+            <Czech>Nahlas</Czech>
+            <French>Fort</French>
+            <Spanish>Alto</Spanish>
+            <Italian>Alto</Italian>
+            <Polish>Głośno</Polish>
+            <Portuguese>Alto</Portuguese>
+            <Russian>Громко</Russian>
+            <German>Laut</German>
+            <Japanese>大声</Japanese>
+            <Chinese>大聲</Chinese>
+            <Chinesesimp>大声</Chinesesimp>
+            <Turkish>Yüksek</Turkish>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_VoiceLevelNormal">
+            <English>Normal</English>
+            <Czech>Normálně</Czech>
+            <French>Normal</French>
+            <Spanish>Normal</Spanish>
+            <Italian>Normale</Italian>
+            <Polish>Normalnie</Polish>
+            <Portuguese>Normal</Portuguese>
+            <Russian>Обычно</Russian>
+            <German>Normal</German>
+            <Japanese>通常</Japanese>
+            <Chinese>正常</Chinese>
+            <Chinesesimp>正常</Chinesesimp>
+            <Turkish>Normal</Turkish>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_VoiceLevelQuiet">
+            <English>Quiet</English>
+            <Czech>Potichu</Czech>
+            <French>Bas</French>
+            <Spanish>Bajo</Spanish>
+            <Italian>Basso</Italian>
+            <Polish>Cicho</Polish>
+            <Portuguese>Baixo</Portuguese>
+            <Russian>Тихо</Russian>
+            <German>Leise</German>
+            <Japanese>小声</Japanese>
+            <Chinese>小聲</Chinese>
+            <Chinesesimp>小声</Chinesesimp>
+            <Turkish>Alçak</Turkish>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_VoiceLevelShout">
+            <English>Shout</English>
+            <Czech>Křik</Czech>
+            <French>Crier</French>
+            <Spanish>Gritar</Spanish>
+            <Italian>Urlo</Italian>
+            <Polish>Krzyk</Polish>
+            <Portuguese>Grito</Portuguese>
+            <Russian>Крик</Russian>
+            <German>Schreien</German>
+            <Japanese>叫ぶ</Japanese>
+            <Chinese>喊叫</Chinese>
+            <Chinesesimp>喊叫</Chinesesimp>
+            <Turkish>Bağırma</Turkish>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_VoiceLevelWhisper">
+            <English>Whisper</English>
+            <Czech>Šepot</Czech>
+            <French>Chuchoter</French>
+            <Spanish>Susurrar</Spanish>
+            <Italian>Sussurro</Italian>
+            <Polish>Szept</Polish>
+            <Portuguese>Sussurro</Portuguese>
+            <Russian>Шёпот</Russian>
+            <German>Flüstern</German>
+            <Japanese>ささやき</Japanese>
+            <Chinese>耳語</Chinese>
+            <Chinesesimp>耳语</Chinesesimp>
+            <Turkish>Fısıltı</Turkish>
         </Key>
         <Key ID="STR_TRE_sys_gui_VolumeColorScale_Description">
             <English>Color scale used by the Volume Control UI.</English>

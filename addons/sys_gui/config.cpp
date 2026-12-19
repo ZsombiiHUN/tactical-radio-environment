@@ -17,7 +17,7 @@ class CfgPatches {
 #include "CfgEventHandlers.hpp"
 
 class RscText;
-class RscProgress;
+class RscPicture;
 class RscStructuredText;
 class RscPictureKeepAspect;
 class RscControlsGroupNoScrollbars;

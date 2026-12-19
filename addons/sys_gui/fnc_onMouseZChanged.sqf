@@ -1,7 +1,8 @@
 #include "script_component.hpp"
 /*
  * Author: mharis001
- * Handles using the scroll wheel to change the volume level.
+ * Handles using the scroll wheel to change the volume level while the volume control key is held.
+ * The level is applied when the key is released.
  *
  * Arguments:
  * 0: Display (not used) <DISPLAY>
@@ -18,11 +19,7 @@
 
 params ["", "_scroll"];
 
-private _ctrlLevel = uiNamespace getVariable [QGVAR(volumeControl), controlNull];
-if (isNull _ctrlLevel) exitWith {};
+if (!GVAR(volumeOpen) || {_scroll == 0}) exitWith {};
 
-GVAR(volumeLevel) = progressPosition _ctrlLevel + _scroll / abs _scroll * VOLUME_LEVEL_CHANGE;
-_ctrlLevel progressSetPosition GVAR(volumeLevel);
-
-private _color = GVAR(volumeLevel) call FUNC(getVolumeColor);
-_ctrlLevel ctrlSetTextColor _color;
+GVAR(volumeLevel) = 0 max (GVAR(volumeLevel) + VOLUME_LEVEL_CHANGE * (_scroll / abs _scroll)) min 1;
+[GVAR(volumeLevel), -1] call FUNC(showVoiceLevel);

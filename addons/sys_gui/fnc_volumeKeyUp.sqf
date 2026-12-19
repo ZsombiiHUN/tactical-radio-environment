@@ -22,7 +22,7 @@ inGameUISetEventHandler ["NextAction", "false"];
 
 VOLUME_CONTROL_LAYER cutText ["", "PLAIN"];
 
-GVAR(volumeLevel) call FUNC(setVoiceCurveLevel);
+[GVAR(volumeLevel)] call FUNC(setVoiceLevel);
 GVAR(volumeOpen) = false;
 
 false

@@ -1,28 +1,64 @@
 class RscTitles {
     #define VOLUME_CONTROL_POSITION \
-        x = QUOTE(profileNamespace getVariable [ARR_2('TRIPLES(IGUI,GVAR(volumeControl),X)',VOLUME_CONTROL_DEFAULT_X)]); \
-        y = QUOTE(profileNamespace getVariable [ARR_2('TRIPLES(IGUI,GVAR(volumeControl),Y)',VOLUME_CONTROL_DEFAULT_Y)]); \
-        w = QUOTE(profileNamespace getVariable [ARR_2('TRIPLES(IGUI,GVAR(volumeControl),W)',VOLUME_CONTROL_DEFAULT_W)]); \
-        h = QUOTE(profileNamespace getVariable [ARR_2('TRIPLES(IGUI,GVAR(volumeControl),H)',VOLUME_CONTROL_DEFAULT_H)]); \
+        x = QUOTE(profileNamespace getVariable [ARR_2('TRIPLES(IGUI,GVAR(voiceLevel),X)',VOLUME_CONTROL_DEFAULT_X)]); \
+        y = QUOTE(profileNamespace getVariable [ARR_2('TRIPLES(IGUI,GVAR(voiceLevel),Y)',VOLUME_CONTROL_DEFAULT_Y)]); \
+        w = QUOTE(profileNamespace getVariable [ARR_2('TRIPLES(IGUI,GVAR(voiceLevel),W)',VOLUME_CONTROL_DEFAULT_W)]); \
+        h = QUOTE(profileNamespace getVariable [ARR_2('TRIPLES(IGUI,GVAR(voiceLevel),H)',VOLUME_CONTROL_DEFAULT_H)]); \
 
+    // Voice level: icon, five stepped bars and the level name.
+    // Children are placed by fnc_showVoiceLevel relative to the group size, so the layout editor can resize it.
     class GVAR(VolumeControl) {
         idd = -1;
         fadeIn = 0;
         fadeOut = 0;
         duration = 999999;
         class controls {
-            class Background: RscText {
+            class VoiceLevel: RscControlsGroupNoScrollbars {
                 idc = -1;
-                colorBackground[] = {1, 1, 1, 0.2};
+                onLoad = QUOTE(with uiNamespace do {GVAR(voiceLevelDisplay) = _this select 0});
                 VOLUME_CONTROL_POSITION
-            };
-            class Level: RscProgress {
-                idc = -1;
-                onLoad = QUOTE(with uiNamespace do {GVAR(volumeControl) = _this select 0});
-                colorBar[] = {0, 0, 0, 0};
-                colorFrame[] = {0, 0, 0, 0};
-                texture = "#(argb,8,8,3)color(1,1,1,1)";
-                VOLUME_CONTROL_POSITION
+                class controls {
+                    class Background: RscText {
+                        idc = IDC_VOICE_LEVEL_BACKGROUND;
+                        colorBackground[] = {0, 0, 0, 0.5};
+                        x = 0;
+                        y = 0;
+                        w = 0;
+                        h = 0;
+                    };
+                    class Icon: RscPicture {
+                        idc = IDC_VOICE_LEVEL_ICON;
+                        text = QPATHTOF(data\ui\voice_level_ca.paa);
+                        colorText[] = {1, 1, 1, 0.94};
+                        x = 0;
+                        y = 0;
+                        w = 0;
+                        h = 0;
+                    };
+                    #define VOICE_LEVEL_BAR(N) class Bar##N: RscText { \
+                        idc = IDC_VOICE_LEVEL_BAR + N; \
+                        colorBackground[] = {1, 1, 1, 0.22}; \
+                        x = 0; \
+                        y = 0; \
+                        w = 0; \
+                        h = 0; \
+                    }
+                    VOICE_LEVEL_BAR(0);
+                    VOICE_LEVEL_BAR(1);
+                    VOICE_LEVEL_BAR(2);
+                    VOICE_LEVEL_BAR(3);
+                    VOICE_LEVEL_BAR(4);
+                    class Name: RscText {
+                        idc = IDC_VOICE_LEVEL_NAME;
+                        font = "RobotoCondensed";
+                        colorText[] = {1, 1, 1, 0.94};
+                        shadow = 0;
+                        x = 0;
+                        y = 0;
+                        w = 0;
+                        h = 0;
+                    };
+                };
             };
         };
     };

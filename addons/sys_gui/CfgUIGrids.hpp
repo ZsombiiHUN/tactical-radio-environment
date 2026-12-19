@@ -3,7 +3,7 @@ class CfgUIGrids {
         class Presets {
             class Arma3 {
                 class Variables {
-                    GVAR(volumeControl)[] = {
+                    GVAR(voiceLevel)[] = {
                         {
                             QUOTE(VOLUME_CONTROL_DEFAULT_X),
                             QUOTE(VOLUME_CONTROL_DEFAULT_Y),
@@ -27,10 +27,10 @@ class CfgUIGrids {
             };
         };
         class Variables {
-            class GVAR(volumeControl) {
+            class GVAR(voiceLevel) {
                 displayName = CSTRING(VolumeControlGrid_DisplayName);
                 description = CSTRING(VolumeControlGrid_Description);
-                preview = QPATHTOF(data\ui\volume_control_preview.paa);
+                preview = QPATHTOF(data\ui\voice_level_preview.paa);
                 saveToProfile[] = {0, 1, 2, 3};
                 canResize = 1;
             };

@@ -16,6 +16,7 @@ if (hasInterface) then {
 
     GVAR(volumeLevel) = 0.5;
     GVAR(volumeOpen) = false;
+    GVAR(voiceLevelFlashId) = 0;
 
     GVAR(paused) = false;
 };
