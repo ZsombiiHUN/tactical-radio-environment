@@ -28,6 +28,8 @@ if (_unit == acre_player) then {
 
     acre_player setVariable [QGVAR(isDisabled), false, true];
     acre_player setVariable [QGVAR(isDisabledRadio), false, true];
+    acre_player setVariable ["acre_sys_core_isDisabled", false, true];
+    acre_player setVariable ["acre_sys_core_isDisabledRadio", false, true];
 };
 
 true

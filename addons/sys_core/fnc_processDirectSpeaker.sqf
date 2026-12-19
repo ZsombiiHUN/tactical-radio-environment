@@ -115,7 +115,8 @@ if (_isIntercomAttenuate) then {
     _underwater = false;
 };
 
-if (GVAR(isDeaf) || {_unit getVariable [QGVAR(isDisabled), false]} || {_underwater}) then {
+// acre_sys_core_isDisabled: set by ACE (unconscious) and ACRE2 missions under the original name
+if (GVAR(isDeaf) || {_unit getVariable [QGVAR(isDisabled), false]} || {_unit getVariable ["acre_sys_core_isDisabled", false]} || {_underwater}) then {
     _directVolume = 0.0;
 };
 
