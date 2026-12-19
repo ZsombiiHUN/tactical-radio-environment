@@ -21,7 +21,8 @@ params ["_key", ["_button", 0]];
 
 private _radioId = GVAR(currentRadioId);
 if (_radioId isEqualTo "" || {isNull PANEL_DISPLAY}) exitWith {false};
-if (_radioId == ACRE_BROADCASTING_RADIOID) exitWith {false};
+// The radio's own PTT state: ACRE_BROADCASTING_RADIOID stays set until TeamSpeak reports the end of speech, which may never come
+if (SCRATCH_GET_DEF(_radioId,"PTTDown",false)) exitWith {false};
 
 ["Acre_GenericClick", [0, 0, 0], [0, 0, 0], 0.6, false] call EFUNC(sys_sounds,playSound);
 
