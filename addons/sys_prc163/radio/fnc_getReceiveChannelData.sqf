@@ -22,9 +22,12 @@
 params ["_radioId", "", "", "_radioData"];
 
 private _receivers = HASH_GET(_radioData,"receivers");
+private _zeroized = HASH_GET(_radioData,"zeroized") isEqualTo true;
 private _result = [];
 {
     private _data = [_radioId, "getChannelData", _x select RX_CHANNEL, _radioData] call FUNC(getChannelData);
+    // After ZERO secure (CT) presets cannot decrypt anything (see getCurrentChannelData)
+    if (_zeroized) then {HASH_SET(_data,"TEK",-2)};
     private _key = RECEIVER_KEY(_radioId,_forEachIndex);
     private _audio = [_key, (_x select RX_VOLUME) ^ 3, _x select RX_EAR];
     HASH_SET(_data,"receiverAudio",_audio);

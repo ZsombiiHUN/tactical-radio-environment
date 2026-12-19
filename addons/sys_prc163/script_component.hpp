@@ -43,7 +43,41 @@
 
 #define PANEL_IDD 31630
 #define PANEL_DISPLAY (findDisplay PANEL_IDD)
+// Display controls, in the order render writes them (panelLayout.hpp places them)
 #define IDC_ROW_FIRST 10
-#define LCD_ROWS 12
-#define IDC_LCD_BACKLIGHT 22
-#define IDC_LCD_VOLUME 23
+#define IDC_CLOCK 10
+#define IDC_CROSSBAND 11
+#define IDC_TAB_FIRST 12
+#define IDC_MODULE 14
+#define IDC_EAR 15
+#define IDC_WAVEFORM 16
+#define IDC_CHANNEL 17
+#define IDC_DIRECTION 18
+#define IDC_VALUE_FIRST 19
+#define IDC_LABEL_FIRST 24
+#define IDC_SOFT_LEFT 29
+#define IDC_MESSAGE 30
+#define IDC_SOFT_RIGHT 31
+#define IDC_BANNER 32
+#define IDC_LINE_FIRST 33
+#define IDC_LINE_LAST 37
+#define IDC_LCD_BACKLIGHT 38
+#define IDC_LCD_VOLUME 39
+#define IDC_LCD_METER 40
+#define IDC_VOLUME_FRAME 41
+#define IDC_METER_FRAME 42
+#define IDC_LCD_GRID 43
+// Hatch over the tabs not in focus: 44 and 45 for the two receivers, 46 for the module tab
+#define IDC_HATCH_FIRST 44
+// PT/CT of each tab, right-aligned so the hatch between it and VULOS never depends on character widths
+#define IDC_TAB_CRYPTO_FIRST 47
+#define IDC_ROW_LAST 48
+// Message row on the 160 x 96 glass grid: centred on the softkey row, or moved up while the banner below it is in use
+#define LCD_MESSAGE_Y 80
+#define LCD_MESSAGE_Y_BANNER 76
+
+// Panel settings kept in the radio's data, so they travel with the radio and reach every machine:
+// panelLight (0-2), panelZulu, panelLocked, zeroized
+#define PANEL_STATE(radio,name,default) ([[radio, "getState", name] call EFUNC(sys_data,dataEvent)] param [0, default])
+// Default backlight: high
+#define LIGHT_DEFAULT 2

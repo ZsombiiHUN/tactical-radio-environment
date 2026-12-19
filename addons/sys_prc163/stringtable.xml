@@ -1,6 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project name="TRE">
     <Package name="sys_prc163">
+        <Key ID="STR_TRE_sys_prc163_am">
+            <English>AM</English>
+            <German>AM</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_audio">
+            <English>AUDIO</English>
+            <German>AUDIO</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_back">
+            <English>BACK</English>
+            <German>ZUR.</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_band">
+            <English>BAND</English>
+            <German>BAND</German>
+        </Key>
         <Key ID="STR_TRE_sys_prc163_bandLimits_description">
             <English>Each channel of the AN/PRC-163 only works in its real bands (L3Harris data sheet): channel 1 (M1) 30-88, 118-174 and 225-512 MHz, channel 2 (M2) 225-450 MHz. Off: both channels cover 30-512 MHz, so channel 2 also works on the VHF nets of the other radios.</English>
             <German>Jeder Kanal des AN/PRC-163 arbeitet nur in seinen echten Bändern (L3Harris-Datenblatt): Kanal 1 (M1) 30-88, 118-174 und 225-512 MHz, Kanal 2 (M2) 225-450 MHz. Aus: beide Kanäle decken 30-512 MHz ab, Kanal 2 funktioniert also auch in den VHF-Netzen der anderen Funkgeräte.</German>
@@ -9,77 +25,153 @@
             <English>AN/PRC-163 band limits</English>
             <German>AN/PRC-163 Bandgrenzen</German>
         </Key>
+        <Key ID="STR_TRE_sys_prc163_bands">
+            <English>BAND LIMITS</English>
+            <German>BANDGRENZEN</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_both">
+            <English>B</English>
+            <German>B</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_clock">
+            <English>CLOCK</English>
+            <German>UHR</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_cont">
+            <English>ENT OR CLR TO CONT</English>
+            <German>WEITER MIT ENT/CLR</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_decimal">
+            <English>+ = .</English>
+            <German>+ = .</German>
+        </Key>
         <Key ID="STR_TRE_sys_prc163_descriptionShort">
             <English>AN/PRC-163 two-channel handheld radio</English>
             <German>AN/PRC-163 Zweikanal-Handfunkgerät</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_display">
-            <English>Ear of the channel in focus (right click: loudspeaker)</English>
-            <German>Ohr des ausgewählten Kanals (Rechtsklick: Lautsprecher)</German>
+            <English>DISPLAY</English>
+            <German>ANZEIGE</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_ear">
+            <English>EAR</English>
+            <German>OHR</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_editHint">
+            <English>+ / -</English>
+            <German>+ / -</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_encryption">
+            <English>ENCRYPTION</English>
+            <German>VERSCHLUESSELUNG</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_fiveWatts">
+            <English>5 W</English>
+            <German>5 W</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_focus1">
-            <English>Channel 1 (M1)</English>
-            <German>Kanal 1 (M1)</German>
+            <English>M1 / back</English>
+            <German>M1 / zur?ck</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_focus2">
-            <English>Channel 2 (M2)</English>
-            <German>Kanal 2 (M2)</German>
+            <English>M2 / select</English>
+            <German>M2 / w?hlen</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_fp">
+            <English>FP</English>
+            <German>FP</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_freq">
+            <English>FREQ</English>
+            <German>FREQ</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_freqLine">
+            <English>%1 %2   %3 mW   SQL %4</English>
+            <German>%1 %2   %3 mW   SQL %4</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_freqPair">
+            <English>RX %1   TX %2</English>
+            <German>RX %1   TX %2</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_go">
+            <English>GO TO PRESET</English>
+            <German>KANAL WAEHLEN</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_gps">
+            <English>GPS TRACKING</English>
+            <German>GPS AKTIV</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_grid">
+            <English>GRID %1</English>
+            <German>GITTER %1</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_high">
+            <English>HIGH</English>
+            <German>HOCH</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_info">
+            <English>SYSTEM INFO</English>
+            <German>SYSTEM INFO</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_invalid">
+            <English>INVALID VALUE</English>
+            <German>UNGUELTIG</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyClear">
-            <English>Clear entry</English>
-            <German>Eingabe löschen</German>
+            <English>Delete / back</English>
+            <German>L?schen / zur?ck</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyDigit0">
-            <English>Preset digit 0</English>
-            <German>Kanalziffer 0</German>
+            <English>0 - Cycle pages</English>
+            <German>0 - Seite wechseln</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyDigit1">
-            <English>Preset digit 1</English>
-            <German>Kanalziffer 1</German>
+            <English>1 - Call</English>
+            <German>1 - Anruf</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyDigit2">
-            <English>Preset digit 2</English>
-            <German>Kanalziffer 2</German>
+            <English>2 - Backlight</English>
+            <German>2 - Beleuchtung</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyDigit3">
-            <English>Preset digit 3</English>
-            <German>Kanalziffer 3</German>
+            <English>3 - Plain / secure</English>
+            <German>3 - Klar / verschl?sselt</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyDigit4">
-            <English>Preset digit 4</English>
-            <German>Kanalziffer 4</German>
+            <English>4 - Squelch</English>
+            <German>4 - Rauschsperre</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyDigit5">
-            <English>Preset digit 5</English>
-            <German>Kanalziffer 5</German>
+            <English>5 - Zeroize display</English>
+            <German>5 - Schl?sselanzeige l?schen</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyDigit6">
-            <English>Preset digit 6</English>
-            <German>Kanalziffer 6</German>
+            <English>6 - Previous menu item / next preset</English>
+            <German>6 - Men? auf / n?chster Kanal</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyDigit7">
-            <English>Preset digit 7</English>
-            <German>Kanalziffer 7</German>
+            <English>7 - Options</English>
+            <German>7 - Optionen</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyDigit8">
-            <English>Preset digit 8</English>
-            <German>Kanalziffer 8</German>
+            <English>8 - Program preset</English>
+            <German>8 - Kanal programmieren</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyDigit9">
-            <English>Preset digit 9</English>
-            <German>Kanalziffer 9</German>
+            <English>9 - Next menu item / previous preset</English>
+            <German>9 - Men? ab / vorheriger Kanal</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyEnter">
-            <English>Go to the entered preset</English>
-            <German>Zum eingegebenen Kanal</German>
+            <English>Go to preset / confirm</English>
+            <German>Kanal w?hlen / best?tigen</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyNext">
-            <English>Next preset</English>
-            <German>Nächster Kanal</German>
+            <English>Next preset / increase / decimal point</English>
+            <German>N?chster Kanal / erh?hen / Dezimalpunkt</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_keyPrevious">
-            <English>Previous preset</English>
-            <German>Vorheriger Kanal</German>
+            <English>Previous preset / decrease / use RX</English>
+            <German>Vorheriger Kanal / verringern / RX ?bernehmen</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_knobPreset">
             <English>Preset selector FP, 1-15 (right click: back)</English>
@@ -89,17 +181,181 @@
             <English>Volume (right click: down, at the lowest: power off)</English>
             <German>Lautstärke (Rechtsklick: leiser, ganz leise: aus)</German>
         </Key>
+        <Key ID="STR_TRE_sys_prc163_left">
+            <English>L</English>
+            <German>L</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_light">
+            <English>BACKLIGHT</English>
+            <German>BELEUCHTUNG</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_local">
+            <English>24H LOCAL</English>
+            <German>24H LOKAL</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_lock">
+            <English>LOCK KEYPAD</English>
+            <German>TASTENSPERRE</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_locked">
+            <English>LOCKED</English>
+            <German>GESPERRT</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_low">
+            <English>LOW</English>
+            <German>NIEDRIG</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_m1">
+            <English>M1</English>
+            <German>M1</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_m2">
+            <English>M2</English>
+            <German>M2</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_mm">
+            <English>MM</English>
+            <German>MM</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_modulation">
+            <English>MODULATION</English>
+            <German>MODULATION</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_name">
+            <English>NAME</English>
+            <German>NAME</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_nb">
+            <English>NB</English>
+            <German>NB</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_off">
+            <English>OFF</English>
+            <German>AUS</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_on">
+            <English>ON</English>
+            <German>EIN</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_opt">
+            <English>OPT</English>
+            <German>OPT</German>
+        </Key>
         <Key ID="STR_TRE_sys_prc163_outOfBand">
             <English>AN/PRC-163: the preset of channel %1 is out of its band</English>
             <German>AN/PRC-163: die Voreinstellung von Kanal %1 liegt außerhalb seines Bandes</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_pgm">
+            <English>PGM %1</English>
+            <German>PGM %1</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_pick">
+            <English>PGM PRESET</English>
+            <German>PGM KANAL</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_power">
+            <English>TX POWER</English>
+            <German>SENDELEISTUNG</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_pre">
+            <English>PRE %1</English>
+            <German>PRE %1</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_presetRange">
             <English>USE 1-%1</English>
             <German>1-%1</German>
         </Key>
+        <Key ID="STR_TRE_sys_prc163_prompt">
+            <English>ZEROIZE? ENT/CLR</English>
+            <German>LOESCHEN? ENT/CLR</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_quarter">
+            <English>250 mW</English>
+            <German>250 mW</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_right">
+            <English>R</English>
+            <German>R</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_rx">
+            <English>RX FREQ</English>
+            <German>RX FREQ</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_rxOnly">
+            <English>RX ONLY</English>
+            <German>NUR RX</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_select">
+            <English>SELECT</English>
+            <German>WAHL</German>
+        </Key>
         <Key ID="STR_TRE_sys_prc163_setFP">
             <English>SET FP</English>
             <German>AUF FP</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_speaker">
+            <English>SPEAKER</English>
+            <German>LAUTSPRECHER</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_sql">
+            <English>SQUELCH</English>
+            <German>RAUSCHSPERRE</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_system">
+            <English>TRE %1</English>
+            <German>TRE %1</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_tone">
+            <English>TON</English>
+            <German>TON</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_toneRx">
+            <English>CTCSS RX</English>
+            <German>CTCSS RX</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_toneTx">
+            <English>CTCSS TX</English>
+            <German>CTCSS TX</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_twoWatts">
+            <English>2 W</English>
+            <German>2 W</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_tx">
+            <English>TX FREQ</English>
+            <German>TX FREQ</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_txHint">
+            <English>+ = .    - = USE RX</English>
+            <German>+ = .    - = RX</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_unavailable">
+            <English>NOT AVAILABLE</English>
+            <German>NICHT VERF.</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_unlock">
+            <English>CLR + ENT</English>
+            <German>CLR + ENT</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_useRX">
+            <English>USE RX</English>
+            <German>RX NUTZEN</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_utc">
+            <English>UTC</English>
+            <German>UTC</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_vol">
+            <English>%1 VOL</English>
+            <German>%1 VOL</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_watt">
+            <English>1 W</English>
+            <German>1 W</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_zero">
+            <English>ZEROIZED</English>
+            <German>GELOESCHT</German>
         </Key>
     </Package>
 </Project>

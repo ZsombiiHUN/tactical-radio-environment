@@ -16,8 +16,8 @@ GVAR(receiverBands) = getArray (_config >> "tre_receiverBands");
 [] call FUNC(presetInformation);
 
 GVAR(currentRadioId) = "";
-GVAR(entry) = "";
-GVAR(message) = "";
+GVAR(lastSQL) = createHashMap;
+[] call FUNC(resetPanel);
 GVAR(renderPFH) = -1;
 
 ADDON = true;

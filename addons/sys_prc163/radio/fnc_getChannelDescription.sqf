@@ -29,4 +29,4 @@ if (SCRATCH_GET_DEF(_radioId,"PTTDown",false)) then {
 private _preset = (_receivers select _index) select RX_CHANNEL;
 private _channels = HASH_GET(_radioData,"channels");
 private _channel = HASHLIST_SELECT(_channels,_preset);
-format ["M%1 %2 - %3", _index + 1, [_preset + 1, 2] call CBA_fnc_formatNumber, HASH_GET(_channel,"description")]
+format ["%1 %2 - %3", [localize LSTRING(m1), localize LSTRING(m2)] select _index, [_preset + 1, 2] call CBA_fnc_formatNumber, HASH_GET(_channel,"description")]

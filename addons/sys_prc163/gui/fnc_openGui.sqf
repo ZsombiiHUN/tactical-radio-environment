@@ -21,8 +21,7 @@ params ["_radioId"];
 if !([_radioId] call EFUNC(sys_radio,canOpenRadio)) exitWith {false};
 
 GVAR(currentRadioId) = _radioId;
-GVAR(entry) = "";
-GVAR(message) = "";
+[] call FUNC(resetPanel);
 if !(createDialog QGVAR(Panel)) exitWith {
     GVAR(currentRadioId) = "";
     false

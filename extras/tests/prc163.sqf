@@ -215,9 +215,66 @@
     [getText (configFile >> "CfgVehicles" >> "ACRE_RadioSupplyCrate" >> "TransportItems" >> "_xx_ACRE_PRC163" >> "name") == "ACRE_PRC163", "in the radio supply crate"] call _check;
     [getNumber (configFile >> "CfgVehicles" >> "ACRE_RadioSupplyCrate" >> "TransportItems" >> "_xx_ACRE_PRC152" >> "count") == 10, "crate keeps the other radios"] call _check;
 
+    // Panel input uses the same dispatch as the mouse handler.
+    private _press = {
+        {[_id, _x] call tre_sys_prc163_fnc_panelKey} forEach _this;
+    };
+    private _read = {([_id, "getChannelData", 11] call _event) getVariable _this};
+    [] call tre_sys_prc163_fnc_resetPanel;
+    ["ENT", "1", "2", "ENT"] call _press;
+    [([_id, "getCurrentChannel"] call _event) == 11, "ENT opens GO TO PRESET"] call _check;
+    ["2"] call _press;
+    private _light = [_id, "getState", "panelLight"] call _event;
+    ["2", "2"] call _press;
+    [_light == 0 && {([_id, "getState", "panelLight"] call _event) == 2}, "LT cycles the backlight in the radio's data"] call _check;
+    private _offset = round (getNumber (configFile >> "CfgWorlds" >> worldName >> "longitude") / 15);
+    [([false] call tre_sys_prc163_fnc_clock) == ([dayTime, "HH:MM:SS"] call BIS_fnc_timeToString) &&
+        {([true] call tre_sys_prc163_fnc_clock) == ([((dayTime - _offset) mod 24 + 24) mod 24, "HH:MM:SS"] call BIS_fnc_timeToString)},
+        "clock shows mission time, UTC from the map's longitude"] call _check;
+    ["3", "4"] call _press;
+    [("encryption" call _read) == 1 && {("squelch" call _read) == 0}, "MODE and SQL"] call _check;
+    ["4", "8", "1", "2", "ENT", "ENT", "1", "2", "ENT"] call _press;
+    [("description" call _read) == "AD" && {"AD" in ([_id, "getListInfo"] call _event)}, "PGM name reaches radio list"] call _check;
+    ["ENT", "1", "1", "2", "ENT"] call _press;
+    [("description" call _read) == "BD", "multi-tap cycles then advances"] call _check;
+    ["9", "ENT", "9", "0", "ENT"] call _press;
+    [tre_sys_prc163_error != "" && {("frequencyRX" call _read) != 90}, "PGM rejects band gap"] call _check;
+    ["CLR", "2", "3", "0", "+", "5", "ENT", "9", "ENT", "-", "ENT"] call _press;
+    private _packet = [11, [_id, "getChannelData", 11] call _event] call tre_sys_data_fnc_serialize;
+    private _remoteData = (_packet call tre_sys_data_fnc_deserialize) select 1;
+    [(_remoteData getVariable "frequencyRX") == 230.5 && {(_remoteData getVariable "frequencyTX") == 230.5}, "PGM RX and USE RX survive MP serialization"] call _check;
+    ["9", "9", "9", "ENT", "4", "2", "ENT", "LEFT", "LEFT", "5", "ENT"] call _press;
+    [([_id, "getState", "zeroized"] call _event) && {("TEK" call _read) == 42 && {("encryption" call _read) == 1}}, "ZERO keeps the stored key"] call _check;
+    private _rxData = ([_id] call tre_sys_radio_fnc_getReceiveChannelData) select 0;
+    [(([_id, "getCurrentChannelData"] call _event) getVariable "TEK") == -1 && {(_rxData getVariable "TEK") == -2},
+        "ZERO leaves CT with no usable key"] call _check;
+    ["7", "9", "ENT", "+", "ENT", "LEFT"] call _press;
+    [("power" call _read) == 250, "OPT TX POWER"] call _check;
+    [_id, "setSpatial", 0] call _event;
+    ["7", "ENT", "ENT", "+", "ENT", "9", "ENT", "+", "ENT", "LEFT", "LEFT"] call _press;
+    [([_id, "getSpatial"] call _event) == -1 && {[_id, "isExternalAudio"] call _event}, "OPT ear and speaker"] call _check;
+    ["7", "9", "9", "9", "ENT", "+", "ENT", "3", "RIGHT"] call _press;
+    [("encryption" call _read) == 1 && {([_id, "getState", "focus"] call _event) == 1}, "lock keeps softkeys active"] call _check;
+    ["LEFT", "CLR", "ENT", "3"] call _press;
+    [("encryption" call _read) == 0, "CLR ENT unlocks"] call _check;
+    tre_sys_prc163_bandLimits = true;
+    [!([1, 60] call tre_sys_prc163_fnc_validFrequency) && {[1, 450] call tre_sys_prc163_fnc_validFrequency}, "M2 programming limits"] call _check;
+    tre_sys_prc163_bandLimits = false;
+    [([30,88,118,174,225,512] findIf {!([0, _x] call tre_sys_prc163_fnc_validFrequency)}) == -1 &&
+        {([29,89,175,513] findIf {[0, _x] call tre_sys_prc163_fnc_validFrequency}) == -1}, "programming endpoints and gaps"] call _check;
+
+    ["8", "1", "2", "ENT", "6", "ENT", "+", "ENT", "LEFT", "LEFT"] call _press;
+    [("power" call _read) == 1000, "PGM power wraps list and saves"] call _check;
+
     // ---- power
     [_id, "setOnOffState", 0] call _event;
     [([[_one, _two], [_id], false] call tre_sys_modes_fnc_checkAvailability) isEqualTo [[_one, []], [_two, []]], "power off silences both"] call _check;
+    [[_id, "getState", "zeroized"] call _event, "ZERO survives power off"] call _check;
+    [_id, "setOnOffState", 1] call _event;
+    ["8", "1", "2", "ENT", "9", "9", "9", "9", "9", "ENT", "4", "2", "ENT", "LEFT", "LEFT"] call _press;
+    [!([_id, "getState", "zeroized"] call _event) && {("TEK" call _read) == 42 &&
+        {(([_id, "getCurrentChannelData"] call _event) getVariable "TEK") == 42}}, "PGM KEY loads the key again after ZERO"] call _check;
+    [_id, "setOnOffState", 0] call _event;
     tre_sys_io_pipeCode = "0";
     diag_log format ["PRC163 TEST DONE (%1 failed)", _failures];
 };
