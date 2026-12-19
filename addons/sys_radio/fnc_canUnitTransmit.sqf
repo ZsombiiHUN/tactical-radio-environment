@@ -20,10 +20,11 @@ params ["_radioId"];
 private _canTransmit = true;
 private _vehicle = vehicle acre_player;
 
-if (acre_player getVariable [QEGVAR(sys_core,isDisabled), false]) exitWith {
+// The acre_* names are what ACE (unconscious, captive) and ACRE2 missions set: TRE's rename must not drop them.
+if (acre_player getVariable [QEGVAR(sys_core,isDisabled), false] || {acre_player getVariable ["acre_sys_core_isDisabled", false]}) exitWith {
     false
 };
-if (acre_player getVariable [QEGVAR(sys_core,isDisabledRadio), false]) exitWith {
+if (acre_player getVariable [QEGVAR(sys_core,isDisabledRadio), false] || {acre_player getVariable ["acre_sys_core_isDisabledRadio", false]}) exitWith {
     false
 };
 
