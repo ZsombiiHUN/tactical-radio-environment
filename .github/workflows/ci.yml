@@ -190,3 +190,18 @@ jobs:
         else
           gh release create "$GITHUB_REF_NAME" "tre-${GITHUB_REF_NAME}.zip" --title "TRE ${GITHUB_REF_NAME}" --generate-notes $prerelease
         fi
+    # Stable releases go to #releases and ping Release Ping; pre-releases go to #testing and ping
+    # Tester. GitHub does not start other workflows for a release made with GITHUB_TOKEN, so this
+    # has to be a step here. The secrets and variables are set by the tre-discord setup script;
+    # without them the step does nothing. A failed post does not fail the release.
+    - name: Announce on Discord
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        DISCORD_RELEASES_WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+        DISCORD_TESTING_WEBHOOK: ${{ secrets.DISCORD_TESTING_WEBHOOK }}
+        DISCORD_RELEASE_PING_ROLE: ${{ vars.DISCORD_RELEASE_PING_ROLE }}
+        DISCORD_TESTER_ROLE: ${{ vars.DISCORD_TESTER_ROLE }}
+      run: |
+        gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json tagName,name,url,body,isPrerelease \
+          | python3 -I .github/scripts/discord_release.py
