@@ -16,6 +16,10 @@
  */
 // for testing below...
 GVAR(pluginVersion) = _this select 0;
+if ((_this param [1, ""]) == "acre2" && {isNil QGVAR(conflictWarned)}) then {
+    GVAR(conflictWarned) = true;
+    [[localize LSTRING(pluginConflict)], true] call CBA_fnc_notify;
+};
 
 private _warn = false;
 

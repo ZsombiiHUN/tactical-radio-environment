@@ -45,3 +45,5 @@ PREP(canUnitReceive);
 PREP(canUnitTransmit);
 PREP(isManpackRadio);
 PREP(stopUsingRadio);
+PREP(rememberAudio);
+PREP(restoreAudio);

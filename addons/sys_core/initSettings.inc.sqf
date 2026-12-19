@@ -256,28 +256,31 @@
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(roomStrength), "SLIDER", "Room sound strength", "TRE", [0, 1, 1, 2, true], false,
+    QGVAR(roomStrength), "SLIDER", [localize LSTRING(roomStrength_label), localize LSTRING(roomStrength_tip)], "TRE", [0, 1, 1, 2, true], false,
     {["roomStrength", _this] call FUNC(setPluginSetting)}
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(hrtfStrength), "SLIDER", "3D headphone intensity", "TRE", [0, 1, 1, 2, true], false,
+    QGVAR(hrtfStrength), "SLIDER", [localize LSTRING(hrtfStrength_label), localize LSTRING(hrtfStrength_tip)], "TRE", [0, 1, 1, 2, true], false,
     {["hrtfStrength", _this] call FUNC(setPluginSetting)}
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(radioNoiseLevel), "SLIDER", "Radio noise level", "TRE", [0, 1, 1, 2, true], false,
+    QGVAR(radioNoiseLevel), "SLIDER", [localize LSTRING(radioNoiseLevel_label), localize LSTRING(radioNoiseLevel_tip)], "TRE", [0, 1, 1, 2, true], false,
     {["radioNoiseLevel", _this] call FUNC(setPluginSetting)}
 ] call CBA_fnc_addSetting;
 
 [
-    QGVAR(sidetone), "SLIDER", "Radio sidetone", "TRE", [0, 1, 0, 2, true], false,
+    QGVAR(sidetone), "SLIDER", [localize LSTRING(sidetone_label), localize LSTRING(sidetone_tip)], "TRE", [0, 1, 0, 2, true], false,
     {["sidetone", _this] call FUNC(setPluginSetting)}
 ] call CBA_fnc_addSetting;
 
-[QGVAR(allowTalkers), "CHECKBOX", "Allow radio speaker names", "TRE", false, 1] call CBA_fnc_addSetting;
-[QGVAR(showTalkers), "CHECKBOX", "Show radio speaker names", "TRE", false] call CBA_fnc_addSetting;
-[QGVAR(talkerPosition), "LIST", "Radio speaker position", "TRE", [[0, 1], ["Left", "Right"], 1]] call CBA_fnc_addSetting;
+[QGVAR(allowTalkers), "CHECKBOX", [localize LSTRING(allowTalkers_label), localize LSTRING(allowTalkers_tip)], "TRE", false, 1] call CBA_fnc_addSetting;
+[QGVAR(showTalkers), "CHECKBOX", [localize LSTRING(showTalkers_label), localize LSTRING(showTalkers_tip)], "TRE", false] call CBA_fnc_addSetting;
+[QGVAR(talkerPosition), "LIST", [localize LSTRING(talkerPosition_label), localize LSTRING(talkerPosition_tip)], "TRE", [[0, 1], [localize LSTRING(choiceLeft), localize LSTRING(choiceRight)], 1]] call CBA_fnc_addSetting;
 
-[QGVAR(squelchTail), "CHECKBOX", "Analog squelch tail", "TRE", true] call CBA_fnc_addSetting;
-[QGVAR(rxSoundStyle), "LIST", "Radio receive sound", "TRE", [[0, 1, 2], ["Static", "Tones", "Classic click"], 1]] call CBA_fnc_addSetting;
+[QGVAR(squelchTail), "CHECKBOX", [localize LSTRING(squelchTail_label), localize LSTRING(squelchTail_tip)], "TRE", true] call CBA_fnc_addSetting;
+[QGVAR(rxSoundStyle), "LIST", [localize LSTRING(rxSoundStyle_label), localize LSTRING(rxSoundStyle_tip)], "TRE", [[0, 1, 2], [localize LSTRING(choiceStatic), localize LSTRING(choiceTones), localize LSTRING(choiceClassicclick)], 1]] call CBA_fnc_addSetting;
+[QGVAR(ignoreEarplugs), "CHECKBOX", [localize LSTRING(ignoreEarplugs_label), localize LSTRING(ignoreEarplugs_tip)], "TRE", true] call CBA_fnc_addSetting;
+[QGVAR(rememberRadio), "CHECKBOX", [localize LSTRING(rememberRadio_label), localize LSTRING(rememberRadio_tip)], "TRE", false] call CBA_fnc_addSetting;
+[QGVAR(radioHints), "CHECKBOX", [localize LSTRING(radioHints_label), localize LSTRING(radioHints_tip)], "TRE", true] call CBA_fnc_addSetting;

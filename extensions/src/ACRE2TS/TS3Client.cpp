@@ -98,10 +98,16 @@ acre::Result CTS3Client::exPersistVersion( void ) {
     ts3Functions.printMessageToCurrentTab("TRE loaded and initialized");
     ts3Functions.printMessageToCurrentTab(ACRE_VERSION_METADATA);
 
+    bool warnedAboutAcre = false;
     clock_t run = clock() / CLOCKS_PER_SEC;
     clock_t delta = run;
     while (this->getState() == acre::State::running && CEngine::getInstance()->getExternalServer()) {
 
+        // TeamSpeak may load ACRE2 after TRE. A disabled DLL on disk is harmless.
+        if (!warnedAboutAcre && (GetModuleHandleW(L"acre2_win64.dll") || GetModuleHandleW(L"acre2_win32.dll"))) {
+            warnedAboutAcre = true;
+            ts3Functions.printMessageToCurrentTab("TRE: ACRE2 is also loaded. Disable ACRE2 in Tools > Options > Addons.");
+        }
         delta = (clock() / CLOCKS_PER_SEC) - run;
         if (delta > (PERSIST_VERSION_TIMER / 1000) ) {
             const std::string metadata = tre::presence::buildMetadata(ACRE_VERSION, CEngine::getInstance()->getGameServer()->getConnected(),

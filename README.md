@@ -228,9 +228,12 @@ All settings are in **Options → Addon Options → TRE**.
 | 3D headphone intensity | 100% | Each player | Blends stereo panning and HRTF. |
 | Radio noise level | 100% | Each player | Adjusts static and crackle independently of voice. |
 | Radio sidetone | 0% | Each player | Plays a filtered copy of your microphone locally in the selected radio ear during PTT. |
-| Allow radio speaker names | Off | Server | Permits a speaker list for decoded radio traffic. |
-| Show radio speaker names | Off | Each player | Shows radio, channel and name. Choose left or right under Radio speaker position. Full-duplex and spectator overrides are excluded. |
+| Allow showing who is talking on the radio | Off | Server | Permits a speaker list for decoded radio traffic. |
+| Show who is talking on the radio | Off | Each player | Shows radio, channel and name. Choose left or right under Talker list side. Full-duplex and spectator overrides are excluded. |
 | Analog squelch tail | On | Each player | Switch off to use a short click at the end of reception. |
+| Headset radio ignores earplugs | On | Each player | ACE hearing protection leaves raised headsets clear. Injury and unconsciousness still apply. |
+| Remember radio volume and ear | Off | Each player | Reuse your choices by model on newly issued radios, separately for M1 and M2. |
+| Radio reminders | On | Each player | Blocked transmission reasons, a one-time PRC-163 tip and a reminder on first reception after lowering your headset. |
 | Radio receive sound | Tones | Each player | Sound when a transmission starts. Tones: key-up tones per radio family. Static: short static bursts and clicks per radio family, a hiss and beep on encrypted channels. Classic click: the ACRE2 click. |
 | Enhanced Audio | On | Each player | Realistic radio voice, muffling walls, distance and facing. Off gives the ACRE2 sound. |
 | 3D Headphone Audio | On | Each player | HRTF placement and room sound. Turn it off for loudspeakers or surround sound. |
@@ -270,7 +273,13 @@ flowchart LR
 
 The addons work out who can hear whom, over which radio and how well. The Arma extension passes this to the TeamSpeak plugin through a named pipe, and the plugin shapes every voice you hear: radio sound, muffling, 3D placement and room sound. `tre_steam_x64.dll` installs the TeamSpeak plugin when the game starts.
 
+### Quick radio switch
+
+Bind **Quick radio switch (hold)** under Controls → Configure Addons → TRE. While holding it, scroll to cycle radios, use Up/Down to step channels on supported radios and Left/Right to choose an ear. Home selects both ears. Release to resume normal controls.
+
 ## Troubleshooting
+
+If TRE warns that ACRE2 is also loaded, disable the ACRE2 plugin under TeamSpeak **Tools → Options → Addons** and restart TeamSpeak.
 
 <details>
 <summary><strong>"TRE is not connected to TeamSpeak"</strong></summary>

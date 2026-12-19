@@ -31,6 +31,8 @@ if (!hasInterface) exitWith {
 // globals
 DGVAR(antennaDirUp) = false;
 DGVAR(lowered) = false;
+DGVAR(loweredReminded) = false;
+DGVAR(headsetGain) = 1;
 DGVAR(muting) = [];
 DGVAR(speakers) = [];
 DGVAR(enableDistanceMuting) = true;

@@ -81,7 +81,10 @@ if (!_valid || {_values isEqualTo [] && {_entry == "" || {_decimal && {_entry se
     GVAR(lastTap) = -1;
 };
 switch (_field) do {
-    case "ear": {[_radioId, "setSpatial", _value] call EFUNC(sys_data,dataEvent)};
+    case "ear": {
+        [_radioId, "setSpatial", _value] call EFUNC(sys_radio,rememberAudio);
+        [_radioId, "setSpatial", _value] call EFUNC(sys_data,dataEvent);
+    };
     case "speaker": {
         [_radioId, "setStateCritical", ["audioPath", ["TOPAUDIO", "INTAUDIO"] select _value]] call EFUNC(sys_data,dataEvent);
     };
