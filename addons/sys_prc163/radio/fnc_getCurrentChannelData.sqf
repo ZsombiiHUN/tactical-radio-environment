@@ -31,4 +31,8 @@ if (_preset < 0) then {
     };
     _preset = (_receivers select _index) select RX_CHANNEL;
 };
-[_radioId, "getChannelData", _preset, _radioData] call FUNC(getChannelData)
+private _data = [_radioId, "getChannelData", _preset, _radioData] call FUNC(getChannelData);
+// After ZERO the radio has no key: secure (CT) transmissions match no receiver. -1 here and -2 in
+// getReceiveChannelData, so two zeroized radios do not match each other either.
+if (HASH_GET(_radioData,"zeroized") isEqualTo true) then {HASH_SET(_data,"TEK",-1)};
+_data

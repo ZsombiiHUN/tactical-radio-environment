@@ -53,13 +53,15 @@ Use the softkeys below the display to choose M1 or M2. Each receiver remembers i
 | ENT | In FP, open GO TO PRESET, enter 1?99 and press ENT | Select or save |
 | CLR | Clear message | Delete a character or go back |
 
-ZERO hides the key number and shows ZEROIZED until power off. It leaves encryption, the stored key and communications unchanged.
+ZERO erases the keys: KEY shows -- and the display shows ZEROIZED. Secure (CT) presets can no longer send or receive anything until you enter a key again in 8 PGM, KEY. Plain (PT) presets keep working. ZERO stays through power off, like on the real radio.
+
+Backlight, local or UTC time, the keypad lock and ZERO are stored in the radio. They stay with it when you drop it or hand it to someone else.
 
 ### Display pages
 
 - **HOME** highlights the selected tab. The other receiver and the unused mission module (MM) are hatched. The volume bar and ear (B, L or R) belong to the selected receiver. The arrow and meter show transmit or received signal strength. KEY shows the TEK number in CT. XB stays off and the battery stays full.
 - **FREQ** shows each preset number, RX and TX in MHz, transmit power in mW and squelch status.
-- **GPS/TIME** shows your map grid and local or UTC time.
+- **GPS/TIME** shows your map grid and local or UTC time. The radio takes the time from the mission clock. UTC is mission time minus the map's time zone, which is worked out from the map's longitude (15 degrees per hour).
 
 ### Options and programming
 

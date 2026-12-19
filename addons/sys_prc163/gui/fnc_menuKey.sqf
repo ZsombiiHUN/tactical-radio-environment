@@ -52,7 +52,7 @@ if (_key == "LEFT" || {_key == "CLR" && {GVAR(entry) == ""}}) exitWith {
 
 if (_menu == "zero") exitWith {
     if (_key == "ENT") then {
-        GVAR(zeroized) set [_radioId, true];
+        [_radioId, "setStateCritical", ["zeroized", true]] call EFUNC(sys_data,dataEvent);
         GVAR(menu) = "";
     };
 };
@@ -104,8 +104,8 @@ if (_menu != "pgm") then {GVAR(preset) = _receiver select RX_CHANNEL};
 private _value = switch (_field) do {
     case "ear": {_receiver select RX_EAR};
     case "speaker": {[_radioId, "isExternalAudio"] call EFUNC(sys_data,dataEvent)};
-    case "light": {GVAR(lights) getOrDefault [_radioId, 2]};
-    case "clock": {GVAR(zulu) getOrDefault [_radioId, false]};
+    case "light": {PANEL_STATE(_radioId,"panelLight",LIGHT_DEFAULT)};
+    case "clock": {PANEL_STATE(_radioId,"panelZulu",false)};
     case "lock": {false};
     default {
         private _data = [_radioId, "getChannelData", GVAR(preset)] call EFUNC(sys_data,dataEvent);
@@ -120,7 +120,7 @@ GVAR(original) = switch (_field) do {
     case "frequencyRX";
     case "frequencyTX": {_value toFixed 5};
     case "TEK": {
-        if (GVAR(zeroized) getOrDefault [_radioId, false]) then {"--"} else {str _value}
+        if (PANEL_STATE(_radioId,"zeroized",false)) then {"--"} else {str _value}
     };
     default {str _value};
 };

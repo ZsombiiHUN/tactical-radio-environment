@@ -47,3 +47,8 @@ HASH_SET(_radioData,"focus",0);
 HASH_SET(_radioData,"radioOn",1);
 HASH_SET(_radioData,"audioPath","TOPAUDIO");
 HASH_SET(_radioData,"powerSource","BAT");
+// Panel settings (see PANEL_STATE)
+HASH_SET(_radioData,"panelLight",LIGHT_DEFAULT);
+HASH_SET(_radioData,"panelZulu",false);
+HASH_SET(_radioData,"panelLocked",false);
+HASH_SET(_radioData,"zeroized",false);

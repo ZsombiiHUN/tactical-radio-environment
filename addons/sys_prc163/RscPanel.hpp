@@ -72,13 +72,15 @@ class GVAR(Panel) {
         LCD_CROSSBAND
         LCD_TABONE
         LCD_TABTWO
+        LCD_TABONE_CRYPTO
+        LCD_TABTWO_CRYPTO
         LCD_MODULE
         LCD_EAR
         LCD_WAVEFORM
         LCD_CHANNEL
         // Picture: render sets dir_tx_ca / dir_rx_ca, or no texture when the receiver is idle.
         class Direction: GVAR(LcdPicture) {
-            idc = 18;
+            idc = IDC_DIRECTION;
             LCD_DIRECTION
         };
         LCD_TYPEVALUE

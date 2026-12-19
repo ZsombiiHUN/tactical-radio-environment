@@ -45,9 +45,9 @@ if (_key == "VOL") exitWith {
 };
 if (_on == 0) exitWith {};
 
-if (GVAR(locked) getOrDefault [_radioId, false]) then {
+if (PANEL_STATE(_radioId,"panelLocked",false)) then {
     if (GVAR(unlock) && {_key == "ENT"}) then {
-        GVAR(locked) deleteAt _radioId;
+        [_radioId, "setState", ["panelLocked", false]] call EFUNC(sys_data,dataEvent);
         _key = "";
     };
     GVAR(unlock) = _key == "CLR";
@@ -88,7 +88,7 @@ switch (_key) do {
     case "0": {GVAR(page) = (GVAR(page) + 1) mod 3};
     case "1": {GVAR(message) = localize LSTRING(unavailable)};
     case "2": {
-        GVAR(lights) set [_radioId, ((GVAR(lights) getOrDefault [_radioId, 2]) + 1) mod 3];
+        [_radioId, "setState", ["panelLight", (PANEL_STATE(_radioId,"panelLight",LIGHT_DEFAULT) + 1) mod 3]] call EFUNC(sys_data,dataEvent);
     };
     case "3";
     case "4": {

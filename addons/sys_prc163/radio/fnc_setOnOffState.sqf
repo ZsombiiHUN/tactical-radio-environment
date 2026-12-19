@@ -22,11 +22,9 @@ params ["_radioId", "", "_eventData", "_radioData"];
 
 HASH_SET(_radioData,"radioOn",_eventData);
 
-if (_eventData == 0) then {
-    GVAR(zeroized) deleteAt _radioId;
-    if (_radioId == GVAR(currentRadioId)) then {
-        [] call FUNC(resetPanel);
-    };
+// ZERO survives power off, like the real radio: only entering a key in PGM clears it
+if (_eventData == 0 && {_radioId == GVAR(currentRadioId)}) then {
+    [] call FUNC(resetPanel);
 };
 
 // Return a value: ending on the if-then above broke processRadioEvent (GIAS pre stack size violation on power off)

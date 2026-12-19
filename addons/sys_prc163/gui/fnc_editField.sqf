@@ -85,15 +85,19 @@ switch (_field) do {
     case "speaker": {
         [_radioId, "setStateCritical", ["audioPath", ["TOPAUDIO", "INTAUDIO"] select _value]] call EFUNC(sys_data,dataEvent);
     };
-    case "light": {GVAR(lights) set [_radioId, _value]};
-    case "clock": {GVAR(zulu) set [_radioId, _value]};
+    case "light": {[_radioId, "setState", ["panelLight", _value]] call EFUNC(sys_data,dataEvent)};
+    case "clock": {[_radioId, "setState", ["panelZulu", _value]] call EFUNC(sys_data,dataEvent)};
     case "lock": {
-        GVAR(locked) set [_radioId, _value];
+        [_radioId, "setState", ["panelLocked", _value]] call EFUNC(sys_data,dataEvent);
         GVAR(menu) = "";
     };
     default {
         HASH_SET(_data,_field,_value);
         [_radioId, "setChannelData", [GVAR(preset), _data]] call EFUNC(sys_data,dataEvent);
+        // Entering a key loads it again after ZERO
+        if (_field == "TEK" && {PANEL_STATE(_radioId,"zeroized",false)}) then {
+            [_radioId, "setStateCritical", ["zeroized", false]] call EFUNC(sys_data,dataEvent);
+        };
     };
 };
 GVAR(field) = "";

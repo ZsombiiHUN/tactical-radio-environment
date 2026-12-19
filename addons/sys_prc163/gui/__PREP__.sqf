@@ -11,3 +11,4 @@ PREP_MODULE(gui,menuItems);
 PREP_MODULE(gui,editField);
 PREP_MODULE(gui,validFrequency);
 PREP_MODULE(gui,menuRows);
+PREP_MODULE(gui,clock);
