@@ -69,4 +69,32 @@ class CfgFontFamilies {
         spaceWidth = 0.5;
         spacing = 0;
     };
+    // Regular-weight Terminus for the large text, which is thin on the real display.
+    class TRE_LCD_Thin {
+        fonts[] = {
+                    QPATHTOF(TRE_LCD\TRE_LCDT12),
+                    QPATHTOF(TRE_LCD\TRE_LCDT13),
+                    QPATHTOF(TRE_LCD\TRE_LCDT14),
+                    QPATHTOF(TRE_LCD\TRE_LCDT15),
+                    QPATHTOF(TRE_LCD\TRE_LCDT16),
+                    QPATHTOF(TRE_LCD\TRE_LCDT17),
+                    QPATHTOF(TRE_LCD\TRE_LCDT18),
+                    QPATHTOF(TRE_LCD\TRE_LCDT19),
+                    QPATHTOF(TRE_LCD\TRE_LCDT20),
+                    QPATHTOF(TRE_LCD\TRE_LCDT21),
+                    QPATHTOF(TRE_LCD\TRE_LCDT22),
+                    QPATHTOF(TRE_LCD\TRE_LCDT23),
+                    QPATHTOF(TRE_LCD\TRE_LCDT24),
+                    QPATHTOF(TRE_LCD\TRE_LCDT25),
+                    QPATHTOF(TRE_LCD\TRE_LCDT26),
+                    QPATHTOF(TRE_LCD\TRE_LCDT27),
+                    QPATHTOF(TRE_LCD\TRE_LCDT28),
+                    QPATHTOF(TRE_LCD\TRE_LCDT29),
+                    QPATHTOF(TRE_LCD\TRE_LCDT30),
+                    QPATHTOF(TRE_LCD\TRE_LCDT31),
+                    QPATHTOF(TRE_LCD\TRE_LCDT32)
+                };
+        spaceWidth = 0.5;
+        spacing = 0;
+    };
 };

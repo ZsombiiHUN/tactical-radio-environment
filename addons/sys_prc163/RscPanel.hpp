@@ -6,9 +6,16 @@ class RscButton;
 
 class GVAR(LcdRow): RscText {
     style = 0; // left, fixed columns (see panelLayout.hpp)
-    shadow = 0;
+    // Dark grey, slightly see-through pixels with a faint drop shadow: on a real LCD the pixels sit above the reflector.
+    shadow = 1;
+    colorShadow[] = {0, 0, 0, 0.22};
     font = "TRE_LCD";
-    colorText[] = {0.018, 0.024, 0.008, 1};
+    colorText[] = {0.07, 0.08, 0.075, 0.9};
+    text = "";
+};
+
+class GVAR(LcdPicture): RscPicture {
+    colorText[] = {0.07, 0.08, 0.075, 0.9};
     text = "";
 };
 
@@ -48,6 +55,19 @@ class GVAR(Panel) {
             text = QPATHTOF(data\lcd_ca.paa);
             LCD_GLASS
         };
+        class HatchOne: GVAR(LcdPicture) {
+            idc = IDC_HATCH_FIRST;
+            text = QPATHTOF(data\hatch_ca.paa);
+            LCD_HATCHONE
+        };
+        class HatchTwo: HatchOne {
+            idc = IDC_HATCH_FIRST + 1;
+            LCD_HATCHTWO
+        };
+        class HatchModule: HatchOne {
+            idc = IDC_HATCH_FIRST + 2;
+            LCD_HATCHMODULE
+        };
         LCD_CLOCK
         LCD_CROSSBAND
         LCD_TABONE
@@ -56,7 +76,11 @@ class GVAR(Panel) {
         LCD_EAR
         LCD_WAVEFORM
         LCD_CHANNEL
-        LCD_DIRECTION
+        // Picture: render sets dir_tx_ca / dir_rx_ca, or no texture when the receiver is idle.
+        class Direction: GVAR(LcdPicture) {
+            idc = 18;
+            LCD_DIRECTION
+        };
         LCD_TYPEVALUE
         LCD_TRAFFICVALUE
         LCD_MODVALUE
@@ -87,12 +111,18 @@ class GVAR(Panel) {
         };
         class Volume: GVAR(LcdRow) {
             idc = IDC_LCD_VOLUME;
-            colorBackground[] = {0.018, 0.024, 0.008, 1};
+            colorBackground[] = {0.07, 0.08, 0.075, 0.9};
             LCD_VOLUME
         };
         class Meter: Volume {
             idc = IDC_LCD_METER;
             LCD_METER
+        };
+        // Last, so the gaps between the LCD pixels also cross the text.
+        class Grid: RscPicture {
+            idc = IDC_LCD_GRID;
+            text = QPATHTOF(data\lcd_grid_ca.paa);
+            LCD_GRID
         };
     };
 

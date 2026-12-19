@@ -34,10 +34,15 @@ for "_i" from IDC_ROW_FIRST to IDC_METER_FRAME do {
         (_display displayCtrl _i) ctrlShow _show;
     };
 };
+(_display displayCtrl IDC_LCD_GRID) ctrlShow _on;
+for "_i" from IDC_HATCH_FIRST to IDC_HATCH_FIRST + 2 do {
+    (_display displayCtrl _i) ctrlShow _home;
+};
 if (!_on) exitWith {};
 
 private _light = [0.42, 0.7, 1] select (GVAR(lights) getOrDefault [_radioId, 2]);
 _glass ctrlSetTextColor [_light, _light, _light, 1];
+(_display displayCtrl IDC_LCD_GRID) ctrlSetTextColor [_light, _light, _light, 1]; // the grid dims with the backlight
 private _receivers = [_radioId, "getState", "receivers"] call EFUNC(sys_data,dataEvent);
 private _focus = [_radioId, "getState", "focus"] call EFUNC(sys_data,dataEvent);
 private _receiver = _receivers select _focus;
@@ -92,14 +97,15 @@ if (GVAR(page) == 2) exitWith {
         _clock + " " + ([localize LSTRING(local), localize LSTRING(utc)] select _zulu)]] call _write;
 };
 
-private _ink = [0.018, 0.024, 0.008, 1];
+private _ink = [0.07, 0.08, 0.075, 0.9];
 {
     private _tab = _display displayCtrl (12 + _forEachIndex);
     private _active = _focus == _forEachIndex;
     _tab ctrlSetBackgroundColor ([[0, 0, 0, 0], _ink] select _active);
-    _tab ctrlSetTextColor ([_ink, [0.75, 0.8, 0.53, 1]] select _active);
-    // Fixed columns: 9 characters fit a tab in the small font. The tab not in focus is hatched.
-    _tab ctrlSetText ("VULOS" + (["//", "  "] select _active) + (["PT", "CT"] select (HASH_GET(_x,"encryption") == 1)));
+    _tab ctrlSetTextColor ([_ink, [0.78, 0.8, 0.74, 1]] select _active);
+    // Fixed columns: the gap between VULOS and PT holds the hatch box (HatchOne/HatchTwo) on the tab not in focus.
+    _tab ctrlSetText ("VULOS     " + (["PT", "CT"] select (HASH_GET(_x,"encryption") == 1)));
+    (_display displayCtrl (IDC_HATCH_FIRST + _forEachIndex)) ctrlShow !_active;
 } forEach _channels;
 
 private _tx = SCRATCH_GET_DEF(_radioId,"PTTDown",false) && {SCRATCH_GET_DEF(_radioId,"txReceiver",-1) == _focus};
@@ -122,9 +128,9 @@ private _tone = if (HASH_GET(_data,"squelch") == 0) then {localize LSTRING(off)}
 };
 private _tek = if (_zero || {HASH_GET(_data,"encryption") == 0}) then {"--"} else {str HASH_GET(_data,"TEK")};
 [14, [
-    localize LSTRING(mm) + "//", format [localize LSTRING(vol), _ear], "VULOS " + _tone + " -----",
+    localize LSTRING(mm), format [localize LSTRING(vol), _ear], "VULOS " + _tone + " -----",
     format ["%1-%2", [(_receiver select RX_CHANNEL) + 1, 2] call CBA_fnc_formatNumber, HASH_GET(_data,"description") select [0, 10]],
-    if (_tx) then {"->"} else {["", "<-"] select _rx},
+    if (_tx) then {QPATHTOF(data\dir_tx_ca.paa)} else {["", QPATHTOF(data\dir_rx_ca.paa)] select _rx},
     "LOS", "VOC", HASH_GET(_data,"modulation"), "---", _tek,
     "TYPE", "TRF", "MOD", "CHAN", "KEY"
 ]] call _write;

@@ -87,7 +87,19 @@ Use that conversion for each key, softkey and knob. Put the glass origin and siz
 
 ### Display font
 
-The display uses `TRE_LCD` (in `sys_fonts`): Terminus Bold converted with FontToTGA, one bitmap for every height from 6 to 32 pixels, so Arma picks a sharp size for any screen instead of scaling one. There are two sizes, `LCD_SMALL` for status and labels and `LCD_LARGE` for the preset row and the TYPE/TRF/MOD/CHAN/KEY values, like the real radio. Text is left-aligned in fixed columns; a small-size field fits about one character per 6.5 grid units.
+The display uses two fonts from `sys_fonts`, both Terminus converted with FontToTGA, with one bitmap per pixel height so Arma picks a sharp size for any screen instead of scaling one. `TRE_LCD` (Terminus Bold, 6 to 32 px) is used at `LCD_SMALL` for status and labels. `TRE_LCD_Thin` (Terminus regular, 12 to 32 px) is used at `LCD_LARGE` for the preset row and the TYPE/TRF/MOD/CHAN/KEY values, which are thin on the real radio. Text is left-aligned in fixed columns; a small-size character is about 4.2 grid units wide.
+
+### Display look
+
+The glass is drawn in layers so it reads as an LCD rather than text on a picture:
+
+- `data\lcd_ca.paa`: silver-grey transflective glass with uneven backlight, darker corners, light grain and a soft glare. The frames and battery are drawn on it with a faint offset shadow. The backlight setting tints this layer.
+- Text and bars use dark grey, slightly see-through ink (`0.07, 0.08, 0.075, 0.9`) with a faint drop shadow, because on a real LCD the pixels sit above the reflector.
+- `data\lcd_grid_ca.paa`: faint gaps between the 160 by 96 pixels, drawn over everything and dimmed with the backlight.
+- `data\hatch_ca.paa`: the hatch box between VULOS and PT on the tab not in focus, and after MM.
+- `data\dir_tx_ca.paa` / `data\dir_rx_ca.paa`: the transmit/receive arrows next to the preset name.
+
+The textures are drawn by `make_lcd.py`, kept with the PRC-163 reference material outside the repository.
 
 ## Mission Editor Reference
 

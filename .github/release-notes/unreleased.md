@@ -1,7 +1,7 @@
 ## Changes
 
 - The AN/PRC-163 now has HOME, FREQ and GPS/TIME pages. Use 7 OPT for audio, power, display and keypad settings, 8 PGM to edit presets, and ENT to jump to a preset in FP. The display no longer takes mouse clicks.
-- The AN/PRC-163 display uses a sharp monospaced LCD font (Terminus Bold) in two sizes, with the fields in fixed columns like the real radio.
+- The AN/PRC-163 display looks like a real LCD: grey glass with uneven backlight, dark grey pixels with a faint shadow, a fine pixel grid, hatched tabs and transmit/receive arrows. It uses a sharp monospaced font (Terminus) with thin large text, in fixed columns like the real radio.
 
 - **One voice level control:** Ctrl+Tab and Tab + scroll now share five named levels (whisper, quiet, normal, loud, shout) and one new on-screen display with a voice icon, level bars and the level name. Ctrl+Tab steps through all five and shows the display for a moment. The display has a new place in the layout editor, so a moved volume bar from an older version starts at its default position again.
 

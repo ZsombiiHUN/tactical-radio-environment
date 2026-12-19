@@ -49,3 +49,6 @@
 #define IDC_LCD_METER 40
 #define IDC_VOLUME_FRAME 41
 #define IDC_METER_FRAME 42
+#define IDC_LCD_GRID 43
+// Hatch over the tabs not in focus: 44 and 45 for the two receivers, 46 for the module tab
+#define IDC_HATCH_FIRST 44

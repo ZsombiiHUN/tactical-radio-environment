@@ -44,7 +44,7 @@ develop, endorse or support TRE beyond the integration code in their repository.
 
 | What | Where | Licence |
 |---|---|---|
-| AN/PRC-163 display font `TRE_LCD`: Terminus Bold 4.49.3 (Terminus TTF). Copyright (c) 2010 Dimitar Toshkov Zhekov, Copyright (c) 2011-2023 Tilman Blumenbach. https://files.ax86.net/terminus-ttf/ | `addons/sys_fonts/TRE_LCD/` | SIL Open Font License 1.1, see `addons/sys_fonts/TRE_LCD/OFL.txt`. Converted to Arma bitmap fonts (`.fxy` + `.paa`, heights 6-32 px) with BI FontToTGA; renamed because of the Reserved Font Names. |
+| AN/PRC-163 display fonts `TRE_LCD` and `TRE_LCD_Thin`: Terminus Bold and Regular 4.49.3 (Terminus TTF). Copyright (c) 2010 Dimitar Toshkov Zhekov, Copyright (c) 2011-2023 Tilman Blumenbach. https://files.ax86.net/terminus-ttf/ | `addons/sys_fonts/TRE_LCD/` | SIL Open Font License 1.1, see `addons/sys_fonts/TRE_LCD/OFL.txt`. Converted to Arma bitmap fonts (`.fxy` + `.paa`; Bold 6-32 px, Regular 12-32 px as `TRE_LCDT*`) with BI FontToTGA; renamed because of the Reserved Font Names. |
 
 ## TRE's own sounds
 

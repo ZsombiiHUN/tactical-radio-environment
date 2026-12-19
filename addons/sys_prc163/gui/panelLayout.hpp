@@ -37,8 +37,8 @@
 #define LCD_GLASS LCD_RECT(0,0,160,96)
 #define LCD_VOLUME LCD_RECT(36,28,23,5)
 #define LCD_METER LCD_RECT(128,40,26,7)
-// Text uses the TRE_LCD font (sys_fonts, Terminus Bold) in two sizes, like the real display: small for status and labels,
-// large for the preset row and the TYPE/TRF/MOD/CHAN/KEY values. TRE_LCD has a pixel font for every height from 6 to 32,
+// Text uses the TRE_LCD fonts (sys_fonts, Terminus) in two sizes, like the real display: small bold for status and labels,
+// large thin for the preset row and the TYPE/TRF/MOD/CHAN/KEY values. TRE_LCD has a pixel font for every height from 6 to 32,
 // so Arma picks one that matches the screen size instead of scaling a bitmap. Text is left-aligned in fixed columns;
 // only the clock, softkeys and message box are centred.
 #define LCD_SMALL 0.012
@@ -56,6 +56,14 @@
         sizeEx = SIZE(fontSize); \
         LCD_RECT(px,py,pw,ph) \
     };
+// The large text is thin on the real display, so it uses the regular-weight TRE_LCD_Thin.
+#define LCD_LINE_THIN(label,num,px,py,pw,ph,fontSize) \
+    class label: GVAR(LcdRow) { \
+        idc = num; \
+        font = "TRE_LCD_Thin"; \
+        sizeEx = SIZE(fontSize); \
+        LCD_RECT(px,py,pw,ph) \
+    };
 #define LCD_CLOCK LCD_LINE_CENTRED(Clock,10,42,1,76,10,LCD_SMALL)
 #define LCD_CROSSBAND LCD_LINE(Crossband,11,3,1,40,10,LCD_SMALL)
 #define LCD_TABONE LCD_LINE(TabOne,12,4,12,59,12,LCD_SMALL)
@@ -63,13 +71,13 @@
 #define LCD_MODULE LCD_LINE(Module,14,124,12,32,12,LCD_SMALL)
 #define LCD_EAR LCD_LINE(Ear,15,3,25,32,11,LCD_SMALL)
 #define LCD_WAVEFORM LCD_LINE(Waveform,16,61,25,95,11,LCD_SMALL)
-#define LCD_CHANNEL LCD_LINE(Channel,17,3,36,114,15,LCD_LARGE)
-#define LCD_DIRECTION LCD_LINE(Direction,18,114,37,13,13,LCD_SMALL)
-#define LCD_TYPEVALUE LCD_LINE(TypeValue,19,3,51,31,13,LCD_LARGE)
-#define LCD_TRAFFICVALUE LCD_LINE(TrafficValue,20,34,51,31,13,LCD_LARGE)
-#define LCD_MODVALUE LCD_LINE(ModValue,21,65,51,31,13,LCD_LARGE)
-#define LCD_CHANNELVALUE LCD_LINE(ChannelValue,22,96,51,31,13,LCD_LARGE)
-#define LCD_KEYVALUE LCD_LINE(KeyValue,23,127,51,29,13,LCD_LARGE)
+#define LCD_CHANNEL LCD_LINE_THIN(Channel,17,3,36,114,15,LCD_LARGE)
+#define LCD_DIRECTION LCD_RECT(116,38,11,11)
+#define LCD_TYPEVALUE LCD_LINE_THIN(TypeValue,19,3,51,31,13,LCD_LARGE)
+#define LCD_TRAFFICVALUE LCD_LINE_THIN(TrafficValue,20,34,51,31,13,LCD_LARGE)
+#define LCD_MODVALUE LCD_LINE_THIN(ModValue,21,65,51,31,13,LCD_LARGE)
+#define LCD_CHANNELVALUE LCD_LINE_THIN(ChannelValue,22,96,51,31,13,LCD_LARGE)
+#define LCD_KEYVALUE LCD_LINE_THIN(KeyValue,23,127,51,29,13,LCD_LARGE)
 #define LCD_TYPELABEL LCD_LINE(TypeLabel,24,3,64,31,10,LCD_SMALL)
 #define LCD_TRAFFICLABEL LCD_LINE(TrafficLabel,25,34,64,31,10,LCD_SMALL)
 #define LCD_MODLABEL LCD_LINE(ModLabel,26,65,64,31,10,LCD_SMALL)
@@ -86,3 +94,8 @@
 #define LCD_LINE5 LCD_LINE(Line5,37,3,60,154,12,LCD_SMALL)
 #define LCD_VOLUME_FRAME LCD_RECT(35,27,25,7)
 #define LCD_METER_FRAME LCD_RECT(127,39,28,9)
+// Pixel grid over the whole glass, and the hatch boxes of the tabs not in focus (between VULOS and PT, after MM).
+#define LCD_GRID LCD_GLASS
+#define LCD_HATCHONE LCD_RECT(32,14,14,8)
+#define LCD_HATCHTWO LCD_RECT(92,14,14,8)
+#define LCD_HATCHMODULE LCD_RECT(139,14,15,8)
