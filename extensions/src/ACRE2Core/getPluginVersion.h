@@ -5,7 +5,8 @@
 
 RPC_FUNCTION(getPluginVersion) {
 
-    vServer->sendMessage(CTextMessage::formatNewMessage("handleGetPluginVersion", "%s", ACRE_VERSION));
+    const bool conflict = GetModuleHandleW(L"acre2_win64.dll") || GetModuleHandleW(L"acre2_win32.dll");
+    vServer->sendMessage(CTextMessage::formatNewMessage("handleGetPluginVersion", "%s%s", ACRE_VERSION, conflict ? ",acre2" : ""));
 
     return acre::Result::ok;
 }

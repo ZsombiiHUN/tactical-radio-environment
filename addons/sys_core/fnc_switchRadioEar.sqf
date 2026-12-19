@@ -30,6 +30,7 @@ switch (_ear) do {
     };
 };
 
+[_radioId, "setSpatial", _ear] call EFUNC(sys_radio,rememberAudio);
 [_radioId, "setSpatial", _ear] call EFUNC(sys_data,dataEvent);
 
 true

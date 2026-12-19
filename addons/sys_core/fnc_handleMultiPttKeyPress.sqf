@@ -19,7 +19,10 @@
 TRACE_1("got ptt press",_this);
 
 if (ACRE_IS_SPECTATOR) exitWith { true };
-if (IS_MUTED(acre_player)) exitWith { true }; // Unconscious: cannot key a radio
+if (IS_MUTED(acre_player)) exitWith {
+    if (alive acre_player) then {[localize LSTRING(mutedUnconscious)] call FUNC(radioHint)};
+    true
+}; // Unconscious: cannot key a radio
 
 // Receiver keys transmit on one receiver of the active radio, when it has that many (multi-channel radios)
 private _receiverIndex = PTT_KEY_RECEIVER - (_this select 0);
@@ -61,6 +64,7 @@ if (ACRE_ACTIVE_PTTKEY == -2) then {
 
     if (_sendRadio != "") then {
         private _on = [_sendRadio, "getOnOffState"] call EFUNC(sys_data,dataEvent);
+        if (_on == 0) then {[localize LSTRING(radioOff)] call FUNC(radioHint)};
         if (_on == 1) then {
             // Multi-channel radios get the receiver to transmit on, [] for their focused one
             private _initiateRadio = [_sendRadio, "handlePTTDown", [[], [_receiverIndex]] select _receiverKey] call EFUNC(sys_data,transEvent);

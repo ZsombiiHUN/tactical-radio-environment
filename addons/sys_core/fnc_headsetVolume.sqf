@@ -19,7 +19,9 @@
 params [["_volume", 1, [0]]];
 
 if (GVAR(lowered)) then {
-    _volume = _volume * LOWERED_HEADSET_VOLUME;
+    _volume = _volume * LOWERED_HEADSET_VOLUME * GVAR(globalVolume);
+} else {
+    _volume = _volume * (if (GVAR(ignoreEarplugs)) then {missionNamespace getVariable [QGVAR(headsetGain), GVAR(globalVolume)]} else {GVAR(globalVolume)});
 };
 
 _volume

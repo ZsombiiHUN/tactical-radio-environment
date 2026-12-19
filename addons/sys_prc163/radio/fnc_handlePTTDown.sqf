@@ -31,9 +31,12 @@ if (_eventData isEqualType [] && {_eventData isNotEqualTo []} && {(_eventData se
 };
 private _receiver = _receivers select _index;
 private _channel = [_radioId, "getChannelData", _receiver select RX_CHANNEL, _radioData] call FUNC(getChannelData);
-if (HASH_GET(_channel,"rxOnly")) exitWith {false};
+if (HASH_GET(_channel,"rxOnly")) exitWith {
+    [localize ELSTRING(sys_core,receiveOnly)] call EFUNC(sys_core,radioHint);
+    false
+};
 if !([_index, HASH_GET(_channel,"frequencyTX")] call EFUNC(sys_prc163,isInBand)) exitWith {
-    [[ICON_RADIO_CALL], [format [localize LSTRING(outOfBand), _index + 1]], true] call CBA_fnc_notify;
+    [format [localize LSTRING(outOfBand), _index + 1]] call EFUNC(sys_core,radioHint);
     false
 };
 

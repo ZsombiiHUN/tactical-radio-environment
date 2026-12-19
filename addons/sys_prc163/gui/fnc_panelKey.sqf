@@ -39,6 +39,7 @@ if (_key == "VOL") exitWith {
         if (_volume < 0.1) then {
             [_radioId, "setOnOffState", 0] call EFUNC(sys_data,dataEvent);
         } else {
+            [_radioId, "setVolume", _volume min 1] call EFUNC(sys_radio,rememberAudio);
             [_radioId, "setVolume", _volume min 1] call EFUNC(sys_data,dataEvent);
         };
     };

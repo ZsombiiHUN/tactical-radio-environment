@@ -41,6 +41,20 @@
     } forEach [_id, _one, _two];
     [_two, "setCurrentChannel", 1] call _event;
 
+    // Fresh personal radio preferences must preserve the mission channel plan and focus.
+    tre_sys_core_rememberRadio = true;
+    private _prefs = ["tre_audio_ACRE_PRC163_0_setVolume", "tre_audio_ACRE_PRC163_1_setSpatial"];
+    private _oldPrefs = _prefs apply {profileNamespace getVariable _x};
+    profileNamespace setVariable [_prefs select 0, 0.7];
+    profileNamespace setVariable [_prefs select 1, -1];
+    [_id, "ACRE_PRC163"] call tre_sys_radio_fnc_restoreAudio;
+    private _saved = [_id, "getState", "receivers"] call _event;
+    diag_log format ["PRC163 restored receivers %1", _saved];
+    [(_saved select 0 select 1) == 0.7 && {(_saved select 1 select 2) == -1} &&
+        {([_id, "getState", "focus"] call _event) == 0}, "restore independent volume and ear without changing focus"] call _check;
+    {profileNamespace setVariable [_x, _oldPrefs select _forEachIndex]} forEach _prefs;
+    tre_sys_core_rememberRadio = false;
+
     // ---- data model
     private _receivers = [_id, "getState", "receivers"] call _event;
     [count _receivers == 2 && {(_receivers apply {_x select 0}) isEqualTo [0, 1]}, "two channels, M1 preset 1, M2 preset 2"] call _check;
@@ -275,6 +289,34 @@
     [!([_id, "getState", "zeroized"] call _event) && {("TEK" call _read) == 42 &&
         {(([_id, "getCurrentChannelData"] call _event) getVariable "TEK") == 42}}, "PGM KEY loads the key again after ZERO"] call _check;
     [_id, "setOnOffState", 0] call _event;
+    // Isolated server only. Simulate ACE's setHearingCapability input and check both audio paths.
+    tre_sys_core_lowered = false;
+    tre_sys_core_ignoreEarplugs = true;
+    [0.5] call tre_api_fnc_setGlobalVolume;
+    [([1] call tre_sys_core_fnc_headsetVolume) == 0.5, "no ACE fallback"] call _check;
+    ACE_player = objNull;
+    ace_hearing_volume = 1;
+    ace_hearing_volumeAttenuation = 0.2;
+    ace_hearing_unconsciousnessVolume = 0.05;
+    ace_common_setHearingCapabilityMap = createHashMapFromArray [["ace_hearing", 0.2], ["ace_hearing_ehp", 0.1]];
+    private _gain = 0.1 ^ 0.33;
+    [_gain] call tre_api_fnc_setGlobalVolume;
+    [tre_sys_core_globalVolume == _gain && {([1] call tre_sys_core_fnc_headsetVolume) == 1}, "earplugs and EHP bypass only on headset"] call _check;
+    tre_sys_core_lowered = true;
+    [([1] call tre_sys_core_fnc_headsetVolume) < _gain, "lowered headset uses protected volume"] call _check;
+    tre_sys_core_lowered = false;
+    tre_sys_core_ignoreEarplugs = false;
+    [([1] call tre_sys_core_fnc_headsetVolume) == _gain, "earplug opt out"] call _check;
+    tre_sys_core_ignoreEarplugs = true;
+    ace_hearing_volume = 0.6;
+    [_gain] call tre_api_fnc_setGlobalVolume;
+    [tre_sys_core_headsetGain == (0.6 ^ 0.33), "hearing damage retained"] call _check;
+    ace_common_setHearingCapabilityMap set ["mission", 0.4];
+    [_gain] call tre_api_fnc_setGlobalVolume;
+    [tre_sys_core_headsetGain == (0.4 ^ 0.33), "mission attenuation retained"] call _check;
+    ace_hearing_disableVolumeUpdate = true;
+    [_gain] call tre_api_fnc_setGlobalVolume;
+    [tre_sys_core_headsetGain == _gain, "disabled ACE updates fallback"] call _check;
     tre_sys_io_pipeCode = "0";
     diag_log format ["PRC163 TEST DONE (%1 failed)", _failures];
 };

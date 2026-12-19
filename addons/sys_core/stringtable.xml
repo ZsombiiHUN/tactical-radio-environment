@@ -312,6 +312,12 @@
             <Chinesesimp>用右耳收听无线电</Chinesesimp>
             <Turkish>Telsiz Sağ Kulak (Aktif Telsiz)</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_core_allowTalkers_label">
+            <English>Allow showing who is talking on the radio</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_allowTalkers_tip">
+            <English>Let players enable names for radio traffic they can understand.</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_antennaDirection_displayName">
             <English>Ignore Antenna Direction</English>
             <Czech>Ignorovat orientaci antény</Czech>
@@ -341,6 +347,21 @@
             <Chinese>自動調整天線方向</Chinese>
             <Chinesesimp>自动调整天线方向</Chinesesimp>
             <Turkish>Otomatik Anten Yönü</Turkish>
+        </Key>
+        <Key ID="STR_TRE_sys_core_choiceClassicclick">
+            <English>Classic click</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_choiceLeft">
+            <English>Left</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_choiceRight">
+            <English>Right</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_choiceStatic">
+            <English>Static</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_choiceTones">
+            <English>Tones</English>
         </Key>
         <Key ID="STR_TRE_sys_core_defaultRadioVolume_displayName">
             <English>Default Radio Volume</English>
@@ -422,11 +443,23 @@
             <Chinesesimp>戴上耳机</Chinesesimp>
             <Turkish>Kulaklık Takıldı</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_core_hrtfStrength_label">
+            <English>3D headphone intensity</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_hrtfStrength_tip">
+            <English>Adjust directional cues for nearby voices when 3D headphone audio is enabled.</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_hrtf_description">
             <English>For headphones: voices around you sound like they come from where the person is (in front, behind, above, below, right next to your ear) instead of only from the left or right, and the space around you (room, street, open field) adds its echo. Turn off for loudspeakers or surround sound, and turn off TeamSpeak's and Windows' own 3D sound (for example Windows Sonic).</English>
         </Key>
         <Key ID="STR_TRE_sys_core_hrtf_displayName">
             <English>3D Headphone Audio</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_ignoreEarplugs_label">
+            <English>Headset radio ignores earplugs</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_ignoreEarplugs_tip">
+            <English>Keep raised headset audio clear through ACE hearing protection. Injury and unconsciousness still reduce hearing.</English>
         </Key>
         <Key ID="STR_TRE_sys_core_incomingTransmissionNotification">
             <English>Show incoming transmissions</English>
@@ -458,8 +491,20 @@
             <Chinesesimp>干扰模型</Chinesesimp>
             <Turkish>Parazit Modeli</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_core_loweredRx">
+            <English>Receiving with headset lowered.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_mutedRadio">
+            <English>Radio transmission is disabled.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_mutedUnconscious">
+            <English>You cannot speak while unconscious.</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_noTerrainData">
             <English>TRE: no terrain data for this map, so radio range ignores hills and valleys.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_pluginConflict">
+            <English>ACRE2 is also loaded. Disable it in TeamSpeak under Tools &gt; Options &gt; Addons.</English>
         </Key>
         <Key ID="STR_TRE_sys_core_postmixGlobalVolume_displayName">
             <English>Post-Mix Global Volume</English>
@@ -493,6 +538,12 @@
             <Chinesesimp>前期混音 全域音量</Chinesesimp>
             <Turkish>Mix Öncesi Global Ses</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_core_quickHelp">
+            <English>Hold and scroll to switch radios. Up/down changes channel. Left/right changes ear, Home selects both ears.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_quickSwitch">
+            <English>Quick radio switch (hold)</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_rackTransmissionNotification">
             <English>Show rack transmissions</English>
             <Czech>Zobrazit rackové přenosy</Czech>
@@ -519,10 +570,37 @@
         <Key ID="STR_TRE_sys_core_radioBackground_displayName">
             <English>Battlefield sound on the radio</English>
         </Key>
+        <Key ID="STR_TRE_sys_core_radioHints_label">
+            <English>Radio reminders</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_radioHints_tip">
+            <English>Show why a transmission is blocked, a one-time PRC-163 key tip and a reminder when receiving with the headset lowered.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_radioNoiseLevel_label">
+            <English>Radio noise level</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_radioNoiseLevel_tip">
+            <English>Adjust radio interference and static without changing speech volume.</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_radioNoise_displayName">
             <English>Radio FX Noise</English>
             <Spanish>Efecto de Ruido de Radio</Spanish>
             <Japanese>無線効果のノイズ</Japanese>
+        </Key>
+        <Key ID="STR_TRE_sys_core_radioOff">
+            <English>The radio is switched off.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_receiveOnly">
+            <English>This channel is receive only.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_receiverTip">
+            <English>PRC-163: Bind Channel 1 and 2 transmit keys under Controls &gt; Configure Addons &gt; TRE. Normal transmit uses the selected channel.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_rememberRadio_label">
+            <English>Remember radio volume and ear</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_rememberRadio_tip">
+            <English>Use your last volume and ear choices for each model on newly issued personal radios.</English>
         </Key>
         <Key ID="STR_TRE_sys_core_restrainedRadio_description">
             <English>Handcuffed or surrendering players (ACE Captives) cannot use a radio. They can still talk directly and hear radios.</English>
@@ -549,6 +627,30 @@
             <Chinesesimp>AI侦测玩家语音</Chinesesimp>
             <Turkish>Yapay Zeka Ses Fark Etmesi</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_core_roomStrength_label">
+            <English>Room sound strength</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_roomStrength_tip">
+            <English>Adjust reflections on nearby voices indoors.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_rxSoundStyle_label">
+            <English>Radio receive sound</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_rxSoundStyle_tip">
+            <English>Choose the sound at the start of a transmission. Tones and static vary by radio family.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_showTalkers_label">
+            <English>Show who is talking on the radio</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_showTalkers_tip">
+            <English>Show the radio, channel and name of each audible talker when the server allows it.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_sidetone_label">
+            <English>Radio sidetone</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_sidetone_tip">
+            <English>Hear your own voice in the headset while transmitting. Zero turns it off.</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_spectatorVolume_displayName">
             <English>Spectator Volume</English>
             <Czech>Hlasitost diváků</Czech>
@@ -564,6 +666,12 @@
             <Chinese>觀戰模式音量</Chinese>
             <Chinesesimp>观战模式音量</Chinesesimp>
             <Turkish>Spectator Sesi</Turkish>
+        </Key>
+        <Key ID="STR_TRE_sys_core_squelchTail_label">
+            <English>Analog squelch tail</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_squelchTail_tip">
+            <English>Play a short burst of noise when an analog transmission ends.</English>
         </Key>
         <Key ID="STR_TRE_sys_core_switchRadioEarBoth">
             <English>Set to Both Ears</English>
@@ -612,6 +720,12 @@
             <Chinese>設置為右耳收聽</Chinese>
             <Chinesesimp>设置为右耳收听</Chinesesimp>
             <Turkish>Sağ Kulağa Ata</Turkish>
+        </Key>
+        <Key ID="STR_TRE_sys_core_talkerPosition_label">
+            <English>Talker list side</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_talkerPosition_tip">
+            <English>Choose which side of the screen shows radio talkers.</English>
         </Key>
         <Key ID="STR_TRE_sys_core_terrainLoss_displayName">
             <English>Terrain Loss Coefficient</English>

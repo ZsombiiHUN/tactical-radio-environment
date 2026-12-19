@@ -25,6 +25,9 @@ GVAR(waitTime) = diag_tickTime + 3;
     // Muted (e.g. knocked unconscious) while holding a talk key: let go of it, the radio, intercom or Zeus
     // camera would stay keyed otherwise
     if (_isMuted == 1 && {GVAR(oldMute) == 0}) then {
+        if (alive acre_player) then {
+            [localize LSTRING(mutedUnconscious)] call FUNC(radioHint);
+        };
         if (ACRE_ACTIVE_PTTKEY != -2) then {
             [] call FUNC(handleMultiPttKeyPressUp);
         };
@@ -43,7 +46,7 @@ GVAR(waitTime) = diag_tickTime + 3;
         private _blockedReason = [acre_player] call FUNC(radioBlockedReason);
         if (_blockedReason != "") then {
             [] call FUNC(handleMultiPttKeyPressUp);
-            [[ICON_RADIO_CALL], [localize ([ELSTRING(sys_radio,noTransmitRestrained), ELSTRING(sys_radio,noTransmitUnderwater)] select (_blockedReason == "underwater"))], true] call CBA_fnc_notify;
+            [localize ([ELSTRING(sys_radio,noTransmitRestrained), ELSTRING(sys_radio,noTransmitUnderwater)] select (_blockedReason == "underwater"))] call FUNC(radioHint);
         };
     };
     if ((_isMuted != GVAR(oldMute)) || {diag_tickTime > GVAR(waitTime)}) then {

@@ -19,4 +19,7 @@
 private _params = ["CfgAcreDataInterface", EGVAR(sys_radio,currentRadioDialog)];
 //_params pushBack tre_sys_radio_currentRadioDialog;
 _params append _this;
+if ((_this select 0) in ["setVolume", "setSpatial"]) then {
+    [_params select 1, _this select 0, _this select 1] call EFUNC(sys_radio,rememberAudio);
+};
 _params call FUNC(acreEvent);

@@ -22,6 +22,7 @@ params [
 _volume = ((_volume min 1) max 0);
 
 EGVAR(sys_core,globalVolume) = _volume;
+EGVAR(sys_core,headsetGain) = [_volume] call EFUNC(sys_core,hearingGain);
 EGVAR(sys_core,speaking_cache_valid) = false; // radio volumes are cached, refresh them for transmissions already playing
 
 _volume

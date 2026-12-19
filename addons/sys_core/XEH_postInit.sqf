@@ -78,6 +78,12 @@ for "_receiver" from 0 to RECEIVER_PTT_KEYS - 1 do {
        [0, [false, false, false]]] call CBA_fnc_addKeybind;
 };
 
+["TRE", "QuickSwitch", [localize LSTRING(quickSwitch), localize LSTRING(quickHelp)], {
+    [true] call FUNC(quickSwitch)
+}, {
+    [false] call FUNC(quickSwitch)
+}, [0, [false, false, false]]] call CBA_fnc_addKeybind;
+
 // Keybinds - Channel Switch
 ["TRE", "PreviousChannel", localize LSTRING(PreviousChannel), "", {
     [-1] call FUNC(switchChannelFast)

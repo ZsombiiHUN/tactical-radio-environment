@@ -22,6 +22,7 @@ if (!ACRE_IS_SPECTATOR) then {
         [[localize LSTRING(headsetRaised)], true] call CBA_fnc_notify;
     } else {
         GVAR(lowered) = true;
+        GVAR(loweredReminded) = false;
         [[localize LSTRING(headsetLowered)], true] call CBA_fnc_notify;
     };
 } else {

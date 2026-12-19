@@ -18,5 +18,8 @@
 TRACE_1("SETTING ACTIVE RADIO",_this);
 
 ACRE_ACTIVE_RADIO = _this select 0;
+if (hasInterface && {([ACRE_ACTIVE_RADIO] call FUNC(getRadioBaseClassname)) == "ACRE_PRC163"}) then {
+    [{!isNull findDisplay 46 && {time > 1} && {!dialog}}, {[] call EFUNC(sys_core,receiverTip)}] call CBA_fnc_waitUntilAndExecute;
+};
 
 true

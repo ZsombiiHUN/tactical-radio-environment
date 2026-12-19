@@ -24,6 +24,7 @@ if (_unit == acre_player) then {
     LOG("enter self death");
     // its ourself, reset our consistent values
     GVAR(globalVolume) = 1.0;
+    GVAR(headsetGain) = 1;
     GVAR(isDeaf) = false;
 
     acre_player setVariable [QGVAR(isDisabled), false, true];

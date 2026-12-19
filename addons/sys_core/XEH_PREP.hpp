@@ -91,3 +91,7 @@ PREP(setFullDuplex);
 PREP(ignoreAntennaDirection);
 PREP(setLossModelScale);
 PREP(setRevealToAI);
+PREP(radioHint);
+PREP(hearingGain);
+PREP(receiverTip);
+PREP(quickSwitch);

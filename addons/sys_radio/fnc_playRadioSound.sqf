@@ -52,4 +52,4 @@ if ([_radioId, "isExternalAudio"] call EFUNC(sys_data,dataEvent)) then {
     _volume = [_volume] call EFUNC(sys_core,headsetVolume);
 };
 
-[_className, _position, _direction, _volume*_volumeModifier*_attenuate, _isWorld] call EFUNC(sys_sounds,playSound);
+[_className, _position, _direction, _volume*_volumeModifier*_attenuate, _isWorld, _isWorld] call EFUNC(sys_sounds,playSound);
