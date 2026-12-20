@@ -134,7 +134,7 @@ class Client:
 
     def close(self):
         try:
-            self.call("disconnect")
+            self.call("close")
             # The reader owns stdout until EOF. communicate() would race it.
             self.proc.stdin.write("quit\n")
             self.proc.stdin.close()
