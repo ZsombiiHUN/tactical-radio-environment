@@ -295,10 +295,18 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
 } forEach GVAR(godSpeakers);
 
 if (ACRE_IS_SPECTATOR) then {
+    // A mod that controls unconscious voice ([UM] ACE Medical Additions) mutes a downed player in its spectator through
+    // ACE's acre_sys_core_isDisabled. Only then: plain ACE also sets it on knockout, and spectators stay audible there.
+    private _voiceManaged = [] call FUNC(isUnconsciousVoiceManaged);
     {
         private _speakingId = _x;
         private _volume = GVAR(spectatorVolume);
-        if (ACRE_MUTE_SPECTATORS) then {
+        if (ACRE_MUTE_SPECTATORS || {
+            _voiceManaged && {
+                private _index = GVAR(playerList) findIf {(_x select 0) == _speakingId};
+                _index != -1 && {((GVAR(playerList) select _index) select 1) getVariable ["acre_sys_core_isDisabled", false]}
+            }
+        }) then {
             _volume = 0;
         };
         private _params = ["s", _speakingId, 0, _volume];

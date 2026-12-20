@@ -45,6 +45,7 @@ PREP(inRange);
 PREP(inZeus);
 PREP(isHeadUnderwater);
 PREP(isMuted);
+PREP(isUnconsciousVoiceManaged);
 PREP(localStartSpeaking);
 PREP(localStopSpeaking);
 PREP(monitorAiPFH);
