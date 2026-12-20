@@ -35,7 +35,7 @@ if (isNil "_radioId") exitWith { [] };
 // Radios do not work underwater: no reception while the listener's head is under (spectator cameras exempt)
 if (GVAR(underwaterRadio) && {!ACRE_IS_SPECTATOR} && {[acre_player] call FUNC(isHeadUnderwater)}) exitWith { [] };
 
-// Transmitter went underwater or got restrained while keyed: drop it until their own client releases the key
+// Drop a blocked transmitter until their own client releases the key.
 if (([_unit] call FUNC(radioBlockedReason)) != "") exitWith { [] };
 
 private _params = [];

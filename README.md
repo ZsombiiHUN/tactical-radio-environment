@@ -145,7 +145,7 @@ Radio class names, `CfgAcre*` configs, public events and the `acre_api_fnc_*` fu
 
 ### Gameplay
 
-- **Unconscious players cannot speak** (vanilla incapacitated, ACE and KAT). No direct speech, radio, intercom or Zeus camera talk; held talk keys are released, and speech comes back when they wake up. Spectators are not affected.
+- **Unconscious players cannot speak** (vanilla incapacitated, ACE and KAT). No direct speech, radio, intercom or Zeus camera talk; held talk keys are released, and speech comes back when they wake up. Spectators are not affected. With [UM] ACE Medical Additions' "Voice while unconscious" on, that mod decides instead, spectator channel included.
 - **AN/PRC-163** two-channel handheld: listen to two nets at once, each in its own ear and at its own volume, and transmit on either one (keybinds **Multi-Channel Radio Transmit on Channel 1/2**). See [the radio page](docs/wiki/radios/an-prc-163.md).
 - **New radios in one command:** `tools/new_radio.py` copies a working radio as a new addon; `tools/radio_checker.py` checks that every radio is wired up. See [Creating New Radio](docs/wiki/frameworks/creating-new-radio.md).
 - **Radios do not work underwater** or when your hands are tied or you are surrendering (ACE captives).

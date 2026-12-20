@@ -20,20 +20,13 @@ params ["_radioId"];
 private _canTransmit = true;
 private _vehicle = vehicle acre_player;
 
-// Underwater or restrained (ACE handcuffed/surrendering)
-private _blockedReason = [acre_player] call EFUNC(sys_core,radioBlockedReason);
+private _blockedReason = [acre_player, true] call EFUNC(sys_core,radioBlockedReason);
+if (_blockedReason == "disabled") exitWith {
+    [localize ELSTRING(sys_core,mutedRadio)] call EFUNC(sys_core,radioHint);
+    false
+};
 if (_blockedReason != "") exitWith {
     [localize ([LSTRING(noTransmitRestrained), LSTRING(noTransmitUnderwater)] select (_blockedReason == "underwater"))] call EFUNC(sys_core,radioHint);
-    false
-};
-
-// The acre_* names are what ACE (unconscious, captive) and ACRE2 missions set: TRE's rename must not drop them.
-if (acre_player getVariable [QEGVAR(sys_core,isDisabled), false] || {acre_player getVariable ["acre_sys_core_isDisabled", false]}) exitWith {
-    [localize ELSTRING(sys_core,mutedRadio)] call EFUNC(sys_core,radioHint);
-    false
-};
-if (acre_player getVariable [QEGVAR(sys_core,isDisabledRadio), false] || {acre_player getVariable ["acre_sys_core_isDisabledRadio", false]}) exitWith {
-    [localize ELSTRING(sys_core,mutedRadio)] call EFUNC(sys_core,radioHint);
     false
 };
 
