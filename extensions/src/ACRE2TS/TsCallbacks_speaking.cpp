@@ -19,6 +19,7 @@
 // TS3  Speaking callbacks
 // 
 void ts3plugin_onTalkStatusChangeEvent(uint64 serverConnectionHandlerID, int status, int isReceivedWhisper, anyID clientID) {
+    if (!servesTab(serverConnectionHandlerID)) return;
 
     if (static_cast<acre::id_t>(clientID) != CEngine::getInstance()->getSelf()->getId()) {
         return;

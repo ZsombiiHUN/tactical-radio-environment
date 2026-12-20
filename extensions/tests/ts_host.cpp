@@ -24,6 +24,7 @@
 #include <windows.h>
 #include <cmath>
 #include <cstdio>
+#include <atomic>
 #include <cstring>
 #include <cstdlib>
 #include <cstdint>
@@ -60,7 +61,34 @@ static void relayCommand(uint64, const char *, const char *command, int, const a
     printf("relay %s\n", command);
     fflush(stdout);
 }
-static unsigned int fakeGetClientID(uint64, anyID *result) { *result = g_ownId; return 0; }
+static unsigned int fakeGetClientID(uint64 tab, anyID *result) { *result = tab == 2 ? 42 : g_ownId; return 0; }
+
+// Scriptable local TeamSpeak state for test_session.py.
+static std::atomic<uint64> selectedTab{0};
+static std::atomic<int> inputMute{MUTEINPUT_NONE};
+static uint64 fakeCurrentTab() { return selectedTab.load(); }
+static unsigned int fakeSelfInt(uint64, size_t, int *result) { *result = inputMute.load(); return 0; }
+static unsigned int fakeSetInt(uint64 tab, size_t flag, int value) {
+    if (flag == CLIENT_INPUT_MUTED) {
+        inputMute = value;
+        printf("input %llu %d\n", tab, value);
+    } else if (flag == CLIENT_INPUT_DEACTIVATED) {
+        printf("ptt %llu %s\n", tab, value == INPUT_ACTIVE ? "open" : "close");
+    }
+    fflush(stdout);
+    return 0;
+}
+static unsigned int fakeFlush(uint64, const char *) { return 0; }
+static unsigned int fakeMute(uint64 tab, const anyID *ids, const char *) {
+    for (; *ids; ++ids) printf("mute %llu %u\n", tab, static_cast<unsigned>(*ids));
+    fflush(stdout);
+    return 0;
+}
+static unsigned int fakeUnmute(uint64 tab, const anyID *ids, const char *) {
+    for (; *ids; ++ids) printf("unmute %llu %u\n", tab, static_cast<unsigned>(*ids));
+    fflush(stdout);
+    return 0;
+}
 static unsigned int fakeGetChannelOfClient(uint64, anyID, uint64 *result) { *result = kChannel; return 0; }
 static unsigned int fakeGetChannelVariableAsInt(uint64, uint64 channel, size_t flag, int *result) {
     if (channel != kChannel) {
@@ -99,7 +127,10 @@ static unsigned int fakeGetClientVariableAsString(uint64, anyID client, size_t f
     return 0;
 }
 // Volume modifier of a client (playback hook): 0 dB
-static unsigned int fakeGetClientVariableAsInt(uint64, anyID, size_t, int *result) { *result = 0; return 0; }
+static unsigned int fakeGetClientVariableAsInt(uint64, anyID id, size_t flag, int *result) {
+    *result = flag == CLIENT_IS_MUTED && id == 3; // manually muted before joining
+    return 0;
+}
 
 typedef void (*setFunctionPointers_t)(const struct TS3Functions);
 typedef void (*registerPluginID_t)(const char *);
@@ -141,7 +172,15 @@ static void runCommands(HMODULE plugin, const int seconds) {
         int number = 0;
         // Fixed filenames in each host's private working directory. Mono microphone,
         // mono transport and stereo listener output, all signed 16-bit PCM at 48 kHz.
-        if ((text == "transmit" || text == "receive" || text == "drain") && captured && playback && mixed) {
+        if (text == "second-tab") {
+            selectedTab = 2;
+            auto connect = (connectStatus_t) GetProcAddress(plugin, "ts3plugin_onConnectStatusChangeEvent");
+            connect(2, STATUS_CONNECTION_ESTABLISHED, 0);
+        } else if (text == "manual-mute") {
+            inputMute = MUTEINPUT_MUTED;
+        } else if (text == "manual-unmute") {
+            inputMute = MUTEINPUT_NONE;
+        } else if ((text == "transmit" || text == "receive" || text == "drain") && captured && playback && mixed) {
             const bool tx = text == "transmit";
             const bool drain = text == "drain";
             FILE *in = nullptr, *out = nullptr;
@@ -297,6 +336,7 @@ int main(int argc, char **argv) {
         slots[i] = reinterpret_cast<void *>(&stubError);
     }
     funcs.getCurrentServerConnectionHandlerID = &stubNoConnection;
+    funcs.getClientID = &fakeGetClientID;
     funcs.getAppPath = &stubPath;
     funcs.getResourcesPath = &stubPath;
     funcs.getConfigPath = &stubPath;
@@ -308,6 +348,12 @@ int main(int argc, char **argv) {
     if (channel) {
         if (argc >= 9 && (strcmp(argv[8], "--second") == 0 || strcmp(argv[8], "--duplex") == 0)) {
             funcs.sendPluginCommand = &relayCommand;
+            funcs.getCurrentServerConnectionHandlerID = &fakeCurrentTab;
+            funcs.getClientSelfVariableAsInt = &fakeSelfInt;
+            funcs.setClientSelfVariableAsInt = &fakeSetInt;
+            funcs.flushClientSelfUpdates = &fakeFlush;
+            funcs.requestMuteClients = &fakeMute;
+            funcs.requestUnmuteClients = &fakeUnmute;
         }
         if (argc >= 9 && strcmp(argv[8], "--second") == 0) {
             g_ownId = 2;
@@ -329,7 +375,6 @@ int main(int argc, char **argv) {
             }
         }
         funcs.freeMemory = &fakeFreeMemory;
-        funcs.getClientID = &fakeGetClientID;
         funcs.getChannelOfClient = &fakeGetChannelOfClient;
         funcs.getChannelVariableAsInt = &fakeGetChannelVariableAsInt;
         funcs.getChannelClientList = &fakeGetChannelClientList;
@@ -362,6 +407,7 @@ int main(int argc, char **argv) {
     printf("init: %d\n", init());
     // Simulate "connected to a TeamSpeak server": this is what starts the plugin's pipe server
     auto connectStatus = (connectStatus_t) GetProcAddress(plugin, "ts3plugin_onConnectStatusChangeEvent");
+    selectedTab = 1;
     connectStatus(1, STATUS_CONNECTION_ESTABLISHED, 0);
     printf("connected\n");
     fflush(stdout);

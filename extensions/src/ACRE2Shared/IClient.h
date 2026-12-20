@@ -23,6 +23,7 @@ public:
 
     virtual acre::Result enableMicrophone(const bool status) = 0;
 
+    virtual void releaseGameInput() { }
     virtual acre::Result microphoneOpen(const bool status) = 0;
 
     virtual acre::Result localStartSpeaking(const acre::Speaking speakingType) = 0;

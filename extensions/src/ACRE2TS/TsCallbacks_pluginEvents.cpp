@@ -9,7 +9,7 @@
 
 #include "Log.h"
 
-#include "TsCallbacks.h"
+#include "TsFunctions.h"
 
 
 
@@ -21,7 +21,7 @@ namespace {
             return;
         }
         CCommandServer *const server = static_cast<CCommandServer *>(CEngine::getInstance()->getExternalServer());
-        if (server != nullptr) {
+        if (server != nullptr && CEngine::getInstance()->getGameServer()->getConnected()) {
             server->handleRemoteMessage(pluginCommand, invokerKnown, static_cast<uint32_t>(invokerClientID));
         }
     }
@@ -31,14 +31,14 @@ namespace {
 // Handle a command event (TeamSpeak plugin API before 23: the sender is not known)
 //
 void ts3plugin_onPluginCommandEvent(uint64 serverConnectionHandlerID, const char* pluginName, const char* pluginCommand) {
-    (void) serverConnectionHandlerID;
+    if (!servesTab(serverConnectionHandlerID)) return;
     handlePluginCommand(pluginName, pluginCommand, false, 0);
 }
 
 // API Compatibility
 // v23
 void ts3plugin_onPluginCommandEvent_v23(uint64 serverConnectionHandlerID, const char* pluginName, const char* pluginCommand, anyID invokerClientID, const char* invokerName, const char* invokerUniqueIdentity) {
-    (void) serverConnectionHandlerID;
+    if (!servesTab(serverConnectionHandlerID)) return;
     (void) invokerName;
     (void) invokerUniqueIdentity;
     handlePluginCommand(pluginName, pluginCommand, true, invokerClientID);

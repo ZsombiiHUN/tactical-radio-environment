@@ -482,6 +482,7 @@ acre::Result CNamedPipeServer::readLoop() {
         this->setConnectedRead(false);
         DisconnectNamedPipe(pipe);
 
+        CEngine::getInstance()->getClient()->releaseGameInput();
         //Run channel switch to original channel
         CEngine::getInstance()->getClient()->moveToPreviousTS3Channel();
         CEngine::getInstance()->getSoundEngine()->onClientGameDisconnected();

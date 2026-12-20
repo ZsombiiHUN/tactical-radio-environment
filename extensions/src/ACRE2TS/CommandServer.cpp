@@ -29,7 +29,7 @@ acre::Result CCommandServer::shutdown(void) {
 acre::Result CCommandServer::sendMessage(IMessage *msg){
     LOCK(this);
     //LOG("Sending: %s", (const char *)msg->getData());
-    ts3Functions.sendPluginCommand((unsigned __int64)ts3Functions.getCurrentServerConnectionHandlerID(),
+    ts3Functions.sendPluginCommand((unsigned __int64)treServer(),
         (const char *)this->getCommandId(), 
         (const char *)msg->getData(), 
         PluginCommandTarget_CURRENT_CHANNEL, NULL, NULL);

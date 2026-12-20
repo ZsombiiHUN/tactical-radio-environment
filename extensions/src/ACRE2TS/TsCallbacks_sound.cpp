@@ -32,6 +32,7 @@ extern TS3Functions ts3Functions;
 typedef std::numeric_limits<short int> LIMITER;
 
 void ts3plugin_onEditPlaybackVoiceDataEvent(uint64 server, anyID id, short* samples, int sampleCount, int channels) {
+    if (!servesTab(server)) return;
     if (CEngine::getInstance()->getSoundSystemOverride())
         return;
     if (!CEngine::getInstance()->getGameServer())
@@ -58,12 +59,14 @@ void ts3plugin_onEditPlaybackVoiceDataEvent(uint64 server, anyID id, short* samp
 }
 
 void ts3plugin_onEditPostProcessVoiceDataEvent(uint64 server, anyID id, short* samples, int sampleCount, int channels, const unsigned int* channelSpeakerArray, unsigned int* channelFillMask) {
+    if (!servesTab(server)) return;
     //CEngine::getInstance()->getSoundEngine()->onEditPostProcessVoiceDataEvent((acre::id_t)id, samples, sampleCount, channels, channelSpeakerArray, channelFillMask);
     //memset(samples, 0x00, (sampleCount*channels)*sizeof(short) );
     //*channelFillMask = (1<<channels)-1;
 }
 
 void ts3plugin_onEditMixedPlaybackVoiceDataEvent(uint64 serverConnectionHandlerID, short* samples, int sampleCount, int channels, const unsigned int* channelSpeakerArray, unsigned int* channelFillMask) {
+    if (!servesTab(serverConnectionHandlerID)) return;
     //LOG("ENTER: ts3plugin_onEditMixedPlaybackVoiceDataEvent: sampleCount=%d,channels=%d,channelFillMask=%08x", sampleCount,channels,*channelFillMask);
     //for (int x = 0; x < channels; x++) {
     //    LOG("\tchannelSpeakerArray[%d]=%08x", x, channelSpeakerArray[x]);
@@ -128,5 +131,6 @@ void ts3plugin_onEditMixedPlaybackVoiceDataEvent(uint64 serverConnectionHandlerI
 }
 
 void ts3plugin_onEditCapturedVoiceDataEvent(uint64 server, short* samples, int sampleCount, int channels, int* edited) {
+    if (!servesTab(server)) return;
     CEngine::getInstance()->getSoundEngine()->onEditCapturedVoiceDataEvent(samples, sampleCount, channels, edited);
 }

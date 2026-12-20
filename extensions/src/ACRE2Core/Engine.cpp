@@ -149,11 +149,6 @@ acre::Result CEngine::stop() {
     LOG("Engine Shutting Down");
     this->setState(acre::State::stopping);
 
-    if (this->getClient()) {
-        this->getClient()->enableMicrophone(true);        // unmute local microphone on stopping
-        this->getClient()->unMuteAll();
-    }
-
     if (this->getRpcEngine()) {
         this->getRpcEngine()->stopWorker();
     }
@@ -162,8 +157,23 @@ acre::Result CEngine::stop() {
         this->getGameServer()->shutdown();
     }
 
+    if (this->getClient()) {
+        this->getClient()->releaseGameInput();
+        this->getClient()->unMuteAll();
+    }
+
     if (this->getExternalServer()) {
         this->getExternalServer()->shutdown();
+    }
+
+    // A replacement server can assign the same client IDs to unrelated speakers.
+    if (this->getSoundEngine()) {
+        auto *mixer = this->getSoundEngine()->getSoundMixer();
+        decltype(speakingList) retired;
+        mixer->lock();
+        retired.swap(speakingList);
+        mixer->unlock();
+        for (const auto &entry : retired) delete entry.second;
     }
 
     // The game pipe and the RPC worker are stopped: release the radio background capture (thread and handles)

@@ -8,6 +8,7 @@
 #include "helpers.h"
 
 #include "TsFunctions.h"
+#include <atomic>
 
 // Test builds can set ACRE_PIPE_SUFFIX so they never meet a real game or TeamSpeak instance.
 #ifndef ACRE_PIPE_SUFFIX
@@ -97,7 +98,11 @@ void ts3plugin_currentServerConnectionChanged(uint64 serverConnectionHandlerID) 
 
 // The server tab TRE was started on (0 = not started). Other tabs connecting, failing to connect or being closed
 // must not stop TRE: that closed the game pipe for good while the player's own tab stayed on its server.
-static uint64 servingTab = 0;
+static std::atomic<uint64> servingTab{0};
+
+uint64 treServer() {
+    return servingTab.load();
+}
 
 static bool tabConnected(const uint64 tab) {
     int status = STATUS_DISCONNECTED;
@@ -107,28 +112,19 @@ static bool tabConnected(const uint64 tab) {
 
 void ts3plugin_onConnectStatusChangeEvent(uint64 id, int status, unsigned int err) {
 
-    if ((status == STATUS_DISCONNECTED) && (servingTab != 0) && (id != servingTab)) {
-        LOG("Server tab %llu disconnected, TRE stays on tab %llu", static_cast<unsigned long long>(id),
-            static_cast<unsigned long long>(servingTab));
-        return;
-    }
-
     if (status == STATUS_CONNECTION_ESTABLISHED) {
-
-
-        //
-        // set ID on every new connection
-        acre::id_t clientId = 0;
-        ts3Functions.getClientID(ts3Functions.getCurrentServerConnectionHandlerID(), (anyID *)&clientId);
-        CEngine::getInstance()->getSelf()->setId(clientId);
-
-        // subscribe to all channels to receive event
-        ts3Functions.requestChannelSubscribeAll(ts3Functions.getCurrentServerConnectionHandlerID(), NULL);
-        if (CEngine::getInstance()->getClient()->getState() != acre::State::running) {
-            CEngine::getInstance()->getClient()->start(static_cast<acre::id_t>(id));
-            servingTab = id;
+        anyID clientId = 0;
+        if (id == 0 || treServer() != 0 || ts3Functions.getClientID(id, &clientId) != ERROR_ok || !clientId) {
+            return;
         }
-    } else if (status == STATUS_DISCONNECTED) {
+        uint64 expected = 0;
+        if (!servingTab.compare_exchange_strong(expected, id)) {
+            return;
+        }
+        CEngine::getInstance()->getSelf()->setId(clientId);
+        ts3Functions.requestChannelSubscribeAll(id, nullptr);
+        CEngine::getInstance()->getClient()->start(static_cast<acre::id_t>(id));
+    } else if (status == STATUS_DISCONNECTED && servesTab(id)) {
         if (CEngine::getInstance()->getClient()->getState() != acre::State::stopped  && CEngine::getInstance()->getClient()->getState() != acre::State::stopping) {
             CEngine::getInstance()->getClient()->stop();
         }

@@ -29,33 +29,43 @@ extern TS3Functions ts3Functions;
 
 acre::Result CTS3Client::initialize(void) {
     setPreviousTSChannel(INVALID_TS3_CHANNEL);
+    setInputActive(false);
+    setState(acre::State::stopped);
     return acre::Result::ok;
 }
 
 acre::Result CTS3Client::setMuted(const acre::id_t id_, const bool muted_) {
-    anyID clientArray[2];
-
-    clientArray[0] = static_cast<anyID>(id_);
-    clientArray[1] = 0x0000;
-
-    TRACE("MUTE: %d, %d", id_, muted_);
-
+    std::lock_guard<std::mutex> lock(m_muteMutex);
+    const anyID id = static_cast<anyID>(id_);
+    if (!id || id != id_) return acre::Result::error;
+    const anyID clients[] = {id, 0};
+    const uint64 tab = treServer();
     if (muted_) {
-        ts3Functions.requestMuteClients(ts3Functions.getCurrentServerConnectionHandlerID(), clientArray, NULL);
-    } else {
-        ts3Functions.requestUnmuteClients(ts3Functions.getCurrentServerConnectionHandlerID(), clientArray, NULL);
+        if (!CEngine::getInstance()->getGameServer()->getConnected()) return acre::Result::error;
+        int alreadyMuted = 0;
+        if (ts3Functions.getClientVariableAsInt(tab, id, CLIENT_IS_MUTED, &alreadyMuted) != ERROR_ok)
+            return acre::Result::error;
+        // Never take ownership of an existing TeamSpeak mute.
+        if (alreadyMuted) return acre::Result::ok;
+        if (ts3Functions.requestMuteClients(tab, clients, nullptr) != ERROR_ok) return acre::Result::error;
+        m_gameMutes.insert(id);
+    } else if (m_gameMutes.count(id)) {
+        if (ts3Functions.requestUnmuteClients(tab, clients, nullptr) != ERROR_ok) return acre::Result::error;
+        m_gameMutes.erase(id);
     }
     return acre::Result::ok;
 }
 
 acre::Result CTS3Client::setMuted(std::list<acre::id_t> idList_, bool muted_) {
-
+    for (const auto id : idList_) {
+        if (setMuted(id, muted_) != acre::Result::ok) return acre::Result::error;
+    }
     return acre::Result::ok;
 }
 
 acre::Result CTS3Client::getMuted(acre::id_t id_) {
-
-    return acre::Result::ok;
+    std::lock_guard<std::mutex> lock(m_muteMutex);
+    return m_gameMutes.count(static_cast<anyID>(id_)) ? acre::Result::ok : acre::Result::error;
 }
 
 acre::Result CTS3Client::stop() {
@@ -72,7 +82,7 @@ acre::Result CTS3Client::stop() {
 }
 
 acre::Result CTS3Client::start(const acre::id_t id_) {
-    CEngine::getInstance()->start(id_);
+    setPreviousTSChannel(INVALID_TS3_CHANNEL);
     this->setInputActive(false);
     this->setDirectFirst(false);
     this->setMainPTTDown(false);
@@ -82,6 +92,13 @@ acre::Result CTS3Client::start(const acre::id_t id_) {
     this->setZeusPTTDown(false);
     this->setHitTSSpeakingEvent(false);
     this->setOnRadio(false);
+    this->setTsSpeakingState(STATUS_NOT_TALKING);
+    m_mutedInput = false;
+    {
+        std::lock_guard<std::mutex> lock(m_muteMutex);
+        m_gameMutes.clear();
+    }
+    CEngine::getInstance()->start(id_);
     this->setState(acre::State::running);
     this->setIsX3DInitialized(false);
 
@@ -125,8 +142,8 @@ acre::Result CTS3Client::exPersistVersion( void ) {
 acre::Result CTS3Client::setClientMetadata(const char *const data) {
     char* clientInfo{nullptr};
     anyID myID;
-    ts3Functions.getClientID(ts3Functions.getCurrentServerConnectionHandlerID(), &myID);
-    if (Ts3ErrorType::ERROR_ok == ts3Functions.getClientVariableAsString(ts3Functions.getCurrentServerConnectionHandlerID(), myID, CLIENT_META_DATA, &clientInfo)) {
+    if (ts3Functions.getClientID(treServer(), &myID) != ERROR_ok) return acre::Result::error;
+    if (Ts3ErrorType::ERROR_ok == ts3Functions.getClientVariableAsString(treServer(), myID, CLIENT_META_DATA, &clientInfo)) {
         std::string to_set;
         std::string_view sharedMsg = clientInfo;
         const size_t start_pos = sharedMsg.find(START_DATA);
@@ -138,10 +155,10 @@ acre::Result CTS3Client::setClientMetadata(const char *const data) {
             const std::string after = (std::string)sharedMsg.substr(end_pos + strlen(END_DATA), std::string::npos);
             to_set = before + START_DATA + data + END_DATA + after;
         }
-        ts3Functions.setClientSelfVariableAsString(ts3Functions.getCurrentServerConnectionHandlerID(), CLIENT_META_DATA, to_set.c_str());
+        ts3Functions.setClientSelfVariableAsString(treServer(), CLIENT_META_DATA, to_set.c_str());
     }
     ts3Functions.freeMemory(clientInfo);
-    ts3Functions.flushClientSelfUpdates(ts3Functions.getCurrentServerConnectionHandlerID(), NULL);
+    ts3Functions.flushClientSelfUpdates(treServer(), NULL);
     return acre::Result::ok;
 }
 
@@ -154,7 +171,7 @@ bool CTS3Client::radioBackgroundAllowed(std::string *reason) {
         }
         return false;
     };
-    const uint64 server = ts3Functions.getCurrentServerConnectionHandlerID();
+    const uint64 server = treServer();
     anyID myId = 0;
     uint64 channel = 0;
     if (ts3Functions.getClientID(server, &myId) != ERROR_ok || ts3Functions.getChannelOfClient(server, myId, &channel) != ERROR_ok) {
@@ -204,7 +221,7 @@ bool CTS3Client::radioBackgroundAllowed(std::string *reason) {
 bool CTS3Client::getVAD() {
     char *data;
     bool returnValue = false;
-    uint32_t res = ts3Functions.getPreProcessorConfigValue(ts3Functions.getCurrentServerConnectionHandlerID(), "vad", &data);
+    uint32_t res = ts3Functions.getPreProcessorConfigValue(treServer(), "vad", &data);
     if (!res) {
         if (!strcmp(data, "true")) {
             returnValue = true;
@@ -220,6 +237,8 @@ acre::Result CTS3Client::localStartSpeaking(const acre::Speaking speakingType_) 
 }
 
 acre::Result CTS3Client::localStartSpeaking(const acre::Speaking speakingType_, std::string radioId_) {
+    std::lock_guard<std::recursive_mutex> lock(m_inputMutex);
+    if (!CEngine::getInstance()->getGameServer()->getConnected()) return acre::Result::error;
     bool stopDirectSpeaking = false;
 
     /* Open or close the microphone. If the microphone is still active, stop direct speaking before
@@ -260,6 +279,7 @@ acre::Result CTS3Client::localStartSpeaking(const acre::Speaking speakingType_, 
 }
 
 acre::Result CTS3Client::localStopSpeaking(const acre::Speaking speakingType_) {
+    std::lock_guard<std::recursive_mutex> lock(m_inputMutex);
     bool resendDirectSpeaking = false;
     switch (speakingType_) {
         case acre::Speaking::direct:
@@ -327,62 +347,40 @@ acre::Result CTS3Client::localStopSpeaking(const acre::Speaking speakingType_) {
 }
 
 acre::Result CTS3Client::enableMicrophone(const bool status_) {
-    bool currentStatus = this->getInputStatus();
-
-    if (currentStatus != status_) {
-        uint32_t res = 0u;
-        if (status_) {
-            res = ts3Functions.setClientSelfVariableAsInt(ts3Functions.getCurrentServerConnectionHandlerID(), CLIENT_INPUT_MUTED, MUTEINPUT_NONE);
-            if (res != ERROR_ok) {
-                char* errorMsg;
-                if (ts3Functions.getErrorMessage(res, &errorMsg) == ERROR_ok) {
-                    LOG("Error toggling microphone enabled: %s\n", errorMsg);
-                    ts3Functions.freeMemory(errorMsg);
-                }
-                return acre::Result::ok;
-            }
-        } else {
-            res = ts3Functions.setClientSelfVariableAsInt(ts3Functions.getCurrentServerConnectionHandlerID(), CLIENT_INPUT_MUTED, MUTEINPUT_MUTED);
-            if (res != ERROR_ok) {
-                char* errorMsg;
-                if (ts3Functions.getErrorMessage(res, &errorMsg) == ERROR_ok) {
-                    LOG("Error, failed to disable microphone input: %s\n", errorMsg);
-                    ts3Functions.freeMemory(errorMsg);
-                }
-                return acre::Result::ok;
-            }
-        }
-        res = ts3Functions.flushClientSelfUpdates(ts3Functions.getCurrentServerConnectionHandlerID(), NULL);
-        if (!((res == ERROR_ok) || (res == ERROR_ok_no_update))) {
-            char* errorMsg;
-            if (ts3Functions.getErrorMessage(res, &errorMsg) == ERROR_ok) {
-                LOG("STOP TALKING: Error flushing after toggling microphone muted: %s\n", errorMsg);
-                ts3Functions.freeMemory(errorMsg);
-            }
-            return acre::Result::error;
-        }
+    std::lock_guard<std::recursive_mutex> lock(m_inputMutex);
+    if (status_ && !m_mutedInput) return acre::Result::ok;
+    if (!status_ && !CEngine::getInstance()->getGameServer()->getConnected()) return acre::Result::error;
+    const uint64 tab = treServer();
+    int current = 0;
+    if (ts3Functions.getClientSelfVariableAsInt(tab, CLIENT_INPUT_MUTED, &current) != ERROR_ok)
+        return acre::Result::error;
+    const int desired = status_ ? MUTEINPUT_NONE : MUTEINPUT_MUTED;
+    if (current == desired) {
+        if (status_) m_mutedInput = false;
+        return acre::Result::ok;
     }
+    if (ts3Functions.setClientSelfVariableAsInt(tab, CLIENT_INPUT_MUTED, desired) != ERROR_ok)
+        return acre::Result::error;
+    if (!status_) m_mutedInput = true;
+    const auto result = ts3Functions.flushClientSelfUpdates(tab, nullptr);
+    if (result != ERROR_ok && result != ERROR_ok_no_update) return acre::Result::error;
+    m_mutedInput = !status_;
     return acre::Result::ok;
 }
 
-bool CTS3Client::getInputStatus() {
-    bool status = false;
-    int32_t ret = 0u;
-    uint32_t res = ts3Functions.getClientSelfVariableAsInt(ts3Functions.getCurrentServerConnectionHandlerID(), CLIENT_INPUT_MUTED, &ret);
-    if (res != ERROR_ok) {
-        char* errorMsg;
-        if (ts3Functions.getErrorMessage(res, &errorMsg) == ERROR_ok) {
-            LOG("Error querying microphone input status: %s\n", errorMsg);
-            ts3Functions.freeMemory(errorMsg);
-        }
-        return false;
-    }
-
-    if (ret == MUTEINPUT_NONE) {
-        status = true;
-    }
-
-    return status;
+void CTS3Client::releaseGameInput() {
+    std::lock_guard<std::recursive_mutex> lock(m_inputMutex);
+    if (getInputActive()) microphoneOpen(false);
+    setRadioPTTDown(false);
+    setIntercomPTTDown(false);
+    setGodPTTDown(false);
+    setZeusPTTDown(false);
+    setMainPTTDown(false);
+    setDirectFirst(false);
+    setOnRadio(false);
+    setTsSpeakingState(STATUS_NOT_TALKING);
+    if (CEngine::getInstance()->getSelf()->getSpeaking()) CEngine::getInstance()->localStopSpeaking();
+    enableMicrophone(true);
 }
 
 acre::Result CTS3Client::playSound(std::string path_, acre::vec3_fp32_t position_, const float32_t volume_, const int32_t looping_) {
@@ -393,7 +391,7 @@ acre::Result CTS3Client::playSound(std::string path_, acre::vec3_fp32_t position
 
     char soundpackDb[32];
     uint32_t ret = 0u;
-    uint32_t res = ts3Functions.getClientSelfVariableAsInt(ts3Functions.getCurrentServerConnectionHandlerID(), CLIENT_OUTPUT_MUTED, (int32_t *) &ret);
+    uint32_t res = ts3Functions.getClientSelfVariableAsInt(treServer(), CLIENT_OUTPUT_MUTED, (int32_t *) &ret);
     if (res != ERROR_ok) {
         char* errorMsg;
         if (ts3Functions.getErrorMessage(res, &errorMsg) == ERROR_ok) {
@@ -410,7 +408,7 @@ acre::Result CTS3Client::playSound(std::string path_, acre::vec3_fp32_t position
     // create a volume ranged from -40 to 0dB change
     _snprintf_s(soundpackDb, 32, "%f", (-40.0f + (40.0f * volume_) ) );
     // change the soundpack volume for this squawks volume
-    ts3Functions.setPlaybackConfigValue(ts3Functions.getCurrentServerConnectionHandlerID(),
+    ts3Functions.setPlaybackConfigValue(treServer(),
         "volume_factor_wave",
         soundpackDb);
 
@@ -418,11 +416,11 @@ acre::Result CTS3Client::playSound(std::string path_, acre::vec3_fp32_t position
 
     TRACE("HIT [%f,%f,%f]", vector.x, vector.z, vector.y);
     uint64_t playHandle;
-    ret = ts3Functions.playWaveFileHandle(ts3Functions.getCurrentServerConnectionHandlerID(),
+    ret = ts3Functions.playWaveFileHandle(treServer(),
         path_.c_str(),
         looping_,
         &playHandle);
-    ret = ts3Functions.set3DWaveAttributes(ts3Functions.getCurrentServerConnectionHandlerID(),
+    ret = ts3Functions.set3DWaveAttributes(treServer(),
         playHandle,
         &vector);
     return acre::Result::ok;
@@ -432,7 +430,7 @@ std::string CTS3Client::getUniqueId( ) {
     char *uniqueId;
     std::string serverUniqueId = "";
 
-    uint32_t res = ts3Functions.getServerVariableAsString(ts3Functions.getCurrentServerConnectionHandlerID(), VIRTUALSERVER_UNIQUE_IDENTIFIER, &uniqueId);
+    uint32_t res = ts3Functions.getServerVariableAsString(treServer(), VIRTUALSERVER_UNIQUE_IDENTIFIER, &uniqueId);
     if (res == ERROR_ok) {
         serverUniqueId = std::string(uniqueId);
         if (uniqueId) {
@@ -446,7 +444,7 @@ std::string CTS3Client::getServerName(void) {
     char *serverName;
     std::string serverNameString = "";
 
-    uint32_t res = ts3Functions.getServerVariableAsString(ts3Functions.getCurrentServerConnectionHandlerID(), VIRTUALSERVER_NAME, &serverName);
+    uint32_t res = ts3Functions.getServerVariableAsString(treServer(), VIRTUALSERVER_NAME, &serverName);
     if (res == ERROR_ok) {
         serverNameString = std::string(serverName);
         if (serverName) {
@@ -463,9 +461,9 @@ std::string CTS3Client::getChannelName(void) {
     std::string channelNameString = "";
     char *channelName;
 
-    if (ts3Functions.getClientID(ts3Functions.getCurrentServerConnectionHandlerID(), &clientId) == ERROR_ok) {
-        if (ts3Functions.getChannelOfClient(ts3Functions.getCurrentServerConnectionHandlerID(), clientId, &currentChannelId) == ERROR_ok ) {
-            if (ts3Functions.getChannelVariableAsString(ts3Functions.getCurrentServerConnectionHandlerID(), currentChannelId, CHANNEL_NAME, &channelName) == ERROR_ok) {
+    if (ts3Functions.getClientID(treServer(), &clientId) == ERROR_ok) {
+        if (ts3Functions.getChannelOfClient(treServer(), clientId, &currentChannelId) == ERROR_ok ) {
+            if (ts3Functions.getChannelVariableAsString(treServer(), currentChannelId, CHANNEL_NAME, &channelName) == ERROR_ok) {
                 if (channelName){
                     channelNameString = std::string(channelName);
                     ts3Functions.freeMemory(channelName);
@@ -483,9 +481,9 @@ std::string CTS3Client::getChannelUniqueID(void) {
     std::string channelNameString = "";
     char *channelName;
 
-    if (ts3Functions.getClientID(ts3Functions.getCurrentServerConnectionHandlerID(), &clientId) == ERROR_ok) {
-        if (ts3Functions.getChannelOfClient(ts3Functions.getCurrentServerConnectionHandlerID(), clientId, &currentChannelId) == ERROR_ok ) {
-            if (ts3Functions.getChannelVariableAsString(ts3Functions.getCurrentServerConnectionHandlerID(), currentChannelId, CHANNEL_UNIQUE_IDENTIFIER, &channelName) == ERROR_ok) {
+    if (ts3Functions.getClientID(treServer(), &clientId) == ERROR_ok) {
+        if (ts3Functions.getChannelOfClient(treServer(), clientId, &currentChannelId) == ERROR_ok ) {
+            if (ts3Functions.getChannelVariableAsString(treServer(), currentChannelId, CHANNEL_UNIQUE_IDENTIFIER, &channelName) == ERROR_ok) {
                 if (channelName){
                     channelNameString = std::string(channelName);
                     ts3Functions.freeMemory(channelName);
@@ -531,15 +529,11 @@ std::string CTS3Client::getTempFilePath( void ) {
 }
 
 acre::Result CTS3Client::microphoneOpen(bool status_) {
-    int32_t micStatus = INPUT_DEACTIVATED;
-    if (status_) {
-        micStatus = INPUT_ACTIVE;
-        this->setInputActive(true);
-    } else {
-        this->setInputActive(false);
-    }
-
-    uint32_t res = ts3Functions.setClientSelfVariableAsInt(ts3Functions.getCurrentServerConnectionHandlerID(), CLIENT_INPUT_DEACTIVATED, micStatus);
+    std::lock_guard<std::recursive_mutex> lock(m_inputMutex);
+    if (status_ && !CEngine::getInstance()->getGameServer()->getConnected()) return acre::Result::error;
+    if (!status_ && !getInputActive()) return acre::Result::ok;
+    const int micStatus = status_ ? INPUT_ACTIVE : INPUT_DEACTIVATED;
+    uint32_t res = ts3Functions.setClientSelfVariableAsInt(treServer(), CLIENT_INPUT_DEACTIVATED, micStatus);
     if (res != ERROR_ok) {
         char* errorMsg;
         if (ts3Functions.getErrorMessage(res, &errorMsg) == ERROR_ok) {
@@ -549,7 +543,8 @@ acre::Result CTS3Client::microphoneOpen(bool status_) {
         return acre::Result::error;
     }
 
-    res = ts3Functions.flushClientSelfUpdates(ts3Functions.getCurrentServerConnectionHandlerID(), NULL);
+    if (status_) setInputActive(true);
+    res = ts3Functions.flushClientSelfUpdates(treServer(), NULL);
     if (!(res == ERROR_ok || res == ERROR_ok_no_update)) {
         char* errorMsg;
         if (ts3Functions.getErrorMessage(res, &errorMsg) == ERROR_ok) {
@@ -558,58 +553,24 @@ acre::Result CTS3Client::microphoneOpen(bool status_) {
         }
         return acre::Result::error;
     }
+    setInputActive(status_);
     return acre::Result::ok;
 }
 
+void CTS3Client::forgetClient(anyID id) {
+    // TeamSpeak may reuse this numeric ID for a different client.
+    std::lock_guard<std::mutex> lock(m_muteMutex);
+    m_gameMutes.erase(id);
+}
+
 acre::Result CTS3Client::unMuteAll( void ) {
-    anyID clientId;
-    anyID *clientList;
-
-    uint32_t total_retries = 0;
-    uint32_t total_intentional_runs = 0;
-
-    //for (total_intentional_runs = 0; total_intentional_runs < 3; total_intentional_runs++) {
-        uint32_t res = ts3Functions.getClientID(ts3Functions.getCurrentServerConnectionHandlerID(), &clientId);
-        if (res == ERROR_ok) {
-
-            res = ERROR_undefined;
-            for (total_retries = 0; (total_retries < 5) && (res != ERROR_ok); total_retries++) {
-                res = ts3Functions.getClientList(ts3Functions.getCurrentServerConnectionHandlerID(), &clientList);
-                if (res == ERROR_ok) {
-                    res = ts3Functions.requestUnmuteClients(ts3Functions.getCurrentServerConnectionHandlerID(), clientList, NULL);
-                    //if (res != ERROR_ok) {
-                    //    Sleep(500 * total_retries);
-                    //}
-                    ts3Functions.freeMemory(clientList);
-                }
-            }
-
-            /*
-            /*    - This was the alternative method originally, but it was hitting the spam threshold */
-            /* Disable this method
-            res = ts3Functions.getClientList(ts3Functions.getCurrentServerConnectionHandlerID(), &clientList);
-            if (res == ERROR_ok) {
-                for (x=0;clientList[x]!=0 && total_retries < 20;x++) {
-                    anyID tempList[2];
-                    uint32_t tries_on_client;
-
-                    tempList[0] = (anyID)clientList[x];
-                    tempList[1] = 0x0000;
-
-                    res = ts3Functions.requestUnmuteClients(ts3Functions.getCurrentServerConnectionHandlerID(), clientList, NULL);
-                    for (tries_on_client = 0; tries_on_client < 5 && total_retries < 20 && res != ERROR_ok; tries_on_client++, total_retries++) {
-                            res = ts3Functions.requestUnmuteClients(ts3Functions.getCurrentServerConnectionHandlerID(), tempList, NULL);
-                            if (res != ERROR_ok) {
-                                Sleep(500 * tries_on_client);
-                            }
-                    }
-                }
-                ts3Functions.freeMemory(clientList);
-            }
-            */
-        }
-    //    Sleep(500);
-    //}
+    std::lock_guard<std::mutex> lock(m_muteMutex);
+    if (m_gameMutes.empty()) return acre::Result::ok;
+    std::vector<anyID> clients(m_gameMutes.begin(), m_gameMutes.end());
+    clients.push_back(0);
+    if (ts3Functions.requestUnmuteClients(treServer(), clients.data(), nullptr) != ERROR_ok)
+        return acre::Result::error;
+    m_gameMutes.clear();
     return acre::Result::ok;
 }
 
@@ -618,9 +579,9 @@ acre::Result CTS3Client::moveToServerTS3Channel() {
         anyID clientId;
         std::vector<std::string> details = getTs3ChannelDetails();
 
-        if (ts3Functions.getClientID(ts3Functions.getCurrentServerConnectionHandlerID(), &clientId) == ERROR_ok) {
+        if (ts3Functions.getClientID(treServer(), &clientId) == ERROR_ok) {
             uint64_t currentChannelId = INVALID_TS3_CHANNEL;
-            if (ts3Functions.getChannelOfClient(ts3Functions.getCurrentServerConnectionHandlerID(), clientId, &currentChannelId) == ERROR_ok && getPreviousTSChannel() == INVALID_TS3_CHANNEL) {
+            if (ts3Functions.getChannelOfClient(treServer(), clientId, &currentChannelId) == ERROR_ok && getPreviousTSChannel() == INVALID_TS3_CHANNEL) {
                 setPreviousTSChannel(currentChannelId);
             }
 
@@ -630,7 +591,7 @@ acre::Result CTS3Client::moveToServerTS3Channel() {
                 if (details.at(1) != "" && details.at(0) != "") {
                     password = details.at(1);
                 }
-                ts3Functions.requestClientMove(ts3Functions.getCurrentServerConnectionHandlerID(), clientId, channelId, password.c_str(), nullptr);
+                ts3Functions.requestClientMove(treServer(), clientId, channelId, password.c_str(), nullptr);
             }
         }
     }
@@ -641,12 +602,12 @@ acre::Result CTS3Client::moveToServerTS3Channel() {
 acre::Result CTS3Client::moveToPreviousTS3Channel() {
     if (!CAcreSettings::getInstance()->getDisableTS3ChannelSwitch()) {
         anyID clientId;
-        if (ts3Functions.getClientID(ts3Functions.getCurrentServerConnectionHandlerID(), &clientId) == ERROR_ok) {
+        if (ts3Functions.getClientID(treServer(), &clientId) == ERROR_ok) {
             uint64_t currentChannelId = INVALID_TS3_CHANNEL;
-            if (ts3Functions.getChannelOfClient(ts3Functions.getCurrentServerConnectionHandlerID(), clientId, &currentChannelId) == ERROR_ok) {
+            if (ts3Functions.getChannelOfClient(treServer(), clientId, &currentChannelId) == ERROR_ok) {
                 const uint64_t channelId = getPreviousTSChannel();
                 if (channelId != INVALID_TS3_CHANNEL && channelId != currentChannelId) {
-                    ts3Functions.requestClientMove(ts3Functions.getCurrentServerConnectionHandlerID(), clientId, channelId, "", nullptr);
+                    ts3Functions.requestClientMove(treServer(), clientId, channelId, "", nullptr);
                 }
             }
         }
@@ -657,7 +618,7 @@ acre::Result CTS3Client::moveToPreviousTS3Channel() {
 
 uint64_t CTS3Client::findChannelByNames(std::vector<std::string> details_) {
     uint64_t *channelList;
-    if (ts3Functions.getChannelList(ts3Functions.getCurrentServerConnectionHandlerID(), &channelList) == ERROR_ok) {
+    if (ts3Functions.getChannelList(treServer(), &channelList) == ERROR_ok) {
         uint64_t channelId = INVALID_TS3_CHANNEL;
         uint64_t defaultChannelId = INVALID_TS3_CHANNEL;
         std::map<uint64, std::string> channelMap;
@@ -669,7 +630,7 @@ uint64_t CTS3Client::findChannelByNames(std::vector<std::string> details_) {
             channelId = *channelList;
             channelList++;
             char* channelName;
-            if (ts3Functions.getChannelVariableAsString(ts3Functions.getCurrentServerConnectionHandlerID(), channelId, CHANNEL_NAME, &channelName) == ERROR_ok) {
+            if (ts3Functions.getChannelVariableAsString(treServer(), channelId, CHANNEL_NAME, &channelName) == ERROR_ok) {
                 std::string channelNameString = std::string(channelName);
                 if (channelNameString.find(DEFAULT_TS3_CHANNEL) != -1 || (details_.at(0) != "" && channelNameString == name)) {
                     if (channelNameString == DEFAULT_TS3_CHANNEL) {
