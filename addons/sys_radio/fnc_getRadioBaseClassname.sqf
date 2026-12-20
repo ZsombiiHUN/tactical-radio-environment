@@ -4,10 +4,10 @@
  * Returns the base classname for a given radio classname.
  *
  * Arguments:
- * 0: Classname <STRING>
+ * 0: Classname, "" for no radio <STRING>
  *
  * Return Value:
- * Base classname <STRING>
+ * Base classname, "" for no radio <STRING>
  *
  * Example:
  * ["acre_prc152_id_1"] call tre_sys_radio_fnc_getRadioBaseClassname
@@ -16,6 +16,9 @@
  */
 
 params ["_radio"];
+
+// No radio (ACRE_ACTIVE_RADIO is "" without one): an empty name is a reserved variable for the cache
+if (_radio == "") exitWith {""};
 
 if (HASH_HASKEY(GVAR(radioBaseClassCache),_radio)) exitWith {
     HASH_GET(GVAR(radioBaseClassCache),_radio);
