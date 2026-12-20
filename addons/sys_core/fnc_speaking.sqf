@@ -20,6 +20,15 @@ if (time == 0) exitWith {};
 // Call update self
 [] call FUNC(updateSelf);
 
+// Follow the keyed receiver even when the player changes radio focus during PTT.
+if (GVAR(pttKeyDown) && {ACRE_BROADCASTING_RADIOID != ""}) then {
+    private _ear = [ACRE_BROADCASTING_RADIOID, "getSpatial"] call EFUNC(sys_data,dataEvent);
+    if (!isNil "_ear" && {_ear != GVAR(monitorEar)}) then {
+        GVAR(monitorEar) = _ear;
+        ["setSetting", ["monitorEar", _ear]] call EFUNC(sys_rpc,callRemoteProcedure);
+    };
+};
+
 private _radioParamsSorted = [[],[]];
 
 #ifdef ENABLE_PERFORMANCE_COUNTERS
@@ -330,8 +339,10 @@ if (!_showNames && {isNull _ctrl}) exitWith {};
 if (_talkers isEqualTo []) then {
     if (!isNull _ctrl) then {ctrlDelete _ctrl};
 } else {
+    private _display = findDisplay 46;
+    if (isNull _display) exitWith {};
     if (isNull _ctrl) then {
-        _ctrl = (findDisplay 46) ctrlCreate ["RscStructuredText", -1];
+        _ctrl = _display ctrlCreate ["RscStructuredText", -1];
         uiNamespace setVariable [QGVAR(talkerControl), _ctrl];
         _ctrl ctrlSetBackgroundColor [0, 0, 0, 0.45];
     };

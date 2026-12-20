@@ -7,9 +7,6 @@ namespace dsp {
 inline float unitLevel(float x) {
     return !(x > 0) ? 0 : (x >= 1 ? 1 : x);
 }
-inline float blendPan(float pan, float binaural, float strength) {
-    return pan * (1 - strength) + binaural * strength;
-}
 // First-order high and low cuts for local microphone monitoring at 48 kHz.
 struct SidetoneFilter {
     float low = 0, high = 0;
