@@ -7,7 +7,9 @@
 #include "IMessage.h"
 #include "IServer.h"
 
-#include <concurrent_queue.h>
+#include <deque>
+#include <mutex>
+#include <memory>
 #include <atomic>
 #include <thread>
 #include <algorithm>
@@ -73,7 +75,10 @@ private:
     void dispatchMessage(std::string &message);
     void clearSendQueue();
 
-    Concurrency::concurrent_queue<IMessage *> m_sendQueue;
+    // A stalled game must not retain an unlimited history of voice events.
+    static constexpr size_t maxPendingMessages = 8192;
+    std::mutex m_sendMutex;
+    std::deque<std::unique_ptr<IMessage>> m_sendQueue;
     std::thread m_readThread;
     std::thread m_sendThread;
     HANDLE m_shutdownEvent;  // manual reset, wakes both threads on shutdown
