@@ -41,12 +41,16 @@ GVAR(waitTime) = diag_tickTime + 3;
             call EFUNC(sys_zeus,handleZeusSpeakPressUp);
         };
     };
-    // Went underwater or got restrained while transmitting: let go of the radio (talking directly still works)
+    // Radio access can be revoked while direct speech is still allowed.
     if (_isMuted == 0 && {GVAR(pttKeyDown)} && {ACRE_ACTIVE_PTTKEY != -2}) then {
         private _blockedReason = [acre_player] call FUNC(radioBlockedReason);
         if (_blockedReason != "") then {
             [] call FUNC(handleMultiPttKeyPressUp);
-            [localize ([ELSTRING(sys_radio,noTransmitRestrained), ELSTRING(sys_radio,noTransmitUnderwater)] select (_blockedReason == "underwater"))] call FUNC(radioHint);
+            if (_blockedReason == "disabled") then {
+                [localize LSTRING(mutedRadio)] call FUNC(radioHint);
+            } else {
+                [localize ([ELSTRING(sys_radio,noTransmitRestrained), ELSTRING(sys_radio,noTransmitUnderwater)] select (_blockedReason == "underwater"))] call FUNC(radioHint);
+            };
         };
     };
     if ((_isMuted != GVAR(oldMute)) || {diag_tickTime > GVAR(waitTime)}) then {

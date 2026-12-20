@@ -303,13 +303,12 @@ if (ACRE_IS_SPECTATOR) then {
         private _volume = GVAR(spectatorVolume);
         if (ACRE_MUTE_SPECTATORS || {
             _voiceManaged && {
-                private _index = GVAR(playerList) findIf {(_x select 0) == _speakingId};
-                _index != -1 && {((GVAR(playerList) select _index) select 1) getVariable ["acre_sys_core_isDisabled", false]}
+                private _speaker = [_speakingId] call FUNC(ts3idToPlayer);
+                !isNull _speaker && {_speaker getVariable ["acre_sys_core_isDisabled", false]}
             }
         }) then {
             _volume = 0;
         };
-        private _params = ["s", _speakingId, 0, _volume];
         ["updateSpeakingData", ["s", _speakingId, 0, _volume]] call EFUNC(sys_rpc,callRemoteProcedure);
     } forEach GVAR(spectatorSpeakers);
 };

@@ -17,7 +17,10 @@
 
 params ["_action"];
 
-if (ACRE_IS_SPECTATOR) exitWith { true };
+// UM may enter spectator mode before the mute monitor releases a held key.
+if (ACRE_IS_SPECTATOR && {
+    !([acre_player getVariable [QGVAR(intercomPTT), false], GVAR(broadcastKey)] select _action)
+}) exitWith { true };
 
 private _vehicle = vehicle acre_player;
 

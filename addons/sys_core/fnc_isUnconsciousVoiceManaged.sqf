@@ -6,7 +6,7 @@
  * its own unconscious mute stands aside, and those variables also mute spectators.
  *
  * Supported:
- * - [UM] ACE Medical Additions (Workshop 3759398218), "Voice while unconscious" (UM_unconVoice_mode) not "Off".
+ * - [UM] ACE Medical Additions (Workshop 3759398218), "Talk only" (1) or "Talk and radio" (2).
  *   The mod writes both variables on every downed player once a second and hands them back to ACE on waking.
  *   The setting is global, so every machine gives the same answer.
  *
@@ -22,4 +22,4 @@
  * Public: No
  */
 
-(missionNamespace getVariable ["UM_unconVoice_mode", 0]) isNotEqualTo 0
+(missionNamespace getVariable ["UM_unconVoice_mode", 0]) in [1, 2]
