@@ -45,6 +45,9 @@ public:
     // What arrived in the band during this transmission (plugin log at its end); audio thread only (player locked),
     // read after the player left speakingList
     tre::dsp::BandMeter backgroundMeter;
+    // The advertised transmission is independent of the listener's current mix.
+    DECLARE_MEMBER(acre::Speaking, TransmissionType);
+    DECLARE_MEMBER(int32_t, TransmissionLanguage);
     DECLARE_MEMBER(acre::Speaking, SpeakingType);
 
     DECLARE_MEMBER(acre::volume_t, Volume);

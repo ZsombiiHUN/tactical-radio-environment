@@ -485,9 +485,14 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
         // Ignore the initial capture fade-in, which also looks like a sudden onset.
         m_bass += (x - m_bass) * kBassStep;
         m_bassPower += (m_bass * m_bass - m_bassPower) * kGameDecision;
+        if (headset) {
+            // Drop even a boost already in progress when switching to a headset.
+            m_blastHold = 0;
+            m_blastMix = 0.0f;
+        }
         if (m_blastWarmup > 0) {
             --m_blastWarmup;
-        } else if (open && onset && m_bassPower > 0.0001f && m_bassPower > 0.4f * m_gameEnvelope) {
+        } else if (!headset && open && onset && m_bassPower > 0.0001f && m_bassPower > 0.4f * m_gameEnvelope) {
             m_blastHold = kBlastHold;
         } else if (m_blastHold > 0) {
             --m_blastHold;
@@ -498,9 +503,9 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
         m_delayedBass += (delayed - m_delayedBass) * kBassStep;
         const float high = delayed - m_delayedBass;
         m_residualBass += (high - m_residualBass) * kBassStep;
-        const float normal = delayed * m_steadyGain * m_headsetGain * m_duckGain;
+        const float attenuation = m_steadyGain * m_headsetGain * m_duckGain;
         const float blast = (high - m_residualBass) * 5.0f * scale;
-        x = normal + m_blastMix * (blast - normal);
+        x = (delayed + m_blastMix * (blast - delayed)) * attenuation;
 
         // Lift the usual -6 dB ceiling to +6 dB for blasts, keeping the absolute limit.
         const float ceiling = (std::min)(BackgroundLeveller::kPeak, limits.peakCeiling * (1.0f + 3.0f * m_blastMix));

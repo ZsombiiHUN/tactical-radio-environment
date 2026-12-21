@@ -27,6 +27,7 @@ RPC_FUNCTION(updateSpeakingData) {
     const std::string speakingType = vMessage->getParameterAsString(0);
     const acre::id_t playerId = static_cast<acre::id_t>(vMessage->getParameterAsInt(1));
     const bool speaksBabbel = vMessage->getParameterAsInt(2) == 1;
+    CEngine::getInstance()->getSoundEngine()->getSoundMixer()->lock();
     if (playerId == CEngine::getInstance()->getSelf()->getId() && speakingType == "r") {
         //speaker = CEngine::getInstance()->getSelf();
     } else {
@@ -40,7 +41,6 @@ RPC_FUNCTION(updateSpeakingData) {
     TRACE("SPEAKING DATA: %s", vMessage->getData());
     bool unmute = false;
 
-    CEngine::getInstance()->getSoundEngine()->getSoundMixer()->lock();
     if (speaker) {
         LOCK(speaker);
         if ((speakingType == "d") || (speakingType == "i") || (speakingType == "z")) {
@@ -56,7 +56,6 @@ RPC_FUNCTION(updateSpeakingData) {
                 }
                 speaker->channels[0]->setMixdownEffectInsert(0, "acre_positional");
                 speaker->channels[0]->getMixdownEffectInsert(0)->setParam("speakingType", static_cast<float32_t>(acre::Speaking::direct));
-                speaker->setSpeakingType(acre::Speaking::direct);
                 if (speakingType == "i") {
                     speaker->channels[0]->setEffectInsert(2, "acre_radio");
                     speaker->channels[0]->getEffectInsert(2)->setParam("disableNoise", true);
@@ -68,13 +67,13 @@ RPC_FUNCTION(updateSpeakingData) {
                     intercom.speaker = tre::dsp::RadioModel::intercom;
                     speaker->channels[0]->getEffectInsert(2)->setParam("signalModel", tre::dsp::packRadioSetup(intercom));
                     speaker->channels[0]->getMixdownEffectInsert(0)->setParam("speakingType", static_cast<float32_t>(acre::Speaking::intercom));
-                    speaker->setSpeakingType(acre::Speaking::intercom);
                 } else {
                     // Walls and objects between talker and listener muffle the voice
                     speaker->channels[0]->setEffectInsert(OCCLUSION_INSERT, "acre_occlusion");
                 }
                 speaker->channels[0]->setEffectInsert(7, "acre_volume");
             }
+            speaker->setSpeakingType(speakingType == "i" ? acre::Speaking::intercom : acre::Speaking::direct);
             if (speaker->channels[0]) {
                 speaker->channels[0]->getEffectInsert(7)->setParam("volume", vMessage->getParameterAsFloat(3));
 
@@ -108,8 +107,16 @@ RPC_FUNCTION(updateSpeakingData) {
             const int32_t maxRadioChannels = static_cast<int32_t>(speaker->channels.size()) - 1;
             const int32_t sentRadios = (static_cast<int32_t>(vMessage->getParameterCount()) - 4) / RADIO_PARAMS;
             const int32_t count = (std::max)(0, (std::min)({vMessage->getParameterAsInt(3), maxRadioChannels, sentRadios}));
-            speaker->setSpeakingType(acre::Speaking::radio);
-            unmute = true;
+            for (int32_t i = count + 1; i <= maxRadioChannels; ++i) {
+                if (speaker->channels[i]) {
+                    CEngine::getInstance()->getSoundEngine()->getSoundMixer()->releaseChannel(speaker->channels[i]);
+                    speaker->channels[i] = nullptr;
+                }
+            }
+            if (count > 0) {
+                speaker->setSpeakingType(acre::Speaking::radio);
+                unmute = true;
+            }
             for (int32_t i = 0; i < count; ++i) {
                 const int32_t channelId = i + 1;
                 const int32_t base = 4 + (i * RADIO_PARAMS);

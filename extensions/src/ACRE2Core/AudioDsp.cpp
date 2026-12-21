@@ -1028,7 +1028,7 @@ void Binaural::updateFilters(const bool snap) {
 }
 
 void Binaural::process(const float *mono, float *left, float *right, const int frames, const HeadVector &direction,
-    const float distance, const float gain, const float cutoff) {
+    const float distance, const float gain, const float cutoff, const float strength, const float *pan) {
     const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     if (frames <= 0 || mono == nullptr || left == nullptr || right == nullptr) {
         return;
@@ -1124,6 +1124,13 @@ void Binaural::process(const float *mono, float *left, float *right, const int f
                 const float gainStep = gainTo[ear] - gainFrom[ear];
                 for (int j = 0; j < count; ++j) {
                     out[ear][j] *= gainFrom[ear] + gainStep * (static_cast<float>(j + 1) / static_cast<float>(count));
+                }
+            }
+            // Mix from the FIR input so both paths share tone and the moving delay of this ear.
+            if (pan && strength < 1.0f) {
+                const float panGain = pan[ear] * (1.0f - strength);
+                for (int j = 0; j < count; ++j) {
+                    out[ear][j] = out[ear][j] * strength + m_line[ear][hrtf::kTaps - 1 + j] * panGain;
                 }
             }
             // Keep the newest kTaps - 1 samples at the front for the next block

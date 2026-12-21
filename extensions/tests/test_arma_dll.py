@@ -238,8 +238,16 @@ ts.wait_connected()
 call_args("send", ["ping:"])
 wait_for(lambda: ts.received == ["ping:"])
 check("reconnect works", (res, code) == ("1", 0) and ts.received == ["ping:"], f"{res} {ts.received}")
-call_args("close")
+# A full callback queue during disconnect must not hold up an explicit close.
+reject_every[0] = 1
+before = callback_calls[0]
 ts.close()
+wait_for(lambda: callback_calls[0] > before)
+start = time.perf_counter()
+call_args("close")
+elapsed = time.perf_counter() - start
+reject_every[0] = 0
+check("close interrupts disconnect retries", callback_calls[0] > before and elapsed < .25, f"{elapsed:.3f}s")
 
 # 9. Legacy interface (old scripts): connect, write, poll read, error codes
 ts = FakeTS()

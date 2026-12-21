@@ -20,6 +20,7 @@
 #include <atomic>
 #include <cctype>
 #include <condition_variable>
+#include <chrono>
 #include <cstdint>
 #include <deque>
 #include <mutex>
@@ -196,6 +197,7 @@ namespace {
             {
                 std::lock_guard<std::mutex> lock(m_mutex);
                 m_stopping = true;
+                m_closing = true;
             }
             SetEvent(m_stopEvent);
             m_outCondition.notify_all();
@@ -226,6 +228,7 @@ namespace {
             {
                 std::lock_guard<std::mutex> lock(m_mutex);
                 m_stopping = true;
+                m_closing = true;
             }
             SetEvent(m_stopEvent);
             m_outCondition.notify_all();
@@ -250,6 +253,7 @@ namespace {
             m_inbox.clear();
             m_connected = false;
             m_failed = false;
+            m_closing = false;
             m_stopping = false;
             ResetEvent(m_stopEvent);
         }
@@ -276,7 +280,10 @@ namespace {
                         if (callback(CALLBACK_NAME, "disconnected", reason.c_str()) >= 0) {
                             break;
                         }
-                        Sleep(5);
+                        std::unique_lock<std::mutex> lock(m_mutex);
+                        if (m_outCondition.wait_for(lock, std::chrono::milliseconds(5), [this] { return m_closing; })) {
+                            break;
+                        }
                     }
                 }
             }
@@ -412,6 +419,7 @@ namespace {
         std::deque<std::string> m_outbox;
         std::deque<std::string> m_inbox;
         std::string m_failReason;
+        bool m_closing = false; // explicit close cancels even a pending failure notification
         bool m_stopping = false;
         bool m_failReported = false;
         std::atomic<bool> m_failed{false};
