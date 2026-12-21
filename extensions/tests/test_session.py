@@ -1,6 +1,8 @@
 """Run with python test_session.py <TRE test build> on Windows."""
+import queue
 import sys
 import tempfile
+import time
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -28,6 +30,37 @@ def check(client):
     client.call("close")
     expect("ptt 1 close")
     expect("unmute 1 2")
+    check_lost_server(client, expect)
+
+
+def check_lost_server(client, expect):
+    # Muted by the game (unconscious) when TeamSpeak loses the server: the mute must not outlive the reconnect.
+    for _ in range(150):
+        if client.call("connect") == 0:
+            break
+        time.sleep(.1)
+    else:
+        raise RuntimeError("game did not reconnect")
+    # The read pipe opens first; repeat like the game does until the plugin takes the mute.
+    deadline = time.monotonic() + 6
+    line = ""
+    while not line.startswith("input "):
+        assert time.monotonic() < deadline, "the game's mute did not arrive"
+        client.send("localMute:1,")
+        try:
+            line = client.lines.get(timeout=.3)
+        except queue.Empty:
+            pass
+    assert line == "input 1 1", line
+
+    def host(cmd):
+        client.proc.stdin.write(cmd + "\n")
+        client.proc.stdin.flush()
+
+    host("lose-server")
+    client.call("close")
+    host("rejoin-server")
+    expect("input 1 0")
 
 
 if __name__ == "__main__":

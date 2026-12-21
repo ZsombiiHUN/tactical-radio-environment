@@ -93,7 +93,13 @@ acre::Result CTS3Client::start(const acre::id_t id_) {
     this->setHitTSSpeakingEvent(false);
     this->setOnRadio(false);
     this->setTsSpeakingState(STATUS_NOT_TALKING);
-    m_mutedInput = false;
+    {
+        std::lock_guard<std::recursive_mutex> lock(m_inputMutex);
+        // A lost connection cannot be told to lift the game's microphone mute (releaseGameInput). Back on the same tab,
+        // lift it now if TeamSpeak kept it; the game mutes again if the player still may not talk.
+        if (m_mutedInputTab != id_) m_mutedInput = false;
+        enableMicrophone(true);
+    }
     {
         std::lock_guard<std::mutex> lock(m_muteMutex);
         m_gameMutes.clear();
@@ -361,7 +367,10 @@ acre::Result CTS3Client::enableMicrophone(const bool status_) {
     }
     if (ts3Functions.setClientSelfVariableAsInt(tab, CLIENT_INPUT_MUTED, desired) != ERROR_ok)
         return acre::Result::error;
-    if (!status_) m_mutedInput = true;
+    if (!status_) {
+        m_mutedInput = true;
+        m_mutedInputTab = tab;
+    }
     const auto result = ts3Functions.flushClientSelfUpdates(tab, nullptr);
     if (result != ERROR_ok && result != ERROR_ok_no_update) return acre::Result::error;
     m_mutedInput = !status_;
