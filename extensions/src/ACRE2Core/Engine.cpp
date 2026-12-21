@@ -167,14 +167,7 @@ acre::Result CEngine::stop() {
     }
 
     // A replacement server can assign the same client IDs to unrelated speakers.
-    if (this->getSoundEngine()) {
-        auto *mixer = this->getSoundEngine()->getSoundMixer();
-        decltype(speakingList) retired;
-        mixer->lock();
-        retired.swap(speakingList);
-        mixer->unlock();
-        for (const auto &entry : retired) delete entry.second;
-    }
+    this->clearRemoteSpeakers();
 
     // The game pipe and the RPC worker are stopped: release the radio background capture (thread and handles)
     if (this->getSoundEngine()) {
@@ -356,6 +349,21 @@ acre::Result CEngine::remoteStartSpeaking(const acre::id_t remoteId, const int32
     );
 
     return acre::Result::ok;
+}
+
+void CEngine::clearRemoteSpeakers() {
+    if (!this->getSoundEngine()) {
+        return;
+    }
+    // Taken out under the mixer lock, deleted after it: the audio thread only reaches players through speakingList
+    CSoundMixer *const mixer = this->getSoundEngine()->getSoundMixer();
+    decltype(speakingList) retired;
+    mixer->lock();
+    retired.swap(speakingList);
+    mixer->unlock();
+    for (const auto &entry : retired) {
+        delete entry.second;
+    }
 }
 
 acre::Result CEngine::remoteStopSpeaking(const acre::id_t remoteId) {
