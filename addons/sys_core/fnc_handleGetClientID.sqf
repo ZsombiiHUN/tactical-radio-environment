@@ -6,7 +6,7 @@
  * Arguments:
  * 0: TS client ID <STRING>
  * 1: Net ID of object for TS client ID <STRING>
- * 2: Optional sound bank capability <STRING>
+ * 2: Optional built-in sound bank, "bank-" and the plugin version <STRING>
  *
  * Return Value:
  * Handled <BOOL>
@@ -31,7 +31,8 @@ if (_playerObject == acre_player) then {
             _resendSpectator = true;
         };
     };
-    GVAR(hasSoundBank) = _soundBank == "bank1";
+    // The built-in sounds match ours only when the plugin was built from the same version.
+    GVAR(hasSoundBank) = _soundBank == "bank-" + QUOTE(VERSION_PLUGIN);
     GVAR(ts3id) = _newTs3Id;
     if (_resendSpectator) then {
         [] call FUNC(spectatorOn)

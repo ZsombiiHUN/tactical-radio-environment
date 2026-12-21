@@ -16,12 +16,15 @@ std::vector<short> decodeWave(const std::vector<char>& bytes) {
 
         if (!memcmp(chunk, "fmt ", 4) && size >= 16) {
             uint16_t format, channels, bits;
-            uint32_t rate;
             memcpy(&format, chunk + 8, 2);
             memcpy(&channels, chunk + 10, 2);
-            memcpy(&rate, chunk + 12, 4);
             memcpy(&bits, chunk + 22, 2);
-            pcm = format == 1 && channels == 1 && rate == 48000 && bits == 16;
+            // WAVE_FORMAT_EXTENSIBLE carries the real format in its sub-format GUID
+            if (format == 0xFFFE && size >= 40) {
+                memcpy(&format, chunk + 32, 2);
+            }
+            // Any sample rate: played at 48 kHz like the old file loader did, so such sounds still work
+            pcm = format == 1 && channels == 1 && bits == 16;
         } else if (!memcmp(chunk, "data", 4) && pcm && size && size % 2 == 0) {
             std::vector<short> samples(size / sizeof(short));
             memcpy(samples.data(), bytes.data() + pos, size);

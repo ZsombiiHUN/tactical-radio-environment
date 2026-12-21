@@ -12,7 +12,8 @@ constexpr size_t maxSounds = 256;
 constexpr size_t maxPending = 8;
 
 std::vector<char> decodeBase64(const std::string& text) {
-    if (text.empty() || text.size() % 4) return {};
+    // Padding is optional, as it was for the old decoder
+    if (text.empty() || text.size() % 4 == 1) return {};
     std::vector<char> bytes;
     bytes.reserve(text.size() / 4 * 3);
     unsigned bits = 0;

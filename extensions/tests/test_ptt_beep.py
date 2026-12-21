@@ -35,7 +35,8 @@ def main():
 
         client.dll.RVExtensionRegisterCallback(callback)
         client.send("getClientID:2:3,123,")
-        assert replies.get(timeout=3).endswith(b",2:3,bank1")
+        bank = re.compile(rb",2:3,bank-\d+\.\d+\.\d+\.\d+$")
+        assert bank.search(replies.get(timeout=3))
 
         def load(sound, parts=chunks):
             for n, data in enumerate(parts, 1):
@@ -46,7 +47,7 @@ def main():
             client.send("ping:", f"playLoadedSound:{sound},0,0,0,0,1,0,1,0,")
             # Wait for the plugin to process the play request before mixing audio.
             client.send("getClientID:2:3,123,")
-            assert replies.get(timeout=3).endswith(b",2:3,bank1"), label
+            assert bank.search(replies.get(timeout=3)), label
             audio = array("h")
             # Each drain mixes 250 ms. Include the tail before playing the next clip.
             for _ in range(frames // 12000 + 1):
@@ -78,6 +79,33 @@ def main():
         client.send("loadSound:CustomBeep,1,4097,AAAA,", "loadSound:CustomBeep,4097,4097,,")
         assert replies.get(timeout=3) == b"handleLoadedSound:CustomBeep,0"
         assert play("invalid replacement", "CustomBeep") == baseline
+
+        # Third-party sounds: any sample rate and unpadded Base64 load like they did with the old loader,
+        # WAVE_FORMAT_EXTENSIBLE is read through its sub-format, stereo is still refused.
+        def encoded(rate, channels=1, extensible=False, pad=True):
+            out = io.BytesIO()
+            with wave.open(out, "wb") as wav:
+                wav.setparams((channels, 2, rate, 0, "NONE", ""))
+                wav.writeframes(array("h", [9000, -9000] * 2000 * channels).tobytes())
+            data = out.getvalue()
+            if extensible:
+                fmt = (b"fmt " + (40).to_bytes(4, "little") + (0xFFFE).to_bytes(2, "little")
+                       + data[22:36] + (22).to_bytes(2, "little") + (16).to_bytes(2, "little")
+                       + (4).to_bytes(4, "little") + b"\x01\x00\x00\x00\x00\x00\x10\x00\x80\x00\x00\xaa\x00\x38\x9b\x71")
+                data = b"RIFF" + (4 + len(fmt) + len(data) - 36).to_bytes(4, "little") + b"WAVE" + fmt + data[36:]
+            text = base64.b64encode(data).decode()
+            if not pad:
+                text = text.rstrip("=")
+                assert len(text) % 4, "the sample must need padding"
+            return [text[i:i + 1000] for i in range(0, len(text), 1000)] + [""]
+
+        for label, parts in [("44.1 kHz", encoded(44100)), ("extensible", encoded(48000, extensible=True)),
+                             ("unpadded", encoded(48000, pad=False))]:
+            load("ThirdParty", parts)
+            assert any(play(label + " third-party sound", "ThirdParty", 4000)), label
+        for n, data in enumerate(stereo := encoded(48000, 2), 1):
+            client.send(f"loadSound:Stereo,{n},{len(stereo)},{data},")
+        assert replies.get(timeout=3) == b"handleLoadedSound:Stereo,0"
 
         stack.close()
         with ExitStack() as second, patch.dict(os.environ, TMP=tmp, TEMP=tmp):
