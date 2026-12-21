@@ -18,17 +18,14 @@
 
 params ["_id","_okN"];
 
-_okN = parseNumber _okN;
-
-private _ok = false;
-
+private _ok = parseNumber _okN == 1;
 TRACE_2("Sound File Loaded",_id,_ok);
-if (_okN == 1) then {
-    _ok = true;
-    GVAR(loadedSounds) pushBack _id;
+if (_ok) then {
+    GVAR(loadedSounds) pushBackUnique _id;
 };
 
 if (HASH_HASKEY(GVAR(callBacks),_id)) then {
     private _func = HASH_GET(GVAR(callBacks),_id);
+    HASH_REM(GVAR(callBacks),_id);
     [_id, _ok] call CALLSTACK_NAMED(_func,_id);
 };

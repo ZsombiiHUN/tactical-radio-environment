@@ -21,12 +21,20 @@ params ["_className",["_returnFunction",nil],["_force",false]];
 
 // If teamspeak is connected.
 if (EGVAR(sys_core,ts3id) != -1) then { 
-    if (!(_className in GVAR(loadedSounds)) && {!_force}) then {
-        private _fileName = getText(configFile >> "CfgAcreSounds" >> _className >> "sound");
+    if (_force || {!(_className in GVAR(loadedSounds))}) then {
+        // Older plugins and sounds supplied or overridden by other addons still need the upload.
+        private _config = configFile >> "CfgAcreSounds" >> _className;
+        if (!_force && {EGVAR(sys_core,hasSoundBank)} && {configSourceAddonList _config isEqualTo [QUOTE(ADDON)]}) exitWith {
+            GVAR(loadedSounds) pushBackUnique _className;
+            if (!isNil "_returnFunction") then {
+                [_className, true] call _returnFunction;
+            };
+        };
+        private _fileName = getText (_config >> "sound");
         if (_fileName != "") then {
             [] call (compile loadFile _fileName);
             if (!isNil "ACRE_B64_FILE") then {
-                TRACE_2("Lounding Sound File",_className,_fileName);
+                TRACE_2("Loading Sound File",_className,_fileName);
                 if (!isNil "_returnFunction") then {
                     HASH_SET(GVAR(callBacks),_className,_returnFunction);
                 };

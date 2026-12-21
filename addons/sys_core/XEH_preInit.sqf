@@ -37,6 +37,7 @@ DGVAR(muting) = [];
 DGVAR(speakers) = [];
 DGVAR(enableDistanceMuting) = true;
 DGVAR(ts3id) = -1;
+DGVAR(hasSoundBank) = false;
 DGVAR(keyedMicRadios) = [];
 DGVAR(previousSortedParams) = [[],[]];
 DGVAR(keyedRadioIds) = HASH_CREATE;
