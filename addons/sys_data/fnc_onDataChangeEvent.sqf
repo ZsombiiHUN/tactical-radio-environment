@@ -18,8 +18,6 @@
 
 TRACE_1("NETWORK DATA EVENT",_this);
 
-EGVAR(sys_core,speaking_cache_valid) = false;
-
 if (ACRE_DATA_SYNCED) then {
     params ["_networkSequence", "_eventId"];
     if !(_eventId in GVAR(pendingNetworkEvents)) then {
@@ -39,6 +37,7 @@ if (ACRE_DATA_SYNCED) then {
             TRACE_1("PARAMS 2",_params);
             _params call FUNC(processRadioEvent);
             TRACE_1("PARAMS 3",_params);
+            [_radioId] call EFUNC(sys_core,radioDataChanged);
             if (isServer) then {
                 private _radio = HASH_GET(GVAR(currentRadioStates),_radioId);
                 if (isNil "_radio") then {
