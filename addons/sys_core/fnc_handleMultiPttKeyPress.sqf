@@ -75,7 +75,8 @@ if (ACRE_ACTIVE_PTTKEY == -2) then {
                 GVAR(pttKeyDown) = true;
 
                 private _ear = [_sendRadio, "getSpatial"] call EFUNC(sys_data,dataEvent);
-                ["startRadioSpeaking", [[_sendRadio] call FUNC(encodeRadioId), if (isNil "_ear") then {0} else {_ear}]] call EFUNC(sys_rpc,callRemoteProcedure);
+                GVAR(monitorEar) = if (isNil "_ear") then {0} else {_ear};
+                ["startRadioSpeaking", [[_sendRadio] call FUNC(encodeRadioId), GVAR(monitorEar)]] call EFUNC(sys_rpc,callRemoteProcedure);
                 [] call FUNC(showBroadCastHint);
             };
         };
