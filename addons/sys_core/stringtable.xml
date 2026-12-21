@@ -802,21 +802,5 @@
         <Key ID="STR_TRE_sys_core_underwaterRadio_displayName">
             <English>Radios do not work underwater</English>
         </Key>
-        <Key ID="STR_TRE_sys_core_unmuteClients_displayName">
-            <English>Unmute Clients</English>
-            <Czech>Zrušit ztlumení diváků</Czech>
-            <French>Démuter les clients</French>
-            <Spanish>Desmutear clientes</Spanish>
-            <Italian>Smuta i Client</Italian>
-            <Polish>Odmutuj klientów</Polish>
-            <Portuguese>Desmutar Clientes</Portuguese>
-            <Russian>Размьютить клиенты</Russian>
-            <German>Stummschaltung der Clients aufheben</German>
-            <Korean>클라이언트 음소거 해제</Korean>
-            <Japanese>クライアントの消音解除</Japanese>
-            <Chinese>客戶端取消禁音</Chinese>
-            <Chinesesimp>客户端取消禁音</Chinesesimp>
-            <Turkish>Diğer Client'ları Susturma</Turkish>
-        </Key>
     </Package>
 </Project>
