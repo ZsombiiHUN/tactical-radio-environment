@@ -302,8 +302,10 @@ acre::Result CEngine::remoteStartSpeaking(const acre::id_t remoteId, const int32
     CSoundMixer *const mixer = this->getSoundEngine()->getSoundMixer();
     mixer->lock();
     auto it = this->speakingList.find(remoteId);
-    if (it != this->speakingList.end()) {
-        //ghetto rig the remote players curveScale updates
+    // Curve and background updates repeat the start RPC. Only reuse the same transmission.
+    if (it != this->speakingList.end() && it->second->getNetId() == netId &&
+        it->second->getCurrentRadioId() == radioId && it->second->getTransmissionType() == speakingType &&
+        it->second->getTransmissionLanguage() == languageId) {
         it->second->setSelectableCurveScale(curveScale);
         const bool hadBand = it->second->getBackgroundBand();
         it->second->setBackgroundBand(backgroundBand);
@@ -313,7 +315,15 @@ acre::Result CEngine::remoteStartSpeaking(const acre::id_t remoteId, const int32
         }
         return acre::Result::ok;
     }
+    if (it != this->speakingList.end()) {
+        // The RPC worker serializes starts and stops. Release the mixer before destroying channels.
+        mixer->unlock();
+        remoteStopSpeaking(remoteId);
+        mixer->lock();
+    }
     CPlayer *remotePlayer = new CPlayer(remoteId);
+    remotePlayer->setTransmissionLanguage(languageId);
+    remotePlayer->setTransmissionType(speakingType);
     remotePlayer->setSpeakingType(speakingType);
     remotePlayer->setSelectableCurveScale(curveScale);
     remotePlayer->setBackgroundBand(backgroundBand);
@@ -363,7 +373,7 @@ acre::Result CEngine::remoteStopSpeaking(const acre::id_t remoteId) {
             "%d,%s,%d,%s,",
             remotePlayer->getId(),
             remotePlayer->getNetId().c_str(),
-            remotePlayer->getSpeakingType(),
+            remotePlayer->getTransmissionType(),
             remotePlayer->getCurrentRadioId().c_str()
             )
         );

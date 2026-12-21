@@ -38,6 +38,7 @@ private _radioParamsSorted = [[],[]];
 #endif
 
 private _sentMicRadios = [];
+private _receiverIds = [];
 private _showNames = GVAR(allowTalkers) && {GVAR(showTalkers)};
 private _talkers = [];
 if (GVAR(keyedMicRadios) isNotEqualTo []) then {
@@ -254,9 +255,11 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
         private _unit = objectFromNetId _x;
         if (!isNull _unit) then {
             _sentMicRadios pushBack _unit;
+            private _tsId = GET_TS3ID(_unit);
+            _receiverIds pushBackUnique _tsId;
             private _params = HASH_GET(_compiledParams,_x);
             private _canUnderstand = [_unit] call FUNC(canUnderstand);
-            private _paramArray = ["r", GET_TS3ID(_unit), !_canUnderstand, count _params];
+            private _paramArray = ["r", _tsId, !_canUnderstand, count _params];
             _paramArray append (flatten _params);
             ["updateSpeakingData", _paramArray] call EFUNC(sys_rpc,callRemoteProcedure);
         };
@@ -268,6 +271,12 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
         END_COUNTER(speaking_loop_with_transmissions);
     #endif
 };
+
+// Send the final empty receiver list even when the transmission loop is skipped.
+{
+    ["updateSpeakingData", ["r", _x, 0, 0]] call EFUNC(sys_rpc,callRemoteProcedure);
+} forEach ((missionNamespace getVariable [QGVAR(previousReceiverIds), []]) - _receiverIds);
+GVAR(previousReceiverIds) = _receiverIds;
 
 #ifdef ENABLE_PERFORMANCE_COUNTERS
     BEGIN_COUNTER(muting);
