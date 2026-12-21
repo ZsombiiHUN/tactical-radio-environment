@@ -32,6 +32,9 @@ public:
 
     acre::Result remoteStartSpeaking(const acre::id_t remoteId, const int32_t languageId, const std::string netId, const acre::Speaking speakingType, const std::string radioId, const acre::volume_t curveScale, const bool backgroundBand = false);
     acre::Result remoteStopSpeaking(const acre::id_t remoteId);
+    // Drops every remote transmission. Used when the game or the server goes away: peer commands are ignored while
+    // the game is disconnected, so their stops would otherwise never arrive.
+    void clearRemoteSpeakers();
     // Radio background: during a transmission with the background band, checks again whether the channel can still
     // take it (someone joined or left, metadata or codec changed) and silences or resumes the game sound.
     void recheckRadioBackground();

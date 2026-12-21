@@ -3,6 +3,8 @@
 #include "IClient.h"
 #include "TsFunctions.h"
 #include <thread>
+#include <mutex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -30,7 +32,8 @@ public:
 
     acre::Result enableMicrophone(const bool status_);
 
-    bool getInputStatus();
+    void releaseGameInput() override;
+    void forgetClient(anyID id);
 
     /*!
     * \brief Handles local player starting speaking.
@@ -109,6 +112,10 @@ public:
     DECLARE_MEMBER(std::vector<std::string>, Ts3ChannelDetails);
     DECLARE_MEMBER(bool, ShouldSwitchTS3Channel)
 protected:
+    std::recursive_mutex m_inputMutex;
+    bool m_mutedInput = false;
+    std::mutex m_muteMutex;
+    std::set<anyID> m_gameMutes;
     std::thread m_versionThreadHandle;
     char *m_vadLevel;
 

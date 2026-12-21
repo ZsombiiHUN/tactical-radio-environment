@@ -403,6 +403,8 @@ acre::Result CNamedPipeServer::readLoop() {
         }
         CEngine::getInstance()->getSoundEngine()->setGameProcess(processId);
         clock_type::time_point nextProcessLookup = clock_type::now() + kProcessLookupRetry;
+        // A peer command that slipped past the disconnect may have left a speaker behind; none can be current yet
+        CEngine::getInstance()->clearRemoteSpeakers();
         this->setConnectedRead(true);
 
         clock_type::time_point lastMessage = clock_type::now();
@@ -484,6 +486,9 @@ acre::Result CNamedPipeServer::readLoop() {
         this->setConnectedRead(false);
         DisconnectNamedPipe(pipe);
 
+        CEngine::getInstance()->getClient()->releaseGameInput();
+        // Peer stops are not accepted while the game is away: forget their transmissions now
+        CEngine::getInstance()->clearRemoteSpeakers();
         //Run channel switch to original channel
         CEngine::getInstance()->getClient()->moveToPreviousTS3Channel();
         CEngine::getInstance()->getSoundEngine()->onClientGameDisconnected();

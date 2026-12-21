@@ -1,5 +1,7 @@
 """Run with python test_speaker_updates.py <TRE test build> on Windows."""
+import ctypes as ct
 import math
+import queue
 import sys
 import tempfile
 import time
@@ -7,7 +9,7 @@ from array import array
 from contextlib import ExitStack
 from pathlib import Path
 
-from test_duplex import Client
+from test_duplex import CALLBACK, Client
 
 
 def check(client):
@@ -40,6 +42,63 @@ def check(client):
     assert level("r,2,0,0,") < 10
 
 
+def check_game_reconnect(client):
+    # A peer's stop that arrives while the game is away must not leave its transmission behind.
+    received = queue.Queue()
+
+    def on_message(name, function, data):
+        received.put((function or b"").decode() + " " + (data or b"").decode())
+        return 50
+
+    client.callback = CALLBACK(on_message)
+    client.dll.RVExtensionRegisterCallback(client.callback)
+
+    def host(cmd):
+        # Not client.run: its keep-alive pings fail while the game is disconnected.
+        client.proc.stdin.write(cmd + "\n")
+        client.proc.stdin.flush()
+        deadline = time.monotonic() + 12
+        while time.monotonic() < deadline:
+            line = client.lines.get(timeout=12)
+            if line == "done " + cmd:
+                return
+            if line.startswith(("error ", "unknown ", "host exited")):
+                raise RuntimeError((cmd, line))
+        raise TimeoutError(cmd)
+
+    def game_saw_start():
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            try:
+                if "remoteStartSpeaking:2," in received.get(timeout=.2):
+                    return True
+            except queue.Empty:
+                client.call("send", '"ping:"')
+        return False
+
+    start = "command ext_remoteStartSpeaking:2,0,2:2,1,ACRE_PRC343_ID_2,1,0,"
+    host(start)
+    assert game_saw_start(), "remote start reaches the game"
+
+    client.call("close")
+    time.sleep(.3)
+    host("command ext_remoteStopSpeaking:2,2:2,")
+    for _ in range(150):
+        if client.call("connect") == 0:
+            break
+        time.sleep(.1)
+    else:
+        raise RuntimeError("game did not reconnect")
+    time.sleep(.3)
+    while not received.empty():
+        received.get()
+
+    host(start)
+    assert game_saw_start(), "the same transmission after a game reconnect reaches the game"
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as root, ExitStack() as stack:
-        check(Client(Path(sys.argv[1]).resolve(), Path(root), 1, stack))
+        client = Client(Path(sys.argv[1]).resolve(), Path(root), 1, stack)
+        check(client)
+        check_game_reconnect(client)
