@@ -97,8 +97,44 @@ def check_game_reconnect(client):
     assert game_saw_start(), "the same transmission after a game reconnect reaches the game"
 
 
+def check_left_talkers(client):
+    # A talker who is gone cannot send a stop: the plugin has to end the transmission in the game.
+    received = queue.Queue()
+
+    def on_message(name, function, data):
+        received.put((function or b"").decode() + " " + (data or b"").decode())
+        return 50
+
+    client.callback = CALLBACK(on_message)
+    client.dll.RVExtensionRegisterCallback(client.callback)
+
+    def game_saw(text, seconds):
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            try:
+                if text in received.get(timeout=.2):
+                    return True
+            except queue.Empty:
+                client.send("ping:")
+        return False
+
+    # 1 is our own client: leaving the channel also leaves the talkers in it behind
+    for event in ("leave 2", "timeout 2", "kick 2", "ban 2", "move 2 8", "move 1 8"):
+        client.run("command ext_remoteStartSpeaking:2,0,2:2,1,ACRE_PRC343_ID_3,1,0,", client)
+        assert game_saw("remoteStartSpeaking:2,", 3), f"start before '{event}' reaches the game"
+        client.run(event, client)
+        assert game_saw("remoteStopSpeaking:2,2:2,", 3), f"'{event}' ends the transmission"
+    # Another client leaving, or the talker staying in our channel, changes nothing
+    client.run("command ext_remoteStartSpeaking:2,0,2:2,1,ACRE_PRC343_ID_3,1,0,", client)
+    assert game_saw("remoteStartSpeaking:2,", 3)
+    for event in ("leave 5", "move 2 7"):
+        client.run(event, client)
+        assert not game_saw("remoteStopSpeaking:", 1), f"'{event}' keeps the transmission"
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as root, ExitStack() as stack:
         client = Client(Path(sys.argv[1]).resolve(), Path(root), 1, stack)
         check(client)
         check_game_reconnect(client)
+        check_left_talkers(client)

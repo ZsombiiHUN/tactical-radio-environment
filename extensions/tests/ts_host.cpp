@@ -10,6 +10,8 @@
 //                                capture hook in real time; what TeamSpeak would send goes to out.raw (16-bit)
 //   playback <client> <in.raw>   in.raw (16-bit mono 48 kHz) as voice of that client through the playback hook
 //   command <text>               a plugin command from the peer's TRE plugin
+//   leave / timeout / kick / ban <client>   that client is gone from the server
+//   move <client> <channel>      that client (or our own) goes from channel 7 to another channel
 //   transmit / receive / drain   file-backed audio for test_duplex.py
 // With --duplex or --second after the channel metadata, report outgoing plugin
 // commands as "relay ...". --second also swaps the local and peer IDs.
@@ -32,6 +34,7 @@
 #include <vector>
 
 #include "teamspeak/public_definitions.h"
+#include "teamspeak/clientlib_publicdefinitions.h"
 #include "plugin_definitions.h"
 #include "ts3_functions.h"
 
@@ -137,6 +140,9 @@ typedef void (*registerPluginID_t)(const char *);
 typedef int (*init_t)();
 typedef void (*shutdown_t)();
 typedef void (*connectStatus_t)(uint64, int, unsigned int);
+typedef void (*move_t)(uint64, anyID, uint64, uint64, int, const char *);
+typedef void (*kick_t)(uint64, anyID, uint64, uint64, int, anyID, const char *, const char *, const char *);
+typedef void (*ban_t)(uint64, anyID, uint64, uint64, int, anyID, const char *, const char *, uint64, const char *);
 typedef void (*captured_t)(uint64, short *, int, int, int *);
 typedef void (*playback_t)(uint64, anyID, short *, int, int);
 typedef void (*mixed_t)(uint64, short *, int, int, const unsigned int *, unsigned int *);
@@ -170,6 +176,7 @@ static void runCommands(HMODULE plugin, const int seconds) {
         }
         char path[MAX_PATH] = {};
         int number = 0;
+        int channel = 0;
         // Fixed filenames in each host's private working directory. Mono microphone,
         // mono transport and stereo listener output, all signed 16-bit PCM at 48 kHz.
         if (text == "second-tab") {
@@ -245,6 +252,18 @@ static void runCommands(HMODULE plugin, const int seconds) {
                 }
                 fclose(in);
             }
+        } else if (sscanf_s(text.c_str(), "leave %d", &number) == 1 || sscanf_s(text.c_str(), "timeout %d", &number) == 1) {
+            auto moved = (move_t) GetProcAddress(plugin, text[0] == 'l' ? "ts3plugin_onClientMoveEvent" : "ts3plugin_onClientMoveTimeoutEvent");
+            moved(1, static_cast<anyID>(number), kChannel, 0, LEAVE_VISIBILITY, "");
+        } else if (sscanf_s(text.c_str(), "kick %d", &number) == 1) {
+            auto kicked = (kick_t) GetProcAddress(plugin, "ts3plugin_onClientKickFromServerEvent");
+            if (kicked != nullptr) kicked(1, static_cast<anyID>(number), kChannel, 0, LEAVE_VISIBILITY, 9, "admin", "uid", "");
+        } else if (sscanf_s(text.c_str(), "ban %d", &number) == 1) {
+            auto banned = (ban_t) GetProcAddress(plugin, "ts3plugin_onClientBanFromServerEvent");
+            if (banned != nullptr) banned(1, static_cast<anyID>(number), kChannel, 0, LEAVE_VISIBILITY, 9, "admin", "uid", 0, "");
+        } else if (sscanf_s(text.c_str(), "move %d %d", &number, &channel) == 2) {
+            auto moved = (move_t) GetProcAddress(plugin, "ts3plugin_onClientMoveEvent");
+            moved(1, static_cast<anyID>(number), kChannel, static_cast<uint64>(channel), RETAIN_VISIBILITY, "");
         } else if (text.compare(0, 8, "command ") == 0) {
             const std::string body = text.substr(8);
             if (commandV23 != nullptr) {
