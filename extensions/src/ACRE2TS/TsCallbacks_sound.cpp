@@ -39,12 +39,16 @@ void ts3plugin_onEditPlaybackVoiceDataEvent(uint64 server, anyID id, short* samp
     if (!CEngine::getInstance()->getGameServer()->getConnected())
         return;
 
-    int gainAtten;
-    ts3Functions.getClientVariableAsInt(server, id, CLIENT_VOLUME_MODIFICATOR, &gainAtten);
+    if (!samples || sampleCount <= 0 || channels <= 0)
+        return;
+
+    int gainAtten = 0;
+    if (ts3Functions.getClientVariableAsInt(server, id, CLIENT_VOLUME_MODIFICATOR, &gainAtten) != ERROR_ok)
+        gainAtten = 0;
 
     float gain = (float)pow(10, (float)gainAtten / 20.0f);
 
-    for (int c = 0; c <= sampleCount - 1; ++c) {
+    for (size_t c = 0; c < static_cast<size_t>(sampleCount) * channels; ++c) {
     
         float result = static_cast<float>(samples[c]) * gain;
         
@@ -114,7 +118,7 @@ void ts3plugin_onEditMixedPlaybackVoiceDataEvent(uint64 serverConnectionHandlerI
 
     float gain = (float)pow(10, (float)gainAtten / 20.0f);
 
-    for (int c = 0; c <= sampleCount - 1; ++c) {
+    for (size_t c = 0; c < static_cast<size_t>(sampleCount) * channels; ++c) {
 
         int32_t result = samples[c] * gain;
 

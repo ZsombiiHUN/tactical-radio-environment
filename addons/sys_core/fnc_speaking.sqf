@@ -20,6 +20,15 @@ if (time == 0) exitWith {};
 // Call update self
 [] call FUNC(updateSelf);
 
+// Follow the keyed receiver even when the player changes radio focus during PTT.
+if (GVAR(pttKeyDown) && {ACRE_BROADCASTING_RADIOID != ""}) then {
+    private _ear = [ACRE_BROADCASTING_RADIOID, "getSpatial"] call EFUNC(sys_data,dataEvent);
+    if (!isNil "_ear" && {_ear != GVAR(monitorEar)}) then {
+        GVAR(monitorEar) = _ear;
+        ["setSetting", ["monitorEar", _ear]] call EFUNC(sys_rpc,callRemoteProcedure);
+    };
+};
+
 private _radioParamsSorted = [[],[]];
 
 #ifdef ENABLE_PERFORMANCE_COUNTERS
@@ -29,6 +38,7 @@ private _radioParamsSorted = [[],[]];
 #endif
 
 private _sentMicRadios = [];
+private _receiverIds = [];
 private _showNames = GVAR(allowTalkers) && {GVAR(showTalkers)};
 private _talkers = [];
 if (GVAR(keyedMicRadios) isNotEqualTo []) then {
@@ -245,9 +255,11 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
         private _unit = objectFromNetId _x;
         if (!isNull _unit) then {
             _sentMicRadios pushBack _unit;
+            private _tsId = GET_TS3ID(_unit);
+            _receiverIds pushBackUnique _tsId;
             private _params = HASH_GET(_compiledParams,_x);
             private _canUnderstand = [_unit] call FUNC(canUnderstand);
-            private _paramArray = ["r", GET_TS3ID(_unit), !_canUnderstand, count _params];
+            private _paramArray = ["r", _tsId, !_canUnderstand, count _params];
             _paramArray append (flatten _params);
             ["updateSpeakingData", _paramArray] call EFUNC(sys_rpc,callRemoteProcedure);
         };
@@ -259,6 +271,12 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
         END_COUNTER(speaking_loop_with_transmissions);
     #endif
 };
+
+// Send the final empty receiver list even when the transmission loop is skipped.
+{
+    ["updateSpeakingData", ["r", _x, 0, 0]] call EFUNC(sys_rpc,callRemoteProcedure);
+} forEach ((missionNamespace getVariable [QGVAR(previousReceiverIds), []]) - _receiverIds);
+GVAR(previousReceiverIds) = _receiverIds;
 
 #ifdef ENABLE_PERFORMANCE_COUNTERS
     BEGIN_COUNTER(muting);
@@ -330,8 +348,10 @@ if (!_showNames && {isNull _ctrl}) exitWith {};
 if (_talkers isEqualTo []) then {
     if (!isNull _ctrl) then {ctrlDelete _ctrl};
 } else {
+    private _display = findDisplay 46;
+    if (isNull _display) exitWith {};
     if (isNull _ctrl) then {
-        _ctrl = (findDisplay 46) ctrlCreate ["RscStructuredText", -1];
+        _ctrl = _display ctrlCreate ["RscStructuredText", -1];
         uiNamespace setVariable [QGVAR(talkerControl), _ctrl];
         _ctrl ctrlSetBackgroundColor [0, 0, 0, 0.45];
     };

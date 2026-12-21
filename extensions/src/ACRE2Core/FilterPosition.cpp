@@ -182,11 +182,12 @@ acre::Result CFilterPosition::process(short* samples, int sampleCount, int chann
         for (int f = 0; f < sampleCount; ++f) {
             mono[f] = static_cast<float>(samples[f * channels]) / 32768.0f; // the mixer copies the mono voice to every channel
         }
-        binaural->process(mono.data(), left.data(), right.data(), sampleCount, cues.head, cues.distance, gain, cutoff);
+        const float pan[2] = { Matrix[0] * killCoef, Matrix[1] * killCoef };
+        binaural->process(mono.data(), left.data(), right.data(), sampleCount, cues.head, cues.distance, gain, cutoff, strength, pan);
         // A loud voice right next to one ear can go over full scale: soft limit instead of clipping.
         for (int f = 0; f < sampleCount; ++f) {
-            samples[f * 2] = tre::dsp::toShort(tre::dsp::blendPan(mono[f] * 32768.0f * Matrix[0] * killCoef, tre::dsp::safetyClip(left[f]) * 32767.0f, strength));
-            samples[f * 2 + 1] = tre::dsp::toShort(tre::dsp::blendPan(mono[f] * 32768.0f * Matrix[1] * killCoef, tre::dsp::safetyClip(right[f]) * 32767.0f, strength));
+            samples[f * 2] = tre::dsp::toShort(tre::dsp::safetyClip(left[f]) * 32767.0f);
+            samples[f * 2 + 1] = tre::dsp::toShort(tre::dsp::safetyClip(right[f]) * 32767.0f);
         }
 
         // Room sound: reverb falls off more slowly with distance than the direct sound.

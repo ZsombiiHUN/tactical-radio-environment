@@ -293,10 +293,8 @@ void CNamedPipeServer::dispatchMessage(std::string &message) {
 }
 
 void CNamedPipeServer::clearSendQueue() {
-    IMessage *msg = nullptr;
-    while (this->m_sendQueue.try_pop(msg)) {
-        delete msg;
-    }
+    std::lock_guard<std::mutex> lock(m_sendMutex);
+    m_sendQueue.clear();
 }
 
 acre::Result CNamedPipeServer::sendLoop() {
@@ -324,13 +322,17 @@ acre::Result CNamedPipeServer::sendLoop() {
                 break;
             }
 
-            IMessage *msg = nullptr;
-            if (!this->m_sendQueue.try_pop(msg)) {
+            std::unique_ptr<IMessage> msg;
+            {
+                std::lock_guard<std::mutex> lock(m_sendMutex);
+                if (!m_sendQueue.empty()) {
+                    msg = std::move(m_sendQueue.front());
+                    m_sendQueue.pop_front();
+                }
+            }
+            if (!msg) {
                 HANDLE events[2] = { this->m_sendEvent, this->m_shutdownEvent };
                 WaitForMultipleObjects(2, events, FALSE, WAIT_SLICE_MS);
-                continue;
-            }
-            if (msg == nullptr) {
                 continue;
             }
             lastSend = clock_type::now();
@@ -363,8 +365,8 @@ acre::Result CNamedPipeServer::sendLoop() {
                     pending = false;
                 }
             }
-            delete msg;
         }
+        clearSendQueue();
         LOG("Write loop disconnected");
         DisconnectNamedPipe(pipe);
     }
@@ -509,12 +511,14 @@ acre::Result CNamedPipeServer::readLoop() {
 }
 
 acre::Result CNamedPipeServer::sendMessage( IMessage *message ) {
-    if (message) {
-        TRACE("sending [%s]", message->getData());
-        this->m_sendQueue.push(message);
-        SetEvent(this->m_sendEvent);
-        return acre::Result::ok;
-    } else {
+    std::unique_ptr<IMessage> pending(message);
+    std::lock_guard<std::mutex> lock(m_sendMutex);
+    // Check under the same lock as disconnect cleanup. The read pipe accepts the
+    // first game RPCs before the write thread necessarily finishes connecting.
+    if (!pending || !getConnectedRead() || getShuttingDown() || m_sendQueue.size() >= maxPendingMessages) {
         return acre::Result::error;
     }
+    m_sendQueue.push_back(std::move(pending));
+    SetEvent(m_sendEvent);
+    return acre::Result::ok;
 }

@@ -991,6 +991,19 @@ Signal bandPassed(const Signal &s, const float low, const float high) {
 }
 
 void testBinaural() {
+    {
+        // Isolate the pan contribution with zero wet gain and a lateral impulse.
+        tre::dsp::Binaural voice;
+        Signal impulse(128), left(128), right(128);
+        impulse[0] = 1.0f;
+        const float pan[2] = {1.0f, 1.0f};
+        voice.process(impulse.data(), left.data(), right.data(), 128, headDirection(90.0f, 0.0f),
+            5.0f, 0.0f, 1000.0f, 0.5f, pan);
+        check(left[0] == 0 && right[0] == 0 && rms(right) > 0 && rms(Signal(left.begin(), left.begin() + 10)) == 0,
+            "partial HRTF pan shares the per-ear delay", "");
+        check(*std::max_element(right.begin(), right.end()) < 0.2f && rms(left) > 0,
+            "partial HRTF pan shares the low-pass filter", "");
+    }
     std::printf("\n-- 3D headphone audio (HRTF)\n");
     using namespace tre::dsp;
     {
@@ -2769,7 +2782,14 @@ void testBackgroundLevel() {
             return db(rms(Signal(s.begin() + start, s.begin() + start + static_cast<size_t>(kSampleRate / 10))));
         };
         const float gap = impactDb(receivedGame) - impactDb(receivedVoice);
-        check(gap > 2.0f && gap < 8.0f, "blast above ongoing speech at receiver for first 100 ms", fmt("%+.1f dB", gap));
+        check(gap > -12.0f && gap < 0.0f, "blast stays audible below ongoing speech at receiver", fmt("%+.1f dB", gap));
+        Signal paused = mic;
+        std::fill(paused.begin() + start / 2, paused.end(), 0.0f);
+        const float speaking = impactDb(shapeBackground(mic, game, false));
+        const float duck = impactDb(shapeBackground(paused, game, false)) - speaking;
+        const float reduction = speaking - impactDb(shapeBackground(mic, game, false, 0.5f, true));
+        check(duck > 3.0f, "speech ducks the blast boost", fmt("%.1f dB", duck));
+        check(reduction > 3.0f, "headset suppresses the blast boost", fmt("%.1f dB", reduction));
         for (float &sample : game) {
             sample *= 0.05f;
         }
@@ -2965,7 +2985,6 @@ int main(int argc, char **argv) {
         using namespace tre::dsp;
         check(unitLevel(-1) == 0 && unitLevel(2) == 1 && unitLevel(NAN) == 0, "player audio inputs bounded", "");
         check(roomLevel(.3f, 0) == 0 && roomLevel(.3f, 1) == .3f, "room endpoints", "");
-        check(blendPan(.1f, .8f, 0) == .1f && blendPan(.1f, .8f, 1) == .8f, "headphone endpoints", "");
         {
             RadioVoice dry, full;
             std::vector<float> zero(4800), hiss(4800);

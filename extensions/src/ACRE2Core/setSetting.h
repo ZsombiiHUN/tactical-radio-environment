@@ -3,6 +3,8 @@
 #include "IRpcFunction.h"
 #include "Log.h"
 #include "AcreSettings.h"
+#include "Engine.h"
+#include "SoundEngine.h"
 
 RPC_FUNCTION(setSetting) {
     const std::string name = vMessage->getParameterAsString(0);
@@ -23,6 +25,8 @@ RPC_FUNCTION(setSetting) {
         CAcreSettings::getInstance()->hrtfStrength = tre::dsp::unitLevel(value);
     } else if (name == "radioNoiseLevel") {
         CAcreSettings::getInstance()->radioNoiseLevel = tre::dsp::unitLevel(value);
+    } else if (name == "monitorEar") {
+        CEngine::getInstance()->getSoundEngine()->monitorEar = value < 0 ? -1 : (value > 0 ? 1 : 0);
     } else if (name == "sidetone") {
         CAcreSettings::getInstance()->sidetone = tre::dsp::unitLevel(value);
     } else if (name == "disableEnhancedAudio") {

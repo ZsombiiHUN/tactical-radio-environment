@@ -295,7 +295,7 @@ public:
     // direction: head-relative direction to the source; distance: metres; gain: distance attenuation and volume;
     // cutoff: tone low-pass in Hz (spatialCutoff).
     void process(const float *mono, float *left, float *right, int frames, const HeadVector &direction, float distance,
-        float gain, float cutoff);
+        float gain, float cutoff, float strength = 1.0f, const float *pan = nullptr);
 
     // Exposed for tests.
     float currentDelaySamples(int ear) const { return m_delay[ear]; }
