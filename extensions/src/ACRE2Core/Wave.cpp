@@ -1,93 +1,33 @@
-#include "Utf8Path.h"
-#include <SDKDDKVer.h>
-#include <stdio.h>
-#include <tchar.h>
 #include "Wave.h"
-#include "math.h"
-#include <fstream>
+#include <cstdint>
+#include <cstring>
 
+// RIFF chunks are little-endian and padded to even byte boundaries.
+std::vector<short> decodeWave(const std::vector<char>& bytes) {
+    if (bytes.size() < 12 || memcmp(bytes.data(), "RIFF", 4) || memcmp(bytes.data() + 8, "WAVE", 4)) return {};
 
-CWave::CWave(void)
-{
-    // Init members
-    memset(&m_Descriptor, 0, sizeof(_WAVEDESCR));
-    memset(&m_Format, 0, sizeof(_WAVEFORMAT));
-    m_lpData = NULL;
-    m_dwSize = 0;
-    m_hWaveout = NULL;
-    memset(&m_WaveHeader, 0, sizeof(WAVEHDR));
-    m_bPaused = FALSE;
-    m_bStopped = TRUE;
-}
+    bool pcm = false;
+    for (size_t pos = 12; pos + 8 <= bytes.size();) {
+        const char* chunk = bytes.data() + pos;
+        uint32_t size;
+        memcpy(&size, chunk + 4, sizeof(size));
+        pos += 8;
+        if (size > bytes.size() - pos) return {};
 
-CWave::~CWave(void)
-{
-    // Close output device
-    if (IsValid())
-    {
-        // Clear sound data buffer
-        free(m_lpData);
-        m_lpData = NULL;
-        m_dwSize = 0;
-    }
-}
-
-BOOL CWave::Load(std::string wavFile)
-{
-    BOOL bResult = FALSE;
-
-
-
-    std::ifstream file;
-    file.open(acre::utf8ToWide(wavFile), std::fstream::in | std::fstream::binary);
-    if (file.bad() || !file.is_open())
-        return FALSE;
-
-    file.read((char *)this->m_Descriptor.riff, sizeof(this->m_Descriptor.riff));
-    file.read((char *)&this->m_Descriptor.size, sizeof(this->m_Descriptor.size));
-    file.read((char *)this->m_Descriptor.wave, sizeof(this->m_Descriptor.wave));
-
-    char testChunk[4];
-
-    file.read(testChunk, 4);
-
-
-    while (strncmp(testChunk, "fmt", 3) != 0 && !file.eof()) {
-        file.read(testChunk, 4);
-    }
-    if (strncmp(testChunk, "fmt", 3) == 0) {
-        memcpy(this->m_Format.id, testChunk, sizeof(testChunk));
-        file.read((char *)&this->m_Format.size, sizeof(this->m_Format.size));
-        file.read((char *)&this->m_Format.format, sizeof(this->m_Format.format));
-        file.read((char *)&this->m_Format.channels, sizeof(this->m_Format.channels));
-        file.read((char *)&this->m_Format.sampleRate, sizeof(this->m_Format.sampleRate));
-        file.read((char *)&this->m_Format.byteRate, sizeof(this->m_Format.byteRate));
-        file.read((char *)&this->m_Format.blockAlign, sizeof(this->m_Format.blockAlign));
-        file.read((char *)&this->m_Format.bitsPerSample, sizeof(this->m_Format.bitsPerSample));
-
-        if (this->m_Format.size == 18) {
-            file.seekg(2, std::ifstream::cur);
+        if (!memcmp(chunk, "fmt ", 4) && size >= 16) {
+            uint16_t format, channels, bits;
+            uint32_t rate;
+            memcpy(&format, chunk + 8, 2);
+            memcpy(&channels, chunk + 10, 2);
+            memcpy(&rate, chunk + 12, 4);
+            memcpy(&bits, chunk + 22, 2);
+            pcm = format == 1 && channels == 1 && rate == 48000 && bits == 16;
+        } else if (!memcmp(chunk, "data", 4) && pcm && size && size % 2 == 0) {
+            std::vector<short> samples(size / sizeof(short));
+            memcpy(samples.data(), bytes.data() + pos, size);
+            return samples;
         }
-
-        file.read(testChunk, 4);
-
-        while (strncmp(testChunk, "data", 4) != 0 && !file.eof()) {
-            file.read(testChunk, 4);
-        }
-        if (strncmp(testChunk, "data", 4) == 0) {
-            file.read((char *)&this->m_dwSize, sizeof(this->m_dwSize));
-            if (this->m_dwSize%2 == 1) {
-                this->m_dwSize -= 1;
-            }
-            this->m_lpData = new BYTE[this->m_dwSize];
-            memset(this->m_lpData, 0x00, this->m_dwSize*sizeof(BYTE));
-            file.read((char *)this->m_lpData, this->m_dwSize);
-            file.close();
-            bResult = TRUE;
-        }
+        pos += size + (size & 1);
     }
-
-    
-    return bResult;
+    return {};
 }
-

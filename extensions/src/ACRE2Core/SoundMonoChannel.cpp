@@ -45,7 +45,7 @@ CSoundChannelMono::~CSoundChannelMono() {
     }
 }
 
-int CSoundChannelMono::In(short *samples, int sampleCount, const int channels) {
+int CSoundChannelMono::In(const short *samples, int sampleCount, const int channels) {
     //memset(samples, 0x00, sampleCount*sizeof(short));
     if (this->bufferLength + sampleCount <= this->bufferMaxSize) {
         if (channels == 1) {

@@ -6,6 +6,7 @@
  * Arguments:
  * 0: TS client ID <STRING>
  * 1: Net ID of object for TS client ID <STRING>
+ * 2: Optional sound bank capability <STRING>
  *
  * Return Value:
  * Handled <BOOL>
@@ -16,7 +17,7 @@
  * Public: No
  */
 
-params ["_newTs3Id","_netId"];
+params ["_newTs3Id","_netId",["_soundBank",""]];
 
 _newTs3Id = parseNumber _newTs3Id;
 
@@ -30,6 +31,7 @@ if (_playerObject == acre_player) then {
             _resendSpectator = true;
         };
     };
+    GVAR(hasSoundBank) = _soundBank == "bank1";
     GVAR(ts3id) = _newTs3Id;
     if (_resendSpectator) then {
         [] call FUNC(spectatorOn)

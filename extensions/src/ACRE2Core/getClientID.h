@@ -25,7 +25,7 @@ RPC_FUNCTION(getClientID) {
             CEngine::getInstance()->getSelf()->getNetId().c_str()
         )
     );
-    vServer->sendMessage(CTextMessage::formatNewMessage("handleGetClientID", "%d,%s,", CEngine::getInstance()->getSelf()->getId(), CEngine::getInstance()->getSelf()->getNetId().c_str()));
+    vServer->sendMessage(CTextMessage::formatNewMessage("handleGetClientID", "%d,%s,bank1,", CEngine::getInstance()->getSelf()->getId(), CEngine::getInstance()->getSelf()->getNetId().c_str()));
 
     UNLOCK(CEngine::getInstance()->getSelf());
 

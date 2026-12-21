@@ -17,16 +17,10 @@ RPC_FUNCTION(loadSound) {
     const int32_t totalCount = vMessage->getParameterAsInt(2);
 
     const std::string content = vMessage->getParameterAsString(3);
-    //LOG("BUILDING SOUND %s PART %d of %d", id.c_str(), currentCount, totalCount);
-    if (content != "") {
-        CEngine::getInstance()->getSoundPlayback()->buildSound(id, content);
-    } else {
-        const acre::Result ret = CEngine::getInstance()->getSoundPlayback()->loadSound(id);
-        if (ret == acre::Result::ok) {
-            vServer->sendMessage(CTextMessage::formatNewMessage("handleLoadedSound", "%s,%s", id.c_str(), "1"));
-        } else {
-            vServer->sendMessage(CTextMessage::formatNewMessage("handleLoadedSound", "%s,%s", id.c_str(), "0"));
-        }
+    const auto result = CEngine::getInstance()->getSoundPlayback()->buildSound(id, content, currentCount, totalCount);
+    if (content.empty()) {
+        vServer->sendMessage(CTextMessage::formatNewMessage("handleLoadedSound", "%s,%s", id.c_str(),
+            result == acre::Result::ok ? "1" : "0"));
     }
 
     return acre::Result::ok;

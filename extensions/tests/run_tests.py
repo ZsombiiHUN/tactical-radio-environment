@@ -75,6 +75,7 @@ def main():
         results["test_background_e2e"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_background_e2e.py"),
                                                           arma_dll, plugin_dll, host, config_dir])
     print()
+    results["test_ptt_beep"] = subprocess.call([sys.executable, "-I", "-B", os.path.join(HERE, "test_ptt_beep.py"), build_dir])
     for name, code in results.items():
         print(f"{name}: {'passed' if code == 0 else 'FAILED'}")
     return 0 if all(code == 0 for code in results.values()) else 1
