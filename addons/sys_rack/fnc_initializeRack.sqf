@@ -27,6 +27,7 @@ HASH_SET(_rackData,"shortName",_shortName);
 HASH_SET(_rackData,"allowed",_allowed);
 HASH_SET(_rackData,"disabled",_disabled);
 HASH_SET(_rackData,"mountedRadio",_mountedRadio);
+[_rackId, _mountedRadio] call FUNC(indexMountedRadio);
 HASH_SET(_rackData,"isRadioRemovable",_isRadioRemovable);
 HASH_SET(_rackData,"wiredIntercoms",_intercoms);
 HASH_SET(_rackData,"vehicle",_vehicle);
