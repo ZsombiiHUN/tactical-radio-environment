@@ -1,5 +1,6 @@
 #pragma once
 
+#include "CharacterCodes.h"
 #include "IRpcFunction.h"
 #include "Log.h"
 #include "TextMessage.h"
@@ -8,11 +9,14 @@
 #include <sstream>
 
 RPC_FUNCTION(setTs3ChannelDetails) {
-    const  std::vector<std::string> details = {
-        vMessage->getParameterAsString(0),
-        vMessage->getParameterAsString(1),
-        vMessage->getParameterAsString(2)
-    };
+    // Channel name, channel password and server name, each as character codes (tre_sys_io_fnc_ts3ChannelMove)
+    std::vector<std::string> details(3);
+    for (uint32_t i = 0; i < details.size(); ++i) {
+        if (!tre::decodeCharacterCodes(vMessage->getParameterAsString(i), details[i])) {
+            LOG("Channel switch: parameter %u is not valid text, staying in this channel", i);
+            return acre::Result::error;
+        }
+    }
 
     CEngine::getInstance()->getClient()->updateTs3ChannelDetails(details);
     return acre::Result::ok;

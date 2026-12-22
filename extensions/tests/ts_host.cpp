@@ -143,6 +143,38 @@ static unsigned int fakeGetClientVariableAsInt(uint64, anyID id, size_t flag, in
     return 0;
 }
 
+// Channels for test_channel_move.py. Names in UTF-8, as TeamSpeak returns them.
+static uint64 g_channels[] = {kChannel, 20, 21, 22, 23, 24, 25, 0};
+static const char *channelName(const uint64 channel) {
+    switch (channel) {
+        case kChannel: return "Lobby";
+        case 20: return "Ops";
+        case 21: return "Hadm\xC5\xB1" "velet";
+        case 22: return "\xD0\x9E\xD0\xBF\xD0\xB5\xD1\x80\xD0\xB0\xD1\x86\xD0\xB8\xD1\x8F";
+        case 23: return "Alpha, Bravo";
+        case 24: return "Radio \xF0\x9F\x93\xBB";
+        case 25: return "ACRE Night Ops, EU";
+        default: return nullptr;
+    }
+}
+static unsigned int fakeGetChannelList(uint64, uint64 **result) { *result = g_channels; return 0; }
+static unsigned int fakeGetChannelVariableAsString(uint64, uint64 channel, size_t flag, char **result) {
+    const char *const name = channelName(channel);
+    if (flag != CHANNEL_NAME || name == nullptr) {
+        return 1;
+    }
+    *result = copyString(name);
+    return 0;
+}
+static unsigned int fakeRequestClientMove(uint64 tab, anyID, uint64 channel, const char *password, const char *) {
+    // The password in hex: it may contain spaces and any letter
+    printf("join %llu %llu x", tab, channel);
+    for (const char *c = password; *c != '\0'; ++c) printf("%02x", static_cast<unsigned>(static_cast<unsigned char>(*c)));
+    printf("\n");
+    fflush(stdout);
+    return 0;
+}
+
 typedef void (*setFunctionPointers_t)(const struct TS3Functions);
 typedef void (*registerPluginID_t)(const char *);
 typedef int (*init_t)();
@@ -402,6 +434,9 @@ int main(int argc, char **argv) {
             funcs.flushClientSelfUpdates = &fakeFlush;
             funcs.requestMuteClients = &fakeMute;
             funcs.requestUnmuteClients = &fakeUnmute;
+            funcs.getChannelList = &fakeGetChannelList;
+            funcs.getChannelVariableAsString = &fakeGetChannelVariableAsString;
+            funcs.requestClientMove = &fakeRequestClientMove;
         }
         if (argc >= 9 && strcmp(argv[8], "--second") == 0) {
             g_ownId = 2;
