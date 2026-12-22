@@ -25,7 +25,8 @@ extern TS3Functions ts3Functions;
 namespace {
     enum TreMenu {
         TRE_MENU_CHECK_CHANNEL = 1, // context menu of a channel
-        TRE_MENU_CHECK_MY_CHANNEL   // Plugins menu: the channel you are in
+        TRE_MENU_CHECK_MY_CHANNEL,  // Plugins menu: the channel you are in
+        TRE_MENU_USE_TAB            // Plugins menu: run TRE on the selected server tab
     };
 
     tre::presence::Peer readPeer(const uint64 serverConnectionHandlerID, const anyID clientID) {
@@ -110,19 +111,21 @@ void ts3plugin_freeMemory(void* data) {
     free(data);
 }
 
-// "Check who has TRE" in the channel context menu and in the Plugins menu.
+// "Check who has TRE" in the channel context menu and in the Plugins menu, "Use TRE on this server tab" in the latter.
 void ts3plugin_initMenus(struct PluginMenuItem*** menuItems, char** menuIcon) {
     *menuIcon = nullptr;
-    *menuItems = static_cast<PluginMenuItem **>(malloc(3 * sizeof(PluginMenuItem *)));
+    *menuItems = static_cast<PluginMenuItem **>(malloc(4 * sizeof(PluginMenuItem *)));
     if (*menuItems == nullptr) {
         return;
     }
     (*menuItems)[0] = menuItem(PLUGIN_MENU_TYPE_CHANNEL, TRE_MENU_CHECK_CHANNEL, "Check who has TRE");
     (*menuItems)[1] = menuItem(PLUGIN_MENU_TYPE_GLOBAL, TRE_MENU_CHECK_MY_CHANNEL, "Check who has TRE in my channel");
-    (*menuItems)[2] = nullptr;
-    if ((*menuItems)[0] == nullptr || (*menuItems)[1] == nullptr) {
+    (*menuItems)[2] = menuItem(PLUGIN_MENU_TYPE_GLOBAL, TRE_MENU_USE_TAB, "Use TRE on this server tab");
+    (*menuItems)[3] = nullptr;
+    if ((*menuItems)[0] == nullptr || (*menuItems)[1] == nullptr || (*menuItems)[2] == nullptr) {
         free((*menuItems)[0]);
         free((*menuItems)[1]);
+        free((*menuItems)[2]);
         free(*menuItems);
         *menuItems = nullptr;
     }
@@ -140,6 +143,9 @@ void ts3plugin_onMenuItemEvent(uint64 serverConnectionHandlerID, enum PluginMenu
             return;
         }
         reportChannel(serverConnectionHandlerID, channelID);
+    } else if (menuItemID == TRE_MENU_USE_TAB) {
+        ts3Functions.printMessageToCurrentTab(useTab(serverConnectionHandlerID)
+            ? "TRE now runs on this server tab." : "TRE: connect this tab to a TeamSpeak server first.");
     }
 }
 

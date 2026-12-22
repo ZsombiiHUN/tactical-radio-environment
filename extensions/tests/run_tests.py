@@ -66,6 +66,14 @@ def main():
     print()
     print("== Arma extension against a fake TeamSpeak plugin")
     results["test_arma_dll"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_arma_dll.py"), arma_dll])
+    print()
+    print("== TeamSpeak reconnects and server tabs")
+    results["test_connect"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_connect.py"), build_dir,
+                                               "server_reconnect", "second_tab_connects", "second_tab_disconnects",
+                                               "failed_tab", "own_tab_closes", "select_before_game", "select_during_game",
+                                               "select_after_drop"])
+    # Not -I: imports test_duplex.py from its own folder
+    results["test_session"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_session.py"), build_dir])
     with tempfile.TemporaryDirectory(prefix="tre_tests_") as config_dir:
         print("\n== Arma extension against the TeamSpeak plugin")
         results["test_e2e"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_e2e.py"),

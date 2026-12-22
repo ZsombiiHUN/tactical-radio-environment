@@ -495,9 +495,9 @@ def s_own_tab_closes(env):
     """Two tabs on servers: TRE runs on tab 1, the player has selected tab 2, then tab 1 disconnects."""
     ts = ts_connected(env)
     ts.do("connect 2")
-    ts.do("current 2")
     game = env.game()
     game.wait_for(r"^[\d.]+ connected", 5)
+    ts.do("current 2")
     mark = len(game.text())
     ts.do("disconnect 1")
     again = game.wait_for(r"^[\d.]+ connected", 8, mark)
@@ -505,6 +505,67 @@ def s_own_tab_closes(env):
           " | ".join(game.text()[mark:])[:200])
     if again is not None:
         check("pings work after moving to the other tab", pong_after(game, again))
+    game.stop(); ts.stop()
+
+
+def served_tab(env, ts, game):
+    """The tab TRE runs on, seen from outside: only losing that tab's server disconnects the game."""
+    for tab in (1, 2):
+        mark = len(game.text())
+        ts.do(f"disconnect {tab}")
+        if game.wait_for(r"^[\d.]+ disconnected", 4, mark) is not None:
+            return tab
+        ts.do(f"connect {tab}")
+    return None
+
+
+def s_select_before_game(env):
+    """Already on a community server; the player joins the game's server in a new tab, then starts Arma."""
+    ts = ts_connected(env)
+    ts.do("current 2")  # selected first, on its server a moment later
+    ts.do("connect 2")
+    game = env.game()
+    ok = game.wait_for(r"^[\d.]+ connected", 6) is not None
+    check("game connects", ok and pong_after(game, 0), first_error(game))
+    check("TRE runs on the tab selected before the game started", served_tab(env, ts, game) == 2)
+    game.stop(); ts.stop()
+
+
+def s_select_during_game(env):
+    """Playing on tab 1, the player looks at tab 2. TRE stays, until told to move from the Plugins menu."""
+    ts = ts_connected(env)
+    ts.do("connect 2")
+    game = env.game()
+    game.wait_for(r"^[\d.]+ connected", 5)
+    pong_after(game, 0)
+    mark = len(game.text())
+    ts.do("current 2")
+    dropped = game.wait_for(r"^[\d.]+ disconnected", 3, mark) is not None
+    check("looking at another tab leaves the game connected", not dropped and pong_after(game, len(game.text()), 4),
+          " | ".join(game.text()[mark:])[:200])
+    mark = len(game.text())
+    ts.do("use 2")
+    again = game.wait_for(r"^[\d.]+ connected", 8, mark)
+    check("the menu item moves TRE and the game reconnects", again is not None and pong_after(game, again),
+          " | ".join(game.text()[mark:])[:200])
+    check("TRE runs on the tab chosen in the menu", served_tab(env, ts, game) == 2)
+    game.stop(); ts.stop()
+
+
+def s_select_after_drop(env):
+    """The selected tab TRE runs on disconnects while tab 2 is on a server; the player then selects tab 2."""
+    ts = ts_connected(env)
+    ts.do("connect 2")
+    game = env.game()
+    game.wait_for(r"^[\d.]+ connected", 5)
+    mark = len(game.text())
+    ts.do("disconnect 1")
+    lost = game.wait_for(r"^[\d.]+ disconnected", 8, mark)
+    check("game notices TeamSpeak leaving the server", lost is not None)
+    ts.do("current 2")
+    again = game.wait_for(r"^[\d.]+ connected", 8, mark)
+    check("selecting the other tab brings the game back", again is not None and pong_after(game, again),
+          " | ".join(game.text()[mark:])[:200])
     game.stop(); ts.stop()
 
 
@@ -700,6 +761,9 @@ SCENARIOS = [
     ("second_tab_disconnects", s_second_tab_disconnects),
     ("failed_tab", s_failed_tab),
     ("own_tab_closes", s_own_tab_closes),
+    ("select_before_game", s_select_before_game),
+    ("select_during_game", s_select_during_game),
+    ("select_after_drop", s_select_after_drop),
     ("plugin_toggled", s_plugin_toggled),
     ("teamspeak_restart", s_teamspeak_restart),
     ("game_restart", s_game_restart),

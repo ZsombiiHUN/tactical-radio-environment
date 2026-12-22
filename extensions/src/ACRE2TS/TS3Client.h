@@ -114,6 +114,7 @@ public:
 protected:
     std::recursive_mutex m_inputMutex;
     bool m_mutedInput = false;
+    uint64 m_mutedInputTab = 0; // server tab m_mutedInput belongs to
     std::mutex m_muteMutex;
     std::set<anyID> m_gameMutes;
     std::thread m_versionThreadHandle;
