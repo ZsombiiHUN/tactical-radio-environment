@@ -92,6 +92,10 @@ def main():
                                                "plugin_toggled", "teamspeak_restart", "game_restart"])
     # Not -I: imports test_duplex.py from its own folder
     results["test_session"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_session.py"), build_dir])
+    print()
+    print("== Switching to the mission's TeamSpeak channel")
+    # Not -I: imports test_duplex.py and test_session.py from its own folder
+    results["test_channel_move"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_channel_move.py"), build_dir])
     with tempfile.TemporaryDirectory(prefix="tre_tests_") as config_dir:
         print("\n== Arma extension against the TeamSpeak plugin")
         results["test_e2e"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_e2e.py"),
