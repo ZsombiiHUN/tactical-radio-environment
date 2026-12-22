@@ -83,6 +83,10 @@ def main():
         results["test_background_e2e"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_background_e2e.py"),
                                                           arma_dll, plugin_dll, host, config_dir])
     print()
+    print("== Talkers who mute, reconnect or leave")
+    # Not -I: imports test_duplex.py from its own folder
+    results["test_speaker_updates"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_speaker_updates.py"), build_dir])
+    print()
     results["test_ptt_beep"] = subprocess.call([sys.executable, "-I", "-B", os.path.join(HERE, "test_ptt_beep.py"), build_dir])
     for name, code in results.items():
         print(f"{name}: {'passed' if code == 0 else 'FAILED'}")

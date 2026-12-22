@@ -3,4 +3,5 @@
 - **Unmute Clients setting removed:** it no longer did anything since RC4. TRE only lifts mutes it set itself; players you muted in TeamSpeak stay muted.
 
 ## Fixes
+- **Ghost transmissions:** a player who loses TeamSpeak, leaves, is kicked or changes channel while transmitting no longer keeps the radio channel busy for everyone else.
 - **TeamSpeak reconnects:** losing the TeamSpeak server while unconscious or dead no longer leaves your microphone muted after the reconnect. If TRE's server tab disconnects, selecting another connected tab brings TRE back.
