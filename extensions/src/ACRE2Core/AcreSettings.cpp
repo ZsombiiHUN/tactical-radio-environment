@@ -22,7 +22,6 @@ acre::Result CAcreSettings::save(std::string filename) {
     iniFile << "disableRadioNoise = " << (this->m_DisableRadioNoise ? "true" : "false") << ";\n";
     iniFile << "disableEnhancedAudio = " << (this->m_DisableEnhancedAudio ? "true" : "false") << ";\n";
     iniFile << "disableHrtf = " << (this->m_DisableHrtf ? "true" : "false") << ";\n";
-    iniFile << "disableUnmuteClients = " << (this->m_DisableUnmuteClients ? "true" : "false") << ";\n";
     iniFile << "disableTS3ChannelSwitch = " << (this->m_DisableTS3ChannelSwitch ? "true" : "false") << ";\n";
 
     //LOG("Config Save: %f,%f", m_GlobalVolume, m_PremixGlobalVolume);
@@ -54,7 +53,6 @@ acre::Result CAcreSettings::load(std::string filename) {
     this->m_DisableRadioNoise = config.GetBoolean("tre", "disableRadioNoise", false);
     this->m_DisableEnhancedAudio = config.GetBoolean("tre", "disableEnhancedAudio", false);
     this->m_DisableHrtf = config.GetBoolean("tre", "disableHrtf", false);
-    this->m_DisableUnmuteClients = config.GetBoolean("tre", "disableUnmuteClients", false);
     this->m_DisableTS3ChannelSwitch = config.GetBoolean("tre", "disableTS3ChannelSwitch", false);
 
     //LOG("Config Load: %f,%f", m_GlobalVolume, m_PremixGlobalVolume);
@@ -81,7 +79,6 @@ CAcreSettings::CAcreSettings() :
     m_DisableRadioNoise(false),
     m_DisableEnhancedAudio(false),
     m_DisableHrtf(false),
-    m_DisableUnmuteClients(false),
     m_DisableTS3ChannelSwitch(false),
     m_LastVersion(ACRE_VERSION),
     m_Path("tre.ini")
