@@ -13,7 +13,7 @@ class CfgWeapons {
         tre_racks[] = {"ACRE_VRC103"};
         displayName = QUOTE(NAME_PRC117F);
         useActionTitle = QUOTE(NAME_PRC117F);
-        //model = QPATHTOF(Data\Models\PRC117F.p3d);
+        model = QPATHTOF(Data\Models\PRC117F.p3d);
         picture = QPATHTOF(Data\PRC117F_ico.paa);
         descriptionShort = "AN/PRC-117F Manpack Radio";
         scopeCurator = 2;
