@@ -42,9 +42,8 @@ struct membuf : std::streambuf {
     }
 };
 
-INITIALIZE_EASYLOGGINGPP
-
 int main(int argc, char **argv) {
+    acre::logging::open_console();
     if (argc != 2) {
         return 0;
     }

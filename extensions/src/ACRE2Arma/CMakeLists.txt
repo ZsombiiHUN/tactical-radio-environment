@@ -35,7 +35,6 @@ include_directories("controller")
 include_directories("data")
 include_directories("signal")
 include_directories("acre")
-include_directories("lib/lzo/include")
 
 if(USE_DIRECTX)
     add_definitions(-DUSE_DIRECTX)

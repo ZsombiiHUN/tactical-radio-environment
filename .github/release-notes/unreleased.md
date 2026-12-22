@@ -5,3 +5,4 @@
 ## Fixes
 - **Ghost transmissions:** a player who loses TeamSpeak, leaves, is kicked or changes channel while transmitting no longer keeps the radio channel busy for everyone else.
 - **TeamSpeak reconnects:** losing the TeamSpeak server while unconscious or dead no longer leaves your microphone muted after the reconnect. If TRE's server tab disconnects, selecting another connected tab brings TRE back.
+- **Extension log:** writing to `logs\tre_dll.log` from several threads at once is now safe. The log stays below 1 MB, and the previous one is kept as `tre_dll.1.log`.

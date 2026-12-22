@@ -20,8 +20,6 @@
 #include <glm/vec3.hpp>
 #include <glm/vec4.hpp>
 
-INITIALIZE_EASYLOGGINGPP
-
 // The terrain and antenna maths behind the signal model, on made up terrains and antennas with known answers.
 // The digest at the end covers thousands of samples on rough terrain. It is only printed: compare it between two
 // builds of the same architecture to see whether a compiler or library update changed any result.
@@ -190,6 +188,7 @@ namespace {
 }
 
 int main() {
+    acre::logging::open_console();
     test_defaults();
     test_slope();
     test_antenna();

@@ -25,8 +25,6 @@
 #include "glm/gtx/gradient_paint.hpp"
 #include "lodepng.h"
 
-INITIALIZE_EASYLOGGINGPP
-
 // Largest image edge mapgen will allocate for. Keeps every RGBA byte offset (4 * x * y) well inside
 // int32_t/uint32_t, which the pixel indexing below relies on, and is far beyond any real terrain.
 constexpr int64_t max_image_dimension = 16384;
@@ -302,6 +300,7 @@ std::string process_template(std::unordered_map < std::string, std::string > &co
 
 
 int main(int argc, char **argv) {
+    acre::logging::open_console();
     if (argc != 3) {
         return 0;
     }

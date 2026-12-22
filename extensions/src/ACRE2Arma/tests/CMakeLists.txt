@@ -77,6 +77,11 @@ if (TRE_TEST_BUILD)
     target_link_libraries(tre_map_cache_test acre_common acre_signal_static)
     set_target_properties(tre_map_cache_test PROPERTIES FOLDER Tests)
 
+    # Log file: threads, size limit
+    add_executable(tre_log_test log_test.cpp)
+    target_link_libraries(tre_log_test acre_common)
+    set_target_properties(tre_log_test PROPERTIES FOLDER Tests)
+
     # Terrain and antenna maths (GLM) against known answers
     add_executable(tre_terrain_math_test terrain_math_test.cpp)
     target_link_libraries(tre_terrain_math_test acre_common acre_signal_static)

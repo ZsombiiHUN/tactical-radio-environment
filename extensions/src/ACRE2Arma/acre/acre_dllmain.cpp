@@ -2,26 +2,15 @@
 #include "logging.hpp"
 #include "signal.hpp"
 #include "controller.hpp"
-INITIALIZE_EASYLOGGINGPP
 
 BOOLEAN WINAPI DllMain(IN HINSTANCE hDllHandle,
     IN DWORD     nReason,
     IN LPVOID    Reserved) {
     BOOLEAN bSuccess = TRUE;
-    el::Configurations conf;
 
     switch (nReason) {
     case DLL_PROCESS_ATTACH:
-        conf.setGlobally(el::ConfigurationType::Filename, "logs/tre_dll.log");
-        conf.setGlobally(el::ConfigurationType::MaxLogFileSize, "1048576");
-#ifdef _DEBUG
-        el::Loggers::reconfigureAllLoggers(el::ConfigurationType::Format, "[%datetime] - %level - {%loc}t:%thread- %msg");
-        conf.setGlobally(el::ConfigurationType::PerformanceTracking, "true");
-#else
-        el::Loggers::reconfigureAllLoggers(el::ConfigurationType::Format, "%datetime-{%level}- %msg");
-#endif
-        el::Loggers::setDefaultConfigurations(conf, true);
-
+        acre::logging::open_file("logs/tre_dll.log");
         LOG(INFO) << "ACRE Loaded";
 
         break;
@@ -29,6 +18,7 @@ BOOLEAN WINAPI DllMain(IN HINSTANCE hDllHandle,
         if (Reserved == NULL) {
             //acre::signal::controller::get().stop();
             LOG(INFO) << "ACRE unloaded and halted";
+            acre::logging::close();
         }
         break;
     }

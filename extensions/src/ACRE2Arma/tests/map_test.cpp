@@ -15,8 +15,6 @@
 #include "glm\gtx\gradient_paint.hpp"
 
 
-INITIALIZE_EASYLOGGINGPP
-
 #define READ_STRING(output) { \
                                     std::stringstream ss; \
                                       for (int32_t x = 0; x < 2056;x++) { char byte = 0; stream_.read((char *)&byte, 1);  if (byte == 0x00) break; ss << byte;  } \
@@ -31,6 +29,7 @@ struct signal_map {
 
 
 int main(int argc, char **argv) {
+    acre::logging::open_console();
     std::ifstream _filestream;
     //std::string wrp_path = "\\a3\\map_altis\\Altis.wrp";
     //std::string pbo_path = "C:\\Steam\\SteamApps\\common\\Arma 3\\Addons\\map_altis.pbo";

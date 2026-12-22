@@ -2,7 +2,7 @@
 """Runs the extension tests against a TRE_TEST_BUILD build.
 
   cmake -S extensions -B <build dir> -A x64 -DTRE_TEST_BUILD=ON
-  cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test tre_propagation_test tre_jamming_test tre_terrain_math_test acre
+  cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test tre_propagation_test tre_jamming_test tre_terrain_math_test tre_log_test acre
   python -I extensions/tests/run_tests.py <build dir>
 
 Python must match the build: 64-bit for -A x64, 32-bit for -A Win32 (py -3-32).
@@ -55,6 +55,7 @@ def main():
     message_test = find(build_dir, "tre_message_test.exe")
     propagation_test = find(build_dir, "tre_propagation_test.exe")
     jamming_test = find(build_dir, "tre_jamming_test.exe")
+    log_test = find(build_dir, "tre_log_test.exe")
     terrain_math_test = find(build_dir, "tre_terrain_math_test.exe")
     signal_dll = find(build_dir, "acre.dll")
 
@@ -73,6 +74,10 @@ def main():
     print()
     print("== Jamming")
     results["tre_jamming_test"] = subprocess.call([jamming_test])
+    print()
+    print("== Log of the Arma extensions")
+    with tempfile.TemporaryDirectory(prefix="tre_tests_") as work_dir:
+        results["tre_log_test"] = subprocess.call([log_test], cwd=work_dir)
     print()
     print("== Terrain and antenna maths")
     with tempfile.TemporaryDirectory(prefix="tre_tests_") as work_dir:
