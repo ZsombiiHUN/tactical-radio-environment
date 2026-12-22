@@ -18,9 +18,10 @@
 
 params ["_radioId", "_event", "_data", "_radioData","_eventKind", "_remote"];
 
-EGVAR(sys_core,speaking_cache_valid) = false;
 //missionNamespace setVariable [_radioId+"dataCache", nil];
-if (_remote) exitWith { true };
+if (_remote) exitWith { true }; // The speaking cache is handled by fnc_onDataChangeEvent
+
+EGVAR(sys_core,speaking_cache_valid) = false;
 
 TRACE_1("SET DATA EVENT ENTER",_this);
 
