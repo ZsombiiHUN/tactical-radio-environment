@@ -76,16 +76,6 @@
     {["disableHrtf", _this] call FUNC(setPluginSetting)}
 ] call CBA_fnc_addSetting;
 
-[
-    QGVAR(unmuteClients),
-    "CHECKBOX",
-    localize LSTRING(unmuteClients_displayName),
-    "TRE",
-    true,
-    false,
-    {["disableUnmuteClients", _this] call FUNC(setPluginSetting)}
-] call CBA_fnc_addSetting;
-
 // Teamspeak Channel Switching
 // Switch channels
 [

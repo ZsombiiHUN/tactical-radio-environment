@@ -37,10 +37,6 @@ RPC_FUNCTION(setSetting) {
         if (CAcreSettings::getInstance()->getDisableHrtf() != (value != 1)) {
             CAcreSettings::getInstance()->setDisableHrtf(value != 1);
         }
-    } else if (name == "disableUnmuteClients") {
-        if (CAcreSettings::getInstance()->getDisableUnmuteClients() != (value != 1)) {
-            CAcreSettings::getInstance()->setDisableUnmuteClients(value != 1);
-        }
     } else if (name == "disableTS3ChannelSwitch") {
         if (CAcreSettings::getInstance()->getDisableTS3ChannelSwitch() != (value != 1)) {
             CAcreSettings::getInstance()->setDisableTS3ChannelSwitch(value != 1);
