@@ -29,10 +29,31 @@ Each key moves along local Z. VOL and PRE tilt around local X. The dial rotates 
 
 In Arma, left and right clicks step the selector in opposite directions. Test OFF, PT and CT, then each key, including rapid presses and both halves of each rocker. The remaining selector positions retain TRE's invalid-mode behavior. Check the LCD at 4:3, 16:9 and ultrawide.
 
+## Arma 3 world model
+
+![Field model and game model under the same light](WorldModel.png)
+
+build_world_model.py builds addons/sys_prc117f/Data/Models/PRC117F.p3d and its textures. It makes a new mesh and bakes the field model onto it, so pins, screws, knurling, lettering and wear are in the textures. Corrections from reference photos are applied to the open copy only. field_finish.py replaces the paint with an even olive that is chipped along the edges, turns the black section borders into moulded grooves, wears the handles to bare metal and gives the connectors round notched flanges. The build script adds solid arrow symbols and a keypad unit that stands further out.
+
+| LOD | Triangles |
+| --- | --- |
+| 1 | 20,880 |
+| 2 | 9,382 |
+| 3 | 2,574 |
+| 4 | 879 |
+
+The model also has a closed shadow volume and a collision LOD, and uses two 2048 x 2048 texture sets. From the repository root with HEMTT on PATH, run
+
+~~~sh
+blender -b --factory-startup --disable-autoexec extras/models/prc117f/AN-PRC-117F-Field.blend --python-exit-code 1 -P extras/models/prc117f/build_world_model.py
+~~~
+
+The options are listed at the top of the script. The model has not been checked in Arma yet: look at the pose on the ground, the shine in sunlight and the direction of the engraved detail. If raised detail looks sunken, set GREEN_UP to False and build again.
+
 ## Proposed follow-ups
 
 1. **Build a complete field assembly.** Fit a BA-5590/U or BB-2590/U, an H-250 handset with coiled cable and a folding blade antenna. Check plug clearances and cable routing against the carry handles.
 2. **Connect the controls to TRE.** Extend the dialog controls to the world model and animate dust covers and battery changes. Drive the LCD and backlight from radio state and check readability under NVGs.
-3. **Prepare an Arma 3 version.** Retopologize the high-detail source, bake normal maps, convert textures to PAA and set up RVMAT materials. Build distance, shadow and collision LODs. Check close-up detail and performance in the editor before adding ACE interactions.
+3. **Finish the Arma 3 version.** Check the world model in the editor, then add ACE interactions.
 4. **Expand deployment options.** Try a MOLLE carrier, a ground setup with SATCOM antenna, and a vehicle rack with external power. Add headset and PTT options.
 5. **Refine the finish.** Verify the rear plate and fasteners against additional photos. Test 4K textures for close-ups, interchangeable wear levels, tape and handwritten callsigns.
