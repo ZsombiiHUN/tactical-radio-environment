@@ -8,13 +8,12 @@
 
 #include <cstdint>
 #include <string>
-#include <string_view>
 
 namespace tre {
 
     // Decodes character codes separated by single spaces to UTF-8. Characters above U+FFFF may come as one code or as
     // a UTF-16 surrogate pair. False, with text unchanged, when the codes are not valid text.
-    inline bool decodeCharacterCodes(const std::string_view codes, std::string &text) {
+    inline bool decodeCharacterCodes(const std::string &codes, std::string &text) {
         std::string result;
         std::uint32_t high = 0; // first half of a surrogate pair, waiting for the second
         size_t pos = 0;
