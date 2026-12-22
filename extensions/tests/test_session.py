@@ -2,11 +2,31 @@
 import queue
 import sys
 import tempfile
+import threading
 import time
 from contextlib import ExitStack
 from pathlib import Path
 
-from test_duplex import Client
+from test_duplex import CALLBACK, Client
+
+
+def wait_connected(client):
+    # The game side connects before the plugin has noticed it on both pipes. Until then TRE still follows the selected
+    # tab, which would drop this connection. A pong needs both pipes.
+    ponged = threading.Event()
+
+    def on_message(name, function, data):
+        if (data or b"").startswith(b"pong:"):
+            ponged.set()
+        return 50
+
+    client.callback = CALLBACK(on_message)
+    client.dll.RVExtensionRegisterCallback(client.callback)
+    deadline = time.monotonic() + 6
+    while not ponged.is_set():
+        assert time.monotonic() < deadline, "the plugin did not answer the game"
+        client.send("ping:")
+        ponged.wait(.1)
 
 
 def check(client):
@@ -17,6 +37,7 @@ def check(client):
                 assert line == message, (line, message)
                 return
 
+    wait_connected(client)
     client.run("second-tab", client)
     client.run("manual-mute", client)
     client.send("localMute:0,", "localMute:1,", "localMute:0,", "getClientID:1:1,")
