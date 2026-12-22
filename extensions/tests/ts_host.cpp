@@ -20,7 +20,8 @@
 // ts_host.exe <plugin.dll> <seconds> <config dir> --events
 // loads the plugin but leaves the rest to commands on stdin (for test_connect.py), like a user clicking in TeamSpeak:
 //   init / shutdown              the plugin is switched on / off in Tools > Options > Addons
-//   current <tab>                the selected server tab (0 = none); a plugin switched on asks for it
+//   current <tab>                the player selects that server tab (0 = none); a plugin switched on asks for it
+//   use <tab>                    Plugins > TRE > Use TRE on this server tab
 //   connect <tab> / disconnect <tab>   that server tab connects to / disconnects from its TeamSpeak server
 //   quit
 #include <windows.h>
@@ -35,6 +36,7 @@
 
 #include "teamspeak/public_definitions.h"
 #include "teamspeak/clientlib_publicdefinitions.h"
+#include "teamspeak/public_errors.h"
 #include "plugin_definitions.h"
 #include "ts3_functions.h"
 
@@ -69,9 +71,15 @@ static unsigned int fakeGetClientID(uint64 tab, anyID *result) { *result = tab =
 // Scriptable local TeamSpeak state for test_session.py.
 static std::atomic<uint64> selectedTab{0};
 static std::atomic<int> inputMute{MUTEINPUT_NONE};
+static std::atomic<bool> serverLost{false};
 static uint64 fakeCurrentTab() { return selectedTab.load(); }
-static unsigned int fakeSelfInt(uint64, size_t, int *result) { *result = inputMute.load(); return 0; }
+static unsigned int fakeSelfInt(uint64, size_t, int *result) {
+    if (serverLost) return ERROR_not_connected;
+    *result = inputMute.load();
+    return 0;
+}
 static unsigned int fakeSetInt(uint64 tab, size_t flag, int value) {
+    if (serverLost) return ERROR_not_connected;
     if (flag == CLIENT_INPUT_MUTED) {
         inputMute = value;
         printf("input %llu %d\n", tab, value);
@@ -143,6 +151,9 @@ typedef void (*connectStatus_t)(uint64, int, unsigned int);
 typedef void (*move_t)(uint64, anyID, uint64, uint64, int, const char *);
 typedef void (*kick_t)(uint64, anyID, uint64, uint64, int, anyID, const char *, const char *, const char *);
 typedef void (*ban_t)(uint64, anyID, uint64, uint64, int, anyID, const char *, const char *, uint64, const char *);
+typedef void (*currentTab_t)(uint64);
+typedef void (*initMenus_t)(PluginMenuItem ***, char **);
+typedef void (*menuItem_t)(uint64, PluginMenuType, int, uint64);
 typedef void (*captured_t)(uint64, short *, int, int, int *);
 typedef void (*playback_t)(uint64, anyID, short *, int, int);
 typedef void (*mixed_t)(uint64, short *, int, int, const unsigned int *, unsigned int *);
@@ -183,6 +194,11 @@ static void runCommands(HMODULE plugin, const int seconds) {
             selectedTab = 2;
             auto connect = (connectStatus_t) GetProcAddress(plugin, "ts3plugin_onConnectStatusChangeEvent");
             connect(2, STATUS_CONNECTION_ESTABLISHED, 0);
+        } else if (text == "lose-server" || text == "rejoin-server") {
+            // The input mute stays as it was, as if TeamSpeak kept it across the reconnect
+            serverLost = text == "lose-server";
+            auto connect = (connectStatus_t) GetProcAddress(plugin, "ts3plugin_onConnectStatusChangeEvent");
+            connect(1, serverLost ? STATUS_DISCONNECTED : STATUS_CONNECTION_ESTABLISHED, 0);
         } else if (text == "manual-mute") {
             inputMute = MUTEINPUT_MUTED;
         } else if (text == "manual-unmute") {
@@ -294,7 +310,10 @@ static int runEvents(HMODULE plugin, const int seconds) {
     auto init = (init_t) GetProcAddress(plugin, "ts3plugin_init");
     auto shutdown = (shutdown_t) GetProcAddress(plugin, "ts3plugin_shutdown");
     auto connectStatus = (connectStatus_t) GetProcAddress(plugin, "ts3plugin_onConnectStatusChangeEvent");
-    if (!init || !shutdown || !connectStatus) {
+    auto currentTab = (currentTab_t) GetProcAddress(plugin, "ts3plugin_currentServerConnectionChanged");
+    auto initMenus = (initMenus_t) GetProcAddress(plugin, "ts3plugin_initMenus");
+    auto menuEvent = (menuItem_t) GetProcAddress(plugin, "ts3plugin_onMenuItemEvent");
+    if (!init || !shutdown || !connectStatus || !currentTab || !initMenus || !menuEvent) {
         printf("missing exports\n");
         return 1;
     }
@@ -319,6 +338,16 @@ static int runEvents(HMODULE plugin, const int seconds) {
             running = false;
         } else if (sscanf_s(text.c_str(), "current %llu", &tab) == 1) {
             g_currentTab = tab;
+            if (running) currentTab(tab);
+        } else if (sscanf_s(text.c_str(), "use %llu", &tab) == 1) {
+            PluginMenuItem **items = nullptr;
+            char *icon = nullptr;
+            initMenus(&items, &icon);
+            for (PluginMenuItem **item = items; item != nullptr && *item != nullptr; ++item) {
+                if (strcmp((*item)->text, "Use TRE on this server tab") == 0) {
+                    menuEvent(tab, (*item)->type, (*item)->id, 0);
+                }
+            }
         } else if (sscanf_s(text.c_str(), "connect %llu", &tab) == 1) {
             g_connectedTabs |= 1ULL << (tab & 63);
             if (running) connectStatus(tab, STATUS_CONNECTION_ESTABLISHED, 0); // a disabled plugin gets no events

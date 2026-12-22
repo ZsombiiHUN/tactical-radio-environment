@@ -34,7 +34,6 @@ public:
     DECLARE_MEMBER(bool, DisableRadioNoise);
     DECLARE_MEMBER(bool, DisableEnhancedAudio);
     DECLARE_MEMBER(bool, DisableHrtf);
-    DECLARE_MEMBER(bool, DisableUnmuteClients);
     DECLARE_MEMBER(bool, DisableTS3ChannelSwitch);
 
     DECLARE_MEMBER(bool, EnableAudioTest);
