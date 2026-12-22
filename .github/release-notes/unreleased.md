@@ -9,7 +9,5 @@
 - **Ghost transmissions:** a player who loses TeamSpeak, leaves, is kicked or changes channel while transmitting no longer keeps the radio channel busy for everyone else.
 - **TeamSpeak reconnects:** losing the TeamSpeak server while unconscious or dead no longer leaves your microphone muted after the reconnect. If TRE's server tab disconnects, selecting another connected tab brings TRE back.
 - **Radio performance:** when another player changes a setting on a radio you can't hear, your game no longer recalculates every radio talker.
-
-## Fixes
 - **Radio volume between transmissions:** changing the volume while nobody was transmitting could leave the next transmission at the old volume (since 1.1.0).
 - **Scripting API:** `setPresetData` works again. It ignored the preset data it was given and still reported success. It now also creates new presets, and returns `false` for invalid input.
