@@ -76,4 +76,9 @@ if (TRE_TEST_BUILD)
     add_executable(tre_map_cache_test map_cache_test.cpp)
     target_link_libraries(tre_map_cache_test acre_common acre_signal_static)
     set_target_properties(tre_map_cache_test PROPERTIES FOLDER Tests)
+
+    # Terrain and antenna maths (GLM) against known answers
+    add_executable(tre_terrain_math_test terrain_math_test.cpp)
+    target_link_libraries(tre_terrain_math_test acre_common acre_signal_static)
+    set_target_properties(tre_terrain_math_test PROPERTIES FOLDER Tests)
 endif()
