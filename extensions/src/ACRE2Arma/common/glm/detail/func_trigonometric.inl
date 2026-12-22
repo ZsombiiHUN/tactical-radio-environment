@@ -1,224 +1,197 @@
-///////////////////////////////////////////////////////////////////////////////////
-/// OpenGL Mathematics (glm.g-truc.net)
-///
-/// Copyright (c) 2005 - 2015 G-Truc Creation (www.g-truc.net)
-/// Permission is hereby granted, free of charge, to any person obtaining a copy
-/// of this software and associated documentation files (the "Software"), to deal
-/// in the Software without restriction, including without limitation the rights
-/// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-/// copies of the Software, and to permit persons to whom the Software is
-/// furnished to do so, subject to the following conditions:
-/// 
-/// The above copyright notice and this permission notice shall be included in
-/// all copies or substantial portions of the Software.
-/// 
-/// Restrictions:
-///        By making use of the Software for military purposes, you choose to make
-///        a Bunny unhappy.
-/// 
-/// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-/// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-/// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-/// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-/// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-/// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-/// THE SOFTWARE.
-///
-/// @ref core
-/// @file glm/detail/func_trigonometric.inl
-/// @date 2008-08-03 / 2011-06-15
-/// @author Christophe Riccio
-///////////////////////////////////////////////////////////////////////////////////
-
 #include "_vectorize.hpp"
 #include <cmath>
 #include <limits>
 
 namespace glm
 {
-    // radians
-    template <typename genType>
-    GLM_FUNC_QUALIFIER genType radians(genType degrees)
-    {
-        GLM_STATIC_ASSERT(std::numeric_limits<genType>::is_iec559, "'radians' only accept floating-point input");
+	// radians
+	template<typename genType>
+	GLM_FUNC_QUALIFIER GLM_CONSTEXPR genType radians(genType degrees)
+	{
+		GLM_STATIC_ASSERT(std::numeric_limits<genType>::is_iec559 || GLM_CONFIG_UNRESTRICTED_FLOAT, "'radians' only accept floating-point input");
 
-        return degrees * static_cast<genType>(0.01745329251994329576923690768489);
-    }
+		return degrees * static_cast<genType>(0.01745329251994329576923690768489);
+	}
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> radians(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(radians, v);
-    }
-    
-    // degrees
-    template <typename genType>
-    GLM_FUNC_QUALIFIER genType degrees(genType radians)
-    {
-        GLM_STATIC_ASSERT(std::numeric_limits<genType>::is_iec559, "'degrees' only accept floating-point input");
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER GLM_CONSTEXPR vec<L, T, Q> radians(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(radians, v);
+	}
 
-        return radians * static_cast<genType>(57.295779513082320876798154814105);
-    }
+	// degrees
+	template<typename genType>
+	GLM_FUNC_QUALIFIER GLM_CONSTEXPR genType degrees(genType radians)
+	{
+		GLM_STATIC_ASSERT(std::numeric_limits<genType>::is_iec559 || GLM_CONFIG_UNRESTRICTED_FLOAT, "'degrees' only accept floating-point input");
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> degrees(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(degrees, v);
-    }
+		return radians * static_cast<genType>(57.295779513082320876798154814105);
+	}
 
-    // sin
-    using ::std::sin;
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER GLM_CONSTEXPR vec<L, T, Q> degrees(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(degrees, v);
+	}
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> sin(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(sin, v);
-    }
+	// sin
+	using ::std::sin;
 
-    // cos
-    using std::cos;
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> sin(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(sin, v);
+	}
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> cos(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(cos, v);
-    }
+	// cos
+	using std::cos;
 
-    // tan
-    using std::tan;
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> cos(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(cos, v);
+	}
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> tan(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(tan, v);
-    }
+	// tan
+	using std::tan;
 
-    // asin
-    using std::asin;
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> tan(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(tan, v);
+	}
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> asin(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(asin, v);
-    }
+	// asin
+	using std::asin;
 
-    // acos
-    using std::acos;
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> asin(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(asin, v);
+	}
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> acos(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(acos, v);
-    }
+	// acos
+	using std::acos;
 
-    // atan
-    template <typename genType>
-    GLM_FUNC_QUALIFIER genType atan(genType const & y, genType const & x)
-    {
-        GLM_STATIC_ASSERT(std::numeric_limits<genType>::is_iec559, "'atan' only accept floating-point input");
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> acos(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(acos, v);
+	}
 
-        return ::std::atan2(y, x);
-    }
+	// atan
+	template<typename genType>
+	GLM_FUNC_QUALIFIER genType atan(genType y, genType x)
+	{
+		GLM_STATIC_ASSERT(std::numeric_limits<genType>::is_iec559 || GLM_CONFIG_UNRESTRICTED_FLOAT, "'atan' only accept floating-point input");
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> atan(vecType<T, P> const & a, vecType<T, P> const & b)
-    {
-        return detail::functor2<T, P, vecType>::call(atan2, a, b);
-    }
+		return ::std::atan2(y, x);
+	}
 
-    using std::atan;
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> atan(vec<L, T, Q> const& y, vec<L, T, Q> const& x)
+	{
+		return detail::functor2<vec, L, T, Q>::call(::std::atan2, y, x);
+	}
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> atan(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(atan, v);
-    }
+	using std::atan;
 
-    // sinh
-    using std::sinh;
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> atan(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(atan, v);
+	}
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> sinh(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(sinh, v);
-    }
+	// sinh
+	using std::sinh;
 
-    // cosh
-    using std::cosh;
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> sinh(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(sinh, v);
+	}
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> cosh(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(cosh, v);
-    }
+	// cosh
+	using std::cosh;
 
-    // tanh
-    using std::tanh;
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> cosh(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(cosh, v);
+	}
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> tanh(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(tanh, v);
-    }
+	// tanh
+	using std::tanh;
 
-    // asinh
-#    if GLM_HAS_CXX11_STL
-        using std::asinh;
-#    else
-        template <typename genType> 
-        GLM_FUNC_QUALIFIER genType asinh(genType const & x)
-        {
-            GLM_STATIC_ASSERT(std::numeric_limits<genType>::is_iec559, "'asinh' only accept floating-point input");
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> tanh(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(tanh, v);
+	}
 
-            return (x < static_cast<genType>(0) ? static_cast<genType>(-1) : (x > static_cast<genType>(0) ? static_cast<genType>(1) : static_cast<genType>(0))) * log(abs(x) + sqrt(static_cast<genType>(1) + x * x));
-        }
-#    endif
+	// asinh
+#	if GLM_HAS_CXX11_STL
+		using std::asinh;
+#	else
+		template<typename genType>
+		GLM_FUNC_QUALIFIER genType asinh(genType x)
+		{
+			GLM_STATIC_ASSERT(std::numeric_limits<genType>::is_iec559 || GLM_CONFIG_UNRESTRICTED_FLOAT, "'asinh' only accept floating-point input");
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> asinh(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(asinh, v);
-    }
+			return (x < static_cast<genType>(0) ? static_cast<genType>(-1) : (x > static_cast<genType>(0) ? static_cast<genType>(1) : static_cast<genType>(0))) * log(std::abs(x) + sqrt(static_cast<genType>(1) + x * x));
+		}
+#	endif
 
-    // acosh
-#    if GLM_HAS_CXX11_STL
-        using std::acosh;
-#    else
-        template <typename genType> 
-        GLM_FUNC_QUALIFIER genType acosh(genType const & x)
-        {
-            GLM_STATIC_ASSERT(std::numeric_limits<genType>::is_iec559, "'acosh' only accept floating-point input");
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> asinh(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(asinh, v);
+	}
 
-            if (x < static_cast<genType>(1))
-                return static_cast<genType>(0);
-            return log(x + sqrt(x * x - static_cast<genType>(1)));
-        }
-#    endif
+	// acosh
+#	if GLM_HAS_CXX11_STL
+		using std::acosh;
+#	else
+		template<typename genType>
+		GLM_FUNC_QUALIFIER genType acosh(genType x)
+		{
+			GLM_STATIC_ASSERT(std::numeric_limits<genType>::is_iec559 || GLM_CONFIG_UNRESTRICTED_FLOAT, "'acosh' only accept floating-point input");
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> acosh(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(acosh, v);
-    }
+			if(x < static_cast<genType>(1))
+				return static_cast<genType>(0);
+			return log(x + sqrt(x * x - static_cast<genType>(1)));
+		}
+#	endif
 
-    // atanh
-#    if GLM_HAS_CXX11_STL
-        using std::atanh;
-#    else
-        template <typename genType>
-        GLM_FUNC_QUALIFIER genType atanh(genType const & x)
-        {
-            GLM_STATIC_ASSERT(std::numeric_limits<genType>::is_iec559, "'atanh' only accept floating-point input");
-        
-            if (abs(x) >= static_cast<genType>(1))
-                return 0;
-            return static_cast<genType>(0.5) * log((static_cast<genType>(1) + x) / (static_cast<genType>(1) - x));
-        }
-#    endif
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> acosh(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(acosh, v);
+	}
 
-    template <typename T, precision P, template <typename, precision> class vecType>
-    GLM_FUNC_QUALIFIER vecType<T, P> atanh(vecType<T, P> const & v)
-    {
-        return detail::functor1<T, T, P, vecType>::call(atanh, v);
-    }
+	// atanh
+#	if GLM_HAS_CXX11_STL
+		using std::atanh;
+#	else
+		template<typename genType>
+		GLM_FUNC_QUALIFIER genType atanh(genType x)
+		{
+			GLM_STATIC_ASSERT(std::numeric_limits<genType>::is_iec559 || GLM_CONFIG_UNRESTRICTED_FLOAT, "'atanh' only accept floating-point input");
+
+			if(std::abs(x) >= static_cast<genType>(1))
+				return 0;
+			return static_cast<genType>(0.5) * log((static_cast<genType>(1) + x) / (static_cast<genType>(1) - x));
+		}
+#	endif
+
+	template<length_t L, typename T, qualifier Q>
+	GLM_FUNC_QUALIFIER vec<L, T, Q> atanh(vec<L, T, Q> const& v)
+	{
+		return detail::functor1<vec, L, T, T, Q>::call(atanh, v);
+	}
 }//namespace glm
+
+#if GLM_CONFIG_SIMD == GLM_ENABLE
+#	include "func_trigonometric_simd.inl"
+#endif
+

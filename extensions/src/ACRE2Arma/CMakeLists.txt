@@ -36,6 +36,10 @@ include_directories("data")
 include_directories("signal")
 include_directories("acre")
 
+# GLM: the gtx headers are opt-in. New vectors are zero and new matrices the identity, as before GLM 0.9.9: the model
+# animations (common/simulation) rely on it.
+add_definitions(-DGLM_ENABLE_EXPERIMENTAL -DGLM_FORCE_CTOR_INIT)
+
 if(USE_DIRECTX)
     add_definitions(-DUSE_DIRECTX)
 endif()
