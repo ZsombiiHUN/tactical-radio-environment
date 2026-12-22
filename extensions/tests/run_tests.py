@@ -5,10 +5,12 @@
   cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test tre_propagation_test tre_jamming_test acre
   python -I extensions/tests/run_tests.py <build dir>
 
+Python must match the build: 64-bit for -A x64, 32-bit for -A Win32 (py -3-32).
 The test DLLs use pipe names ending in _tretest, so this can run next to a real game and TeamSpeak.
 """
 import glob
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -24,12 +26,27 @@ def find(build_dir, name):
     return max(matches, key=os.path.getmtime)
 
 
+def dll_bits(path):
+    with open(path, "rb") as f:
+        f.seek(0x3C)
+        f.seek(struct.unpack("<I", f.read(4))[0])
+        signature, machine = struct.unpack("<4sH", f.read(6))
+    bits = {0x014C: 32, 0x8664: 64}.get(machine)
+    if signature != b"PE\0\0" or bits is None:
+        sys.exit(f"{path} is not an x86 or x64 DLL")
+    return bits
+
+
 def main():
     if len(sys.argv) != 2:
         print(__doc__)
         return 2
     build_dir = os.path.abspath(sys.argv[1])
     arma_dll = find(build_dir, "Arma2TS.dll")
+    bits, python_bits = dll_bits(arma_dll), struct.calcsize("P") * 8
+    if bits != python_bits:
+        sys.exit(f"This is a {bits}-bit build, but this Python is {python_bits}-bit and cannot load its DLLs. "
+                 f"Run it with a {bits}-bit Python{' (py -3-32)' if bits == 32 else ''}.")
     plugin_dll = find(build_dir, "ACRE2TS.dll")
     host = find(build_dir, "ts_host.exe")
     audio_lab = find(build_dir, "tre_audio_lab.exe")
@@ -71,7 +88,8 @@ def main():
     results["test_connect"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_connect.py"), build_dir,
                                                "server_reconnect", "second_tab_connects", "second_tab_disconnects",
                                                "failed_tab", "own_tab_closes", "select_before_game", "select_during_game",
-                                               "select_after_drop"])
+                                               "select_after_drop", "baseline", "no_server", "plugin_off",
+                                               "plugin_toggled", "teamspeak_restart", "game_restart"])
     # Not -I: imports test_duplex.py from its own folder
     results["test_session"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_session.py"), build_dir])
     with tempfile.TemporaryDirectory(prefix="tre_tests_") as config_dir:
@@ -82,6 +100,10 @@ def main():
         print("\n== Radio background end to end (fake TeamSpeak channel)")
         results["test_background_e2e"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_background_e2e.py"),
                                                           arma_dll, plugin_dll, host, config_dir])
+    print()
+    print("== One player's transmission reaches another player's game")
+    # Not -I: imports test_duplex.py from its own folder
+    results["test_speaking_route"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_speaking_route.py"), build_dir])
     print()
     print("== Talkers who mute, reconnect or leave")
     # Not -I: imports test_duplex.py from its own folder

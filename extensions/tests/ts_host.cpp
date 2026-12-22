@@ -9,7 +9,8 @@
 //   capture <ms> <out.raw>       microphone blocks (10 ms, 48 kHz mono, a quiet 300 Hz hum) through the plugin's
 //                                capture hook in real time; what TeamSpeak would send goes to out.raw (16-bit)
 //   playback <client> <in.raw>   in.raw (16-bit mono 48 kHz) as voice of that client through the playback hook
-//   command <text>               a plugin command from the peer's TRE plugin
+//   command <text>               a plugin command from the peer's TRE plugin (64-bit TeamSpeak)
+//   command-from <plugin> <text> a plugin command from the peer's plugin with that name
 //   leave / timeout / kick / ban <client>   that client is gone from the server
 //   move <client> <channel>      that client (or our own) goes from channel 7 to another channel
 //   transmit / receive / drain   file-backed audio for test_duplex.py
@@ -280,12 +281,19 @@ static void runCommands(HMODULE plugin, const int seconds) {
         } else if (sscanf_s(text.c_str(), "move %d %d", &number, &channel) == 2) {
             auto moved = (move_t) GetProcAddress(plugin, "ts3plugin_onClientMoveEvent");
             moved(1, static_cast<anyID>(number), kChannel, static_cast<uint64>(channel), RETAIN_VISIBILITY, "");
-        } else if (text.compare(0, 8, "command ") == 0) {
-            const std::string body = text.substr(8);
+        } else if (text.compare(0, 8, "command ") == 0 || text.compare(0, 13, "command-from ") == 0) {
+            // TeamSpeak names the sender's plugin after its DLL
+            std::string name = "tre_win64";
+            std::string body = text.substr(text.find(' ') + 1);
+            if (text[7] == '-') {
+                const size_t space = body.find(' ');
+                name = body.substr(0, space);
+                body = space == std::string::npos ? std::string() : body.substr(space + 1);
+            }
             if (commandV23 != nullptr) {
-                commandV23(1, "tre_win64", body.c_str(), g_listenerId, "listener", "uid");
+                commandV23(1, name.c_str(), body.c_str(), g_listenerId, "listener", "uid");
             } else if (command != nullptr) {
-                command(1, "tre_win64", body.c_str());
+                command(1, name.c_str(), body.c_str());
             }
         } else {
             printf("unknown %s\n", text.c_str());
