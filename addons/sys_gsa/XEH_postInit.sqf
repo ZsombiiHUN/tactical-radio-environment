@@ -7,8 +7,9 @@
 }] call CBA_fnc_addEventHandler;
 
 if (isServer) then {
-    [QUOTE(MAST_BASE_CLASS), "init", LINKFUNC(initMast), true, [], true] call CBA_fnc_addClassEventHandler;
+    [QGVAR(placeStakes), LINKFUNC(placeStakes)] call CBA_fnc_addEventHandler;
 };
+[QUOTE(MAST_BASE_CLASS), "init", LINKFUNC(initMast), true, [], true] call CBA_fnc_addClassEventHandler;
 
 // Without the ACE interaction menu the antenna mast is used from the scroll menu
 if (hasInterface && {!isClass (configFile >> "CfgPatches" >> "ace_interact_menu")}) then {

@@ -14,7 +14,7 @@ The OE-254/GRC is a VHF antenna on a 12 m mast. One soldier carries it packed in
 
 Setting up and packing take 60 seconds each. A teammate within 6 m saves 40%. The server can change the time; the real mast takes one person about 15 minutes.
 
-The mast needs level, dry ground (up to about 20 degrees) and free sky above, and 3 m to the next mast. It can be destroyed; the radio then goes back to its own antenna.
+The mast needs dry, fairly level ground (up to about 20 degrees), free sky above, and 3 m to the next mast. All four guy ropes have to reach the ground: the mast turns by itself if that helps, and on bumpy slopes you may have to try another spot. It can be destroyed; the radio then goes back to its own antenna.
 
 ## Radios
 

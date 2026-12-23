@@ -20,7 +20,7 @@ params ["_unit"];
 if !([_unit] call FUNC(canDeployMast)) exitWith { false };
 
 private _mastClass = [_unit] call FUNC(getPackedMast);
-([_unit, _mastClass] call FUNC(findMastSite)) params ["_position", "_reason"];
+([_unit, _mastClass] call FUNC(findMastSite)) params ["_position", "_reason", "_direction"];
 if (_position isEqualTo []) exitWith {
     [[ICON_RADIO_CALL], [_reason]] call CBA_fnc_notify;
     false
@@ -29,7 +29,7 @@ if (_position isEqualTo []) exitWith {
 [
     _unit,
     localize LSTRING(deployingMast),
-    [_unit, _mastClass, _position, getDir _unit, getPosASL _unit],
+    [_unit, _mastClass, _position, _direction, getPosASL _unit],
     {
         (_this select 0) params ["_unit", "_mastClass", "", "", "_start"];
         [_unit] call FUNC(canDeployMast)

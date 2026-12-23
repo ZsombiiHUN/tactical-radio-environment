@@ -214,6 +214,7 @@ class CfgVehicles {
 
         class AcreComponents {
             componentName = "TRE_OE254_VHF_BNC";
+            componentVariants[] = {"TRE_OE254_VHF_TNC", "TRE_OE254_VHF_38"}; // for radios with another connector
             mountedAntenna = "";
             mastMount[] = {};
         };

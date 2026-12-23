@@ -2,6 +2,7 @@
 
 Run from the TRE root:
   blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P extras/models/oe254/build_models.py
+Then, if the bag changed: python extras/models/oe254/binarize_bag.py
 
 Dimensions follow TM 11-5985-357-13: nylon roll bag 42 in long and 39 in around with four webbing straps, feed
 cone 9.5 m and element tips 12.0 m above ground, elements 30 degrees off vertical. The manual only has a single
@@ -29,6 +30,7 @@ import bpy
 import numpy as np
 
 ADDON = Path.cwd() / "addons/sys_gsa/data/oe254"
+SOURCE = Path.cwd() / "extras/models/oe254"
 GAME_PATH = "z\\tre\\addons\\sys_gsa\\data\\oe254\\"
 SIZE = int(os.environ.get("OE254_SIZE", 2048))
 PADDING = 5
@@ -1740,9 +1742,10 @@ def build_bag(work):
             for i, r in enumerate((1.0, 2.0, 4.0, 6.5, 10.0, 16.0))]
     lods += [visual_lod(lows[1], 1100.0, "oe254_bag", lodnoshadow=1).whole("camo", *bones),
              shadow_lod(10001.0, harness).whole(*bones), shadow_lod(11000.0, solid).whole(*bones),
-             box_lod(1e13, hull, BAG_MASS).whole(*bones), memory_lod({"doplnovani": (0, .42, .383)}),
+             box_lod(1e13, hull, BAG_MASS).whole(*bones),
              box_lod(6e15, hull).whole(*bones), box_lod(7e15, hull, material_path=cloth).whole(*bones)]
-    save_p3d(ADDON / "oe254_bag.p3d", lods)
+    # No memory LOD: with a "doplnovani" point the game lets the bag float above the ground when it is dropped
+    save_p3d(SOURCE / "oe254_bag.p3d", lods)        # binarize_bag.py makes the game's version
 
     show(lows[0], "oe254_bag", work)
     middle = (0, .26, .29)

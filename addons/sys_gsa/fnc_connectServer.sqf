@@ -21,7 +21,7 @@ params ["_gsa", "_radioId", "_player"];
 
 if (_radioId == "") exitWith { ERROR_3("connectServer - bad radioID %1:%2:%3",_gsa,_radioId,_player); };
 
-private _componentName = getText (configOf _gsa >> "AcreComponents" >> "componentName");
+private _componentName = [_gsa, _radioId] call FUNC(getAntennaComponent);
 
 // Check if the antenna was connected somewhere else
 private _connectedGsa = [_radioId, "getState", "externalAntennaConnected"] call EFUNC(sys_data,dataEvent);

@@ -15,8 +15,5 @@ class CfgPatches {
 };
 
 #include "CfgEventHandlers.hpp"
-// Skeleton of worn models. Binarized models carry it themselves, but models packed as they are (releases are built
-// without Arma 3 Tools) take it from the config: without it the backpack would not follow the soldier.
-#include "data\oe254\model.cfg"
 #include "CfgVehicles.hpp"
 #include "CfgWeapons.hpp"

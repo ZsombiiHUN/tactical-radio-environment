@@ -2,6 +2,7 @@
 /*
  * Author: TRE
  * Checks the ground in front of a unit for an antenna mast: firm, not too steep and with free sky above.
+ * Turns the mast so that all of its guy ropes reach the ground.
  *
  * Arguments:
  * 0: Unit <OBJECT>
@@ -10,6 +11,7 @@
  * Return Value:
  * 0: Position ASL, [] if the mast cannot stand here <ARRAY>
  * 1: Localized reason, "" if it can <STRING>
+ * 2: Direction of the mast <NUMBER>
  *
  * Example:
  * [acre_player, "TRE_OE254"] call tre_sys_gsa_fnc_findMastSite
@@ -46,4 +48,16 @@ if (_blocked) exitWith { [[], localize LSTRING(siteBlocked)] };
 
 if ((ASLToAGL _ground) nearObjects [_mastClass, MAST_SPACING] isNotEqualTo []) exitWith { [[], localize LSTRING(siteOccupied)] };
 
-[_ground, ""]
+// As the unit faces if possible. The ropes are 90 degrees apart, so further turns repeat
+private _ropes = [_mastClass] call FUNC(getMastRopes);
+private _turn = [0, 15, 30, 45, 60, 75] findIf {
+    private _mastDirection = _direction + _x;
+    _ropes findIf {
+        _x params ["", "_top", "_end"];
+        private _endWorld = ([_end, -_mastDirection] call BIS_fnc_rotateVector2D) vectorAdd _ground;
+        lineIntersectsSurfaces [_ground vectorAdd _top, _endWorld, _unit, objNull, true, 1, "GEOM", "NONE"] isEqualTo []
+    } == -1
+};
+if (_turn == -1) exitWith { [[], localize LSTRING(siteUneven)] };
+
+[_ground, "", _direction + 15 * _turn]

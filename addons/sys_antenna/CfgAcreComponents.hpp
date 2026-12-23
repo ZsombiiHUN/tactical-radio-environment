@@ -143,6 +143,15 @@ class CfgAcreComponents {
         compatibleRadios[] = {"ACRE_PRC148", "ACRE_PRC152", "ACRE_PRC163", "ACRE_PRC117F", "ACRE_PRC77", "ACRE_SEM70"};
     };
 
+    // The same antenna with the cable adapters for radios without a BNC connector
+    class TRE_OE254_VHF_TNC: TRE_OE254_VHF_BNC {
+        connector = ACRE_CONNECTOR_TNC;
+    };
+
+    class TRE_OE254_VHF_38: TRE_OE254_VHF_BNC {
+        connector = ACRE_CONNECTOR_3_8;
+    };
+
     class ACRE_22CM_UHF_SMA: ACRE_BaseAntenna {
         name = "22cm Nagoya NA-701 Antenna";
         shortName = "22CM UHF";
