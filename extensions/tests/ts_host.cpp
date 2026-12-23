@@ -434,6 +434,7 @@ int main(int argc, char **argv) {
         funcs.getConnectionStatus = &eventsConnectionStatus;
     }
     if (channel) {
+        funcs.getChannelVariableAsString = &fakeGetChannelVariableAsString;
         if (argc >= 9 && (strcmp(argv[8], "--second") == 0 || strcmp(argv[8], "--duplex") == 0)) {
             funcs.sendPluginCommand = &relayCommand;
             funcs.getCurrentServerConnectionHandlerID = &fakeCurrentTab;
@@ -443,7 +444,6 @@ int main(int argc, char **argv) {
             funcs.requestMuteClients = &fakeMute;
             funcs.requestUnmuteClients = &fakeUnmute;
             funcs.getChannelList = &fakeGetChannelList;
-            funcs.getChannelVariableAsString = &fakeGetChannelVariableAsString;
             funcs.requestClientMove = &fakeRequestClientMove;
         }
         if (argc >= 9 && strcmp(argv[8], "--second") == 0) {

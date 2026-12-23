@@ -71,4 +71,39 @@ namespace tre {
         text = result;
         return true;
     }
+
+    // The other way round, for names the plugin sends to the game (SQF toString): UTF-8 to character codes separated by
+    // single spaces. SQF works in UTF-16, so a letter above U+FFFF becomes the two halves of its surrogate pair. Bytes that are not valid UTF-8 become a question mark.
+    inline std::string encodeCharacterCodes(const std::string &text) {
+        std::string result;
+        size_t pos = 0;
+        while (pos < text.size()) {
+            const std::uint32_t lead = static_cast<unsigned char>(text[pos]);
+            const size_t length = lead < 0x80U ? 1U : (lead >> 5U) == 0x6U ? 2U : (lead >> 4U) == 0xEU ? 3U : (lead >> 3U) == 0x1EU ? 4U : 0U;
+            std::uint32_t code = length < 2U ? lead : lead & (0x7FU >> length);
+            bool valid = length > 0U && pos + length <= text.size();
+            for (size_t i = 1; valid && i < length; ++i) {
+                const std::uint32_t next = static_cast<unsigned char>(text[pos + i]);
+                valid = (next >> 6U) == 0x2U;
+                code = (code << 6U) | (next & 0x3FU);
+            }
+            // Not longer than needed, not half a surrogate pair, not past the last character
+            static const std::uint32_t smallest[] = {0U, 1U, 0x80U, 0x800U, 0x10000U};
+            valid = valid && code >= smallest[length] && code <= 0x10FFFFU && !(code >= 0xD800U && code <= 0xDFFFU);
+            if (!result.empty()) {
+                result += ' ';
+            }
+            if (!valid) {
+                code = static_cast<std::uint32_t>('?');
+            }
+            if (code >= 0x10000U) {
+                code -= 0x10000U;
+                result += std::to_string(0xD800U + (code >> 10U)) + ' ' + std::to_string(0xDC00U + (code & 0x3FFU));
+            } else {
+                result += std::to_string(code);
+            }
+            pos += valid ? length : 1U;
+        }
+        return result;
+    }
 }

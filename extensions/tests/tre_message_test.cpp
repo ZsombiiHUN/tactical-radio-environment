@@ -128,6 +128,14 @@ int main() {
         check(rejects("0") && rejects("1114112") && rejects("4294967375"), "codes out of range are rejected");
         check(rejects("55357") && rejects("56571") && rejects("55357 79") && rejects("55357 55357"),
             "half a surrogate pair is rejected");
+
+        // The other way: names from TeamSpeak for the game
+        check(tre::encodeCharacterCodes("").empty() && tre::encodeCharacterCodes("a,b: 1") == "97 44 98 58 32 49", "plain name to codes");
+        check(tre::encodeCharacterCodes("\xC3\xA1\xD0\x9E\xE2\x82\xAC\xF0\x9F\x93\xBB") == "225 1054 8364 55357 56571", "letters of every length to codes");
+        check(tre::encodeCharacterCodes("a\xFF" "b\xC3") == "97 63 98 63" && tre::encodeCharacterCodes("\xC0\xAF") == "63 63"
+            && tre::encodeCharacterCodes("\xED\xA0\x80") == "63 63 63", "bytes that are not UTF-8 become question marks");
+        const std::string name = "Hadm\xC5\xB1velet, \xF0\x9F\x93\xBB \xD0\x9E";
+        check(decodes(tre::encodeCharacterCodes(name).c_str(), name), "a name survives both ways");
     }
 
     std::printf("\n%d of %d checks passed\n", g_checks - g_failures, g_checks);
