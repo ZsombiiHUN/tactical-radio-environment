@@ -134,6 +134,15 @@ class CfgAcreComponents {
         compatibleRadios[] = {"ACRE_PRC148", "ACRE_PRC152", "ACRE_PRC117F", "ACRE_PRC77", "ACRE_SEM70"};
     };
 
+    class TRE_OE254_VHF_BNC: ACRE_BaseAntenna {
+        name = "OE-254/GRC VHF Antenna on 12 Meter Mast";
+        shortName = "OE-254 12M Mast";
+        connector = ACRE_CONNECTOR_BNC;
+        height = 9.6; // meters, middle of the feed cone: the elements reach from 7.2 to 12 m
+        binaryGainFile = QPATHTOF(binary\OE254_gain.aba);
+        compatibleRadios[] = {"ACRE_PRC148", "ACRE_PRC152", "ACRE_PRC163", "ACRE_PRC117F", "ACRE_PRC77", "ACRE_SEM70"};
+    };
+
     class ACRE_22CM_UHF_SMA: ACRE_BaseAntenna {
         name = "22cm Nagoya NA-701 Antenna";
         shortName = "22CM UHF";

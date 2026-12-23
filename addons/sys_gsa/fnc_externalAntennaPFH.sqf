@@ -5,7 +5,7 @@
  *
  * - Disabled uses of external radios are:
  *   - Antenna is destroyed.
- *   - Distance between the antenna and the object holding the radio is greater than 10m.
+ *   - Distance between the antenna and the object holding the radio is greater than the cable is long (default 10m).
  *   - Antenna is picked up.
  *
  * Arguments:
@@ -25,6 +25,7 @@ params ["_params"];
 _params params ["_gsa", "_radioId"];
 
 private _unit = [_radioId] call EFUNC(sys_radio,getRadioObject);
+private _cableLength = [_gsa] call FUNC(getCableLength);
 
 if (
 (!alive _gsa) 
@@ -32,7 +33,7 @@ if (
 || {!alive _unit} 
 || {_unit isKindOf "CAManBase" && {!(isPlayer _unit)}}
 || {_radioId != (_gsa getVariable [QGVAR(connectedRadio), ""])}
-|| {(_unit distance _gsa) > ANTENNA_MAXDISTANCE}
+|| {(_unit distance _gsa) > _cableLength}
 ) then {
     [QGVAR(disconnectGsa), [_gsa, _unit, _radioId]] call CBA_fnc_localEvent;
     [QEGVAR(sys_core,handleConnectorRopeEvent), [false]] call CBA_fnc_localEvent;

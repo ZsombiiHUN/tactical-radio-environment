@@ -28,6 +28,11 @@ title: Class Names
 - `ACRE_VHF30108` - VHF30108 GSM
 - `ACRE_VHF30108MAST` - VHF30108 Mast
 
+### Antenna Masts
+
+- `TRE_OE254_Bag` - OE-254/GRC, packed (backpack)
+- `TRE_OE254` - OE-254/GRC, set up (object)
+
 ### Antennas
 
 - `ACRE_100CM_VHF_TNC` - 1M VHF TNC
@@ -43,3 +48,4 @@ title: Class Names
 - `ACRE_AS1729_38` - AS-1729/VRC
 - `ACRE_243CM_VHF_TNC` - 2.43M Ground Spike
 - `ACRE_643CM_VHF_TNC` - 6.43M Ground Spike
+- `TRE_OE254_VHF_BNC` - OE-254/GRC on 12M Mast

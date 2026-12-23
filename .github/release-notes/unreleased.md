@@ -1,3 +1,6 @@
+## New
+- **Antenna mast you carry on your back:** the OE-254/GRC, a 12 m VHF mast in its transit bag. Wear it, set it up, and connect your radio for more reach. Works with or without ACE. Best from 30 to 88 MHz.
+
 ## Changes
 - **TeamSpeak server tabs:** until the game connects, TRE runs on the server tab you have selected, not on the first one that connected. During a mission it stays on its tab; to move it, select the other tab and use **Plugins → TRE → Use TRE on this server tab**.
 - **Unmute Clients setting removed:** it no longer did anything since RC4. TRE only lifts mutes it set itself; players you muted in TeamSpeak stay muted.

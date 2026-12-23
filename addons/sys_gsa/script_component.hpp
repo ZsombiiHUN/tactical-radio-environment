@@ -17,5 +17,16 @@
 #define ANTENNA_MAXDISTANCE 10.0
 #define MAST_Z_OFFSET 2.3
 
+// Antenna masts carried as a backpack
+#define MAST_BASE_CLASS TRE_OE254
+#define MAST_DISTANCE 2         // in front of the unit (m)
+#define MAST_REACH 5            // for connecting and packing (m)
+#define MAST_SPACING 3          // between two masts (m)
+#define MAST_MIN_NORMAL 0.93    // steepest ground, about 21 degrees: the guy ropes still reach it
+#define MAST_ROPE_BELOW 1.6     // how far the ropes of the model go on below the base (m)
+#define MAST_STAKE_LEAN 0.577    // guy stakes at 60 degrees, facing away from the mast
+#define MAST_HELPER_DISTANCE 6
+#define MAST_HELPER_FACTOR 0.6
+
 #include "\z\tre\addons\main\script_macros.hpp"
 #include "\z\tre\addons\sys_components\script_acre_component_defines.hpp"

@@ -39,6 +39,7 @@ All settings are in **Options → Addon Options → TRE**.
 | AI Voice Detection | 1 | Server | How well AI hears players talking: a normal voice carries about 15-30 m, a yell about 100-170 m. Hills, walls, vehicles, weather, engines and gunfire make it harder. 2 = 6 dB louder, 0.5 = 6 dB quieter, 0 = off. |
 | Battlefield sound on the radio | On | Server | Gunfire, explosions and engines around a talker go out on the radio with their voice; players next to them do not hear it twice. Also: level. Needs Windows 11 and Opus Voice quality 5+. See [the wiki page](radio-background.md). |
 | AN/PRC-163 band limits | Off | Server | Each channel of the AN/PRC-163 only receives and transmits in its own frequency bands (M1: 30-512 MHz, M2: 225-450 MHz). Off: both channels use every preset. |
+| Antenna mast setup time | 60 s | Server | Time one person needs to set up or pack an antenna mast, 5 to 900 s. A teammate within 6 m saves 40%. |
 | Jamming | On | Server | Jammers placed by the mission or Zeus degrade radios. Also: jammer strength, cut-off distance (5 km), whether jammers affect every side, range of each kind of radio under jamming, which players may add jammers. |
 
 With 3D Headphone Audio on, turn off TeamSpeak's and Windows' own 3D sound (for example Windows Sonic) so it is not applied twice.

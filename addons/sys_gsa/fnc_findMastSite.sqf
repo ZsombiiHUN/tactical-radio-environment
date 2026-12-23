@@ -1,0 +1,49 @@
+#include "script_component.hpp"
+/*
+ * Author: TRE
+ * Checks the ground in front of a unit for an antenna mast: firm, not too steep and with free sky above.
+ *
+ * Arguments:
+ * 0: Unit <OBJECT>
+ * 1: Class name of the mast <STRING>
+ *
+ * Return Value:
+ * 0: Position ASL, [] if the mast cannot stand here <ARRAY>
+ * 1: Localized reason, "" if it can <STRING>
+ *
+ * Example:
+ * [acre_player, "TRE_OE254"] call tre_sys_gsa_fnc_findMastSite
+ *
+ * Public: No
+ */
+
+params ["_unit", "_mastClass"];
+
+private _direction = getDir _unit;
+private _position = getPosASL _unit vectorAdd [MAST_DISTANCE * sin _direction, MAST_DISTANCE * cos _direction, 0];
+
+private _hits = lineIntersectsSurfaces [_position vectorAdd [0, 0, 1.5], _position vectorAdd [0, 0, -1.5], _unit, objNull, true, 1, "GEOM", "FIRE"];
+if (_hits isEqualTo []) exitWith { [[], localize LSTRING(siteUneven)] };
+(_hits select 0) params ["_ground", "_normal", "_surfaceObject"];
+
+if (_ground select 2 < 0 && {surfaceIsWater _ground}) exitWith { [[], localize LSTRING(siteWater)] };
+if (_normal select 2 < MAST_MIN_NORMAL) exitWith { [[], localize LSTRING(siteUneven)] };
+// A mast on something that can drive away would be left hanging in the air
+if (!isNull _surfaceObject && {_surfaceObject isKindOf "AllVehicles"}) exitWith { [[], localize LSTRING(siteUneven)] };
+
+// Straight up to the tips, and around the feed for the slanted elements
+private _height = getNumber (configFile >> "CfgVehicles" >> _mastClass >> QGVAR(mastHeight));
+private _foot = _ground vectorAdd [0, 0, 0.3];
+private _tip = _ground vectorAdd [0, 0, _height];
+private _blocked = lineIntersectsSurfaces [_foot, _tip, _unit, objNull, true, 1, "GEOM", "FIRE"] isNotEqualTo [];
+if (!_blocked) then {
+    private _feed = _ground vectorAdd [0, 0, _height * 0.8];
+    _blocked = [[1.2, 0, 0], [-1.2, 0, 0], [0, 1.2, 0], [0, -1.2, 0]] findIf {
+        lineIntersectsSurfaces [_feed, _feed vectorAdd _x, _unit, objNull, true, 1, "GEOM", "FIRE"] isNotEqualTo []
+    } != -1;
+};
+if (_blocked) exitWith { [[], localize LSTRING(siteBlocked)] };
+
+if ((ASLToAGL _ground) nearObjects [_mastClass, MAST_SPACING] isNotEqualTo []) exitWith { [[], localize LSTRING(siteOccupied)] };
+
+[_ground, ""]
