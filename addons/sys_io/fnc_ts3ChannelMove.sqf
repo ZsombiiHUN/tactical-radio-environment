@@ -21,6 +21,7 @@ if (_serverName == "") then {
     if (!isMultiplayer) exitWith {};
     WARNING_1("Server name '%1' did not include any valid (ASCII) characters and got fully sanitized!",serverName)
 };
-private _ts3ChannelDetails = format ["%1,%2,%3", EGVAR(sys_core,ts3ChannelName), EGVAR(sys_core,ts3ChannelPassword), _serverName];
+// Sent as character codes: messages to the plugin are ASCII only and separated by commas
+private _ts3ChannelDetails = [EGVAR(sys_core,ts3ChannelName), EGVAR(sys_core,ts3ChannelPassword), _serverName] apply {(toArray _x) joinString " "};
 TRACE_1("Moving TS3 Channel",_ts3ChannelDetails);
 ["setTs3ChannelDetails",_ts3ChannelDetails] call EFUNC(sys_rpc,callRemoteProcedure);
