@@ -7,7 +7,7 @@
  * Arguments:
  * 0: Cache key, the receiving radio ID <STRING>
  * 1: Frequency (MHz) <NUMBER>
- * 2: Antenna: [name, object, position ASL, direction] as sys_components' findAntenna returns them <ARRAY>
+ * 2: Antenna: [name, object, position ASL, direction, up direction] as sys_components' findAntenna returns them <ARRAY>
  * 3: Side of the listener <SIDE>
  *
  * Return Value:
@@ -20,7 +20,7 @@
  */
 
 params ["_radioId", "_f", "_antenna", "_listenerSide"];
-_antenna params ["_antennaName", "_antennaObject", "_antennaPos", "_antennaDir"];
+_antenna params ["_antennaName", "_antennaObject", "_antennaPos", "_antennaDir", ["_antennaUp", [0, 0, 0]]];
 
 private _jammers = [] call FUNC(getActiveJammers);
 
@@ -79,7 +79,7 @@ _cache set [5, 1];
                     EGVAR(sys_signal,terrainScaling),
                     ACRE_SIGNAL_DEBUGGING,
                     EGVAR(sys_signal,omnidirectionalRadios)
-                ] + _jammerEnvironment + _rxEnvironment,
+                ] + _jammerEnvironment + _rxEnvironment + [_antennaUp],
                 2,
                 FUNC(handleJammingReturn),
                 [_radioId, _round]

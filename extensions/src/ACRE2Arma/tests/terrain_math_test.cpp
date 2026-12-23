@@ -3,6 +3,7 @@
 #include "antenna/antenna.hpp"
 #include "map/map.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -56,8 +57,9 @@ namespace {
     }
 
     // 30 to 90 MHz in 10 MHz steps, a sample every 10 degrees. The gain grows by 1 per frequency step and by 2 per
-    // elevation step (counted from straight up), and is the same in every direction.
-    std::string make_antenna() {
+    // elevation step (counted from straight up). It is the same in every direction, or with directional_ also grows by 1 for
+    // every 10 degrees to the right of the front.
+    std::string make_antenna(const bool directional_ = false) {
         constexpr uint32_t frequencies = 7u;
         constexpr uint32_t elevations = 10u;
         constexpr uint32_t directions = 36u;
@@ -73,7 +75,7 @@ namespace {
         for (uint32_t f = 0u; f < frequencies; ++f) {
             for (uint32_t d = 0u; d < directions; ++d) {
                 for (uint32_t e = 0u; e < elevations; ++e) {
-                    write_value(out, static_cast<float>(f + 2u * e)); // vertical
+                    write_value(out, static_cast<float>(f + 2u * e + (directional_ ? d : 0u))); // vertical
                     write_value(out, 0.0f);                           // horizontal
                 }
             }
@@ -141,10 +143,71 @@ namespace {
         std::istringstream stream(make_antenna(), std::ios::binary);
         acre::signal::antenna antenna(stream);
         const glm::vec3 level(0.0f, 1.0f, 0.0f);
-        check(near_to(antenna.gain(level, glm::vec3(0.0f, 5.0f, 0.0f), 40.0f), 19.0f, 1e-2f), "antenna gain at the horizon");
-        check(near_to(antenna.gain(level, glm::vec3(0.0f, 5.0f, 5.0f), 40.0f), 10.0f, 1e-2f), "antenna gain 45 degrees up");
-        check(near_to(antenna.gain(level, glm::vec3(0.0f, 0.0f, 0.0f), 40.0f), 0.0f, 0.0f), "antenna gain without a direction");
-        check(near_to(antenna.gain(level, level, 200.0f), -1000.0f, 0.0f), "antenna gain outside its band");
+        const glm::vec3 upright(0.0f, 0.0f, 1.0f);
+        check(near_to(antenna.gain(level, upright, glm::vec3(0.0f, 5.0f, 0.0f), 40.0f), 19.0f, 1e-2f), "antenna gain at the horizon");
+        check(near_to(antenna.gain(level, upright, glm::vec3(0.0f, 5.0f, 5.0f), 40.0f), 10.0f, 1e-2f), "antenna gain 45 degrees up");
+        check(near_to(antenna.gain(level, upright, glm::vec3(0.0f, 0.0f, 0.0f), 40.0f), 0.0f, 0.0f), "antenna gain without a direction");
+        check(near_to(antenna.gain(level, upright, level, 200.0f), -1000.0f, 0.0f), "antenna gain outside its band");
+    }
+
+    // Issue 149: the gain only depends on the direction of the signal as the antenna sees it
+    void test_antenna_direction() {
+        std::istringstream stream(make_antenna(true), std::ios::binary);
+        acre::signal::antenna antenna(stream);
+        std::istringstream plain_stream(make_antenna(), std::ios::binary);
+        acre::signal::antenna plain(plain_stream);
+        const glm::vec3 north(0.0f, 1.0f, 0.0f);
+        const glm::vec3 east(1.0f, 0.0f, 0.0f);
+        const glm::vec3 sky(0.0f, 0.0f, 1.0f);
+        const glm::vec3 unknown(0.0f, 0.0f, 0.0f);
+
+        // 40 MHz at the horizon is 1 + 18; 90 degrees to the right adds 9, to the left 27
+        check(near_to(antenna.gain(north, sky, north, 40.0f), 19.0f, 1e-2f), "front of an antenna that points north");
+        check(near_to(antenna.gain(north, sky, east, 40.0f), 28.0f, 1e-2f), "right of an antenna that points north");
+        check(near_to(antenna.gain(east, sky, east, 40.0f), 19.0f, 1e-2f), "front of an antenna that points east");
+        check(near_to(antenna.gain(east, sky, north, 40.0f), 46.0f, 1e-2f), "left of an antenna that points east");
+
+        // Nose up 30 degrees: level with the antenna ahead of it, 60 degrees off its axis behind it at 30 degrees up
+        const glm::vec3 nose_up(0.0f, 0.8660254f, 0.5f);
+        const glm::vec3 behind_up(0.0f, -0.8660254f, 0.5f);
+        check(near_to(plain.gain(nose_up, unknown, nose_up, 40.0f), 19.0f, 2e-2f), "ahead of a climbing antenna");
+        check(near_to(plain.gain(nose_up, unknown, behind_up, 40.0f), 7.0f, 2e-2f), "behind and above a climbing antenna");
+        // Banked 90 degrees, the right side up: straight up is now its left, at its horizon
+        check(near_to(antenna.gain(north, east, sky, 40.0f), 46.0f, 1e-2f), "above a banked antenna");
+        // Prone player: front straight down, whip axis level
+        check(near_to(plain.gain(glm::vec3(0.0f, 0.0f, -1.0f), north, east, 40.0f), 19.0f, 1e-2f), "beside a lying antenna");
+        check(near_to(plain.gain(glm::vec3(0.0f, 0.0f, -1.0f), north, north, 40.0f), 1.0f, 1e-2f), "at the tip of a lying antenna");
+        check(std::isfinite(antenna.gain(sky, sky, north, 40.0f)) && std::isfinite(antenna.gain(sky, unknown, north, 40.0f))
+            && std::isfinite(antenna.gain(unknown, unknown, north, 40.0f)), "directions that leave the front open give a finite gain");
+
+        std::mt19937 generator(149u);
+        const auto uniform = [&generator](const float low_, const float high_) {
+            return low_ + (high_ - low_) * (static_cast<float>(generator() >> 8) / 16777216.0f);
+        };
+        const auto direction = [&uniform]() {
+            return glm::normalize(glm::vec3(uniform(-1.0f, 1.0f), uniform(-1.0f, 1.0f), uniform(-0.9f, 0.9f)) + glm::vec3(0.001f));
+        };
+        float turned_error = 0.0f, level_error = 0.0f, unknown_error = 0.0f;
+        for (int i = 0; i < 5000; ++i) {
+            const glm::vec3 signal = direction();
+            const float azimuth = std::atan2(signal.x, signal.y) * 57.29578f;
+            if (std::fabs(azimuth) < 1.0f || std::fabs(azimuth) > 9.0f * 38.0f / 2.0f) {
+                continue; // the made up pattern jumps from 35 to 0 at the front
+            }
+            const glm::mat4 turn = glm::rotate(glm::rotate(glm::mat4(1.0f), uniform(-3.1f, 3.1f), direction()), uniform(-3.1f, 3.1f), sky);
+            const auto turned = [&turn](const glm::vec3 &v_) { return glm::vec3(turn * glm::vec4(v_, 0.0f)); };
+            const float before = antenna.gain(north, sky, signal, 45.0f);
+            turned_error = std::max(turned_error, std::fabs(antenna.gain(turned(north), turned(sky), turned(signal), 45.0f) - before));
+            // A level whip that is the same all round: the elevation alone decides, as it always did
+            const float expected = 1.5f + 2.0f * (90.0f - std::fabs(std::asin(signal.z)) * 57.29578f) / 10.0f;
+            const glm::vec3 front = glm::normalize(glm::vec3(uniform(-1.0f, 1.0f), uniform(0.1f, 1.0f), 0.0f));
+            level_error = std::max(level_error, std::fabs(plain.gain(front, sky, signal, 45.0f) - expected));
+            unknown_error = std::max(unknown_error, std::fabs(antenna.gain(front, unknown, signal, 45.0f) - antenna.gain(front, sky, signal, 45.0f)));
+        }
+        std::printf("     largest errors: turned %.4f, level whip %.4f, no upright axis %.4f dB\n", turned_error, level_error, unknown_error);
+        check(turned_error < 0.02f, "turning the antenna and the signal together keeps the gain");
+        check(level_error < 0.02f, "a level whip keeps its gain");
+        check(unknown_error < 0.02f, "a level antenna does not need its upright axis");
     }
 
     void print_digest() {
@@ -173,7 +236,7 @@ namespace {
             hits += terrain.ground_intersect(from, direction, glm::distance(from, to), hit) ? 1 : 0;
             results.add(hit);
             results.add(terrain.normal(from.x, from.y));
-            results.add(antenna.gain(direction, to - from, uniform(30.0f, 79.0f)));
+            results.add(antenna.gain(direction, glm::vec3(0.0f), to - from, uniform(30.0f, 79.0f)));
             if (i % 50 == 0) {
                 std::vector<float32_t> profile;
                 terrain.terrain_profile(from, to, 5.0f, profile);
@@ -192,6 +255,7 @@ int main() {
     test_defaults();
     test_slope();
     test_antenna();
+    test_antenna_direction();
     print_digest();
     std::remove(terrain_path.c_str());
     std::cout << (failures == 0 ? "All terrain maths checks passed" : "Terrain maths checks FAILED") << std::endl;

@@ -58,7 +58,6 @@ acre::signal::map::map(const std::string xyz_path_, const uint32_t map_size_, co
         }
         xyz_file.close();
     }
-    _generate_peaks();
 }
 
 acre::signal::map::map(const std::string bin_path_)
@@ -112,7 +111,7 @@ acre::signal::map::map(const std::string bin_path_)
         return;
     }
 
-    std::vector<glm::vec3> loaded_peaks;
+    // Nothing uses the peaks (older files list them), but a file that ends early is not a good one
     for (size_t i = 0; i < peak_size; ++i) {
         float32_t xyz[3];
         bin_file.read(reinterpret_cast<char *>(xyz), sizeof(xyz));
@@ -120,14 +119,12 @@ acre::signal::map::map(const std::string bin_path_)
             LOG(ERROR) << "Map cache: truncated peak list in " << bin_path_;
             return;
         }
-        loaded_peaks.push_back(glm::vec3(xyz[0], xyz[1], xyz[2]));
     }
 
     this->_map_size = map_size;
     this->_cell_size = cell_size;
     this->_inv_cell_size = 1.0f / cell_size;
     this->_map_elevations = elevations.release();
-    this->peaks = std::move(loaded_peaks);
 }
 
 void acre::signal::map::load_asc_header(const std::string &ascHeaderPath) {
@@ -210,7 +207,6 @@ acre::signal::map::map(const std::string asc_path_, const bool use_degrees_) {
 
     asc_file.close();
 
-    _generate_peaks();
 }
 acre::signal::map::map(const acre::wrp::landscape_p wrp_) {
     this->_mapClimate = MapClimate::continentalTemperate;
@@ -219,37 +215,9 @@ acre::signal::map::map(const acre::wrp::landscape_p wrp_) {
     this->_cell_size = wrp_->map_grid_size;
     this->_inv_cell_size = 1 / this->_cell_size;
 
-    std::vector<glm::vec3> initial_peaks;
-    for (auto wrp_peak : wrp_->peaks) {
-        initial_peaks.push_back(glm::vec3(wrp_peak.x(), wrp_peak.z(), wrp_peak.y()));
-    }
-
-    for (uint32_t i = 0u; i < initial_peaks.size(); ++i) {
-        auto test_peak = initial_peaks[i];
-        if (test_peak.z > 5.0f) {
-            bool ok = true;
-            for (uint32_t c = 0; c < initial_peaks.size(); ++c) {
-                auto test_peak2 = initial_peaks[c];
-
-                if ((c != i) && (glm::distance(test_peak, test_peak2) <= 150.0f) && (test_peak2.z >= test_peak.z)) {
-                    ok = false;
-                    break;
-                }
-            }
-            if (ok) {
-                peaks.push_back(test_peak);
-            }
-        }
-    }
-
     const size_t count = elevation_cell_count(_map_size);
     _map_elevations = new float[count]();
     std::copy_n(wrp_->elevations.data.begin(), (std::min)(count, wrp_->elevations.data.size()), _map_elevations);
-
-    if (strcmp(wrp_->filetype, "8WVR") == 0) {
-        _generate_peaks(); // These WRP formats do not contain the peaks.
-    }
-
 }
 
 acre::signal::map::~map() {
@@ -381,7 +349,7 @@ void acre::signal::map::write_cache(const std::string &bin_path_) {
         return;
     }
 
-    const size_t peak_size = peaks.size();
+    const size_t peak_size = 0; // no longer calculated, the file format keeps the count
     std::ofstream bin_file(bin_path_, std::ofstream::binary);
     if (!bin_file.is_open()) {
         LOG(ERROR) << "Map cache: unable to create " << bin_path_;
@@ -393,85 +361,8 @@ void acre::signal::map::write_cache(const std::string &bin_path_) {
     bin_file.write((char *) &_cell_size, sizeof(float32_t));
     bin_file.write((char *) _map_elevations, static_cast<std::streamsize>(elevation_bytes));
     bin_file.write((char *) &peak_size, sizeof(size_t));
-    for (auto peak : peaks) {
-        const float32_t x = peak.x;
-        const float32_t y = peak.y;
-        const float32_t z = peak.z;
-        bin_file.write((char *) &x, sizeof(float32_t));
-        bin_file.write((char *) &y, sizeof(float32_t));
-        bin_file.write((char *) &z, sizeof(float32_t));
-    }
 
     bin_file.close();
-}
-
-void acre::signal::map::_generate_peaks() {
-    std::vector<glm::vec2> first_pass_peaks;
-
-    for (uint32_t x = 0u; x < _map_size; ++x) {
-        for (uint32_t y = 0u; y < _map_size; ++y) {
-            if (_is_peak(x, y)) {
-                const float32_t z = _internal_elevation(x, y);
-                if (z > 0.0f) {
-                    first_pass_peaks.push_back(glm::vec2(x, y));
-                }
-            }
-        }
-    }
-
-    const float32_t filter_distance = 150.0f;
-    std::vector<glm::vec2> filtered_max_peaks;
-    int32_t distance = static_cast<int32_t>(ceilf(filter_distance / _cell_size));
-
-    for (auto peak : first_pass_peaks) {
-        const int32_t peak_x = static_cast<int32_t>(peak.x);
-        const int32_t peak_y = static_cast<int32_t>(peak.y);
-        float32_t peak_height = _internal_elevation(peak_x, peak_y);
-
-        const int32_t offset_x_min = std::max(peak_x - distance, 0);
-        const int32_t offset_y_min = std::max(peak_y - distance, 0);
-
-        const int32_t offset_x_max = std::min(peak_x + distance, static_cast<int32_t>(_map_size - 1u));
-        const int32_t offset_y_max = std::min(peak_y + distance, static_cast<int32_t>(_map_size - 1u));
-        bool is_max = true;
-        float32_t average_height = 0;
-        int32_t c = 0;
-        for (int32_t x_pos = offset_x_min; x_pos <= offset_x_max; ++x_pos) {
-            for (int32_t y_pos = offset_y_min; y_pos <= offset_y_max; ++y_pos) {
-                const float32_t test_height = _internal_elevation(x_pos, y_pos);
-                average_height += test_height;
-                if ((test_height >= peak_height) && (x_pos != peak_x) && (y_pos != peak_y)) {
-                    is_max = false;
-                    break;
-                }
-                if (!is_max) {
-                    break;
-                }
-                ++c;
-            }
-        }
-        if (is_max) {
-            average_height = average_height / c;
-            if (average_height / peak_height > 0.5f) {
-                bool not_found = true;
-                for (auto filtered_peak : filtered_max_peaks) {
-                    float32_t test_distance = sqrtf(powf(peak_x - filtered_peak.x, 2.0f) + powf(peak_y - filtered_peak.y, 2.0f));
-                    if ((test_distance * _cell_size) < filter_distance) {
-                        not_found = false;
-                        break;
-                    }
-                }
-                if (not_found) {
-                    filtered_max_peaks.push_back(glm::vec2(peak_x, peak_y));
-                }
-            }
-        }
-    }
-
-    for (auto filtered_peak : filtered_max_peaks) {
-        const float32_t elev = _internal_elevation(static_cast<int32_t>(filtered_peak.x), static_cast<int32_t>(filtered_peak.y));
-        peaks.push_back(glm::vec3(filtered_peak.x * _cell_size, filtered_peak.y * _cell_size, elev));
-    }
 }
 
 float32_t acre::signal::map::_internal_elevation(const int32_t x_, const int32_t y_) {
@@ -572,30 +463,6 @@ float32_t acre::signal::map::_max_grid_height(const int32_t x_, const int32_t y_
     max_height = glm::max(max_height, _internal_elevation(x_, y_ + 1));
 
     return max_height;
-}
-
-bool acre::signal::map::_is_peak(const int32_t x_, const int32_t y_) {
-    const float32_t height = _internal_elevation(x_, y_);
-
-    if (_internal_elevation(x_ - 1, y_ - 1) >= height) {
-        return false;
-    } else if (_internal_elevation(x_ - 1, y_) >= height) {
-        return false;
-    } else if (_internal_elevation(x_ - 1, y_ + 1) >= height) {
-        return false;
-    } else if (_internal_elevation(x_ + 1, y_ - 1) >= height) {
-        return false;
-    } else if (_internal_elevation(x_ + 1, y_) >= height) {
-        return false;
-    } else if (_internal_elevation(x_ + 1, y_ + 1) >= height) {
-        return false;
-    } else if (_internal_elevation(x_, y_ - 1) >= height) {
-        return false;
-    } else if (_internal_elevation(x_, y_ + 1) >= height) {
-        return false;
-    }
-
-    return true;
 }
 
 acre::signal::MapClimate acre::signal::map::getMapClimate() {

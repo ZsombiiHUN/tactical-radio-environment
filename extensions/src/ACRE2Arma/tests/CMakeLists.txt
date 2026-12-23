@@ -86,4 +86,9 @@ if (TRE_TEST_BUILD)
     add_executable(tre_terrain_math_test terrain_math_test.cpp)
     target_link_libraries(tre_terrain_math_test acre_common acre_signal_static)
     set_target_properties(tre_terrain_math_test PROPERTIES FOLDER Tests)
+
+    # Terrain and antennas from PBOs: unusual and long paths, the same terrain twice, a terrain that cannot be read
+    add_executable(tre_terrain_load_test terrain_load_test.cpp)
+    target_link_libraries(tre_terrain_load_test acre_common acre_controller_static acre_data_static acre_signal_static ${LINK_LIBS})
+    set_target_properties(tre_terrain_load_test PROPERTIES FOLDER Tests)
 endif()

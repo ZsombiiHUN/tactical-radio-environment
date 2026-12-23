@@ -82,7 +82,7 @@ private _searchFunction = {
                                 };
                             };
                             private _antennaPos2 = _antennaPos vectorAdd (_antennaDirUp vectorMultiply (getNumber (_componentClass >> "height")));
-                            private _foundAntenna = [_connectedComponent, _componentObject, _antennaPos2, _antennaDir];
+                            private _foundAntenna = [_connectedComponent, _componentObject, _antennaPos2, _antennaDir, _antennaDirUp];
                             PUSH(_foundAntennas,_foundAntenna);
                         };
                     } else {

@@ -85,7 +85,7 @@ void signal_map_chunk(std::vector<signal_map_result_p> *results, const float32_t
             rx.y = rx_y_pos;
             rx.antennaAsl = z;
             rx.groundAsl = z - rx_antenna_height;
-            signal_processor->process(&result->result, tx, tx_dir_, rx, glm::vec3(0.0f, 1.0f, 0.0f), tx_antenna_, rx_antenna_, frequency_, power_, 1.0f, omnidirectional_);
+            signal_processor->process(&result->result, tx, tx_dir_, glm::vec3(0.0f), rx, glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f), tx_antenna_, rx_antenna_, frequency_, power_, 1.0f, omnidirectional_);
             {
                 std::lock_guard<std::mutex> lock(signal_lock);
                 results->at(y * x_size + x) = result;

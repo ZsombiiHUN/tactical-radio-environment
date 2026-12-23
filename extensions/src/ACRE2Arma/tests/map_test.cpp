@@ -11,7 +11,7 @@
 #include "glm\geometric.hpp"
 #include "glm\gtx\vector_angle.hpp"
 #include "wrp\landscape.hpp"
-#include "bitmap_image.hpp"
+#include "../utils/bitmap_image.hpp"
 #include "glm\gtx\gradient_paint.hpp"
 
 

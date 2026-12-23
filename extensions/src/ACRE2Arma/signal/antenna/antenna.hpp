@@ -34,7 +34,9 @@ namespace acre {
                 }
             };
 
-            float32_t gain(const glm::vec3 dir_antenna_, const glm::vec3 dir_signal_, const float32_t f_);
+            // Gain towards dir_signal_ of an antenna that points along dir_antenna_ with its upright axis along
+            // up_antenna_. A zero up_antenna_ means unknown: the antenna is then not rolled to either side.
+            float32_t gain(const glm::vec3 dir_antenna_, const glm::vec3 up_antenna_, const glm::vec3 dir_signal_, const float32_t f_);
 
             AntennaPolarization getPolarization();
             void setPolarization(const AntennaPolarization polarization_);

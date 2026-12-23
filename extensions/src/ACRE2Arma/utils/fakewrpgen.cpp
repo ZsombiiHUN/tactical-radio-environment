@@ -123,12 +123,12 @@ static bool generateWrpFile(acre::wrp::landscape &wrpOut_, std::unordered_map<st
     wrpOut_.cell_size = std::stof(config_["world_size"])/ wrpOut_.layer_size_x;
 
     // Elevations
-    float32_t *heightmap = new float32_t[wrpOut_.map_size_x * wrpOut_.map_size_y];
-    if (!readHeightFile(heightmap, wrpOut_.map_size_x * wrpOut_.map_size_y, config_["input_file"])) {
+    std::vector<float32_t> heightmap(static_cast<size_t>(wrpOut_.map_size_x) * wrpOut_.map_size_y);
+    if (!readHeightFile(heightmap.data(), wrpOut_.map_size_x * wrpOut_.map_size_y, config_["input_file"])) {
         return false;
     }
 
-    membuf sbuf((char *) heightmap, (char *) heightmap + sizeof(heightmap));
+    membuf sbuf(reinterpret_cast<char *>(heightmap.data()), reinterpret_cast<char *>(heightmap.data() + heightmap.size()));
     std::istream stream(&sbuf);
     wrpOut_.elevations = acre::wrp::compressed<float32_t>(stream, wrpOut_.map_size_x * wrpOut_.map_size_y, false, false, wrpOut_.version);
 

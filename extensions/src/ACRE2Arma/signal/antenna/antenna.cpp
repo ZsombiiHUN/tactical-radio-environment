@@ -1,9 +1,38 @@
 #include "antenna.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <glm/geometric.hpp>
 #include <glm/gtx/intersect.hpp>
 #include <glm/gtx/normal.hpp>
+
+namespace {
+    constexpr float32_t kMinAxisLength = 1e-4f;
+
+    // Unit vectors for where the antenna points and for its upright axis, at right angles. Without an upright axis
+    // (zero vector) the antenna is taken as not rolled to either side.
+    void antenna_axes(const glm::vec3 &dir_, const glm::vec3 &up_, glm::vec3 &forward_, glm::vec3 &up_out_) {
+        const glm::vec3 north(0.0f, 1.0f, 0.0f);
+        const glm::vec3 sky(0.0f, 0.0f, 1.0f);
+        const glm::vec3 dir = glm::length(dir_) > kMinAxisLength ? glm::normalize(dir_) : north;
+
+        if (glm::length(up_) > kMinAxisLength) {
+            up_out_ = glm::normalize(up_);
+            forward_ = dir - up_out_ * glm::dot(dir, up_out_);
+            if (glm::length(forward_) <= kMinAxisLength) { // points along its own axis: any side is the front
+                const glm::vec3 other = std::fabs(up_out_.y) < 0.9f ? north : sky;
+                forward_ = other - up_out_ * glm::dot(other, up_out_);
+            }
+            forward_ = glm::normalize(forward_);
+            return;
+        }
+
+        forward_ = dir;
+        glm::vec3 right = glm::cross(forward_, sky);
+        right = glm::length(right) > kMinAxisLength ? glm::normalize(right) : glm::vec3(1.0f, 0.0f, 0.0f);
+        up_out_ = glm::cross(right, forward_);
+    }
+}
 
 acre::signal::antenna::antenna(std::istream & stream_, const AntennaPolarization polarization_, const float32_t internalLoss_dBm_ )
 : _polarization(polarization_), _internalLos_dBm(internalLoss_dBm_){
@@ -25,7 +54,7 @@ acre::signal::antenna::antenna(std::istream & stream_, const AntennaPolarization
     stream_.read((char *)_gain_map, sizeof(antenna_gain_entry)*map_size);
 }
 
-float32_t acre::signal::antenna::gain(const glm::vec3 dir_antenna_, const glm::vec3 dir_signal_, const float32_t f_)
+float32_t acre::signal::antenna::gain(const glm::vec3 dir_antenna_, const glm::vec3 up_antenna_, const glm::vec3 dir_signal_, const float32_t f_)
 {
     if ((f_ < _min_frequency) || ((f_ + _frequency_step) > _max_frequency)){
         return -1000.0f;
@@ -34,32 +63,24 @@ float32_t acre::signal::antenna::gain(const glm::vec3 dir_antenna_, const glm::v
         return 0.0f; // cannot get direction if antennas have same position
     }
 
-    const glm::vec3 dir_antenna_v = glm::normalize(dir_antenna_);
-    const float32_t elev_antenna = asinf(dir_antenna_v.z)*57.2957795f;
-    const float32_t dir_antenna = atan2f(dir_antenna_v.x, dir_antenna_v.y)*57.2957795f;
+    // The gain table is in the antenna's own axes, so turn the signal's direction into those: turning or tilting the
+    // antenna and the other radio together must not change the gain.
+    glm::vec3 up, forward;
+    antenna_axes(dir_antenna_, up_antenna_, forward, up);
+    const glm::vec3 right = glm::cross(forward, up);
+    const glm::vec3 signal = glm::normalize(dir_signal_);
 
-    const glm::vec3 dir_signal_v = glm::normalize(dir_signal_);
-    const float32_t elev_signal = asinf(dir_signal_v.z)*57.2957795f;
-    const float32_t dir_signal = atan2f(dir_signal_v.x, dir_signal_v.y)*57.2957795f;
-
-    float32_t dir = fmodf(dir_antenna + dir_signal, 360.0f);
-    float32_t elev = elev_antenna + elev_signal;
-
-    if (elev > 90.0f || elev < -90.0f) {
-        dir = fmodf(dir + 180.0f, 360.0f);
-        if (elev < -90.0f) {
-            elev = -90.0f + (std::fabs(elev) - 90.0f);
-        }
-        else {
-            elev = 90.0f - (elev - 90.0f);
-        }
-    }
-
+    const float32_t elev_signal = asinf(std::min(std::max(glm::dot(signal, up), -1.0f), 1.0f))*57.2957795f;
+    float32_t dir = atan2f(glm::dot(signal, right), glm::dot(signal, forward))*57.2957795f;
     if (dir < 0.0f) {
         dir = dir + 360.0f;
     }
+    if (dir >= 360.0f) {
+        dir = 0.0f; // a tiny negative angle rounds up to a full turn
+    }
 
-    elev = 90.0f - std::fabs(elev);
+    // Counted from straight up; the lower half mirrors the upper one
+    const float32_t elev = 90.0f - std::fabs(elev_signal);
 
     const float32_t lower_freq_gain = _get_gain(f_, dir, elev);
     const float32_t upper_freq_gain = _get_gain(f_ + _frequency_step, dir, elev);
