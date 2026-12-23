@@ -46,7 +46,6 @@ Talk to the people around you in the game world, and to everyone else over simul
 - **The battlefield on the radio.** Gunfire, explosions and engines around the talker go out with their voice (Windows 11).
 - **Rules that fit the game.** No talking while unconscious, and no radio underwater or in handcuffs.
 - **A faster TeamSpeak link.** Messages are handled as they arrive instead of about 64 per second, and a stalled TeamSpeak no longer freezes the game.
-- **New in 1.2:** the two-channel [AN/PRC-163](docs/wiki/radios/an-prc-163.md), [quick radio switching](docs/wiki/user/settings.md#quick-radio-switch) and AI that hear you talk more realistically.
 
 [All features, and a side-by-side with ACRE2](docs/wiki/user/tre-features.md)
 
