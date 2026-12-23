@@ -1,6 +1,7 @@
 ## Changes
 - **TeamSpeak server tabs:** until the game connects, TRE runs on the server tab you have selected, not on the first one that connected. During a mission it stays on its tab; to move it, select the other tab and use **Plugins → TRE → Use TRE on this server tab**.
 - **Unmute Clients setting removed:** it no longer did anything since RC4. TRE only lifts mutes it set itself; players you muted in TeamSpeak stay muted.
+- **Radio performance:** finding the vehicle rack a radio is mounted in no longer searches every rack in the mission. Each radio's signal calculation did this search, so missions with many racked vehicles gain the most.
 
 ## Fixes
 - **TeamSpeak channel switching:** the channel name and password settings now work with accented and other non-English letters, and with commas. A comma in the server name no longer cuts it off when TRE looks for the channel that matches it.

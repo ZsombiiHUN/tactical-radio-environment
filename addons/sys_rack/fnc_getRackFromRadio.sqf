@@ -14,15 +14,13 @@
  *
  * Public: No
  */
- 
+
 params ["_radioId"];
 
-private _return = "";
+private _rackId = GVAR(mountedRadioRacks) getOrDefault [toLower _radioId, ""];
+if (_rackId isEqualTo "") exitWith {""};
 
-//TODO: Optimize
-{
-    private _rackId = typeOf _x;
-    if (([_rackId] call FUNC(getMountedRadio)) == _radioId) exitWith {_return = _rackId;};
-} forEach (nearestObjects [[-1000,-1000], ["ACRE_baseRack"], 1, true]);
+// The radio may have been unmounted, or the rack collected, since it was indexed
+if (!HASH_HASKEY(EGVAR(sys_data,radioData),_rackId) || {([_rackId] call FUNC(getMountedRadio)) != _radioId}) exitWith {""};
 
-_return
+_rackId
