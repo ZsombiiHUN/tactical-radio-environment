@@ -50,7 +50,7 @@ if (_parent == _radioType) exitWith {
 while { _parent != "" } do {
     if (_parent == _radioType) exitWith {
         TRACE_2("",_parent,_radioType);
-        true
+        _ret = true;
     };
     _parent = configName (inheritsFrom ( configFile >> "CfgAcreComponents" >> _parent));
 };

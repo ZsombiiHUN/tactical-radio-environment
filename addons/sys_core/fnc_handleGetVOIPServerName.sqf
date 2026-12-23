@@ -15,7 +15,9 @@
  * Public: No
  */
 
-params [["_serverName", "", [""]]];
-GVAR(voipServerName) = _serverName;
+params [["_codes", "", [""]]];
+
+// Sent as character codes, as a name can contain commas and letters that do not survive the way to the game
+GVAR(voipServerName) = toString ((_codes splitString " ") apply {parseNumber _x});
 
 true

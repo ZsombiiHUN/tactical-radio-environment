@@ -25,6 +25,7 @@ private _actions = [];
 (_target getVariable [QGVAR(unitInfantryPhone), [objNull, INTERCOM_DISCONNECTED]]) params ["_unitInfantryPhone", "_unitInfantryPhoneNetwork"];
 
 private _intercomNames = _target getVariable [QGVAR(intercomNames), []];
+private _phoneIntercoms = _target getVariable [QGVAR(infantryPhoneIntercom), []]; // those the phone reaches
 
 if (_target isKindOf "CAManBase") then {
     // Pointing at an infantry unit. Check if the infantry telephone can be given
@@ -52,6 +53,8 @@ if (_target isKindOf "CAManBase") then {
         // Pointing at a vehicle. Get or return the infantry telephone
         if (isNull _vehicleInfantryPhone && (isNull _unitInfantryPhone)) then {
             {
+                // The network is its place in the full list
+                if !(_x in _phoneIntercoms) then {continue};
                 private _action = [
                     format [QGVAR(takeInfantryPhone_%1), _x],
                     format [LLSTRING(takeInfantryPhone), format ["(%1)", (_intercomNames select _forEachIndex) select 2]],
@@ -71,7 +74,7 @@ if (_target isKindOf "CAManBase") then {
                     [_forEachIndex, _position]
                 ] call ace_interact_menu_fnc_createAction;
                 _actions pushBack [_action, [], _target];
-            } forEach (_intercomNames select {_x in (_target getVariable [QGVAR(infantryPhoneIntercom), []])});
+            } forEach _intercomNames;
         } else {
             if (_vehicleInfantryPhone == _target) then {
                 // Generate the action to return the infantry telephone
@@ -92,6 +95,8 @@ if (_target isKindOf "CAManBase") then {
 
                 // Generate actions to switch intercom
                 {
+                    // The network is its place in the full list
+                    if !(_x in _phoneIntercoms) then {continue};
                     _action = [
                         format [QGVAR(switchInfantryPhone_%1), _x],
                         format [LLSTRING(switchInfantryPhone), format ["(%1)", (_intercomNames select _forEachIndex) select 2]],
@@ -113,7 +118,7 @@ if (_target isKindOf "CAManBase") then {
                         [_forEachIndex, _infantryPhoneNetwork]
                     ] call ace_interact_menu_fnc_createAction;
                     _actions pushBack [_action, [], _target];
-                } forEach (_intercomNames select {_x in (_target getVariable [QGVAR(infantryPhoneIntercom), []])});
+                } forEach _intercomNames;
             } else {
                 // Generate empty action to show that the infantry phone is being used by someone else
                 private _action = [
@@ -150,6 +155,8 @@ if (_target isKindOf "CAManBase") then {
         } else {
             if (isNull _vehicleInfantryPhone) then {
                 {
+                    // The network is its place in the full list
+                    if !(_x in _phoneIntercoms) then {continue};
                     private _action = [
                         format [QGVAR(infantryPhoneStartCalling_%1), _x],
                         format [LLSTRING(infantryPhone_startCalling), format["(%1)", (_intercomNames select _forEachIndex) select 2]],
@@ -161,10 +168,10 @@ if (_target isKindOf "CAManBase") then {
                             [_target, _intercomNetwork] call FUNC(infantryPhoneSoundCall)},
                         {true},
                         {},
-                        _isCalling select 1
+                        _forEachIndex
                     ] call ace_interact_menu_fnc_createAction;
                     _actions pushBack [_action, [], _target];
-                } forEach (_intercomNames select {_x in (_target getVariable [QGVAR(infantryPhoneIntercom), []])});
+                } forEach _intercomNames;
             };
         };
     };

@@ -24,7 +24,7 @@ if ((_group < -1) || {_group >= GODMODE_NUMBER_OF_GROUPS}) exitWith {
     []
 };
 
-if (_group < -1) then {
+if (_group == -1) then {
     _targets = [] call EFUNC(sys_godmode,getUnitsBIChannel);
 } else {
     _targets = EGVAR(sys_godmode,groupPresets) select _group;

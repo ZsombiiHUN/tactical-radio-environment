@@ -28,4 +28,3 @@ PREP_MODULE(radio,getExternalAudioPosition);
 PREP_MODULE(radio,getDefaultState);
 
 PREP_MODULE(radio,getChannelDataInternal);
-PREP_MODULE(radio,setChannelDataOperational);

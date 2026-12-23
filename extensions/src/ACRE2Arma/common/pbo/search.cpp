@@ -1,4 +1,5 @@
 #include "search.hpp"
+#include "Utf8Path.h"
 #include <sstream>
 #include <iterator>
 #include <algorithm>
@@ -129,6 +130,21 @@ PVOID GetLibraryProcAddress(LPCSTR LibraryName, LPCSTR ProcName)
 namespace acre {
     namespace pbo {
 
+        std::string path_from_handle(void *file_) {
+            std::wstring path(MAX_PATH, L'\0');
+            for (;;) {
+                const DWORD length = GetFinalPathNameByHandleW(file_, &path[0], static_cast<DWORD>(path.size()), VOLUME_NAME_DOS);
+                if (length == 0) {
+                    return std::string();
+                }
+                if (length < path.size()) {
+                    path.resize(length);
+                    return acre::wideToUtf8(path);
+                }
+                path.resize(length + 1); // too small: length is the size it needs
+            }
+        }
+
         bool search::index_files() {
             return index_files(".*");
         }
@@ -142,7 +158,7 @@ namespace acre {
 
             std::ifstream pbo_stream;
             for (size_t pbo_index = offset; pbo_index < pbo_file_paths.size(); pbo_index += pbo_worker_thread_count) {
-                pbo_stream.open(pbo_file_paths[pbo_index], std::ios::binary | std::ios::in);
+                pbo_stream.open(acre::utf8ToWide(pbo_file_paths[pbo_index]), std::ios::binary | std::ios::in);
                 if (!pbo_stream.good()) {
                     fileErrors.push_back(pbo_file_paths[pbo_index]);
                 } else {
@@ -367,11 +383,12 @@ namespace acre {
                     std::string object_name(tmp_name.begin(), tmp_name.end());
                     //LOG(INFO) << "File: " << object_name;
                     if (object_type == "File" && object_name.find(".pbo") != object_name.npos) {
-                        char buffer[MAX_PATH];
-                        GetFinalPathNameByHandle(dupHandle, buffer, sizeof(buffer), VOLUME_NAME_DOS);
-
-                        //LOG(INFO) << "Pbo: " << buffer;
-                        _active_pbo_list.push_back(std::string(buffer));
+                        const std::string path = path_from_handle(dupHandle);
+                        if (path.empty()) {
+                            LOG(ERROR) << "Cannot get the path of an open PBO, error " << GetLastError();
+                        } else {
+                            _active_pbo_list.push_back(path);
+                        }
                     }
                 }
 

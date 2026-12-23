@@ -25,37 +25,46 @@ if (diag_tickTime > GVAR(nextSearchTime)) then {
 if (!GVAR(doFullSearch)) then {
     //private _start = diag_tickTime;
     private _shortSearchList = HASH_KEYS(GVAR(masterIdTable))-GVAR(unacknowledgedIds);
-    {
-        private _uniqueId = _x;
-        private _mainObject = HASH_GET(GVAR(masterIdTable),_uniqueId) select 0;
-        // diag_log text format["main object: %1", _mainObject];
-        if (isNil "_mainObject") exitWith { GVAR(doFullSearch) = true; };
-        private _objects = [_mainObject] call FUNC(getSearchObjects);
 
-        private _found = false;
+    // Radios by the object that had them last, to look through each of those only once
+    private _mainObjects = [];
+    private _idsOfObject = [];
+    {
+        private _mainObject = HASH_GET(GVAR(masterIdTable),_x) select 0;
+        if (isNil "_mainObject") exitWith { GVAR(doFullSearch) = true; };
+        private _index = _mainObjects find _mainObject;
+        if (_index == -1) then {
+            _index = _mainObjects pushBack _mainObject;
+            _idsOfObject pushBack [];
+        };
+        (_idsOfObject select _index) pushBack _x;
+    } forEach _shortSearchList;
+
+    {
+        if (GVAR(doFullSearch)) exitWith {};
+
+        private _found = [];
         {
             private _object = _x;
-            private _items = [];
             if (_object isKindOf "Man") then {
-                _items = [_object] call EFUNC(sys_core,getGear);
+                _found append ([_object] call EFUNC(sys_core,getGear));
             } else {
-                _items = ((getItemCargo _object) select 0) select {(_x select [0, 4]) == "ACRE" || {_x == "ItemRadio"} || {_x == "ItemRadioAcreFlagged"}};
+                _found append (((getItemCargo _object) select 0) select {(_x select [0, 4]) == "ACRE"});
                 {
-                    _items pushBack _x; // Add rack unique ID
+                    _found pushBack _x; // Add rack unique ID
                     private _mountedRadio = [_x] call EFUNC(sys_rack,getMountedRadio);
                     if (_mountedRadio != "") then {
-                        _items pushBack _mountedRadio; // Add mounted radio unique ID
+                        _found pushBack _mountedRadio; // Add mounted radio unique ID
                     };
                 } forEach (_object getVariable [QEGVAR(sys_rack,vehicleRacks), []]);
             };
+        } forEach ([_x] call FUNC(getSearchObjects));
 
-            {
-                if (_uniqueId == _x) exitWith {_found = true};
-            } forEach _items;
-            if (_found) exitWith {};
-        } forEach _objects;
-        if (!_found) exitWith {GVAR(doFullSearch) = true;};
-    } forEach _shortSearchList;
+        _found = _found apply {toLower _x};
+        if (((_idsOfObject select _forEachIndex) findIf {!((toLower _x) in _found)}) != -1) then {
+            GVAR(doFullSearch) = true;
+        };
+    } forEach _mainObjects;
 };
 
 TRACE_2("Enter masterIdTracker",GVAR(doFullSearch),GVAR(nextSearchTime));

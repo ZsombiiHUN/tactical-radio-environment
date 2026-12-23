@@ -7,6 +7,8 @@ PREP(onDialogClose);
 
 PREP(initDefaultRadio);
 PREP(onReturnRadioId);
+PREP(onNoRadioId);
+PREP(hasActiveRadio);
 
 PREP(getRadioVolume);
 PREP(setRadioVolume);

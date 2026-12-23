@@ -18,7 +18,6 @@
 
 params ["_container","_type","_preset","_player","_callBack","_failCallback"];
 
-diag_log text format ["this: %1", _this];
 private _hasUnique = _type call EFUNC(sys_radio,isBaseClassRadio);
 
 if (_hasUnique) then {

@@ -28,3 +28,4 @@ if (ACRE_DEBUG_DATA_SYNC > 0) then {
 ACREjipc = _jipData;
 
 (owner _client) publicVariableClient "ACREjipc";
+GVAR(syncedClients) pushBackUnique (owner _client);

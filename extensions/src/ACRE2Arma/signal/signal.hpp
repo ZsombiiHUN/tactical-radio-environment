@@ -111,7 +111,11 @@ namespace acre {
                 acre_signalArgument_rxIndoor,
                 acre_signalArgument_rxVehicleLoss,
                 acre_signalArgument_rxNoise,
-                acre_signalArgument_numArguments
+                // Upright axis of each antenna. Optional: without them the antennas are not rolled to either side.
+                acre_signalArgument_requiredArguments,
+                acre_signalArgument_txUp = acre_signalArgument_requiredArguments,
+                acre_signalArgument_rxUp = acre_signalArgument_txUp + 3,
+                acre_signalArgument_numArguments = acre_signalArgument_rxUp + 3
             } acre_signalArgument_t;
 
             // process_jamming: level of one jammer at one receiving antenna (tre_sys_jamming_fnc_getJamming)
@@ -137,8 +141,14 @@ namespace acre {
                 tre_jamArgument_omnidirectionalRadios,
                 tre_jamArgument_jammerGround,   // 7 values: jammer surroundings (fnc_getAntennaEnvironment)
                 tre_jamArgument_rxGround = tre_jamArgument_jammerGround + 7,
-                tre_jamArgument_numArguments = tre_jamArgument_rxGround + 7
+                tre_jamArgument_requiredArguments = tre_jamArgument_rxGround + 7,
+                tre_jamArgument_rxUp = tre_jamArgument_requiredArguments, // 3 values, optional (as in process_signal)
+                tre_jamArgument_numArguments = tre_jamArgument_rxUp + 3
             } tre_jamArgument_t;
+
+            static glm::vec3 vector_from_args(const arguments &args_, const uint32_t first_) {
+                return glm::vec3(args_.as_float(first_), args_.as_float(first_ + 1), args_.as_float(first_ + 2));
+            }
 
             // One end of a link from the process_signal arguments, starting at that end's ground argument
             static tre::propagation::Terminal terminal_from_args(const arguments &args_, const glm::vec3 &pos_, const uint32_t first_) {
@@ -160,7 +170,6 @@ namespace acre {
                 acre::controller::get().add("load_map", std::bind(&controller::load, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("process_signal", std::bind(&controller::process, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("process_jamming", std::bind(&controller::process_jamming, this, std::placeholders::_1, std::placeholders::_2));
-                acre::controller::get().add("peaks", std::bind(&controller::peaks, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("load_antenna", std::bind(&controller::load_antenna, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("antenna_status", std::bind(&controller::antenna_status, this, std::placeholders::_1, std::placeholders::_2));
                 acre::controller::get().add("signal_map", std::bind(&controller::signal_map, this, std::placeholders::_1, std::placeholders::_2));
@@ -177,16 +186,13 @@ namespace acre {
                 acre::wrp::LandscapeResult map_load_result = acre::signal::map_loader::get().get_map(args_.as_string(0), _map, loaded);
                 if (map_load_result > acre::wrp::LandscapeResult::Failure) { //Return 0 = OKAY, -1 RECOVERD, -2 FAILURE
                     LOG(INFO) << "Map Loaded, Error Status: " << static_cast<int32_t>(map_load_result);
-                    if (!loaded) {
-                        LOG(INFO) << "Adding signal processing to map...";
-                        _map->setMapClimate(static_cast<acre::signal::MapClimate>(args_.as_int(1)));
-
-                        _propagation = acre::signal::model::propagation(_map);
-                        LOG(INFO) << "Finished adding signal processor to map.";
-                    } else {
-                        LOG(INFO) << "Reloaded current map.";
-                    }
+                    LOG(INFO) << (loaded ? "Using the map that is already loaded." : "Map read from its PBO.");
+                    _map->setMapClimate(static_cast<acre::signal::MapClimate>(args_.as_int(1)));
+                    _propagation = acre::signal::model::propagation(_map);
                 } else {
+                    // Straight ground, not the hills of the terrain that was loaded before
+                    _map = nullptr;
+                    _propagation = acre::signal::model::propagation();
                     LOG(INFO) << "ERROR Map Loading, Error Code: " << static_cast<int32_t>(map_load_result);
                 }
                 result = std::to_string(static_cast<int32_t>(map_load_result));
@@ -194,7 +200,7 @@ namespace acre {
             }
             //#define DEBUG_OUTPUT
             bool process(const arguments & args_, std::string & result) {
-                if (args_.size() != acre_signalArgument_numArguments) {
+                if (args_.size() != acre_signalArgument_numArguments && args_.size() != acre_signalArgument_requiredArguments) {
                     result = "[]";
                     return true;
                 }
@@ -245,7 +251,8 @@ namespace acre {
 
                 acre::signal::result signal_result;
                 tre::propagation::LinkLoss breakdown;
-                _propagation.process(&signal_result, tx, tx_dir, rx, rx_dir, tx_antenna, rx_antenna, frequency_MHz, power_mW, scale, omnidirectional, &breakdown);
+                _propagation.process(&signal_result, tx, tx_dir, vector_from_args(args_, acre_signalArgument_txUp), rx, rx_dir, vector_from_args(args_, acre_signalArgument_rxUp),
+                                     tx_antenna, rx_antenna, frequency_MHz, power_mW, scale, omnidirectional, &breakdown);
 
                 if (logging >= 1) {
                     LOG(INFO) << "SIGNAL LOSS " << id << ": free space " << breakdown.freeSpace << ", terrain " << breakdown.terrain
@@ -298,7 +305,7 @@ namespace acre {
 
             // Returns ["id", level in dBm inside the receiver's channel], or [] for bad arguments
             bool process_jamming(const arguments & args_, std::string & result) {
-                if (args_.size() != tre_jamArgument_numArguments) {
+                if (args_.size() != tre_jamArgument_numArguments && args_.size() != tre_jamArgument_requiredArguments) {
                     result = "[]";
                     return true;
                 }
@@ -328,7 +335,7 @@ namespace acre {
 
                 acre::signal::result jam_result;
                 tre::propagation::LinkLoss breakdown;
-                _propagation.process_jammer(&jam_result, jammer, rx, rx_dir, rx_antenna, frequency_MHz, args_.as_float(tre_jamArgument_power),
+                _propagation.process_jammer(&jam_result, jammer, rx, rx_dir, vector_from_args(args_, tre_jamArgument_rxUp), rx_antenna, frequency_MHz, args_.as_float(tre_jamArgument_power),
                                             args_.as_float(tre_jamArgument_bandMin), args_.as_float(tre_jamArgument_bandMax),
                                             args_.as_float(tre_jamArgument_cutoff), args_.as_float(tre_jamArgument_terrainScaling),
                                             args_.as_int(tre_jamArgument_omnidirectionalRadios) != 0, &breakdown);
@@ -347,27 +354,6 @@ namespace acre {
                 ss.precision(16);
                 ss << "[\"" << id << "\"," << std::fixed << level << "]";
                 result = ss.str();
-                return true;
-            }
-
-            bool peaks(const arguments & args_, const std::string &result) {
-                (void) result;
-                if (!_map) {
-                    return true;
-                }
-
-                std::stringstream filename;
-                filename << "peaks" << ".sqf";
-                std::ofstream demo_file("userconfig\\debug_signal\\" + filename.str());
-
-                std::stringstream ss;
-                ss.precision(16);
-                for (auto peak : _map->peaks) {
-                    ss << "[" << peak.x << "," << peak.y << "," << peak.z << "],";
-                }
-                ss << "[]";
-                demo_file << "[" << ss.str() << "]";
-                demo_file.close();
                 return true;
             }
 
@@ -570,7 +556,7 @@ namespace acre {
                         rx.y = rx_y_pos;
                         rx.antennaAsl = z;
                         rx.groundAsl = z - rx_antenna_height;
-                        _propagation.process(&result.result, tx, tx_dir_, rx, glm::vec3(0.0f, 1.0f, 0.0f), tx_antenna_, rx_antenna_, frequency_, power_, 1.0f, omnidirectional_);
+                        _propagation.process(&result.result, tx, tx_dir_, glm::vec3(0.0f), rx, glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(0.0f), tx_antenna_, rx_antenna_, frequency_, power_, 1.0f, omnidirectional_);
                         {
                             std::lock_guard<std::mutex> lock(_signal_lock);
                             results->at(y_val * x_size + x) = result;

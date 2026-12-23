@@ -54,7 +54,7 @@ if (_count == 0) then {
                     diag_tickTime,
                     ACRE_SIGNAL_DEBUGGING,
                     GVAR(omnidirectionalRadios)
-                ] + _txEnvironment + _rxEnvironment,
+                ] + _txEnvironment + _rxEnvironment + [_txAntenna select 4, _rxAntenna select 4],
                 2,
                 FUNC(handleSignalReturn),
                 [_transmitterClass, _receiverClass]

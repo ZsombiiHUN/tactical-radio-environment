@@ -33,7 +33,7 @@ ACRE_ACTIVE_RADIO = _radioId;
 
 // Start the rack PFH if not started already. This should only be used for externally accessible rack radios
 if (GVAR(rackPFH) == -1) then {
-    GVAR(rackPFH) = [DFUNC(rackPFH), 1.1, [_unit, _vehicle]] call CBA_fnc_addPerFrameHandler;
+    GVAR(rackPFH) = [DFUNC(rackPFH), 1.1, []] call CBA_fnc_addPerFrameHandler;
 };
 
 // Locally store radio use status for the current position in vehicle

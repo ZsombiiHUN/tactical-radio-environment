@@ -60,8 +60,8 @@ private _channels = HASH_GET(_presetData,"channels");
 TRACE_1("",_channels);
 
 // Exit if we ran out of available presets on the given radio
-if (count _channels < _channelNumber) exitWith {
-    WARNING_3("Attempted to set channel preset field for a non-existent radio channel %1 for %2 (max %3)!",_channelNumber,_radioClass,count _channels);
+if (_channelNumber < 0 || {_channelNumber >= count _channels}) exitWith {
+    WARNING_3("Attempted to set channel preset field for a non-existent radio channel %1 for %2 (max %3)!",_channelNumber+1,_radioClass,count _channels);
     false
 };
 

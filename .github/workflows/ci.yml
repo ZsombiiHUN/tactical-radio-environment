@@ -85,7 +85,7 @@ jobs:
     - name: Configure test build
       run: cmake -S extensions -B build-test -A ${{ matrix.arch }} -DTRE_TEST_BUILD=ON
     - name: Build test DLLs
-      run: cmake --build build-test --config RelWithDebInfo --parallel --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test tre_propagation_test tre_jamming_test acre acre_map_test mapgen Wav2B64
+      run: cmake --build build-test --config RelWithDebInfo --parallel --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test tre_propagation_test tre_jamming_test tre_terrain_math_test tre_terrain_load_test tre_map_cache_test tre_log_test acre acre_map_test mapgen Wav2B64
     - name: Run extension tests
       run: python -I extensions/tests/run_tests.py build-test
     - name: Configure release build
