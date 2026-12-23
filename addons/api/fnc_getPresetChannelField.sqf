@@ -49,6 +49,10 @@ private _presetData = [_radioClass, _presetName] call EFUNC(sys_data,getPresetDa
 if (isNil "_presetData") exitWith { nil };
 
 private _channels = HASH_GET(_presetData,"channels");
+if (_channelNumber < 0 || {_channelNumber >= count _channels}) exitWith {
+    WARNING_3("Attempted to get channel preset field of a non-existent radio channel %1 for %2 (max %3)!",_channelNumber+1,_radioClass,count _channels);
+    nil
+};
 private _channel = HASHLIST_SELECT(_channels,_channelNumber);
 
 private _fieldName = [_radioClass, _fieldName] call FUNC(mapChannelFieldName);
