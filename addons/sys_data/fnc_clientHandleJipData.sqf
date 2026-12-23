@@ -27,15 +27,19 @@ if (ACRE_DEBUG_DATA_SYNC > 0) then {
     INFO_1("Data Sync Received (%1s).",diag_tickTime-GVAR(dataSyncStart));
 };
 GVAR(radioData) = (_data select 0) call FUNC(deserialize);
+[] call EFUNC(sys_rack,indexMountedRadios);
 EGVAR(sys_server,objectIdRelationTable) = (_data select 1) call FUNC(deserialize);
 ACRE_DATA_SYNCED = true;
 INFO_2("Data Processing. %1 pending events - %2 pending data updates.",count GVAR(pendingSyncEvents),count EGVAR(sys_server,pendingIdRelationUpdates));
 {
     _x call FUNC(onDataChangeEvent);
 } forEach GVAR(pendingSyncEvents);
+GVAR(pendingSyncEvents) = [];
 {
     _x call EFUNC(sys_server,updateIdObjects);
 } forEach EGVAR(sys_server,pendingIdRelationUpdates);
+EGVAR(sys_server,pendingIdRelationUpdates) = [];
+EGVAR(sys_core,speaking_cache_valid) = false; // the data of every radio was replaced
 INFO("Data Sync Complete.");
 
 #ifdef ENABLE_PERFORMANCE_COUNTERS

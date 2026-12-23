@@ -39,7 +39,7 @@ _this spawn {
             _flag spawn {
                 ["east", "Opfor"] call FUNC(babelAddLanguageType);
                 ["west", "Blufor"] call FUNC(babelAddLanguageType);
-                ["ind", "Indepedent"] call FUNC(babelAddLanguageType);
+                ["ind", "Independent"] call FUNC(babelAddLanguageType);
                 ["civ", "Civilian"] call FUNC(babelAddLanguageType);
                 ["logic", "Zeus"] call FUNC(babelAddLanguageType);
                 //something acre_player
@@ -72,18 +72,17 @@ _this spawn {
     waitUntil { !isNull acre_player };
     private _languages = [];
     {
-        // Delete the side information in order to add the languages to the unit if the side matches
-        // (used below). If not removed at this point, it would be treated as a language.
-        private _curSide = _x deleteAt 0;
+        // Split the side from the languages, on a copy: the array belongs to the caller
+        private _entryLanguages = +_x;
+        private _curSide = _entryLanguages deleteAt 0;
 
         private _sideLanguages = [];
-        private _languageCount = (count _x);
         {
             if ((_languages pushBackUnique _x) != -1) then {
                 [_x, _x] call FUNC(babelAddLanguageType);
             };
             _sideLanguages pushBack _x;
-        } forEach _x;
+        } forEach _entryLanguages;
 
         // acre_player may not ready yet?
         if (_curSide == (side acre_player) ) then {

@@ -59,7 +59,7 @@ private _accent = [];
             private _crew = fullCrew [_vehicle, _role, true];
             {
                 if (_role == toLower (_x select 1)) then {
-                    _availabeIntercomPositions pushBackUnique [_role];
+                    _availabeIntercomPositions pushBackUnique _role;
                 };
             } forEach _crew;
         } forEach ["driver", "commander", "gunner"];
@@ -74,7 +74,7 @@ private _accent = [];
 
     // Add limited positions. Positions in which non-intercom members can communicate temporarily
     private _limitedIntercomPositions = [_vehicle, _limitedPositions] call EFUNC(sys_core,processVehicleSystemAccessArray);
-    if (_limitedIntercomPositions isNotEqualTo [] && {_numLimPositions isEqualTo []}) then {
+    if (_limitedIntercomPositions isNotEqualTo [] && {_numLimPositions == 0}) then {
         //_limitedIntercomPositions = [];
         WARNING_2("Intercom %1 has limited positions defined but no actual limit of simultaneous connections for %2 - ignoring limited positions",_name,_type);
     };

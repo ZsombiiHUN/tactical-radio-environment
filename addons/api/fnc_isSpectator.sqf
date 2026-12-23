@@ -23,5 +23,5 @@ params [
 if (_unit == acre_player) then {
     ACRE_IS_SPECTATOR
 } else {
-    _unit in ACRE_SPECTATORS_LIST
+    (_unit getVariable [QEGVAR(sys_core,ts3id), -1]) in ACRE_SPECTATORS_LIST // a list of TeamSpeak IDs
 };

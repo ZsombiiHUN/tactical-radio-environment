@@ -2,7 +2,7 @@
 """Runs the extension tests against a TRE_TEST_BUILD build.
 
   cmake -S extensions -B <build dir> -A x64 -DTRE_TEST_BUILD=ON
-  cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test tre_propagation_test tre_jamming_test acre
+  cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test tre_propagation_test tre_jamming_test tre_terrain_math_test tre_terrain_load_test tre_map_cache_test tre_log_test acre
   python -I extensions/tests/run_tests.py <build dir>
 
 Python must match the build: 64-bit for -A x64, 32-bit for -A Win32 (py -3-32).
@@ -55,6 +55,10 @@ def main():
     message_test = find(build_dir, "tre_message_test.exe")
     propagation_test = find(build_dir, "tre_propagation_test.exe")
     jamming_test = find(build_dir, "tre_jamming_test.exe")
+    log_test = find(build_dir, "tre_log_test.exe")
+    terrain_math_test = find(build_dir, "tre_terrain_math_test.exe")
+    terrain_load_test = find(build_dir, "tre_terrain_load_test.exe")
+    map_cache_test = find(build_dir, "tre_map_cache_test.exe")
     signal_dll = find(build_dir, "acre.dll")
 
     results = {}
@@ -72,6 +76,19 @@ def main():
     print()
     print("== Jamming")
     results["tre_jamming_test"] = subprocess.call([jamming_test])
+    print()
+    print("== Log of the Arma extensions")
+    with tempfile.TemporaryDirectory(prefix="tre_tests_") as work_dir:
+        results["tre_log_test"] = subprocess.call([log_test], cwd=work_dir)
+    print()
+    print("== Terrain and antenna maths")
+    with tempfile.TemporaryDirectory(prefix="tre_tests_") as work_dir:
+        results["tre_terrain_math_test"] = subprocess.call([terrain_math_test], cwd=work_dir)
+    print()
+    print("== Terrain and antennas from PBOs, terrain files")
+    for name, test in (("tre_terrain_load_test", terrain_load_test), ("tre_map_cache_test", map_cache_test)):
+        with tempfile.TemporaryDirectory(prefix="tre_tests_") as work_dir:
+            results[name] = subprocess.call([test], cwd=work_dir)
     print()
     print("== Radio arsenal ranges against the propagation model")
     results["radio_stats_checker"] = subprocess.call([sys.executable, "-I", os.path.join(ROOT, "tools", "radio_stats_checker.py"),
@@ -92,6 +109,10 @@ def main():
                                                "plugin_toggled", "teamspeak_restart", "game_restart"])
     # Not -I: imports test_duplex.py from its own folder
     results["test_session"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_session.py"), build_dir])
+    print()
+    print("== Switching to the mission's TeamSpeak channel")
+    # Not -I: imports test_duplex.py and test_session.py from its own folder
+    results["test_channel_move"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_channel_move.py"), build_dir])
     with tempfile.TemporaryDirectory(prefix="tre_tests_") as config_dir:
         print("\n== Arma extension against the TeamSpeak plugin")
         results["test_e2e"] = subprocess.call([sys.executable, "-I", os.path.join(HERE, "test_e2e.py"),

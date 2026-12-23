@@ -28,7 +28,7 @@ if (_hecto < 0 || {_deca < 0} || {_ones < 0}) then {
     _newKnobPosition set [0, _hecto];
     _newKnobPosition set [1, _deca];
     _newKnobPosition set [2, _ones];
-    ["setState", "NetworkKnobPosition", _newKnobPosition] call GUI_DATA_EVENT;
+    ["setState", ["NetworkKnobPosition", _newKnobPosition]] call GUI_DATA_EVENT;
 };
 
 private "_newNetworkID";

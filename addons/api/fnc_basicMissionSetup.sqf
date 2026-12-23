@@ -49,9 +49,9 @@ switch (_setupBabel) do {
         [
             [east, "Opfor", "Common"],
             [west, "Blufor", "Common"],
-            [independent, "Indepedent", "Common"],
+            [independent, "Independent", "Common"],
             [civilian, "Civilian", "Common"],
-            [sideLogic, "Opfor", "Blufor", "Indepedent", "Civilian", "Common"]
+            [sideLogic, "Opfor", "Blufor", "Independent", "Civilian", "Common"]
         ] call FUNC(babelSetupMission);
     };
     // Something went wrong
@@ -110,7 +110,11 @@ private _addRadios = {
 
     {
         if (_x != "") then {
-            _player addItem _x;
+            if (_player canAdd _x) then {
+                _player addItem _x;
+            } else {
+                WARNING_2("No space for %1 in the inventory of %2, radio not added",_x,_player);
+            };
         };
     } forEach _cleanRadioList;
 };

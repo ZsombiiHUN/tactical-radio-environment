@@ -4,6 +4,7 @@
 #include "search.hpp"
 #include "singleton.hpp"
 #include "membuf.hpp"
+#include "Utf8Path.h"
 
 
 namespace acre {
@@ -61,7 +62,10 @@ namespace acre {
             bool _load_file(const std::string &file_path_, const std::string &pbo_path_, file_entry_p &entry_) {
 
                 std::ifstream _filestream;
-                _filestream.open(pbo_path_, std::ios::binary | std::ios::in);
+                _filestream.open(acre::utf8ToWide(pbo_path_), std::ios::binary | std::ios::in);
+                if (!_filestream.good()) {
+                    return false;
+                }
 
                 acre::pbo::archive _archive(_filestream);
 

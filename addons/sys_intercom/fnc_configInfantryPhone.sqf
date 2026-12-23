@@ -32,7 +32,7 @@ private _configHelper = {
     private _returnArray = [];
     if (_configArray isEqualTo []) then {
         WARNING_1("No intercom networks specified for %1 - assuming all intercoms can be reached with the infantry phone",typeOf _vehicle);
-        _returnArray pushBack (_vehicle getVariable [QGVAR(intercomNames), []]);
+        _returnArray append (_vehicle getVariable [QGVAR(intercomNames), []]);
     } else {
         // Check for a valid configuration
         if ("all" in _configArray) then {
@@ -42,10 +42,10 @@ private _configHelper = {
 
             _returnArray append (_vehicle getVariable [QGVAR(intercomNames), []]);
         } else {
-            private _found = false;
             private _intercom = _vehicle getVariable [QGVAR(intercomNames), []];
             {
                 private _entry = _x;
+                private _found = false;
                 {
                     if (_entry in _x) exitWith {
                         _returnArray pushBackUnique _x;

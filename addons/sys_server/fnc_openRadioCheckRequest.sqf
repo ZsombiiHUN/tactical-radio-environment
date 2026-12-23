@@ -20,9 +20,12 @@ params ["_radioId", "_unit"];
 
 // Check first if the radio is opened by somebody else
 private _radioOpenedBy = HASH_GET(GVAR(radioOpenedBy),_radioId);
+if (isNil "_radioOpenedBy") then {_radioOpenedBy = objNull};
 
-if (isNull _radioOpenedBy) then {
+if (!alive _radioOpenedBy) then {
+    // Taken from here on, so that of two players who ask at the same moment only the first gets it
     _radioOpenedBy = _unit;
+    HASH_SET(GVAR(radioOpenedBy),_radioId,_unit);
 };
 
 [QGVAR(openRadioCheckResult), [_radioId, _radioOpenedBy], _unit] call CBA_fnc_targetEvent;

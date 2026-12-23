@@ -10,7 +10,6 @@ GVAR(radioPresets) = HASH_CREATE;
 GVAR(radioData) = HASH_CREATE;
 GVAR(radioPresets) = HASH_CREATE;
 GVAR(assignedRadioPresets) = HASH_CREATE;
-GVAR(currentRadioStates) = HASH_CREATE;
 GVAR(eventQueue) = [];
 GVAR(pendingNetworkEvents) = [];
 GVAR(pendingSyncEvents) = [];
@@ -29,6 +28,7 @@ DVAR(ACRE_DEBUG_CTIME) = 0;
 DVAR(ACRE_DEBUG_CALLLIST) = [];
 
 GVAR(serverNetworkIdCounter) = 0;
+GVAR(syncedClients) = []; // server: owner IDs of the clients that were sent the data
 
 ACREc = "";
 ACREs = "";

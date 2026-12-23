@@ -18,6 +18,11 @@
  * Public: No
  */
 
-params ["", "", "_eventData", "_radioData"];
+params ["_rackId", "", "_eventData", "_radioData"];
+_eventData params ["_state", "_value"];
 
-HASH_SET(_radioData,_eventData select 0,_eventData select 1);
+if (_state == "mountedRadio") then {
+    [_rackId, _value] call FUNC(indexMountedRadio);
+};
+
+HASH_SET(_radioData,_state,_value);

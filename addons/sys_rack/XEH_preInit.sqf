@@ -9,6 +9,9 @@ PREP_RECOMPILE_END;
 // Define caches to save repetitive config lookups.
 GVAR(rackBaseClassCache) = HASH_CREATE;
 
+// Mounted radio ID (lower case) -> rack ID, see fnc_getRackFromRadio
+GVAR(mountedRadioRacks) = createHashMap;
+
 if (hasInterface) then {
     GVAR(initializedVehicleClasses) = [];
     GVAR(rackPFH) = -1;

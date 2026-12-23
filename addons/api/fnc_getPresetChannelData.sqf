@@ -2,12 +2,13 @@
 /*
  * Author: ACRE2Team
  * Returns the full TRE channel Hash data of the specified preset name for the specified radio.
- * The channel number must be a valid channel for that type of radio.
+ * The channel number must be a valid channel for that type of radio. Unlike in the preset channel field functions, it starts at 0.
+ * The hash is the one the preset uses. Copy the preset (tre_api_fnc_copyPreset) before changing it.
  *
  * Arguments:
  * 0: Base radio class <STRING>
  * 1: Preset name <STRING>
- * 2: Channel number <NUMBER>
+ * 2: Channel number, the first channel is 0 <NUMBER>
  *
  * Return Value:
  * Hash containing all the channel preset information <HASH>
@@ -45,6 +46,10 @@ private _presetData = [_radioClass, _presetName] call EFUNC(sys_data,getPresetDa
 if (isNil "_presetData") exitWith { nil };
 
 private _channels = HASH_GET(_presetData,"channels");
+if (_channelNumber < 0 || {_channelNumber >= count _channels}) exitWith {
+    WARNING_3("Attempted to get preset data of a non-existent radio channel %1 for %2 (0 to %3)!",_channelNumber,_radioClass,(count _channels)-1);
+    nil
+};
 private _channel = HASHLIST_SELECT(_channels,_channelNumber);
 
 if (isNil "_channel") exitWith { nil };

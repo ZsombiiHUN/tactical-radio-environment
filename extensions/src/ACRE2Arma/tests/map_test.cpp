@@ -11,11 +11,9 @@
 #include "glm\geometric.hpp"
 #include "glm\gtx\vector_angle.hpp"
 #include "wrp\landscape.hpp"
-#include "bitmap_image.hpp"
+#include "../utils/bitmap_image.hpp"
 #include "glm\gtx\gradient_paint.hpp"
 
-
-INITIALIZE_EASYLOGGINGPP
 
 #define READ_STRING(output) { \
                                     std::stringstream ss; \
@@ -31,6 +29,7 @@ struct signal_map {
 
 
 int main(int argc, char **argv) {
+    acre::logging::open_console();
     std::ifstream _filestream;
     //std::string wrp_path = "\\a3\\map_altis\\Altis.wrp";
     //std::string pbo_path = "C:\\Steam\\SteamApps\\common\\Arma 3\\Addons\\map_altis.pbo";

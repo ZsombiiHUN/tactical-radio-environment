@@ -27,3 +27,8 @@
 #define RX_SQUELCH_HYSTERESIS 3
 // ...and only after the signal has stayed under that level this long (s), so short dips do not chop the audio
 #define RX_SQUELCH_HOLD 0.5
+
+// Requests for a radio ID (fnc_monitorRadiosPFH): ask again after this many seconds without an answer...
+#define RADIO_ID_TIMEOUT 15
+// ...and this many seconds after the server said that all IDs of the type are taken
+#define RADIO_ID_RETRY 30

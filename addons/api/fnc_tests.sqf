@@ -84,3 +84,19 @@ if (ASSERT_TYPE(_test,[])) then {
 } else {
     FAIL(tre_api_fnc_getCurrentRadioList);
 };
+
+/*
+tre_api_fnc_setPresetData
+parameters: radio class string, preset name string, preset data hash
+return: success boolean, a copy of the data is stored
+*/
+_test = ["ACRE_PRC343", "default"] call EFUNC(api,getPresetData);
+private _isSet = ["ACRE_PRC343", "tre_api_test", _test] call EFUNC(api,setPresetData);
+private _isRejected = !(["ACRE_PRC343", "tre_api_test", locationNull] call EFUNC(api,setPresetData));
+private _storedPreset = ["ACRE_PRC343", "tre_api_test"] call EFUNC(api,getPresetData);
+if (_isSet && {_isRejected} && {IS_HASH(_storedPreset)} && {_storedPreset isNotEqualTo _test}
+    && {count HASH_GET(_storedPreset,"channels") == count HASH_GET(_test,"channels")}) then {
+    PASS(tre_api_fnc_setPresetData);
+} else {
+    FAIL(tre_api_fnc_setPresetData);
+};

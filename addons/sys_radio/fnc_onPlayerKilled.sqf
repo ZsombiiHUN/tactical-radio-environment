@@ -21,13 +21,11 @@ params ["_unit"];
 if (_unit == acre_player) then {
     LOG("acre_player died. resetting all radio info");
     {
-        private _radioName = _x;
-        acre_player setVariable [_radioName, nil, false];
-
         // Make sure the GUI state is closed so that other players can open the radio
-        [_radioName, false] call FUNC(setRadioOpenState);
-    } forEach GVAR(currentRadioList);
-    GVAR(currentRadioList) = [];
+        if ([_x, "getState", "radioGuiOpened"] call EFUNC(sys_data,dataEvent)) then {
+            [_x, false] call FUNC(setRadioOpenState);
+        };
+    } forEach ([] call EFUNC(sys_data,getPlayerRadioList));
 
     [""] call FUNC(setActiveRadio);
 };

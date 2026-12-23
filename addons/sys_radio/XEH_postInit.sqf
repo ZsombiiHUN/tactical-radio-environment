@@ -31,6 +31,14 @@ if (isServer) then {
                 [QEGVAR(sys_server,openRadioUpdate), [_x, false, _unit]] call CBA_fnc_localEvent;
             };
         } forEach (_unit getVariable [QEGVAR(sys_data,radioIdList), []]);
+
+        // Rack and borrowed radios
+        {
+            if (HASH_GET(EGVAR(sys_server,radioOpenedBy),_x) isEqualTo _unit) then {
+                [_x, "setState", ["radioGuiOpened", false]] call EFUNC(sys_data,dataEvent);
+                [QEGVAR(sys_server,openRadioUpdate), [_x, false, _unit]] call CBA_fnc_localEvent;
+            };
+        } forEach HASH_KEYS(EGVAR(sys_server,radioOpenedBy));
     }];
 };
 
@@ -38,6 +46,7 @@ if (!hasInterface) exitWith {};
 
 // radio claiming handler
 [QGVAR(returnRadioId), { _this call FUNC(onReturnRadioId) }] call CALLSTACK(CBA_fnc_addEventHandler);
+[QGVAR(noRadioId), { _this call FUNC(onNoRadioId) }] call CALLSTACK(CBA_fnc_addEventHandler);
 
 // main inventory thread
 [] call FUNC(monitorRadios); // OK
