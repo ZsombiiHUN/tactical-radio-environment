@@ -134,6 +134,23 @@ class CfgAcreComponents {
         compatibleRadios[] = {"ACRE_PRC148", "ACRE_PRC152", "ACRE_PRC117F", "ACRE_PRC77", "ACRE_SEM70"};
     };
 
+    // The ground spikes for radios with another connector
+    class TRE_243CM_VHF_BNC: ACRE_243CM_VHF_TNC {
+        connector = ACRE_CONNECTOR_BNC;
+    };
+
+    class TRE_243CM_VHF_38: ACRE_243CM_VHF_TNC {
+        connector = ACRE_CONNECTOR_3_8;
+    };
+
+    class TRE_643CM_VHF_BNC: ACRE_643CM_VHF_TNC {
+        connector = ACRE_CONNECTOR_BNC;
+    };
+
+    class TRE_643CM_VHF_38: ACRE_643CM_VHF_TNC {
+        connector = ACRE_CONNECTOR_3_8;
+    };
+
     class TRE_OE254_VHF_BNC: ACRE_BaseAntenna {
         name = "OE-254/GRC VHF Antenna on 12 Meter Mast";
         shortName = "OE-254 12M Mast";

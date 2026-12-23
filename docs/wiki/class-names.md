@@ -48,6 +48,8 @@ title: Class Names
 - `ACRE_AS1729_38` - AS-1729/VRC
 - `ACRE_243CM_VHF_TNC` - 2.43M Ground Spike
 - `ACRE_643CM_VHF_TNC` - 6.43M Ground Spike
+- `TRE_243CM_VHF_BNC`, `TRE_643CM_VHF_BNC` - the ground spikes, for the SEM 70
+- `TRE_243CM_VHF_38`, `TRE_643CM_VHF_38` - the ground spikes, for the PRC-77
 - `TRE_OE254_VHF_BNC` - OE-254/GRC on 12M Mast
 - `TRE_OE254_VHF_TNC` - OE-254/GRC on 12M Mast, for radios with a TNC connector
 - `TRE_OE254_VHF_38` - OE-254/GRC on 12M Mast, for the PRC-77

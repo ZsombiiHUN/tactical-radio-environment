@@ -49,6 +49,7 @@ class CfgVehicles {
 
         class AcreComponents {
             componentName = "ACRE_643CM_VHF_TNC";
+            componentVariants[] = {"TRE_643CM_VHF_BNC", "TRE_643CM_VHF_38"}; // for the SEM 70 and the PRC-77
             mountedAntenna = "vhf30108spike";
             mastMount[] = {};
         };
@@ -127,6 +128,7 @@ class CfgVehicles {
 
         class AcreComponents {
             componentName = "ACRE_243CM_VHF_TNC";
+            componentVariants[] = {"TRE_243CM_VHF_BNC", "TRE_243CM_VHF_38"}; // for the SEM 70 and the PRC-77
             mountedAntenna = "";
             mastMount[] = {"vhf30108Item"};
         };
