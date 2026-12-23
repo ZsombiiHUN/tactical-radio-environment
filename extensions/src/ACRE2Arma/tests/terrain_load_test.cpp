@@ -107,8 +107,11 @@ namespace {
     class workspace {
     public:
         workspace() {
+            wchar_t current[MAX_PATH];
             wchar_t path[MAX_PATH];
-            const DWORD length = GetCurrentDirectoryW(MAX_PATH, path);
+            GetCurrentDirectoryW(MAX_PATH, current);
+            // The folder can be given by its short name (RUNNER~1 on GitHub), an open file has the full one
+            const DWORD length = GetLongPathNameW(current, path, MAX_PATH);
             _root = L"\\\\?\\" + std::wstring(path, length);
         }
         ~workspace() {
