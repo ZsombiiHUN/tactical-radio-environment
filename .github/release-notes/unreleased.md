@@ -24,4 +24,4 @@
 - **Mod folder:** terrain and antenna data are found when the path has unusual characters or is very long.
 - **TeamSpeak names in the API:** channel and server names with non-English letters or commas now reach the game correctly.
 - **Scripting API:** `setPresetChannelData` works, the preset channel functions reject channels that do not exist, `isKindOf` recognises parent classes, and `babelSetupMission` no longer changes the array it is given.
-- **Extension replies:** they are no longer run as code, and finished calls no longer pile up during a mission.
+- **Extension calls:** finished calls no longer pile up during a mission.
