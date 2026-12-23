@@ -22,12 +22,13 @@ private _owner = [_radioId] call FUNC(getExternalRadioOwner);
 private _baseRadio =  [_radioId] call EFUNC(api,getBaseRadio);
 private _displayName = getText (configFile >> "CfgWeapons" >> _baseRadio >> "displayName");
 
-// Do not flag as being externally used if it is already so (action give)
-if !([_radioId] call FUNC(isExternalRadioUsed)) then {
-    [_radioId, "setState", ["radioUsedExternally", [true, _endUser]]] call EFUNC(sys_data,dataEvent);
+// Already in use if another player passed it on (action give): the owner was told by them
+private _wasUsed = [_radioId] call FUNC(isExternalRadioUsed);
+[_radioId, "setState", ["radioUsedExternally", [true, _endUser]]] call EFUNC(sys_data,dataEvent);
 
+if (!_wasUsed) then {
     // Handle remote owner
-    private _message = format [localize LSTRING(hintTakeOwner), _endUser, _displayName];
+    private _message = format [localize LSTRING(hintTakeOwner), name _endUser, _displayName];
     [QGVAR(startUsingRadioLocal), [_message, _radioId], _owner] call CBA_fnc_targetEvent;
 };
 

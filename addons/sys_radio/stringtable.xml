@@ -147,6 +147,22 @@
             <Chinesesimp>无法从这个位置碰到无线电架。</Chinesesimp>
             <Turkish>Radyo rafına bu konuşdan erişilemiyor.</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_radio_noRadioId">
+            <English>No free radio of type %1: all of them are in use on this server.</English>
+            <Czech>Žádná volná vysílačka typu %1: všechny jsou na tomto serveru používány.</Czech>
+            <French>Aucune radio %1 disponible : elles sont toutes utilisées sur ce serveur.</French>
+            <Spanish>No hay radios %1 libres: todas están en uso en este servidor.</Spanish>
+            <Italian>Nessuna radio %1 libera: sono tutte in uso su questo server.</Italian>
+            <Polish>Brak wolnych radiostacji %1: wszystkie są używane na tym serwerze.</Polish>
+            <Portuguese>Nenhum rádio %1 livre: todos estão em uso neste servidor.</Portuguese>
+            <Russian>Нет свободных раций %1: все они уже используются на этом сервере.</Russian>
+            <German>Kein freies Funkgerät vom Typ %1: Auf diesem Server sind alle in Benutzung.</German>
+            <Korean>사용 가능한 %1 무전기가 없습니다. 이 서버에서 모두 사용 중입니다.</Korean>
+            <Japanese>空いている %1 無線機がありません。このサーバーではすべて使用中です。</Japanese>
+            <Chinese>沒有可用的 %1 無線電：此伺服器上的都已在使用中。</Chinese>
+            <Chinesesimp>没有可用的 %1 无线电：此服务器上的都已在使用中。</Chinesesimp>
+            <Turkish>Boşta %1 telsizi yok: bu sunucudaki tümü kullanımda.</Turkish>
+        </Key>
         <Key ID="STR_TRE_sys_radio_noTransmitExternal">
             <English>Radio used externally. Only external user may transmit.</English>
             <Czech>Rádiový signál používán externě. Vysílat může pouze externí uživatel.</Czech>

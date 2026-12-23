@@ -16,7 +16,6 @@ GVAR(defaultRadios) = [] call EFUNC(sys_core,getAllRadios);
 
 if (hasInterface) then {
     //DGVAR(workingRadioList) = [];
-    DGVAR(currentRadioList) = [];
 
     // Addition for compat: Compat features / remote features can add a radio here.
     // TODO: not managed by monitorRadios yet

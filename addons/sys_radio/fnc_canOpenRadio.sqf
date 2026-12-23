@@ -43,7 +43,7 @@ if (_radioId in ACRE_HEARABLE_RACK_RADIOS || {_radioId in ACRE_ACTIVE_EXTERNAL_R
  * Radios that can be opened simultaneously by different players are accessible rack radios (ACRE_ACCESSIBLE_RACK_RADIOS), externally used manpack radios
  * (ACRE_ACTIVE_EXTERNAL_RADIOS) and owned manpack radios that are being shared (ACRE_EXTERNALLY_USED_MANPACK_RADIOS)
  */
-if (_radioId in ACRE_ACCESSIBLE_RACK_RADIOS || {_radioId in ACRE_ACTIVE_EXTERNAL_RADIOS} || {_radioId in ACRE_EXTERNALLY_USED_MANPACK_RADIOS}) then {
+if (_canOpenRadio && {_radioId in ACRE_ACCESSIBLE_RACK_RADIOS || {_radioId in ACRE_ACTIVE_EXTERNAL_RADIOS} || {_radioId in ACRE_EXTERNALLY_USED_MANPACK_RADIOS}}) then {
     if ([_radioId, "getState", "radioGuiOpened"] call EFUNC(sys_data,dataEvent)) then {
         _canOpenRadio = false;
         [[ICON_RADIO_CALL], [localize LSTRING(alreadyOpenRadio)]] call CBA_fnc_notify;
