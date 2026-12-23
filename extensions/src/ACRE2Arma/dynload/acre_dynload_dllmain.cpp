@@ -2,29 +2,23 @@
 #include "logging.hpp"
 #include "dynloader.hpp"
 
-INITIALIZE_EASYLOGGINGPP
-
 BOOLEAN WINAPI DllMain(IN HINSTANCE hDllHandle,
     IN DWORD     nReason,
     IN LPVOID    Reserved) {
     BOOLEAN bSuccess = TRUE;
-    el::Configurations conf;
 
     switch (nReason) {
     case DLL_PROCESS_ATTACH:
-        conf.setGlobally(el::ConfigurationType::Filename, "logs/ace_dynload.log");
-        el::Loggers::setDefaultConfigurations(conf, true);
-
-        conf.set(
-            el::Level::Global,
-            el::ConfigurationType::Filename,
-            "logs/server_events.log");
+        acre::logging::open_file("logs/ace_dynload.log");
 
         // Register functions
         acre::dynloader::get().register_functions();
 
         break;
     case DLL_PROCESS_DETACH:
+        if (Reserved == NULL) {
+            acre::logging::close();
+        }
         break;
     }
 
