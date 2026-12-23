@@ -53,6 +53,14 @@ entries:
       url: /wiki/user/feature-list
       output: web, pdf
 
+    - title: What TRE Adds
+      url: /wiki/user/tre-features
+      output: web, pdf
+
+    - title: Settings and Keybinds
+      url: /wiki/user/settings
+      output: web, pdf
+
     - title: Basic Concepts
       url: /wiki/user/basic-concepts
       output: web, pdf
