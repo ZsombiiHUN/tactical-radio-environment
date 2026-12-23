@@ -12,3 +12,4 @@
 
 ## Fixes
 - **Radio volume between transmissions:** changing the volume while nobody was transmitting could leave the next transmission at the old volume (since 1.1.0).
+- **Scripting API:** `setPresetData` works again. It ignored the preset data it was given and still reported success. It now also creates new presets, and returns `false` for invalid input.
