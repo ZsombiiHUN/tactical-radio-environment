@@ -10,6 +10,7 @@ PREP_RECOMPILE_END;
 
 if (hasInterface) then {
     GVAR(initializedAntennas) = [];
+    GVAR(mastGhost) = objNull;
 };
 
 if (isServer) then {

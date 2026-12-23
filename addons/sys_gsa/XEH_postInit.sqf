@@ -25,7 +25,7 @@ if (hasInterface && {!isClass (configFile >> "CfgPatches" >> "ace_interact_menu"
             localize LSTRING(deployMast),
             {
                 params ["", "_unit"];
-                [_unit] call FUNC(deployMast);
+                [_unit] call FUNC(previewMast);
             },
             nil, 1, false, true, "",
             QUOTE(_this == _target && {[_this] call FUNC(canDeployMast)})

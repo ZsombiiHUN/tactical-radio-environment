@@ -7,7 +7,10 @@ The OE-254/GRC is a VHF antenna on a 12 m mast. One soldier carries it packed in
 ## Using it
 
 1. Wear the bag `TRE_OE254_Bag` ("OE-254/GRC antenna mast (packed)"). It weighs 19 kg and has no room for anything else.
-2. Face a free spot and choose **Set up antenna mast**: with ACE under Self Interaction → Equipment, without ACE in the scroll menu.
+2. Choose **Set up antenna mast**: with ACE under Self Interaction → Equipment, without ACE in the scroll menu. You see the mast in front of you, and it moves as you walk and turn. Nobody else sees it, and no time runs yet.
+   - **Green:** it can stand there. You also see how long the work takes, and a circle on the ground as wide as the cable is long.
+   - **Red:** it cannot, and you see why. If there is a free spot within about 14 m, it is marked.
+   - **Left click** starts the work, **right click** cancels.
 3. Go to the mast and choose **Connect**. Without ACE, this connects the radio you have selected.
 4. Stay within 14 m, the length of the cable that is left at the foot of the mast. Going further disconnects the radio.
 5. To take it down, choose **Pack antenna mast**. You need a free back.

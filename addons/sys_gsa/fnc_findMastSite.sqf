@@ -26,7 +26,7 @@ params ["", "", ["_start", getPosASL _unit], ["_direction", getDir _unit]]; // n
 
 private _fnc_hits = {
     params ["_from", "_to"];
-    lineIntersectsSurfaces [_from, _to, _unit, objNull, true, 10, "GEOM", "FIRE"] select {!((_x select 2) isKindOf "CAManBase")}
+    lineIntersectsSurfaces [_from, _to, _unit, GVAR(mastGhost), true, 10, "GEOM", "FIRE"] select {!((_x select 2) isKindOf "CAManBase")}
 };
 
 private _position = _start vectorAdd [MAST_DISTANCE * sin _direction, MAST_DISTANCE * cos _direction, 0];
@@ -62,7 +62,7 @@ private _turn = [0, 15, 30, 45, 60, 75] findIf {
     _ropes findIf {
         _x params ["", "_top", "_end"];
         private _endWorld = ([_end, -_mastDirection] call BIS_fnc_rotateVector2D) vectorAdd _ground;
-        lineIntersectsSurfaces [_ground vectorAdd _top, _endWorld, _unit, objNull, true, 1, "GEOM", "NONE"] isEqualTo []
+        lineIntersectsSurfaces [_ground vectorAdd _top, _endWorld, _unit, GVAR(mastGhost), true, 1, "GEOM", "NONE"] isEqualTo []
     } == -1
 };
 if (_turn == -1) exitWith { [[], localize LSTRING(siteUneven)] };

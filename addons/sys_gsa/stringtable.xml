@@ -216,6 +216,21 @@
             <Chinesesimp>放置地钉天线和支架</Chinesesimp>
             <Turkish>Spike'ı Sopa İle Koy</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_gsa_previewCancel">
+            <English>Cancel</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_previewConfirm">
+            <English>Set up here</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_previewReady">
+            <English>The mast can stand here - %1 s</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_previewReadyHelp">
+            <English>The mast can stand here - %1 s, a teammate helps</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_previewSpot">
+            <English>Free spot, %1 m</English>
+        </Key>
         <Key ID="STR_TRE_sys_gsa_removeMast">
             <English>Remove mast</English>
             <Czech>Odstraňte stožár</Czech>

@@ -8,7 +8,7 @@ class CfgVehicles {
                 class GVAR(deployMast) {
                     displayName = CSTRING(deployMast);
                     condition = QUOTE([_player] call FUNC(canDeployMast));
-                    statement = QUOTE([_player] call FUNC(deployMast));
+                    statement = QUOTE([_player] call FUNC(previewMast));
                     showDisabled = 0;
                     icon = QPATHTOEF(ace_interact,data\icons\antenna.paa);
                 };
