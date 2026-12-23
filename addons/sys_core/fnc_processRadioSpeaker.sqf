@@ -45,6 +45,7 @@ private _params = [];
 private _returns = [];
 // The cache is refreshed for every talker when the listener's radios change (speaking_cache_valid), and only for this
 // talker when they start or stop a transmission (speakingCacheDirty, set by fnc_remoteStartSpeaking/fnc_remoteStopSpeaking)
+// or when the data of the radio they transmit on changes (fnc_radioDataChanged)
 private _cacheValid = GVAR(speaking_cache_valid) && {!(_unit getVariable [QGVAR(speakingCacheDirty), true])} && {HASH_HASKEY(GVAR(coreCache),"okRadios"+_radioId)};
 if (!_cacheValid) then {
     _okRadios = [[_radioId], _playerRadios, false] call EFUNC(sys_modes,checkAvailability);

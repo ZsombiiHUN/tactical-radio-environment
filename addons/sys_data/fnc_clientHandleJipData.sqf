@@ -37,6 +37,7 @@ INFO_2("Data Processing. %1 pending events - %2 pending data updates.",count GVA
 {
     _x call EFUNC(sys_server,updateIdObjects);
 } forEach EGVAR(sys_server,pendingIdRelationUpdates);
+EGVAR(sys_core,speaking_cache_valid) = false; // the data of every radio was replaced
 INFO("Data Sync Complete.");
 
 #ifdef ENABLE_PERFORMANCE_COUNTERS
