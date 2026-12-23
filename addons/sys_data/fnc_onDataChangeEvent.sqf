@@ -38,14 +38,6 @@ if (ACRE_DATA_SYNCED) then {
             _params call FUNC(processRadioEvent);
             TRACE_1("PARAMS 3",_params);
             [_radioId] call EFUNC(sys_core,radioDataChanged);
-            if (isServer) then {
-                private _radio = HASH_GET(GVAR(currentRadioStates),_radioId);
-                if (isNil "_radio") then {
-                    _radio = HASH_CREATE;
-                    HASH_SET(GVAR(currentRadioStates),_radioId,_radio);
-                };
-                HASH_SET(_radio,_event,[ARR_2(diag_tickTime,_data)]);
-            };
         } forEach (_this select 2);
     } else {
         TRACE_1("RECIEVED NETWORK EVENT CONFIRMATION",_eventId);
