@@ -34,6 +34,7 @@ if (backpack _unit != "") exitWith {
         && {alive _mast}
         && {isNull objectParent _unit}
         && {backpack _unit == ""}
+        && {lifeState _unit != "INCAPACITATED"}
         && {!(_unit getVariable ["ACE_isUnconscious", false])}
         && {_unit distance _mast < MAST_REACH}
     },

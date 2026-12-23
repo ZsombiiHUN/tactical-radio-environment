@@ -16,6 +16,7 @@
 
 #define ANTENNA_MAXDISTANCE 10.0
 #define MAST_Z_OFFSET 2.3
+#define RADIO_MISSING_CHECKS 5  // one per second
 
 // Antenna masts carried as a backpack
 #define MAST_BASE_CLASS TRE_OE254

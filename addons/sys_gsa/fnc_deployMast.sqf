@@ -20,7 +20,7 @@ params ["_unit"];
 if !([_unit] call FUNC(canDeployMast)) exitWith { false };
 
 private _mastClass = [_unit] call FUNC(getPackedMast);
-([_unit, _mastClass] call FUNC(findMastSite)) params ["_position", "_reason", "_direction"];
+([_unit, _mastClass] call FUNC(findMastSite)) params ["_position", "_reason"];
 if (_position isEqualTo []) exitWith {
     [[ICON_RADIO_CALL], [_reason]] call CBA_fnc_notify;
     false
@@ -29,18 +29,19 @@ if (_position isEqualTo []) exitWith {
 [
     _unit,
     localize LSTRING(deployingMast),
-    [_unit, _mastClass, _position, _direction, getPosASL _unit],
+    [_unit, _mastClass, getPosASL _unit, getDir _unit],
     {
-        (_this select 0) params ["_unit", "_mastClass", "", "", "_start"];
+        (_this select 0) params ["_unit", "_mastClass", "_start"];
         [_unit] call FUNC(canDeployMast)
         && {([_unit] call FUNC(getPackedMast)) == _mastClass}
         && {getPosASL _unit distance _start < 1}
     },
     {
-        (_this select 0) params ["_unit", "_mastClass", "_position", "_direction"];
+        (_this select 0) params ["_unit", "_mastClass", "_start", "_facing"];
         // Something may have been parked or built here meanwhile
-        if ((ASLToAGL _position) nearObjects [_mastClass, MAST_SPACING] isNotEqualTo []) exitWith {
-            [[ICON_RADIO_CALL], [localize LSTRING(siteOccupied)]] call CBA_fnc_notify;
+        ([_unit, _mastClass, _start, _facing] call FUNC(findMastSite)) params ["_position", "_reason", "_direction"];
+        if (_position isEqualTo []) exitWith {
+            [[ICON_RADIO_CALL], [_reason]] call CBA_fnc_notify;
         };
 
         removeBackpackGlobal _unit;

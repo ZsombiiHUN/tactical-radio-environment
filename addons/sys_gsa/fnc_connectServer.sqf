@@ -26,8 +26,8 @@ private _componentName = [_gsa, _radioId] call FUNC(getAntennaComponent);
 // Check if the antenna was connected somewhere else
 private _connectedGsa = [_radioId, "getState", "externalAntennaConnected"] call EFUNC(sys_data,dataEvent);
 
-// Do nothing if the antenna is already connected
-if (_connectedGsa select 0) exitWith {
+// Do nothing if the radio is already connected, or if someone else connected to the antenna first
+if (_connectedGsa select 0 || {_gsa getVariable [QGVAR(connectedRadio), ""] != ""}) exitWith {
     [QGVAR(notifyPlayer), [localize LSTRING(alreadyConnected)], _player] call CBA_fnc_targetEvent;
 };
 

@@ -2,11 +2,13 @@
 /*
  * Author: TRE
  * Checks the ground in front of a unit for an antenna mast: firm, not too steep and with free sky above.
- * Turns the mast so that all of its guy ropes reach the ground.
+ * Turns the mast so that all of its guy ropes reach the ground. People do not block it, they can step aside.
  *
  * Arguments:
  * 0: Unit <OBJECT>
  * 1: Class name of the mast <STRING>
+ * 2: Position ASL to set it up from <ARRAY> (default: position of the unit)
+ * 3: Direction to set it up in <NUMBER> (default: direction of the unit)
  *
  * Return Value:
  * 0: Position ASL, [] if the mast cannot stand here <ARRAY>
@@ -20,11 +22,16 @@
  */
 
 params ["_unit", "_mastClass"];
+params ["", "", ["_start", getPosASL _unit], ["_direction", getDir _unit]]; // needs _unit from the line above
 
-private _direction = getDir _unit;
-private _position = getPosASL _unit vectorAdd [MAST_DISTANCE * sin _direction, MAST_DISTANCE * cos _direction, 0];
+private _fnc_hits = {
+    params ["_from", "_to"];
+    lineIntersectsSurfaces [_from, _to, _unit, objNull, true, 10, "GEOM", "FIRE"] select {!((_x select 2) isKindOf "CAManBase")}
+};
 
-private _hits = lineIntersectsSurfaces [_position vectorAdd [0, 0, 1.5], _position vectorAdd [0, 0, -1.5], _unit, objNull, true, 1, "GEOM", "FIRE"];
+private _position = _start vectorAdd [MAST_DISTANCE * sin _direction, MAST_DISTANCE * cos _direction, 0];
+
+private _hits = [_position vectorAdd [0, 0, 1.5], _position vectorAdd [0, 0, -1.5]] call _fnc_hits;
 if (_hits isEqualTo []) exitWith { [[], localize LSTRING(siteUneven)] };
 (_hits select 0) params ["_ground", "_normal", "_surfaceObject"];
 
@@ -37,11 +44,11 @@ if (!isNull _surfaceObject && {_surfaceObject isKindOf "AllVehicles"}) exitWith 
 private _height = getNumber (configFile >> "CfgVehicles" >> _mastClass >> QGVAR(mastHeight));
 private _foot = _ground vectorAdd [0, 0, 0.3];
 private _tip = _ground vectorAdd [0, 0, _height];
-private _blocked = lineIntersectsSurfaces [_foot, _tip, _unit, objNull, true, 1, "GEOM", "FIRE"] isNotEqualTo [];
+private _blocked = ([_foot, _tip] call _fnc_hits) isNotEqualTo [];
 if (!_blocked) then {
     private _feed = _ground vectorAdd [0, 0, _height * 0.8];
     _blocked = [[1.2, 0, 0], [-1.2, 0, 0], [0, 1.2, 0], [0, -1.2, 0]] findIf {
-        lineIntersectsSurfaces [_feed, _feed vectorAdd _x, _unit, objNull, true, 1, "GEOM", "FIRE"] isNotEqualTo []
+        ([_feed, _feed vectorAdd _x] call _fnc_hits) isNotEqualTo []
     } != -1;
 };
 if (_blocked) exitWith { [[], localize LSTRING(siteBlocked)] };
