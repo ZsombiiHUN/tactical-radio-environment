@@ -106,7 +106,7 @@ def main():
                                                "server_reconnect", "second_tab_connects", "second_tab_disconnects",
                                                "failed_tab", "own_tab_closes", "select_before_game", "select_during_game",
                                                "select_after_drop", "baseline", "no_server", "plugin_off",
-                                               "plugin_toggled", "teamspeak_restart", "game_restart"])
+                                               "plugin_toggled", "teamspeak_restart", "game_restart", "manpack_has_the_game"])
     # Not -I: imports test_duplex.py from its own folder
     results["test_session"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_session.py"), build_dir])
     print()

@@ -33,6 +33,19 @@ namespace {
     bool timedOut(const clock_type::time_point &since) {
         return (clock_type::now() - since) > std::chrono::milliseconds(PIPE_TIMEOUT);
     }
+
+    bool servedByManpack(const std::string &fromPipeName) {
+        const HANDLE mark = OpenMutexA(SYNCHRONIZE, FALSE, CNamedPipeServer::manpackMark(fromPipeName).c_str());
+        if (mark == nullptr) {
+            return GetLastError() == ERROR_ACCESS_DENIED; // Manpack runs as administrator, TeamSpeak does not
+        }
+        CloseHandle(mark);
+        return true;
+    }
+}
+
+std::string CNamedPipeServer::manpackMark(const std::string &fromPipeName) {
+    return "Local\\" + fromPipeName.substr(fromPipeName.rfind('\\') + 1) + "_manpack";
 }
 
 CNamedPipeServer::CNamedPipeServer(std::string fromPipeName, std::string toPipeName) {
@@ -139,6 +152,19 @@ HANDLE CNamedPipeServer::createPipe(const std::string &name, const char *label) 
         if (handle != INVALID_HANDLE_VALUE) {
             LocalFree(descriptor);
             return handle;
+        }
+
+        if (servedByManpack(this->getFromPipeName())) {
+            // Both voice apps are open, which is fine: TeamSpeak stays usable, only without TRE
+            if (MessageBoxA(NULL, "TRE is already running in Manpack, and only one voice app can be connected to Arma 3.\n\n"
+                    "To play with TeamSpeak, disconnect or close Manpack and click Retry.\n"
+                    "To play with Manpack, click Cancel. TeamSpeak keeps working, just without TRE. Reconnect to a server to bring TRE back.",
+                    "TRE", MB_RETRYCANCEL | MB_ICONINFORMATION) == IDRETRY) {
+                continue;
+            }
+            LOG("Game %s pipe not created: TRE in Manpack has it", label);
+            LocalFree(descriptor);
+            return INVALID_HANDLE_VALUE;
         }
 
         char errstr[1024];

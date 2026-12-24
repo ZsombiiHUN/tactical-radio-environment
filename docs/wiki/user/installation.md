@@ -19,6 +19,8 @@ title: Installation
 - Install Manpack and start it once. Then start Arma 3 with TRE: it copies its plugin to `%APPDATA%\Manpack\plugins\`, also while Manpack is running.
 - Manpack asks whether to switch the plugin on. It loads later updates of the plugin by itself.
 - In Manpack, people in your channel who do not run TRE are marked `no TRE`. Click a person to see their TRE version and whether their game is connected.
+- [Channel switching](ts-channel-switching.md) and [battlefield sound](radio-background.md) work as in TeamSpeak.
+- TeamSpeak can stay installed. Only one voice app can be connected to the game: the first one that connects to a voice server gets it. TRE in the other one says so, and TeamSpeak keeps working without TRE until you disconnect Manpack and reconnect TeamSpeak.
 
 
 ### Manual

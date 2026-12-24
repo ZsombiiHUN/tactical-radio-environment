@@ -687,6 +687,34 @@ def s_two_teamspeaks(env):
     game.stop(); second.kill(); ts.stop()
 
 
+def s_manpack_has_the_game(env):
+    """TRE runs in Manpack already, then TeamSpeak starts: TeamSpeak may not be closed for it, and can take over."""
+    kernel32.CreateNamedPipeW.restype = kernel32.CreateMutexW.restype = wt.HANDLE
+    pipe = kernel32.CreateNamedPipeW(PIPES[0], 3, 4, 1, 64, 64, 0, None)
+    mark = kernel32.CreateMutexW(None, False, "Local\\" + PIPES[0].rsplit("\\", 1)[1] + "_manpack")
+    ts = env.ts()
+    ts.send("init")
+    ts.send("current 1")
+    ts.send("connect 1")
+    text, hwnd = find_popup(ts.p.pid, 10)
+    check("TeamSpeak says that Manpack has the game", "already running in Manpack" in (text or ""), (text or "")[:160])
+    if hwnd:
+        press(hwnd, 2)  # Cancel
+    ts.do("disconnect 1")
+    check("Cancel leaves TeamSpeak running", ts.p.poll() is None)
+    ts.send("connect 1")
+    text, hwnd = find_popup(ts.p.pid, 10)
+    check("it asks again at the next connection", "already running in Manpack" in (text or ""), (text or "")[:160])
+    kernel32.CloseHandle(wt.HANDLE(mark))
+    kernel32.CloseHandle(wt.HANDLE(pipe))
+    if hwnd:
+        press(hwnd, 4)  # Retry
+    game = env.game()
+    check("Retry works once Manpack is closed", game.wait_for(r"^[\d.]+ connected", 5) is not None, first_error(game))
+    check("plugin answers pings", pong_after(game, 0))
+    game.stop(); ts.stop()
+
+
 def s_ts_high_game_low(env):
     """A sandboxed (low integrity) game against a normal TeamSpeak. NOT what 'TeamSpeak as administrator' does: an elevated
     TeamSpeak's pipe has no label, counts as medium and a normal game connects (see --elevated)."""
@@ -771,6 +799,7 @@ SCENARIOS = [
     ("two_games", s_two_games),
     ("long_freeze", s_long_freeze),
     ("two_teamspeaks", s_two_teamspeaks),
+    ("manpack_has_the_game", s_manpack_has_the_game),
     ("ts_high_game_low", s_ts_high_game_low),
     ("ts_low_game_high", s_ts_low_game_high),
     ("wrong_architecture", s_wrong_architecture),

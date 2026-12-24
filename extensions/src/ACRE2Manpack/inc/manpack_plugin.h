@@ -71,9 +71,13 @@ typedef uint32_t ManpackChannelId;
 /* get_channel_int */
 #define MANPACK_CHANNEL_BITRATE 1 /* Opus bits per second */
 #define MANPACK_CHANNEL_HAS_PASSWORD 2
+#define MANPACK_CHANNEL_PARENT 3      /* ID of the channel this one is in, 0 at the top level */
+#define MANPACK_CHANNEL_MAX_CLIENTS 4 /* 0 for no limit */
+#define MANPACK_CHANNEL_TEMPORARY 5   /* made by a user, goes away when empty */
 
 /* get_channel_string */
 #define MANPACK_CHANNEL_NAME 1
+#define MANPACK_CHANNEL_TOPIC 2
 
 /* get_local_int */
 #define MANPACK_LOCAL_VOICE_ACTIVATION 1 /* 1: voice activation or always on, 0: push-to-talk */
@@ -126,6 +130,9 @@ typedef struct ManpackHost {
 
     /* Mixes a sound into this user's output only. Any rate from 8 to 192 kHz, 1 or 2 channels. It is copied. */
     int32_t(MANPACK_CALL *play_sound)(const struct ManpackHost *host, const int16_t *samples, size_t frames, uint32_t channels, uint32_t sample_rate, float gain);
+
+    /* Tells Manpack that the player is in the game, so that it stays quiet about people who come and go. */
+    void(MANPACK_CALL *set_in_game)(const struct ManpackHost *host, int32_t in_game);
 } ManpackHost;
 
 typedef struct ManpackPlugin {

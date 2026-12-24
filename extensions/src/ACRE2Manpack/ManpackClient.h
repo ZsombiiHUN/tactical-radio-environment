@@ -76,6 +76,8 @@ private:
     };
 
     void run();
+    // Manpack stays quiet about people who come and go while the player is in the game
+    static void setInGame(const bool inGame);
     bool waitForPipes() const;
     PushToTalk *pushToTalk(const acre::Speaking speakingType);
     const PushToTalk *heldPushToTalk() const;
@@ -84,6 +86,7 @@ private:
 
     std::atomic<acre::State> m_state{acre::State::stopped};
     std::thread m_thread;
+    HANDLE m_mark = nullptr; // while this plugin serves the game (CNamedPipeServer::manpackMark)
 
     std::recursive_mutex m_inputMutex; // the members up to the blank line
     // In the order in which they win while several are held

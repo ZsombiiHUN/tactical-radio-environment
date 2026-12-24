@@ -2,8 +2,7 @@
 
 Needs two TRE test builds, A with TRE_TEST_BUILD=ON and B also with TRE_SECOND_CLIENT=ON (target Arma2TS ACRE2Manpack),
 and from the Manpack repository
-  cargo build --release -p manpack-server
-  cargo build --release -p manpack-core --example headless
+  cargo build --release -p manpack-server -p manpack-headless
 Run python test_manpack.py BUILD_A BUILD_B MANPACK_RELEASE_FOLDER [OUTPUT]. Takes about a minute. The voices travel
 through the real network code and the real Opus codec; only the sound devices and Arma are missing. The game sound for the
 radio background is played on this PC's speakers for a few seconds, very quietly.
@@ -52,7 +51,7 @@ class Player:
         self.callback = CALLBACK(self.on_message)
         self.arma.RVExtensionRegisterCallback(self.callback)
         self.lines = []
-        self.proc = subprocess.Popen([str(manpack/"examples"/"headless.exe"), server, str(self.work), self.plugin],
+        self.proc = subprocess.Popen([str(manpack/"manpack-headless.exe"), server, str(self.work), self.plugin],
                                      env=dict(os.environ, LOCALAPPDATA=str(self.work/"local")), stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8")
         self.reader = threading.Thread(target=self.read, daemon=True)
@@ -125,7 +124,7 @@ class Player:
 
     def state(self):
         line = next(x for x in self.run("state") if x.startswith("state "))
-        return dict(zip(("id", "channel", "sending", "talking"), map(int, line.split()[1:])))
+        return dict(zip(("id", "channel", "sending", "talking", "in_game"), map(int, line.split()[1:])))
 
     def logged(self, text, mark=0):
         return any(text in line for line in self.lines[mark:])
@@ -316,8 +315,10 @@ def channels(a, b):
     a.send("stopRadioSpeaking:")
     a.send("setTs3ChannelDetails:,,"+" ".join(str(ord(c)) for c in "Night Ops")+",")
     check("the channel that fits the server's name", a.wait(lambda: a.state()["channel"] == 2, 4))
+    check("Manpack knows that the player is in the game", a.state()["in_game"])
     a.end_game()
     check("back to the old channel after the game", a.wait(lambda: a.state()["channel"] == 1, 8))
+    check("and that they left it", a.wait(lambda: not a.state()["in_game"], 3))
 
 
 def without_game(a, b, mic, out):

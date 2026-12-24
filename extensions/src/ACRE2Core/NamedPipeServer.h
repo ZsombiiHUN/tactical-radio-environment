@@ -39,6 +39,9 @@ public:
 
     acre::Result release( void ) { return acre::Result::ok; };
 
+    // Name of the mutex that exists while TRE in Manpack serves this game pipe, so that TRE in TeamSpeak can tell
+    static std::string manpackMark(const std::string &fromPipeName);
+
     DECLARE_MEMBER(HANDLE, PipeHandleRead);
     DECLARE_MEMBER(HANDLE, PipeHandleWrite);
     DECLARE_MEMBER(std::string, FromPipeName);

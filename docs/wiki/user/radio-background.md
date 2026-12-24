@@ -55,7 +55,8 @@ The game's RPT also gets a line each time the background pauses or resumes, with
 - **Talker:** Windows 11, or Windows 10 build 20348 and newer. On older Windows the background is not sent; you still
   hear everyone else's.
 - **TeamSpeak channel:** Opus Voice at quality 5 or higher, or Opus Music at quality 3 or higher. Lower qualities do
-  not carry the moved-up band well enough, so nothing is sent.
+  not carry the moved-up band well enough, so nothing is sent. In **Manpack**, a channel with Normal or High sound
+  quality.
 - **Everyone in the channel with TRE** needs a TRE version that understands it (1.1 and newer). While anyone in the
   channel has an older TRE, nobody sends the background (they would hear it as a hiss).
 
@@ -74,3 +75,4 @@ The plugin log (`%LOCALAPPDATA%\Arma 3\tre_plugin.log`) says why the background 
 
 - `cannot capture the game's sound`: Windows is too old;
 - `Radio background off: channel codec ...`: the TeamSpeak channel's codec or quality is too low.
+- `Radio background off: channel bitrate ...`: the Manpack channel's sound quality is Low. Use Normal or High.

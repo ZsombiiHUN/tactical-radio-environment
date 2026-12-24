@@ -12,6 +12,8 @@ Channel names can contain all or part of the Arma 3 server name. If this is the 
 
 It is also possible to set the name of the desired TS3 channel in the addon settings. When this is filled in, the best matching TS3 channel will be used. When empty, the Arma 3 server name will be used as above. When specifying a channel name to use, a password for the channel may also be specified. This will only be used if the specified channel can be found.
 
+In [Manpack](installation.md#manpack-instead-of-teamspeak), channel switching works the same way, with the same names, passwords and settings.
+
 Note: The name matching is considered fuzzy, meaning it will not always provide the exact result that may be expected.
 
 {% include warning.html content="Ensure the Arma 3 Server Name does **not contain any non-ASCII characters** e.g. `ä`, `á`, `à`, `â`. ACRE will currently not be able to connect to the TeamSpeak Server in that case." %}

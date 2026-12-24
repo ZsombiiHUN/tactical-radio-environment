@@ -3,6 +3,7 @@
 #include "AcreSettings.h"
 #include "Engine.h"
 #include "Log.h"
+#include "NamedPipeServer.h"
 #include "PipeNames.h"
 #include "TrePresence.h"
 #include "Utf8Path.h"
@@ -11,6 +12,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <map>
 #include <sstream>
 #include <vector>
@@ -188,6 +190,10 @@ acre::Result CManpackClient::stop() {
     setState(acre::State::stopping);
     m_thread.join();
     CEngine::getInstance()->stop();
+    if (m_mark != nullptr) {
+        CloseHandle(m_mark);
+        m_mark = nullptr;
+    }
     setState(acre::State::stopped);
     return acre::Result::ok;
 }
@@ -212,6 +218,7 @@ void CManpackClient::run() {
     if (!waitForPipes()) {
         return;
     }
+    m_mark = CreateMutexA(nullptr, FALSE, CNamedPipeServer::manpackMark(FROM_PIPENAME).c_str());
     CEngine::getInstance()->start(getSelfId());
     acre::State expected = acre::State::starting;
     if (!m_state.compare_exchange_strong(expected, acre::State::running)) {
@@ -220,7 +227,12 @@ void CManpackClient::run() {
     manpack->log(manpack, MANPACK_LOG_INFO, "TRE is ready for the game");
 
     std::string published;
+    bool inGame = false;
     while (getState() == acre::State::running) {
+        if (gameConnected() != inGame) {
+            inGame = !inGame;
+            setInGame(inGame);
+        }
         // Shows others that this player has TRE, and which version (TrePresence.h)
         const std::string data = tre::presence::kStart
             + tre::presence::buildMetadata(ACRE_VERSION, gameConnected(), !CAcreSettings::getInstance()->getDisableHrtf())
@@ -232,6 +244,15 @@ void CManpackClient::run() {
         // microphone, and a player who was already talking when the game connected
         updateDirectSpeech();
         std::this_thread::sleep_for(kTick);
+    }
+    if (inGame) {
+        setInGame(false);
+    }
+}
+
+void CManpackClient::setInGame(const bool inGame) {
+    if (manpack->size > offsetof(ManpackHost, set_in_game)) { // new in Manpack 0.3
+        manpack->set_in_game(manpack, inGame ? 1 : 0);
     }
 }
 
