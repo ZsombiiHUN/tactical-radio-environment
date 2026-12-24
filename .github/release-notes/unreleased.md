@@ -16,6 +16,7 @@
 - **TeamSpeak channel switching:** the channel name and password settings now work with accented and other non-English letters, and with commas. A comma in the server name no longer cuts it off when TRE looks for the channel that matches it.
 - **Ghost transmissions:** a player who loses TeamSpeak, leaves, is kicked or changes channel while transmitting no longer keeps the radio channel busy for everyone else.
 - **TeamSpeak reconnects:** losing the TeamSpeak server while unconscious or dead no longer leaves your microphone muted after the reconnect. If TRE's server tab disconnects, selecting another connected tab brings TRE back.
+- **Lost voice connection:** if the connection to TeamSpeak drops while you or others transmit, the radio is free again once it is back. A radio key you still hold has to be pressed again.
 - **Extension log:** writing to `logs\tre_dll.log` from several threads at once is now safe. The log stays below 1 MB, and the previous one is kept as `tre_dll.1.log`.
 - **Radio volume between transmissions:** changing the volume while nobody was transmitting could leave the next transmission at the old volume (since 1.1.0).
 - **Scripting API:** `setPresetData` works again. It ignored the preset data it was given and still reported success. It now also creates new presets, and returns `false` for invalid input.
