@@ -13,6 +13,7 @@
 #include <cstring>
 #include <memory>
 #include <string>
+#include <string_view>
 
 // The other players' TRE plugins, reached through Manpack's plugin messages.
 class CManpackServer : public IServer {
@@ -28,6 +29,12 @@ public:
             return acre::Result::error;
         }
         const char *const text = reinterpret_cast<const char *>(message->getData());
+        // The game counts its own player among the speakers too, and only marks the radio as free again when their
+        // transmission ends there (fnc_remoteStopSpeaking). Manpack does not send our messages back to us.
+        const std::string_view command(text);
+        if (command.rfind("ext_remoteStartSpeaking:", 0) == 0 || command.rfind("ext_remoteStopSpeaking:", 0) == 0) {
+            handleMessage(CEngine::getInstance()->getSelf()->getId(), text, command.size());
+        }
         return manpack->send_message(manpack, nullptr, 0, text, strlen(text)) ? acre::Result::ok : acre::Result::error;
     }
 

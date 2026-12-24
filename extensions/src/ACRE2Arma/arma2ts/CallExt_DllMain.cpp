@@ -30,7 +30,9 @@
 #include <vector>
 
 // Test builds can set ACRE_PIPE_SUFFIX to talk to a test server instead of the real TeamSpeak plugin.
-#ifndef ACRE_PIPE_SUFFIX
+#ifdef ACRE_PIPE_SUFFIX
+#define TRE_TEST_PIPES
+#else
 #define ACRE_PIPE_SUFFIX ""
 #endif
 
@@ -83,6 +85,18 @@ namespace {
         return value;
     }
 
+    std::string pipeName(const char *const name) {
+#ifdef TRE_TEST_PIPES
+        // Two games on one computer (tests/shakedown): the second one talks to the plugin built with TRE_SECOND_CLIENT
+        char machine[8] = {};
+        GetEnvironmentVariableA("SHAKEDOWN_MACHINE", machine, sizeof(machine));
+        if (std::string(machine) == "p2") {
+            return std::string(name) + "B";
+        }
+#endif
+        return name;
+    }
+
     std::string winError(const char *what, const DWORD code) {
         std::ostringstream text;
         text << what << " WinErrCode: " << code;
@@ -112,11 +126,11 @@ namespace {
 
             HANDLE readHandle = INVALID_HANDLE_VALUE;
             HANDLE writeHandle = INVALID_HANDLE_VALUE;
-            std::string error = openPipe(FROM_PIPENAME_TS, "Read", readHandle);
+            std::string error = openPipe(pipeName(FROM_PIPENAME_TS).c_str(), "Read", readHandle);
             if (!error.empty()) {
                 return error;
             }
-            error = openPipe(TO_PIPENAME_TS, "Write", writeHandle);
+            error = openPipe(pipeName(TO_PIPENAME_TS).c_str(), "Write", writeHandle);
             if (!error.empty()) {
                 CloseHandle(readHandle);
                 return error;

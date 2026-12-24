@@ -118,13 +118,14 @@ class Player:
         mark = len(self.lines)
         self.proc.stdin.write(command+"\n")
         self.proc.stdin.flush()
-        done = self.wait(lambda: "done "+command in self.lines[mark:] or "exited" in self.lines[mark:], seconds)
+        done = self.wait(lambda: any(x.endswith("done "+command) or x == "exited" for x in self.lines[mark:]), seconds)
         assert done and "exited" not in self.lines[mark:], (command, self.lines[-20:])
         return self.lines[mark:]
 
     def state(self):
-        line = next(x for x in self.run("state") if x.startswith("state "))
-        return dict(zip(("id", "channel", "sending", "talking", "in_game"), map(int, line.split()[1:])))
+        # The plugin's log can end up in front of an answer on the same line
+        line = next(found for found in map(re.compile(r"state( \d+){5}$").search, self.run("state")) if found)
+        return dict(zip(("id", "channel", "sending", "talking", "in_game"), map(int, line.group().split()[1:])))
 
     def logged(self, text, mark=0):
         return any(text in line for line in self.lines[mark:])
@@ -188,11 +189,14 @@ def transmissions(a, b, mic, out):
     ident = a.state()["id"]
     for name, unit, model in (("radio", RADIO, 103), ("digital-radio", DIGITAL_RADIO, 35)):
         mark = len(b.got)
+        own = len(a.got)
         a.send(f"startRadioSpeaking:{unit},")
         expect(b, f"remoteStartSpeaking:{ident},0,1:1,1,{unit}", mark, f"{name}: the start reaches the other game")
+        expect(a, f"remoteStartSpeaking:{ident},0,1:1,1,{unit}", own, f"{name}: and the talker's own game")
         b.send(radio(ident, model=model))
         heard = talk(a, b, mic, out, name, lambda: a.send("stopRadioSpeaking:"))
         expect(b, f"remoteStopSpeaking:{ident},", mark, f"{name}: the stop reaches the other game")
+        expect(a, f"remoteStopSpeaking:{ident},", own, f"{name}: and the talker's own game, which frees the radio")
         score, level, tail = compare(mic, heard)
         check(f"{name}: heard, then silence", score > .6 and level > -50 and tail < -60,
               f"likeness {score:.2f}, {level:.0f} dBFS, afterwards {tail:.0f} dBFS")

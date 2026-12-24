@@ -1,0 +1,26 @@
+# Two-player test in the real game, run by run_manpack.py with Shakedown (github.com/casvanluijtelaar/shakedown)
+tests = "checks"
+base_port = 2712
+
+[mods.cba]
+patch = "cba_main"
+
+[mods.ace]
+patch = "ace_main"
+
+[mods.tre]
+patch = "tre_main"
+
+[setups.mp]
+mode = "dedicated"
+clients = 2
+mods = ["cba", "tre"]
+world = "VR"
+spawn = [4000, 4000]
+
+[setups.mp-ace]
+mode = "dedicated"
+clients = 2
+mods = ["cba", "ace", "tre"]
+world = "VR"
+spawn = [4000, 4000]

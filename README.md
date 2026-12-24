@@ -189,6 +189,7 @@ The addons work out who can hear whom, over which radio and how well. The Arma e
   ```
   Use `-A Win32` for the 32-bit DLLs. The old DirectX SDK is not needed; positional audio uses XAudio2 2.9 from Windows 10 and later.
 - **Extension tests:** configure a separate build folder with `-DTRE_TEST_BUILD=ON`, build `Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test`, then run `python extensions/tests/run_tests.py <build folder>`. Test builds use their own pipe names, so they can run next to a real game and TeamSpeak.
+- **Two players in the real game:** `python tests/shakedown/run_manpack.py` starts an Arma server, two Arma clients and a Manpack for each of them on one PC with [Shakedown](https://github.com/casvanluijtelaar/shakedown), and checks what one player hears of the other: direct speech, radios, distance, channels, unconsciousness and a voice server restart. The top of the file says what it needs.
 - **Audio lab:** `tre_audio_lab test` checks the audio processing (radio voice, walls, direction); `tre_audio_lab render <voice.wav> <folder>` renders before/after WAV files from a 48 kHz 16-bit mono recording for listening.
 - **Paths:** `python tools/check_paths.py` checks that every `\z\tre\addons\` file path in the addons exists.
 
