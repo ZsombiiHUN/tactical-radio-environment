@@ -37,12 +37,8 @@ private _fnc_removePFEH = {
     };
 };
 
-private _connectedUnit = [_radioId] call EFUNC(sys_radio,getRadioObject);
-if ((isNil "_connectedUnit") || {isNull _connectedUnit}) exitWith {
-    ERROR_3("Nil/Null connected object returned %1:%2:%3",_gsa,_unit,_radioId);
-    call _fnc_removePFEH;
-    _success
-};
+// objNull if nobody has the radio any more, e.g. its owner left: the antenna still has to be free for others then
+[[_radioId] call EFUNC(sys_radio,getRadioObject)] params [["_connectedUnit", objNull]];
 
 private _parentComponentClass = configFile >> "CfgAcreComponents" >> BASE_CLASS_CONFIG(_radioId);
 {
@@ -69,7 +65,7 @@ private _parentComponentClass = configFile >> "CfgAcreComponents" >> BASE_CLASS_
                 };
             };
 
-            if (_connectedUnit != _unit && {_connectedUnit isKindOf "CAManBase"}) then {
+            if (_connectedUnit isKindOf "CAManBase" && {_connectedUnit != _unit}) then {
                 // The unit that disconnected the antenna is different from the unit that was connected to it
                 private _text = format [localize LSTRING(disconnectedUnit), name _connectedUnit];
                 [QGVAR(notifyPlayer), [_text], _unit] call CBA_fnc_targetEvent;

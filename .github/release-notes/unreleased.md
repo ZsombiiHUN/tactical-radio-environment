@@ -1,4 +1,5 @@
 ## New
+- **Antenna mast you carry on your back:** the OE-254/GRC, a 12 m VHF mast in its transit bag. Wear it, set it up, and connect your radio for more reach. A preview shows where it can stand, how long it takes and how far the cable reaches, and points to a free spot if there is one nearby. Works with or without ACE. Best from 30 to 88 MHz.
 - **Remember radio channels and push-to-talk order:** opt in to start every mission, and every respawn, on your last channels and with your push-to-talk order. Two radios of the same model are remembered separately. Channels set by the mission go first. Edited presets and frequencies are not saved.
 
 ## Changes
@@ -26,6 +27,7 @@
 - **Vehicle racks:** dying in a vehicle no longer breaks the rack radios of the next one.
 - **Infantry phone:** it now uses the intercom you select on vehicles where it covers only some of them. Every vehicle now has its phone in the right place; only the first one of each type had, the others let you walk 10 m from their middle before hanging up.
 - **God Mode:** spectators are reached, the end sound plays, you can always stop talking, and messages to a group check the right group.
+- **Ground spike antennas:** they now work with the AN/PRC-77 and SEM 70. Those radios showed "connected" but kept using their own antenna. An antenna is free again when the player connected to it leaves, and two players can no longer connect to it at the same moment. The cable length now also counts for a radio you only just picked up.
 - **Antennas:** the gain now follows the direction and tilt of the antenna. The angles of antenna and signal were added up before, so a turned or tilted antenna could be too strong or too weak.
 - **Terrain:** the terrain data stays loaded between missions on the same map. If loading fails, TRE uses level ground instead of the hills of the previous map.
 - **Mod folder:** terrain and antenna data are found when the path has unusual characters or is very long.

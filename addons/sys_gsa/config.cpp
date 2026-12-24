@@ -3,7 +3,7 @@
 class CfgPatches {
     class ADDON {
         name = COMPONENT_NAME;
-        units[] = {"vhf30108Item", "vhf30108spike"};
+        units[] = {"vhf30108Item", "vhf30108spike", "TRE_OE254", "TRE_OE254_Bag"};
         weapons[] = {"ACRE_VHF30108", "ACRE_VHF30108SPIKE", "ACRE_VHF30108MAST"};
         requiredVersion = REQUIRED_VERSION;
         requiredAddons[] = {"tre_main", "tre_sys_core"};

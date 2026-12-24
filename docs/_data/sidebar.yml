@@ -93,6 +93,10 @@ entries:
       url: /wiki/user/ts-channel-switching
       output: web, pdf
 
+    - title: Antenna Mast
+      url: /wiki/user/antenna-mast
+      output: web, pdf
+
     - title: Gestures
       url: /wiki/user/gestures
       output: web, pdf

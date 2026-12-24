@@ -73,8 +73,9 @@ if (_state) then {
             // Hide Helper Objects
             [QGVAR(hideConnectorRopeHelpers), [_connectorRopeHelpers]] call CBA_fnc_serverEvent;
 
-            // Create Rope between helper objects
-            _connectorRope = ropeCreate [_connectorRopeHelpers select 0, _fromPoint, 5, nil, nil, QGVAR(connectorWire)];
+            // Create Rope between helper objects. Antennas with a longer cable set its length in their config.
+            private _ropeLength = 5 max getNumber (configOf _fromObject >> QEGVAR(sys_gsa,cableLength));
+            _connectorRope = ropeCreate [_connectorRopeHelpers select 0, _fromPoint, _ropeLength, nil, nil, QGVAR(connectorWire)];
             (_connectorRopeHelpers select 1) ropeAttachTo _connectorRope;
         };
     };

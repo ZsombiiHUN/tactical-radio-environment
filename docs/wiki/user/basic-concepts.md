@@ -56,6 +56,7 @@ Each antenna has a gain pattern (visualized in linked video), which is the signa
 | [AS-1729/VRC](https://www.youtube.com/watch?v=3G_87lPpEMM) | 3/8" | **AN/VRC-64** |
 | [2.43M Ground Spike](https://www.youtube.com/watch?v=GDZLo0TkZyI) | TNC | AN/PRC-148, AN/PRC-152, AN/PRC-117F, AN/PRC-77, SEM 70 |
 | [6.43M Ground Spike](https://www.youtube.com/watch?v=0gCv0mSm5-w) | TNC | AN/PRC-148, AN/PRC-152, AN/PRC-117F, AN/PRC-77, SEM 70 |
+| OE-254/GRC on 12M mast | BNC | AN/PRC-148, AN/PRC-152, AN/PRC-163, AN/PRC-117F, AN/PRC-77, SEM 70 |
 | 22CM NA-701 | SMA | **BF-888S** |
 
 _Classes can be found on the [Class Names](/wiki/class-names) page._

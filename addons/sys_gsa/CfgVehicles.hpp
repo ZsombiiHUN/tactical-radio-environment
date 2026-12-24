@@ -5,6 +5,14 @@ class CfgVehicles {
     class CAManBase: Man {
         class ACE_SelfActions {
             class ACE_Equipment {
+                class GVAR(deployMast) {
+                    displayName = CSTRING(deployMast);
+                    condition = QUOTE([_player] call FUNC(canDeployMast));
+                    statement = QUOTE([_player] call FUNC(previewMast));
+                    showDisabled = 0;
+                    icon = QPATHTOEF(ace_interact,data\icons\antenna.paa);
+                };
+
                 class GVAR(placeSpike) {
                     displayName = CSTRING(placeSpike);
                     condition = QUOTE([ARR_2(_player,'ACRE_VHF30108SPIKE')] call EFUNC(sys_core,hasItem) || [ARR_2(_player,'ACRE_VHF30108')] call EFUNC(sys_core,hasItem));
@@ -41,6 +49,7 @@ class CfgVehicles {
 
         class AcreComponents {
             componentName = "ACRE_643CM_VHF_TNC";
+            componentVariants[] = {"TRE_643CM_VHF_BNC", "TRE_643CM_VHF_38"}; // for the SEM 70 and the PRC-77
             mountedAntenna = "vhf30108spike";
             mastMount[] = {};
         };
@@ -119,6 +128,7 @@ class CfgVehicles {
 
         class AcreComponents {
             componentName = "ACRE_243CM_VHF_TNC";
+            componentVariants[] = {"TRE_243CM_VHF_BNC", "TRE_243CM_VHF_38"}; // for the SEM 70 and the PRC-77
             mountedAntenna = "";
             mastMount[] = {"vhf30108Item"};
         };
@@ -179,5 +189,87 @@ class CfgVehicles {
                 };
             };
         };
+    };
+
+    // OE-254/GRC: erected mast and its transit bag, worn as a backpack
+    class TRE_OE254: House {
+        class EventHandlers {
+            class CBA_Extended_EventHandlers: CBA_Extended_EventHandlers {};
+        };
+
+        author = ECSTRING(main,Author);
+        scope = 2;
+        scopeCurator = 2;
+        displayName = CSTRING(oe254_displayName);
+        model = QPATHTOF(data\oe254\oe254_mast.p3d);
+        icon = QPATHTOF(data\vhf30108\ui\icon_antenna_ca.paa);
+        vehicleClass = "Items";
+        armor = 60;
+        destrType = "DestructTree";
+
+        GVAR(backpack) = "TRE_OE254_Bag";
+        GVAR(cableLength) = 14; // 24 m of coaxial cable, of which about 10 run down the mast
+        GVAR(mastHeight) = 12;
+        GVAR(ropeHeight) = 4.7;
+        GVAR(ropeRadius) = 4;
+        GVAR(stakeModel) = QPATHTOF(data\oe254\oe254_stake.p3d);
+
+        class AcreComponents {
+            componentName = "TRE_OE254_VHF_BNC";
+            componentVariants[] = {"TRE_OE254_VHF_TNC", "TRE_OE254_VHF_38"}; // for radios with another connector
+            mountedAntenna = "";
+            mastMount[] = {};
+        };
+
+        class ACE_Actions {
+            class ACE_MainActions {
+                displayName = CSTRING(oe254_displayName);
+                selection = "interaction_point";
+                distance = 5;
+                condition = "alive _target";
+
+                class GVAR(connect) {
+                    displayName = CSTRING(connect);
+                    distance = 5;
+                    condition = QUOTE(!([ARR_2(_player,_target)] call DFUNC(isAntennaConnected)) && {[ARR_2(_player,_target)] call DFUNC(hasCompatibleRadios)});
+                    statement = "true";
+                    insertChildren = QUOTE([ARR_2(_player,_target)] call DFUNC(connectChildrenActions));
+                    icon = QPATHTOEF(ace_interact,data\icons\connect.paa);
+                };
+
+                class GVAR(disconnect) {
+                    displayName = CSTRING(disconnect);
+                    distance = 5;
+                    condition = QUOTE([ARR_2(_player,_target)] call DFUNC(isAntennaConnected));
+                    statement = QUOTE([ARR_2(_player,_target)] call DFUNC(disconnect));
+                    icon = QPATHTOEF(ace_interact,data\icons\disconnect.paa);
+                };
+
+                class GVAR(packMast) {
+                    displayName = CSTRING(packMast);
+                    distance = 5;
+                    condition = "alive _target";
+                    statement = QUOTE([ARR_2(_player,_target)] call DFUNC(packMast));
+                    icon = "\a3\Ui_f\data\IGUI\Cfg\Actions\take_ca.paa";
+                };
+            };
+        };
+    };
+
+    class Bag_Base;
+    class TRE_OE254_Bag: Bag_Base {
+        author = ECSTRING(main,Author);
+        scope = 2;
+        scopeCurator = 2;
+        displayName = CSTRING(oe254_bag_displayName);
+        descriptionShort = CSTRING(oe254_bag_description);
+        model = QPATHTOF(data\oe254\oe254_bag.p3d);
+        picture = QPATHTOF(data\oe254\oe254_bag_ca.paa);
+        hiddenSelections[] = {"camo"};
+        hiddenSelectionsTextures[] = {QPATHTOF(data\oe254\oe254_bag_co.paa)};
+        maximumLoad = 0; // full of mast sections
+        mass = 426; // 19.34 kg
+
+        GVAR(mast) = "TRE_OE254";
     };
 };

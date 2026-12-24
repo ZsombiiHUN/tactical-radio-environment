@@ -15,6 +15,12 @@
             <Chinesesimp>地钉天线正在使用</Chinesesimp>
             <Turkish>GSA Zaten Kullanımda</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_gsa_backpackWorn">
+            <English>Take off your backpack first</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_category">
+            <English>Antenna masts</English>
+        </Key>
         <Key ID="STR_TRE_sys_gsa_connect">
             <English>Connect</English>
             <Czech>Připojte</Czech>
@@ -42,6 +48,12 @@
             <Chinese>已連接至地面天線</Chinese>
             <Chinesesimp>已连接至地钉天线</Chinesesimp>
             <Turkish>GSA'ya Bağlanıldı</Turkish>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_deployMast">
+            <English>Set up antenna mast</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_deployingMast">
+            <English>Setting up antenna mast</English>
         </Key>
         <Key ID="STR_TRE_sys_gsa_disconnect">
             <English>Disconnect</English>
@@ -127,6 +139,12 @@
             <Chinesesimp>物品栏已满</Chinesesimp>
             <Turkish>Envanter Dolu</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_gsa_mastSetupTime_description">
+            <English>Seconds one person needs to set up or pack an antenna mast. Someone of the same side within 6 m helps and saves 40 percent. The real OE-254 takes one person about 15 minutes (900 seconds).</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_mastSetupTime_displayName">
+            <English>Antenna mast setup time</English>
+        </Key>
         <Key ID="STR_TRE_sys_gsa_mountMast">
             <English>Mount mast</English>
             <Czech>Namontujte stožár</Czech>
@@ -140,6 +158,21 @@
             <Chinese>裝上桅杆</Chinese>
             <Chinesesimp>装上支架</Chinesesimp>
             <Turkish>Sopa Tak</Turkish>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_oe254_bag_description">
+            <English>12 m VHF antenna mast, 30-88 MHz. Wear it to set it up.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_oe254_bag_displayName">
+            <English>OE-254/GRC antenna mast (packed)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_oe254_displayName">
+            <English>OE-254/GRC antenna mast</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_packMast">
+            <English>Pack antenna mast</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_packingMast">
+            <English>Packing antenna mast</English>
         </Key>
         <Key ID="STR_TRE_sys_gsa_pickup">
             <English>Pick up</English>
@@ -183,6 +216,21 @@
             <Chinesesimp>放置地钉天线和支架</Chinesesimp>
             <Turkish>Spike'ı Sopa İle Koy</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_gsa_previewCancel">
+            <English>Cancel</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_previewConfirm">
+            <English>Set up here</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_previewReady">
+            <English>The mast can stand here - %1 s</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_previewReadyHelp">
+            <English>The mast can stand here - %1 s, a teammate helps</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_previewSpot">
+            <English>Free spot, %1 m</English>
+        </Key>
         <Key ID="STR_TRE_sys_gsa_removeMast">
             <English>Remove mast</English>
             <Czech>Odstraňte stožár</Czech>
@@ -196,6 +244,18 @@
             <Chinese>移除桅杆</Chinese>
             <Chinesesimp>移除支架</Chinesesimp>
             <Turkish>Sopayı Kaldır</Turkish>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_siteBlocked">
+            <English>Not enough free space above for the mast</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_siteOccupied">
+            <English>Too close to another mast</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_siteUneven">
+            <English>The ground is too steep or uneven for the mast</English>
+        </Key>
+        <Key ID="STR_TRE_sys_gsa_siteWater">
+            <English>The mast cannot stand in water</English>
         </Key>
     </Package>
 </Project>
