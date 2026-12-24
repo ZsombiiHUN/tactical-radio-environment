@@ -329,24 +329,37 @@ saveProfileNamespace;
 call TT_dropRadios;
 
 // ---- The voice connection is lost while the radio key is held and somebody else talks
+// In TeamSpeak the player's own stop also comes back and frees the radio. The stand-in for TeamSpeak does not send it,
+// so the test frees the radio itself after a normal transmission.
 private _ptt = ["ACRE_PRC152"] call TT_give;
 [_ptt] call tre_api_fnc_setCurrentRadio;
+TT_ownState = { [ACRE_LOCAL_SPEAKING, ACRE_BROADCASTING_RADIOID, tre_sys_core_pttKeyDown] };
+TT_transmits = { [{ACRE_LOCAL_SPEAKING && {ACRE_BROADCASTING_RADIOID != ""}}, 5] call TT_wait };
+TT_loseConnection = { ["tre_arma", "disconnected", "test"] call tre_sys_io_fnc_handleExtensionCallback; true };
 [{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_run;
-["lost connection: the test transmits", [{ACRE_LOCAL_SPEAKING && {ACRE_BROADCASTING_RADIOID != ""}}, 5] call TT_wait, true] call TT_check;
+["lost connection: the test transmits", call TT_transmits, true] call TT_check;
 [{tre_sys_core_speakers pushBackUnique TT_other}] call TT_run;
-[{["tre_arma", "disconnected", "test"] call tre_sys_io_fnc_handleExtensionCallback; tre_sys_io_pipeCode}] call TT_run;
+[TT_loseConnection] call TT_run;
 ["lost connection: it comes back", [{tre_sys_io_pipeCode == "1"}, 15] call TT_wait, true] call TT_check;
 sleep 2;
-["lost connection: the own transmission has ended", [ACRE_LOCAL_SPEAKING, ACRE_BROADCASTING_RADIOID, tre_sys_core_pttKeyDown], [false, "", false]] call TT_check;
+["lost connection: the own transmission has ended", call TT_ownState, [false, "", false]] call TT_check;
 ["lost connection: so has the other talker", TT_other in tre_sys_core_speakers, false] call TT_check;
 [{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_run;
-sleep 2;
-["lost connection: the radio is free after the key is released", [ACRE_LOCAL_SPEAKING, ACRE_BROADCASTING_RADIOID, tre_sys_core_pttKeyDown], [false, "", false]] call TT_check;
+sleep 1;
+[{ACRE_BROADCASTING_RADIOID = ""; tre_sys_core_speakers = []; true}] call TT_run;
+
 [{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_run;
-["lost connection: the next transmission starts", [{ACRE_LOCAL_SPEAKING && {ACRE_BROADCASTING_RADIOID != ""}}, 5] call TT_wait, true] call TT_check;
+["lost connection: the next transmission starts", call TT_transmits, true] call TT_check;
+[{call TT_loseConnection; [-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_run;
+[{tre_sys_io_pipeCode == "1"}, 15] call TT_wait;
+sleep 2;
+["lost connection: a key released meanwhile frees the radio", call TT_ownState, [false, "", false]] call TT_check;
+[{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_run;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_run;
+["lost connection: and it transmits again", call TT_transmits, true] call TT_check;
 [{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_run;
-["lost connection: and ends", [{!ACRE_LOCAL_SPEAKING && {ACRE_BROADCASTING_RADIOID == ""}}, 5] call TT_wait, true] call TT_check;
-[{tre_sys_core_speakers = tre_sys_core_speakers - [TT_other]}] call TT_run;
+["lost connection: and stops", [{!ACRE_LOCAL_SPEAKING && {!tre_sys_core_pttKeyDown}}, 5] call TT_wait, true] call TT_check;
+[{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_run;
 call TT_dropRadios;
 
 // ---- Vehicle racks: the server asked for them before anybody was connected
