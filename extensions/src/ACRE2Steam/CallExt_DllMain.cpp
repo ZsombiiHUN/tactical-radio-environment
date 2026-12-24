@@ -232,11 +232,65 @@ void push_unique(std::vector<std::wstring> &list, const std::wstring &value) {
     }
 }
 
+// Manpack (https://github.com/ZsombiiHUN/manpack) keeps its plugins here. Empty if the user has never started it.
+std::wstring find_manpack_folder() {
+#ifdef ACRE_PIPE_SUFFIX
+    const std::wstring folder = test_env(L"TRE_TEST_MANPACK_LOCATION");
+#else
+    std::wstring folder;
+    wchar_t *appData = nullptr;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &appData))) {
+        folder = std::wstring(appData) + L"\\Manpack";
+    }
+    CoTaskMemFree(appData);
+#endif
+    return is_directory(folder) ? folder : std::wstring();
+}
+
+// Puts the plugin into a running or closed Manpack. Windows does not let a loaded DLL be overwritten, but it can be
+// renamed; Manpack notices the new file and loads it within seconds. A plugin that is new to it, it asks about.
+// Returns ERROR_SUCCESS or the error.
+DWORD update_manpack_plugin(const std::wstring &source, const std::wstring &manpack_folder) {
+    const std::wstring plugin_folder = manpack_folder + L"\\plugins";
+    const std::wstring target = plugin_folder + L"\\tre_manpack.dll";
+    if (compare_file(source, target)) {
+        return ERROR_SUCCESS;
+    }
+
+    CreateDirectoryW(plugin_folder.c_str(), nullptr); // Fails if it exists, which is fine.
+    const std::wstring fresh = target + L".new";
+    if (!CopyFileW(source.c_str(), fresh.c_str(), false)) {
+        return GetLastError();
+    }
+
+    // An old file stays in use until Manpack has loaded its successor, so there may be more than one
+    std::wstring old;
+    for (int32_t i = 0; i < 10; ++i) {
+        const std::wstring candidate = target + L".old" + std::to_wstring(i);
+        if ((DeleteFileW(candidate.c_str()) || (GetLastError() == ERROR_FILE_NOT_FOUND)) && old.empty()) {
+            old = candidate;
+        }
+    }
+    const bool moved = !old.empty() && MoveFileExW(target.c_str(), old.c_str(), 0);
+    if (!MoveFileExW(fresh.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+        const DWORD last_error = GetLastError();
+        if (moved) {
+            MoveFileExW(old.c_str(), target.c_str(), 0);
+        }
+        DeleteFileW(fresh.c_str());
+        return last_error;
+    }
+    if (moved) {
+        DeleteFileW(old.c_str()); // Works unless Manpack is running
+    }
+    return ERROR_SUCCESS;
+}
+
 const std::wstring NO_TEAMSPEAK_MESSAGE =
-    L"TRE was unable to find a TeamSpeak 3 installation. If you do have an installation please copy the plugins yourself or reinstall TeamSpeak 3.\n\n"
+    L"TRE was unable to find TeamSpeak 3 or Manpack. TRE needs one of them for voice. If you do have a TeamSpeak 3 installation please copy the plugins yourself or reinstall TeamSpeak 3.\n\n"
     L"Copy:\n" + std::wstring(L"%MODFOLDER%") + L"plugin\\tre_win64.dll\n"
     L"to:\n%APPDATA%\\TS3Client\\plugins\\\n\n"
-    L"If you are sure you have TeamSpeak 3 installed and wish to prevent this message from appearing again remove tre_steam.dll and tre_steam_x64.dll from your @tre folder.\n\n"
+    L"If you are sure you have one of them installed and wish to prevent this message from appearing again remove tre_steam.dll and tre_steam_x64.dll from your @tre folder.\n\n"
     L"Continue anyway?";
 
 // Returns false if the user chose to close Arma.
@@ -261,6 +315,20 @@ void do_copy(char *output, const int outputSize, const std::string &current_vers
         popup(message, POPUP_TITLE_ERROR, MB_OK | MB_ICONERROR);
         TerminateProcess(GetCurrentProcess(), 0);
         return;
+    }
+
+    // Older or hand-made packages may lack the Manpack plugin; TeamSpeak works without it.
+    const std::wstring path_manpack = find_mod_file(L"plugin\\tre_manpack.dll");
+    const std::wstring manpack_folder = path_manpack.empty() ? std::wstring() : find_manpack_folder();
+    if (!manpack_folder.empty()) {
+        const DWORD error = update_manpack_plugin(path_manpack, manpack_folder);
+        if (error != ERROR_SUCCESS) {
+            const std::wstring message = L"TRE was unable to copy the Manpack plugin (error " + std::to_wstring(error) + L").\n\nYou can close Manpack and copy it yourself:\n" + path_manpack + L"\nto:\n" + manpack_folder + L"\\plugins\\\n\nWould you like to run Arma 3 anyway?";
+            if (popup(message, POPUP_TITLE_ERROR, MB_YESNO | MB_ICONEXCLAMATION) == IDNO) {
+                TerminateProcess(GetCurrentProcess(), 0);
+                return;
+            }
+        }
     }
 
     std::vector<std::wstring> ts_locations;        // Locations to copy the TS dll to.
@@ -316,6 +384,10 @@ void do_copy(char *output, const int outputSize, const std::string &current_vers
 
     // No locations to copy to.
     if (existing_ts_locations.empty()) {
+        if (!manpack_folder.empty()) {
+            writeOutput(output, outputSize, "[0]");
+            return;
+        }
         show_no_teamspeak(output, outputSize);
         return;
     }

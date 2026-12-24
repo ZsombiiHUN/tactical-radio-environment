@@ -16,18 +16,18 @@
             <Turkish>TRE Bağlandı</Turkish>
         </Key>
         <Key ID="STR_TRE_sys_io_acreNotConnected">
-            <English>TRE is not connected to TeamSpeak!</English>
-            <Czech>TRE není připojen k TeamSpeaku!</Czech>
-            <French>TRE n'est pas connecté à TeamSpeak !</French>
-            <Spanish>TRE no está connectado al TeamSpeak!</Spanish>
-            <Italian>TRE non è connesso a TeamSpeak!</Italian>
-            <Portuguese>TRE não está conectado ao TeamSpeak!</Portuguese>
-            <Russian>TRE не подключен к TeamSpeak!</Russian>
-            <German>TRE ist nicht mit TeamSpeak verbunden!</German>
-            <Japanese>ACREがTeamSpeakに接続されていません！</Japanese>
-            <Chinese>TRE 尚未與TeamSpeak連接！</Chinese>
-            <Chinesesimp>TRE 没有与TeamSpeak连接！</Chinesesimp>
-            <Turkish>TRE TeamSpeak'e bağlı değil!</Turkish>
+            <English>TRE is not connected to TeamSpeak / Manpack!</English>
+            <Czech>TRE není připojen k TeamSpeaku / Manpacku!</Czech>
+            <French>TRE n'est pas connecté à TeamSpeak / Manpack !</French>
+            <Spanish>TRE no está connectado al TeamSpeak / Manpack!</Spanish>
+            <Italian>TRE non è connesso a TeamSpeak / Manpack!</Italian>
+            <Portuguese>TRE não está conectado ao TeamSpeak / Manpack!</Portuguese>
+            <Russian>TRE не подключен к TeamSpeak / Manpack!</Russian>
+            <German>TRE ist nicht mit TeamSpeak / Manpack verbunden!</German>
+            <Japanese>ACREがTeamSpeak / Manpackに接続されていません！</Japanese>
+            <Chinese>TRE 尚未與TeamSpeak / Manpack連接！</Chinese>
+            <Chinesesimp>TRE 没有与TeamSpeak / Manpack连接！</Chinesesimp>
+            <Turkish>TRE TeamSpeak'e / Manpack'e bağlı değil!</Turkish>
         </Key>
         <Key ID="STR_TRE_sys_io_noPingReturn">
             <English>TRE PIPE ERROR: No ping return, attempting to reattach named pipe.</English>

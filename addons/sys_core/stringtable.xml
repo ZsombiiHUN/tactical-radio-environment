@@ -744,51 +744,51 @@
             <Turkish>Arasi Kaynaklı Parazit Katsayısı</Turkish>
         </Key>
         <Key ID="STR_TRE_sys_core_ts3ChannelName_displayName">
-            <English>TeamSpeak Channel Name</English>
-            <Czech>TeamSpeak Název kanálu</Czech>
-            <French>Nom du canal TeamSpeak</French>
-            <Spanish>Nombre de canal de TeamSpeak</Spanish>
-            <Italian>Nome canale Teamspeak</Italian>
-            <Polish>Nazwa kanału TeamSpeak</Polish>
-            <Portuguese>Nome do Canal do TeamSpeak</Portuguese>
-            <Russian>Имя ТимСпик канала</Russian>
-            <German>TeamSpeak Kanalname</German>
-            <Korean>팀스피크 채널 이름</Korean>
-            <Japanese>TeamSpeak チャンネル名</Japanese>
-            <Chinese>Teamspeak頻道名稱</Chinese>
-            <Chinesesimp>Teamspeak频道名称</Chinesesimp>
-            <Turkish>TeamSpeak Kanal İsmi</Turkish>
+            <English>TeamSpeak / Manpack Channel Name</English>
+            <Czech>TeamSpeak / Manpack Název kanálu</Czech>
+            <French>Nom du canal TeamSpeak / Manpack</French>
+            <Spanish>Nombre de canal de TeamSpeak / Manpack</Spanish>
+            <Italian>Nome canale Teamspeak / Manpack</Italian>
+            <Polish>Nazwa kanału TeamSpeak / Manpack</Polish>
+            <Portuguese>Nome do Canal do TeamSpeak / Manpack</Portuguese>
+            <Russian>Имя ТимСпик / Manpack канала</Russian>
+            <German>TeamSpeak / Manpack Kanalname</German>
+            <Korean>팀스피크 / Manpack 채널 이름</Korean>
+            <Japanese>TeamSpeak / Manpack チャンネル名</Japanese>
+            <Chinese>Teamspeak / Manpack頻道名稱</Chinese>
+            <Chinesesimp>Teamspeak / Manpack频道名称</Chinesesimp>
+            <Turkish>TeamSpeak / Manpack Kanal İsmi</Turkish>
         </Key>
         <Key ID="STR_TRE_sys_core_ts3ChannelPassword_displayName">
-            <English>TeamSpeak Channel Password</English>
-            <Czech>TeamSpeak Heslo kanálu</Czech>
-            <French>Mot de passe du canal TeamSpeak</French>
-            <Spanish>Contraseña del canal de TeamSpeak</Spanish>
-            <Italian>Password canale Teamspeak</Italian>
-            <Polish>Hasło kanału TeamSpeak</Polish>
-            <Portuguese>Senha do Canal do TeamSpeak</Portuguese>
-            <Russian>Пароль ТимСпик канала</Russian>
-            <German>TeamSpeak Kanalpasswort</German>
-            <Japanese>TeamSpeak チャンネルのパスワード</Japanese>
-            <Chinese>Teamspeak頻道密碼</Chinese>
-            <Chinesesimp>Teamspeak频道密码</Chinesesimp>
-            <Turkish>Teamspeak Kanal Parolası</Turkish>
+            <English>TeamSpeak / Manpack Channel Password</English>
+            <Czech>TeamSpeak / Manpack Heslo kanálu</Czech>
+            <French>Mot de passe du canal TeamSpeak / Manpack</French>
+            <Spanish>Contraseña del canal de TeamSpeak / Manpack</Spanish>
+            <Italian>Password canale Teamspeak / Manpack</Italian>
+            <Polish>Hasło kanału TeamSpeak / Manpack</Polish>
+            <Portuguese>Senha do Canal do TeamSpeak / Manpack</Portuguese>
+            <Russian>Пароль ТимСпик / Manpack канала</Russian>
+            <German>TeamSpeak / Manpack Kanalpasswort</German>
+            <Japanese>TeamSpeak / Manpack チャンネルのパスワード</Japanese>
+            <Chinese>Teamspeak / Manpack頻道密碼</Chinese>
+            <Chinesesimp>Teamspeak / Manpack频道密码</Chinesesimp>
+            <Turkish>Teamspeak / Manpack Kanal Parolası</Turkish>
         </Key>
         <Key ID="STR_TRE_sys_core_ts3ChannelSwitch_displayName">
-            <English>TeamSpeak Channel Switch</English>
-            <Czech>TeamSpeak Změna kanálu</Czech>
-            <French>Changer de canal TeamSpeak</French>
-            <Spanish>Cambio de canal de TeamSpeak</Spanish>
-            <Italian>Cambio canale TeamSpeak</Italian>
-            <Polish>Zmiana kanału TeamSpeak</Polish>
-            <Portuguese>Trocar para Canal do TeamSpeak</Portuguese>
-            <Russian>Смена ТимСпик канала</Russian>
-            <German>TeamSpeak Kanalwechsel</German>
-            <Korean>팀스피크 채널 변경</Korean>
-            <Japanese>TeamSpeak チャンネル切り替え</Japanese>
-            <Chinese>Teamspeak頻道切換</Chinese>
-            <Chinesesimp>Teamspeak频道切换</Chinesesimp>
-            <Turkish>TeamSpeak Kanal Değiştirmesi</Turkish>
+            <English>TeamSpeak / Manpack Channel Switch</English>
+            <Czech>TeamSpeak / Manpack Změna kanálu</Czech>
+            <French>Changer de canal TeamSpeak / Manpack</French>
+            <Spanish>Cambio de canal de TeamSpeak / Manpack</Spanish>
+            <Italian>Cambio canale TeamSpeak / Manpack</Italian>
+            <Polish>Zmiana kanału TeamSpeak / Manpack</Polish>
+            <Portuguese>Trocar para Canal do TeamSpeak / Manpack</Portuguese>
+            <Russian>Смена ТимСпик / Manpack канала</Russian>
+            <German>TeamSpeak / Manpack Kanalwechsel</German>
+            <Korean>팀스피크 / Manpack 채널 변경</Korean>
+            <Japanese>TeamSpeak / Manpack チャンネル切り替え</Japanese>
+            <Chinese>Teamspeak / Manpack頻道切換</Chinese>
+            <Chinesesimp>Teamspeak / Manpack频道切换</Chinesesimp>
+            <Turkish>TeamSpeak / Manpack Kanal Değiştirmesi</Turkish>
         </Key>
         <Key ID="STR_TRE_sys_core_unconsciousMute_description">
             <English>Unconscious players (vanilla revive, ACE Medical, KAT Advanced Medical) cannot talk, neither directly nor on the radio. They can still hear. When [UM] ACE Medical Additions' "Voice while unconscious" is on, that mod decides instead.</English>

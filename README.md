@@ -109,7 +109,7 @@ TRE replaces ACRE2; do not load both (TRE shows an error if you do).
 If TRE warns that ACRE2 is also loaded, disable the ACRE2 plugin under TeamSpeak **Tools → Options → Addons** and restart TeamSpeak.
 
 <details>
-<summary><strong>"TRE is not connected to TeamSpeak"</strong></summary>
+<summary><strong>"TRE is not connected to TeamSpeak / Manpack"</strong></summary>
 <br>
 
 - Make sure TeamSpeak 3 is running and the **TRE** plugin is enabled in **Tools → Options → Addons**.

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Tests the TeamSpeak plugin installer (tre_steam) of a TRE_TEST_BUILD build.
+"""Tests the TeamSpeak and Manpack plugin installer (tre_steam) of a TRE_TEST_BUILD build.
 
   python -I test_steam_dll.py <ACRE2Steam.dll>
 
 The test build never reads the registry or the real AppData: it installs only into the folder
-in TRE_TEST_TS_LOCATION and writes its pop-ups to TRE_TEST_POPUP_LOG instead of showing them.
+in TRE_TEST_TS_LOCATION, the Manpack folder in TRE_TEST_MANPACK_LOCATION, and writes its pop-ups to TRE_TEST_POPUP_LOG instead of showing them.
 All folders use non-ASCII names, like a Windows user called "Gergő".
 """
 import ctypes
@@ -111,8 +111,62 @@ def main():
         result = installer.call("2VER0.1.0.3")
         popups = read_popups(popup_log)
         check("missing TeamSpeak folder is reported, not skipped silently",
-              result == "[-3,true]" and "unable to find a TeamSpeak 3 installation" in popups and mod in popups,
+              result == "[-3,true]" and "unable to find TeamSpeak 3 or Manpack" in popups and mod in popups,
               result + popups)
+
+        print("== Manpack")
+        plugin_manpack = os.path.join(mod, "plugin", "tre_manpack.dll")
+        manpack = os.path.join(root, "Users", "Gergő", "AppData", "Roaming", "Manpack")
+        folder = os.path.join(manpack, "plugins")
+        target = os.path.join(folder, "tre_manpack.dll")
+        os.environ["TRE_TEST_MANPACK_LOCATION"] = manpack
+        # A real DLL, to have it loaded while it is replaced
+        shutil.copy(source_dll, plugin_manpack)
+        result = installer.call("2VER0.1.0.3")
+        check("without Manpack nothing changes",
+              result == "[-3,true]" and "Manpack" in read_popups(popup_log) and not os.path.exists(manpack), result)
+
+        os.makedirs(manpack)
+        result = installer.call("2VER0.1.0.3")
+        popups = read_popups(popup_log)
+        check("Manpack without TeamSpeak: plugin copied, no pop-up",
+              result == "[0]" and popups == "" and same_file(target, plugin_manpack), result + popups)
+
+        kernel32 = ctypes.WinDLL("kernel32")
+        kernel32.LoadLibraryW.argtypes = [ctypes.c_wchar_p]
+        kernel32.LoadLibraryW.restype = ctypes.c_void_p
+        kernel32.FreeLibrary.argtypes = [ctypes.c_void_p]
+        for version in (2, 3):
+            loaded = kernel32.LoadLibraryW(target)
+            with open(plugin_manpack, "ab") as file:
+                file.write(b"version %d" % version)
+            result = installer.call("2VER0.1.0.4")
+            popups = read_popups(popup_log)
+            check(f"replaced while Manpack has it loaded ({version})",
+                  loaded and result == "[0]" and popups == "" and same_file(target, plugin_manpack), result + popups)
+            kernel32.FreeLibrary(loaded)
+        with open(plugin_manpack, "ab") as file:
+            file.write(b"version 4")
+        installer.call("2VER0.1.0.4")
+        check("old copies are cleaned up", os.listdir(folder) == ["tre_manpack.dll"], str(os.listdir(folder)))
+
+        with open(plugin_manpack, "ab") as file:
+            file.write(b"version 5")
+        locked = ctypes.windll.kernel32.CreateFileW(target, 0x80000000, 0, None, 3, 0, None)
+        try:
+            result = installer.call("2VER0.1.0.5")
+        finally:
+            ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(locked))
+        popups = read_popups(popup_log)
+        check("a locked file is reported and nothing is lost",
+              "unable to copy the Manpack plugin" in popups and os.listdir(folder) == ["tre_manpack.dll"],
+              result + popups + str(os.listdir(folder)))
+
+        os.environ["TRE_TEST_TS_LOCATION"] = ts
+        result = installer.call("2VER0.1.0.5")
+        read_popups(popup_log)
+        check("TeamSpeak and Manpack are both kept up to date",
+              result.startswith("[1,") and same_file(target, plugin_manpack) and same_file(target_x64, plugin_x64), result)
 
         # Unload the DLL so the temporary folder can be deleted.
         kernel32 = ctypes.WinDLL("kernel32")
