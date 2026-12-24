@@ -197,6 +197,137 @@ sleep 3;
 [{[] call compile preprocessFileLineNumbers "\z\tre\addons\api\fnc_tests.sqf"}] call TT_run;
 ["tre_api_fnc_tests", tre_api_testResults select {!(_x select 1)}, []] call TT_check;
 
+// ---- Remember radio channels and push-to-talk order
+TT_models = ["ACRE_PRC152", "ACRE_PRC152", "ACRE_PRC148", "ACRE_PRC343", "ACRE_PRC117F", "ACRE_BF888S", "ACRE_SEM52SL", "ACRE_PRC77", "ACRE_PRC163"];
+TT_dropRadios = {
+    { player removeItem _x } forEach (([player] call tre_sys_core_fnc_getGear) select {"_id_" in _x});
+    sleep 1.5;
+};
+// The radios again, as after a respawn or in the next mission
+TT_giveAll = {
+    call TT_dropRadios;
+    TT_models apply {[_x] call TT_give}
+};
+// What the player does on the radio's own controls
+TT_tune = {
+    params ["_id", "_channel"];
+    tre_sys_radio_currentRadioDialog = _id;
+    ["setCurrentChannel", _channel] call tre_sys_data_fnc_guiDataEvent;
+    tre_sys_radio_currentRadioDialog = "";
+    true
+};
+TT_channels = { _this apply {[_x, "getCurrentChannel"] call tre_sys_data_fnc_dataEvent} };
+TT_state = { params ["_id", "_name"]; [_id, "getState", _name] call tre_sys_data_fnc_dataEvent };
+// By name: allVariables does not list the profile in multiplayer
+TT_keys = ["tre_ptt_order", "tre_channel_acre_prc152_1"] + (TT_models apply {format ["tre_channel_%1_0", toLower _x]}) + ["tre_channel_acre_sem70_0"];
+TT_saved = { TT_keys select {!isNil {profileNamespace getVariable _x}} };
+TT_clearSaved = { {profileNamespace setVariable [_x, nil]} forEach TT_keys };
+
+removeAllItems player;
+removeBackpack player;
+player addBackpack "B_Carryall_mcamo";
+sleep 1.5;
+call TT_clearSaved;
+tre_sys_core_rememberChannel = false;
+private _radios = call TT_giveAll;
+private _fresh = [{_this call TT_channels}, _radios] call TT_run;
+[{[_this select 0, 6] call TT_tune}, _radios] call TT_run;
+["remember off: nothing is saved", call TT_saved, []] call TT_check;
+
+tre_sys_core_rememberChannel = true;
+_radios = call TT_giveAll;
+["remember on, nothing saved: channels of the mission", [{_this call TT_channels}, _radios] call TT_run, _fresh] call TT_check;
+[{
+    params ["_152a", "_152b", "_148", "_343", "_117", "_bf", "_sem52", "_77", "_163"];
+    [_152a, 6] call TT_tune;
+    [_152b, 3] call TT_tune;
+    [_148, 5] call TT_tune;
+    [_343, 20] call TT_tune;
+    [_117, 8] call TT_tune;
+    [_bf, 4] call TT_tune;
+    [_sem52, 7] call TT_tune;
+    [_77, "setStateCritical", ["band", 1]] call tre_sys_data_fnc_dataEvent;
+    [_77, [5, 11]] call TT_tune;
+    [_163, "+"] call tre_sys_prc163_fnc_panelKey;
+    [_163, "RIGHT"] call tre_sys_prc163_fnc_panelKey;
+    [_163, "PRE", 0] call tre_sys_prc163_fnc_panelKey;
+    [_163, "LEFT"] call tre_sys_prc163_fnc_panelKey; // which channel has focus is not saved
+    true
+}, _radios] call TT_run;
+private _tuned = [{_this call TT_channels}, _radios] call TT_run;
+private _receivers = +([_radios select 8, "receivers"] call TT_state);
+["remember: the PRC-163 test turned both channels", _receivers apply {_x select 0}, [1, 0]] call TT_check;
+private _freq77 = [_radios select 7, "frequencyTX"] call TT_state;
+// Third radio on the first key, then the second PRC-152
+[{["", "", [_this select 2, [] call tre_api_fnc_getMultiPushToTalkAssignment, 0]] call tre_ace_interact_fnc_actionSetMTT}, _radios] call TT_run;
+[{["", "", [_this select 1, [] call tre_api_fnc_getMultiPushToTalkAssignment, 1]] call tre_ace_interact_fnc_actionSetMTT}, _radios] call TT_run;
+["remember on: every radio is saved", (TT_keys - (call TT_saved)), ["tre_channel_acre_sem70_0"]] call TT_check;
+private _oldRadios = _radios;
+private _order = ([] call tre_api_fnc_getMultiPushToTalkAssignment) select [0, 3] apply {_oldRadios find _x};
+["remember: push-to-talk order of the test", _order select [0, 2], [2, 1]] call TT_check;
+
+_radios = call TT_giveAll;
+["remember: every model is back on its channel", [{_this call TT_channels}, _radios] call TT_run, _tuned] call TT_check;
+["remember: two PRC-152 keep their own channels", [{(_this select [0, 2]) call TT_channels}, _radios] call TT_run, [6, 3]] call TT_check;
+["remember: PRC-163 channels and selectors", ([_radios select 8, "receivers"] call TT_state) apply {[_x select 0, _x select 3, _x select 4]}, _receivers apply {[_x select 0, _x select 3, _x select 4]}] call TT_check;
+["remember: PRC-77 frequency", [_radios select 7, "frequencyTX"] call TT_state, _freq77] call TT_check;
+["remember: push-to-talk order", (([] call tre_api_fnc_getMultiPushToTalkAssignment) select [0, 3]) apply {_radios find _x}, _order] call TT_check;
+
+// The mission goes first, for this mission only
+[{[_this select 0, 12] call tre_api_fnc_setRadioChannel}, _radios] call TT_run;
+["remember: a mission channel is not saved", profileNamespace getVariable "tre_channel_acre_prc152_0", [6]] call TT_check;
+private _mission = [_radios select 1, _radios select 0];
+[{[_this] call tre_api_fnc_setMultiPushToTalkAssignment}, _mission] call TT_run;
+player removeItem (_radios select 3);
+sleep 1.5;
+["remember: a push-to-talk order of the mission stays", ([] call tre_api_fnc_getMultiPushToTalkAssignment) select [0, 2], _mission] call TT_check;
+_radios = call TT_giveAll;
+["remember: the mission channel comes back after a respawn", [{(_this select [0, 2]) call TT_channels}, _radios] call TT_run, [11, 3]] call TT_check;
+ACRE_ACTIVE_RADIO = _radios select 0;
+[{[1] call tre_sys_core_fnc_switchChannelFast}] call TT_run;
+["remember: the channel keys are a choice of the player", profileNamespace getVariable "tre_channel_acre_prc152_0", [12]] call TT_check;
+
+// The radio in second place keeps it when the first is lost
+player removeItem (_radios select 0);
+sleep 1.5;
+private _again = ["ACRE_PRC152"] call TT_give;
+["remember: a replaced first radio does not move the second", [{_this call TT_channels}, [_again, _radios select 1]] call TT_run, [12, 3]] call TT_check;
+
+// SEM 70: a dialled frequency, then a preset (on its own, the backpack is full)
+call TT_dropRadios;
+private _sem70 = ["ACRE_SEM70"] call TT_give;
+[{
+    [_this, "setStateCritical", ["MHzKnobPosition", 12]] call tre_sys_data_fnc_dataEvent;
+    [_this, "setStateCritical", ["kHzKnobPosition", 9]] call tre_sys_data_fnc_dataEvent;
+    [_this, 10] call TT_tune;
+}, _sem70] call TT_run;
+call TT_dropRadios;
+_sem70 = ["ACRE_SEM70"] call TT_give;
+private _dialled = [{
+    private _data = [_this, "getCurrentChannelData"] call tre_sys_data_fnc_dataEvent;
+    round (1000 * (_data getVariable ["frequencyTX", 0]))
+}, _sem70] call TT_run;
+["remember: SEM 70 dialled frequency in kHz", _dialled, 42225] call TT_check;
+[{
+    [_this, "setStateCritical", ["manualChannelSelection", 0]] call tre_sys_data_fnc_dataEvent;
+    [_this, "setState", ["MemorySlotKnobPosition", 4]] call tre_sys_data_fnc_dataEvent;
+    [_this, 4] call TT_tune;
+}, _sem70] call TT_run;
+call TT_dropRadios;
+_sem70 = ["ACRE_SEM70"] call TT_give;
+["remember: SEM 70 preset", [{["manualChannelSelection", "functionKnobPosition", "MemorySlotKnobPosition", "currentChannel"] apply {[_sem70, _x] call TT_state}}] call TT_run, [0, 1, 4, 4]] call TT_check;
+
+// Values that do not fit
+profileNamespace setVariable ["tre_channel_acre_prc152_0", [500]];
+profileNamespace setVariable ["tre_channel_acre_prc152_1", "text"];
+profileNamespace setVariable ["tre_ptt_order", ["text", [1]]];
+_radios = call TT_giveAll;
+["remember: values that do not fit are ignored", [{(_this select [0, 2]) call TT_channels}, _radios] call TT_run, _fresh select [0, 2]] call TT_check;
+call TT_clearSaved;
+tre_sys_core_rememberChannel = false;
+saveProfileNamespace;
+call TT_dropRadios;
+
 // ---- Vehicle racks: the server asked for them before anybody was connected
 ["#137 racks are ready after the first player joined", [{[TT_vehicle] call tre_api_fnc_areVehicleRacksInitialized && {([TT_vehicle] call tre_api_fnc_getVehicleRacks) isNotEqualTo []}}, 20] call TT_wait, true] call TT_check;
 [{(([TT_vehicle] call tre_api_fnc_getVehicleRacks) findIf {([_x] call tre_api_fnc_getMountedRackRadio) != ""}) != -1}, 20] call TT_wait;

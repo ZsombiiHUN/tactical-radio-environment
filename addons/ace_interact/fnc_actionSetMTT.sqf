@@ -34,4 +34,6 @@ if (_oldIdx > -1 and _oldIdx < 3) then {
 
 _pttAssign set [_desiredIdx, _radio];
 
-[_pttAssign] call EFUNC(api,setMultiPushToTalkAssignment);
+if ([_pttAssign] call EFUNC(api,setMultiPushToTalkAssignment)) then {
+    [_pttAssign] call EFUNC(sys_radio,rememberPTT);
+};

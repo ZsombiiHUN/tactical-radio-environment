@@ -29,8 +29,4 @@ if (_model == "ACRE_PRC163") then {
 };
 private _key = format ["tre_audio_%1_%2_%3", _model, _index, _event];
 profileNamespace setVariable [_key, _value];
-// Coalesce knob turns into one profile write.
-if (isNil QGVAR(audioSavePending)) then {
-    GVAR(audioSavePending) = true;
-    [{saveProfileNamespace; GVAR(audioSavePending) = nil}, [], 2] call CBA_fnc_waitAndExecute;
-};
+[] call FUNC(saveProfile);

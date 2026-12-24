@@ -51,7 +51,10 @@ if (_player == acre_player) then {
             // initialize the new radio
             private _preset = [BASECLASS(_class)] call EFUNC(sys_data,getRadioPresetName);
             [_class, _preset] call FUNC(initDefaultRadio);
-            if (acre_player isEqualTo player) then {[_class, _baseRadio] call FUNC(restoreAudio)};
+            if (acre_player isEqualTo player) then {
+                [_class, _baseRadio] call FUNC(restoreAudio);
+                [_class] call FUNC(restoreChannel);
+            };
 
             [acre_player, _baseRadio, _class] call EFUNC(sys_core,replaceGear);
             // A new radio does not take over from the one in use

@@ -114,6 +114,13 @@ if (_dif isNotEqualTo []) then {
         acre_player assignItem "ItemRadioAcreFlagged";
     };
 
+    // Not while remote controlling another unit: the player still has the own radios then
+    if (acre_player isEqualTo player) then {
+        {GVAR(radioSlots) deleteAt _x} forEach _dif1;
+        {[_x] call FUNC(radioSlot)} forEach _dif2;
+        [_currentUniqueItems] call FUNC(restorePTT);
+    };
+
     // Update the radio list
     acre_player setVariable [QEGVAR(sys_data,radioIdList), _currentUniqueItems, true];
 };

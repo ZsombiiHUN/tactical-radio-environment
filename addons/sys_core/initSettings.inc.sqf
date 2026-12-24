@@ -273,4 +273,5 @@
 [QGVAR(rxSoundStyle), "LIST", [localize LSTRING(rxSoundStyle_label), localize LSTRING(rxSoundStyle_tip)], "TRE", [[0, 1, 2], [localize LSTRING(choiceStatic), localize LSTRING(choiceTones), localize LSTRING(choiceClassicclick)], 1]] call CBA_fnc_addSetting;
 [QGVAR(ignoreEarplugs), "CHECKBOX", [localize LSTRING(ignoreEarplugs_label), localize LSTRING(ignoreEarplugs_tip)], "TRE", true] call CBA_fnc_addSetting;
 [QGVAR(rememberRadio), "CHECKBOX", [localize LSTRING(rememberRadio_label), localize LSTRING(rememberRadio_tip)], "TRE", false] call CBA_fnc_addSetting;
+[QGVAR(rememberChannel), "CHECKBOX", [localize LSTRING(rememberChannel_label), localize LSTRING(rememberChannel_tip)], "TRE", false] call CBA_fnc_addSetting;
 [QGVAR(radioHints), "CHECKBOX", [localize LSTRING(radioHints_label), localize LSTRING(radioHints_tip)], "TRE", true] call CBA_fnc_addSetting;
