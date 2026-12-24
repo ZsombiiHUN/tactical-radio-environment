@@ -1,22 +1,25 @@
 """Two players in the real game, each with their own Manpack: a dedicated Arma server, two Arma clients, a Manpack server
 and two Manpack clients without a window, all on this PC. A recorded voice goes into one player's microphone, and what
-the other player's headphones would play is recorded and compared with it.
+the other player's headphones would play is recorded and compared with it. The scenes are in scenes.py.
 
 Needs Shakedown (github.com/casvanluijtelaar/shakedown), a shakedown.local.toml next to this file with the folders of the
 game, CBA, ACE and of the mod under test, which must be <game>/@tre_manpack_test (this script makes and removes that link),
 and what extensions/tests/test_manpack.py needs. Steam must be running, and no other game.
 
-Usage: python -B run_manpack.py SHAKEDOWN_EXE MOD_FOLDER BUILD_A BUILD_B MANPACK_RELEASE_FOLDER [--setup mp|mp-ace] [--logs DIR]
+Usage: python -B run_manpack.py SHAKEDOWN_EXE MOD_FOLDER BUILD_A BUILD_B MANPACK_RELEASE_FOLDER
+                                [--setup mp|mp-ace] [--only SCENE,SCENE...] [--logs DIR]
 MOD_FOLDER is a HEMTT build; its tre_arma_x64.dll is replaced by the one of BUILD_A in a copy, and its tre_steam DLLs, which
 would install the plugin into the real TeamSpeak and Manpack, are left out.
 """
 import argparse
-from contextlib import ExitStack
+import ctypes
+from contextlib import ExitStack, contextmanager
 import json
 import os
 from pathlib import Path
 import shutil
 import socket
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -28,8 +31,10 @@ sys.path.insert(0, str(HERE.parents[1]/"extensions"/"tests"))
 from test_duplex import correlation, db, envelope, read_wav, syllables, wav  # noqa: E402
 import test_manpack  # noqa: E402
 from test_manpack import check, failures  # noqa: E402
+import scenes  # noqa: E402
 
 LINK = "@tre_manpack_test"
+CHANNEL = "ACRE shakedown"
 
 
 class Voice(test_manpack.Player):
@@ -78,28 +83,13 @@ class Game:
         return answer.get("met", False)
 
 
-def hear(game, talker, listener, voices, mic, out, name, start, stop):
-    """What the listener hears while the talker says mic between start() and stop()."""
-    source, target = voices[talker], voices[listener]
-    wav(source.work/"mic.wav", mic)
-    path = out/(name.replace(":", "")+".wav")
-    target.run("record")
-    start()
-    time.sleep(.2)
-    during = game.run(listener, "tre_sys_core_speakers apply {name _x}")
-    source.run(f"say {source.work/'mic.wav'}")
-    stop()
-    time.sleep(1.5)
-    target.run(f"stop {path}")
-    return read_wav(path), during
-
-
 def compare(mic, heard):
     """Likeness of the voice in the worse ear, its level, and the level of the last 200 ms. Commands to the game take a
     while, so the voice may start anywhere in the recording."""
     ref = envelope(mic)
     ears = [envelope(heard[ear::2]) for ear in range(2)]
-    score = min(max(correlation(ref, levels[lag:]+[0]*(len(ref)+13)) for lag in range(0, len(levels)-len(ref)//2, 2)) for levels in ears)
+    score = min(max(correlation(ref, levels[lag:]+[0]*(len(ref)+13)) for lag in range(0, len(levels)-len(ref)//2, 2))
+                for levels in ears)
     return score, db(min(map(max, ears))), loudest(heard[-19200:])
 
 
@@ -107,124 +97,106 @@ def loudest(samples):
     return db(max(map(abs, samples)))
 
 
-def give_radio(game, machine):
-    """The IDs of its PRC-152 and of the PRC-343 that every soldier starts with."""
-    game.run(machine, "removeBackpack player; player addBackpack 'B_Carryall_mcamo'; player addItemToBackpack 'ACRE_PRC152'; 1")
-    assert game.wait(machine, "(([] call tre_api_fnc_getCurrentRadioList) findIf {'acre_prc152_id_' in toLower _x}) >= 0", 30)
-    return game.run(machine, "!private _list = [] call tre_api_fnc_getCurrentRadioList; "
-                    "private _of = {private _type = _this; _list select (_list findIf {(_type + '_id_') in toLower _x})}; "
-                    "['acre_prc152' call _of, 'acre_prc343' call _of]")
+def tone(samples, pitch=123):
+    """How much of the loud parts repeats at the voice's pitch: near 1 for the test voice, lower when it is garbled."""
+    left = samples[::2]
+    size, best = 1920, []
+    for start in range(0, len(left)-2*size, size):
+        block = left[start:start+size]
+        if db(max(map(abs, block))) < -45:
+            continue
+        lags = range(round(48000/pitch*.9), round(48000/pitch*1.1), 4)
+        best.append(max(statistics.correlation(block, left[start+lag:start+lag+size]) for lag in lags))
+    return statistics.fmean(best) if best else 0
 
 
-def place(game, machine, east):
-    game.run(machine, "player setPosASL [4000 + (_this select 0), 4000, (getPosASL player) select 2]; player setDir (_this select 1); 1",
-             east, 90 if east == 0 else 270)
-    time.sleep(1)
+class Test:
+    """The running games and voices, and what the scenes do with them."""
+    # How a player starts and stops talking: SQF for the game, or None for Manpack's own talk key
+    WAYS = {
+        "nothing": ("", ""),
+        "key": None,
+        "key held": None,
+        "radio 1": ("[0] call tre_sys_core_fnc_handleMultiPttKeyPress", "[0] call tre_sys_core_fnc_handleMultiPttKeyPressUp"),
+        "radio 2": ("[1] call tre_sys_core_fnc_handleMultiPttKeyPress", "[1] call tre_sys_core_fnc_handleMultiPttKeyPressUp"),
+        "radio": ("[-1] call tre_sys_core_fnc_handleMultiPttKeyPress", "[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp"),
+    }
 
+    def __init__(self, game, voices, out, restart_server, crowd):
+        self.game, self.voices, self.out = game, voices, out
+        self.restart_server, self.crowd = restart_server, crowd
+        self.mic = syllables(123)
+        self.ids = {}
+        for voice in voices.values():
+            wav(voice.work/"mic.wav", self.mic)
 
-def play(game, voices, mic, out, server_restart):
-    radio = {
-        machine: (lambda m=machine: game.run(m, "![-1] call tre_sys_core_fnc_handleMultiPttKeyPress"),
-                  lambda m=machine: game.run(m, "![-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp")) for machine in voices}
-    key = {machine: (lambda v=voice: v.run("key 1"), lambda v=voice: v.run("key 0")) for machine, voice in voices.items()}
+    loudest = staticmethod(loudest)
+    tone = staticmethod(tone)
+    read_wav = staticmethod(read_wav)
 
-    def heard(name, talker, listener, ways, least=-50):
-        samples, during = hear(game, talker, listener, voices, mic, out, name, *ways[talker])
-        score, level, tail = compare(mic, samples)
+    def compare(self, samples):
+        return compare(self.mic, samples)
+
+    def talk_key(self, machine, way, down):
+        if way == "key held" and down:
+            return  # the scene pressed it before
+        if self.WAYS.get(way, way) is None:
+            self.voices[machine].run(f"key {int(down)}")
+        else:
+            code = self.WAYS.get(way, way)[not down]
+            if code:
+                self.game.run(machine, "!"+code)
+
+    def record(self, name, talker, listener, way):
+        """What the listener hears while the talker says the recorded voice. way: a name in WAYS, or two pieces of SQF."""
+        path = self.out/(name.replace(":", "").replace("/", "-")+".wav")
+        self.voices[listener].run("record")
+        self.talk_key(talker, way, True)
+        time.sleep(.2)
+        self.voices[talker].run(f"say {self.voices[talker].work/'mic.wav'}")
+        self.talk_key(talker, way, False)
+        time.sleep(1)
+        self.voices[listener].run(f"stop {path}")
+        return read_wav(path)
+
+    def heard(self, name, talker, listener, way, least=-50):
+        score, level, tail = compare(self.mic, self.record(name, talker, listener, way))
         check(f"{name}: heard, then silence", score > .6 and level > least and tail < -50,
-              f"likeness {score:.2f}, {level:.0f} dBFS, afterwards {tail:.0f} dBFS, talking for the game: {during}")
+              f"likeness {score:.2f}, {level:.0f} dBFS, afterwards {tail:.0f} dBFS")
         return level
 
-    def silent(name, talker, listener, ways):
-        samples, _ = hear(game, talker, listener, voices, mic, out, name, *ways[talker])
-        check(f"{name}: not heard", loudest(samples) < -60, f"{loudest(samples):.0f} dBFS")
+    def silent(self, name, talker, listener, way, most=-60):
+        level = loudest(self.record(name, talker, listener, way))
+        check(f"{name}: not heard", level < most, f"{level:.0f} dBFS")
 
-    for machine, voice in voices.items():
-        ready = game.wait(machine, "missionNamespace getVariable ['ACRE_CORE_INIT', false]", 90)
+
+def connected(t):
+    """TRE and Manpack found each other, on both sides."""
+    for machine, voice in t.voices.items():
+        ready = t.game.wait(machine, "missionNamespace getVariable ['ACRE_CORE_INIT', false]", 90)
         check(f"{machine}: TRE starts with Manpack", ready)
+        # Somebody who clicks into a window or types must not move the player or press a key in the game
+        t.game.run(machine, "!closeDialog 0; disableUserInput true; 1")
         state = voice.state()
-        check(f"{machine}: the game has its player's own Manpack", game.run(machine, "tre_sys_core_ts3id") == state["id"], str(state))
+        check(f"{machine}: the game has its player's own Manpack", t.game.run(machine, "tre_sys_core_ts3id") == state["id"], str(state))
         check(f"{machine}: Manpack knows about the game", state["in_game"] == 1)
-        check(f"{machine}: moved to the mission's channel", voice.wait(lambda: voice.state()["channel"] == 2, 10))
-        game.run(machine, "![] call tre_sys_core_fnc_updateVOIPInfo")
-        check(f"{machine}: the game knows the channel", game.wait(machine, "(call tre_api_fnc_getVOIPChannelName) == 'ACRE shakedown'"))
-        check(f"{machine}: no version warning", game.run(machine, "ACRE_HAS_WARNED") is False,
-              str(game.run(machine, "tre_sys_core_pluginVersion")))
-
-    place(game, "p1", 0)
-    place(game, "p2", 2)
-    near = heard("direct speech at 2 m", "p1", "p2", key)
-    heard("direct speech the other way", "p2", "p1", key)
-    place(game, "p2", 25)
-    far = heard("direct speech at 25 m", "p1", "p2", key, -80)
-    check("direct speech gets quieter with distance", far < near-6, f"{near:.0f} dBFS at 2 m, {far:.0f} dBFS at 25 m")
-    place(game, "p2", 900)
-    silent("direct speech at 900 m", "p1", "p2", key)
-
-    ids = {machine: give_radio(game, machine) for machine in voices}
-    check("every radio has an ID of its own", len(set(sum(ids.values(), []))) == 4, str(ids))
-
-    def take(kind):
-        for machine in voices:
-            game.run(machine, "![_this select 0] call tre_api_fnc_setCurrentRadio", ids[machine][kind])
-    take(1)
-    silent("squad radio (PRC-343) at 900 m", "p1", "p2", radio)
-    place(game, "p2", 100)
-    heard("squad radio (PRC-343) at 100 m", "p1", "p2", radio)
-    place(game, "p2", 900)
-    take(0)
-    heard("radio at 900 m", "p1", "p2", radio)
-    heard("radio the other way", "p2", "p1", radio)
-    check("both radios are free again", all([game.wait(m, "ACRE_BROADCASTING_RADIOID == ''", 5) for m in voices]))
-    check("microphones closed afterwards", not any(v.state()["sending"] for v in voices.values()))
-    game.run("p2", "!([_this select 0, 3] call tre_api_fnc_setRadioChannel)", ids["p2"][0])
-    silent("radio on another channel", "p1", "p2", radio)
-    game.run("p2", "!([_this select 0, 1] call tre_api_fnc_setRadioChannel)", ids["p2"][0])
-    heard("radio back on the channel", "p1", "p2", radio)
-
-    game.run("p1", "player setUnconscious true; 1")
-    check("unconscious: the game closes the microphone",
-          game.wait("p1", "[player] call tre_sys_core_fnc_isMuted") and not voices["p1"].state()["sending"])
-    time.sleep(1)
-    place(game, "p2", 2)
-    silent("unconscious: direct speech", "p1", "p2", key)
-    silent("unconscious: radio", "p1", "p2", radio)
-    game.run("p1", "player setUnconscious false; 1")
-    game.wait("p1", "!([player] call tre_sys_core_fnc_isMuted)")
-    time.sleep(1)
-    heard("awake again: direct speech", "p1", "p2", key)
-
-    place(game, "p2", 900)
-    marks = {machine: len(voice.lines) for machine, voice in voices.items()}
-    radio["p2"][0]()
-    game.wait("p2", "ACRE_BROADCASTING_RADIOID != ''")
-    server_restart()
-    back = all(v.wait(lambda v=v, m=m: v.logged("TRE is ready", marks[m]), 40) for m, v in voices.items())
-    again = all([v.wait(lambda v=v: v.state()["in_game"] == 1, 40) for v in voices.values()])
-    check("the voice server restarts in the middle of the game: both are back", back and again)
-    known = all([game.wait(m, f"tre_sys_core_ts3id == {v.state()['id']}", 15) for m, v in voices.items()])
-    check("and the games know their new IDs", known)
-    for voice in voices.values():
-        voice.wait(lambda v=voice: v.state()["channel"] == 2, 15)
-    time.sleep(3)
-    radio["p2"][1]()
-    time.sleep(1)
-    heard("radio after a restart that cut the listener's own transmission", "p1", "p2", radio)
-    heard("radio after the restart the other way", "p2", "p1", radio)
+        check(f"{machine}: moved to the mission's channel", voice.wait(lambda v=voice: v.state()["channel"] == 2, 10))
+        t.game.run(machine, "![] call tre_sys_core_fnc_updateVOIPInfo")
+        check(f"{machine}: the game knows the channel", t.game.wait(machine, f"(call tre_api_fnc_getVOIPChannelName) == '{CHANNEL}'"))
+        check(f"{machine}: no version warning", t.game.run(machine, "ACRE_HAS_WARNED") is False,
+              str(t.game.run(machine, "tre_sys_core_pluginVersion")))
+    t.ids = scenes.give_radios(t)
+    everything = [radio for ids in t.ids.values() for radio in ids.values()]
+    check("every radio has an ID of its own", len(set(everything)) == len(everything), str(everything))
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("shakedown", "mod", "build_a", "build_b", "manpack"):
-        parser.add_argument(name, type=Path)
-    parser.add_argument("--setup", default="mp")
-    parser.add_argument("--logs", type=Path)
-    args = parser.parse_args()
+@contextmanager
+def two_players(args):
+    """Yields a Test with everything running. Stops and removes all of it, and checks that the players are let go."""
     build_a, build_b, manpack = (p.resolve() for p in (args.build_a, args.build_b, args.manpack))
     local = tomllib.loads((HERE/"shakedown.local.toml").read_text(encoding="utf-8"))
     link = Path(local["game"])/LINK
     game = Game(args.shakedown.resolve())
-    started = time.monotonic()
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as free:
         free.bind(("127.0.0.1", 0))
         address = f"127.0.0.1:{free.getsockname()[1]}"
@@ -243,8 +215,8 @@ def main():
 
         (root/"server").mkdir()
         (root/"server"/"manpack-server.toml").write_text(
-            f'name = "Test"\nlisten = "{address}"\nopen_port = false\n[[channel]]\nname = "Lobby"\n'
-            '[[channel]]\nname = "ACRE shakedown"\npassword = "acre"\n', encoding="utf-8")
+            f'name = "Test"\nlisten = "{address}"\nopen_port = false\nmax_per_address = 0\n'
+            f'[[channel]]\nname = "Lobby"\n[[channel]]\nname = "{CHANNEL}"\n', encoding="utf-8")
         servers = []
 
         def start_server():
@@ -256,6 +228,23 @@ def main():
             servers[-1].stdout.readline()
         start_server()
         stack.callback(lambda: servers[-1].kill())
+
+        @contextmanager
+        def crowd(count):
+            """People in the mission's channel who do not run TRE."""
+            people = []
+            try:
+                for n in range(count):
+                    folder = root/f"Visitor {n+1}"
+                    folder.mkdir(exist_ok=True)
+                    people.append(subprocess.Popen([str(manpack/"manpack-headless.exe"), address, str(folder)],
+                                                   stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True))
+                yield people
+            finally:
+                for person in people:
+                    person.kill()
+                    person.wait()
+
         voices = {"p1": Voice("p1", build_a, manpack, address, root, stack),
                   "p2": Voice("p2", build_b, manpack, address, root, stack)}
         for voice in voices.values():
@@ -264,8 +253,7 @@ def main():
         exit_code, answer = game.shakedown("session", "start", "--setup", args.setup, timeout=400)
         try:
             assert exit_code == 0, answer
-            print(f"The games are ready after {time.monotonic()-started:.0f} s", flush=True)
-            play(game, voices, syllables(123), out, start_server)
+            yield Test(game, voices, out, start_server, crowd)
             _, errors = game.shakedown("errors")
             (out/"errors.json").write_text(json.dumps(errors, indent=1), encoding="utf-8")
             found = errors if isinstance(errors, list) else errors.get("errors", [])
@@ -282,6 +270,52 @@ def main():
             for machine, voice in voices.items():
                 (out/f"{machine}-manpack.log").write_text("\n".join(voice.lines), encoding="utf-8")
                 (out/f"{machine}-plugin.log").write_text(voice.plugin_log(), encoding="utf-8")
+
+
+def processor_load(seconds=3):
+    """How busy the PC is, in percent."""
+    def read():
+        idle, kernel, user = (ctypes.c_uint64() for _ in range(3))
+        ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user))
+        return idle.value, kernel.value+user.value  # kernel includes idle
+    before = read()
+    time.sleep(seconds)
+    after = read()
+    return 100*(1-(after[0]-before[0])/(after[1]-before[1]))
+
+
+def arguments(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    for name in ("shakedown", "mod", "build_a", "build_b", "manpack"):
+        parser.add_argument(name, type=Path)
+    parser.add_argument("--setup", default="mp")
+    parser.add_argument("--only", type=lambda names: names.split(","), default=list(scenes.SCENES),
+                        help="some of: "+", ".join(scenes.SCENES))
+    parser.add_argument("--logs", type=Path)
+    args = parser.parse_args(argv)
+    unknown = set(args.only)-set(scenes.SCENES)
+    if unknown:
+        parser.error(f"no such scene: {', '.join(sorted(unknown))}")
+    return args
+
+
+def main():
+    args = arguments()
+    load = processor_load()
+    print(f"Processor load before the start: {load:.0f}%"
+          + (". Too busy: voices will break up and scenes fail for no reason of TRE's" if load > 60 else ""), flush=True)
+    started = time.monotonic()
+    with two_players(args) as test:
+        print(f"The games are ready after {time.monotonic()-started:.0f} s", flush=True)
+        connected(test)
+        for name in args.only:
+            began = time.monotonic()
+            print(f"-- {name}", flush=True)
+            try:
+                scenes.SCENES[name](test)
+            except AssertionError as error:
+                check(f"{name} ran to its end", False, str(error)[:3000])
+            print(f"   {time.monotonic()-began:.0f} s", flush=True)
     print(f"{time.monotonic()-started:.0f} s. "+("Failed: "+", ".join(failures) if failures else "All passed"))
     return 1 if failures else 0
 

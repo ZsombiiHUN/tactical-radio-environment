@@ -35,5 +35,10 @@ _units pushBack acre_player;
     };
 } forEach (_units arrayIntersect _units);
 
+// Nor may a start that waits for its talker to come into range or wake up (fnc_remoteStartSpeaking) still happen
+{
+    _x setVariable [QGVAR(pendingStart), nil];
+} forEach allPlayers;
+
 GVAR(spectatorSpeakers) = [];
 GVAR(godSpeakers) = [];
