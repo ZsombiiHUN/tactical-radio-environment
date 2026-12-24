@@ -100,6 +100,9 @@ add_subdirectory(src/ACRE2Arma)
 add_subdirectory(src/ACRE2Steam)
 
 add_subdirectory(src/ACRE2TS)
+if(USE_64BIT_BUILD)
+    add_subdirectory(src/ACRE2Manpack)
+endif()
 
 #Extras
 add_subdirectory(src/Wav2B64)
