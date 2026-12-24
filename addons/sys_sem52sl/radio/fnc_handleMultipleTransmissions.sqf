@@ -269,10 +269,7 @@ if (_transmissionsChanged) then {
     };
 
     if (_okRadios isNotEqualTo []) then {
-        private _channelNum = [_radioId, "getCurrentChannel"] call EFUNC(sys_data,dataEvent);
-        private _channels = [_radioId, "getState", "channels"] call EFUNC(sys_data,dataEvent);
-        private _channel = HASHLIST_SELECT(_channels,_channelNum);
-        private _squelch = -117 + HASH_GET(_channel,"squelch");
+        private _squelch = -117 + GVAR(channelSquelch); // the same on every channel, the presets have none
         _okRadios = [_radioId, _okRadios, _squelch] call EFUNC(sys_radio,updateReception);
     } else {
         [_radioId, [], 0] call EFUNC(sys_radio,updateReception);
