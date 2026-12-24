@@ -158,7 +158,9 @@ private:
 // everyone, so a player with a quiet microphone was buried and steady noise (rotors, engines) came out about as loud
 // as the voice. This follows each talker's voice level instead:
 //  - steady sound (wind, distant fire, engines) stays kSteadyBelowVoiceDb under the talker's average voice loudness,
-//  - shots stay below voice peaks, but sudden bass-heavy blasts can briefly exceed them,
+//  - shots stay below voice peaks, but a loud blast nearby (bass far over its average of the last second, so not an
+//    engine) can briefly exceed them. Without a crack it is not lifted: air and distance take that first, so far
+//    explosions stay far,
 //  - while the talker is speaking it is kDuckDb quieter still (held for a moment after each word, so it does not
 //    pump); between words and with the button held in silence it comes back,
 //  - headset (crew on a vehicle intercom: pilots, tank crew...): a noise-cancelling microphone. Sound at the steady
@@ -166,7 +168,8 @@ private:
 // The level setting moves all of these together: 0.5 (default) gives the values below, 1 is 6 dB louder.
 class BackgroundShaper {
 public:
-    static constexpr float kSteadyBelowVoiceDb = 10.0f;
+    // Of the part the radio can carry
+    static constexpr float kSteadyBelowVoiceDb = 14.0f;
     static constexpr float kPeakBelowVoicePeakDb = 6.0f;
     static constexpr float kDuckDb = 6.0f;
     static constexpr float kHeadsetCutDb = 12.0f;
@@ -188,6 +191,7 @@ private:
     static constexpr int kFloorParts = 8;
     static constexpr float kNoFloor = 1e9f;
     static constexpr int kWarmupFrames = 8;     // 80 ms after silence: 30 ms fade-in, 20 ms smoothing, margin
+    static constexpr int kSettle = 9600;        // 200 ms: buffering, warm-up, margin
     // Forget the measured noise floor (start of a transmission, the gate opening again)
     static constexpr int kFrame = 480; // 10 ms at 48 kHz
     static constexpr float kVoiceGate = 0.003f * 0.003f; // -50 dBFS
@@ -224,15 +228,23 @@ private:
     int m_micWindowPos = 0;
     int m_micWindowFill = 0;                // frames in the window since the transmission started
     // Game
-    float m_gamePower = 0.0f;               // power, 20 ms
+    float m_carriedBass = 0.0f;             // high-pass states: what the radio can carry
+    float m_carriedBass2 = 0.0f;
+    float m_gamePower = 0.0f;               // power of what the radio can carry, 20 ms
     float m_gameEnvelope = 0.0f;            // power, 5 ms (headset: onsets)
     float m_gameSlow = 0.0f;                // power, 100 ms (headset: onsets)
     int m_onsetHold = 0;                    // samples left of the headset kept open for a sudden sound
     float m_bass = 0.0f;
     float m_bassPower = 0.0f;
+    float m_bassAverage = 0.0f;             // power, 1 s: an engine is about as loud as its own average, a blast far over it
     int m_blastWarmup = 0;
     int m_blastHold = 0;
     float m_blastMix = 0.0f;
+    float m_blastNear = 0.0f;               // 0-1: how much of the boost this blast gets (none without a crack: far away)
+    float m_blastDull = 0.0f;               // high-pass states: its crack, over 1.2 kHz
+    float m_blastDull2 = 0.0f;
+    float m_blastPower = 0.0f;              // power of the crack, 5 ms
+    float m_blastCrack = 0.0f;              // the same, held for a moment: the crack comes before the bass
     float m_delayedBass = 0.0f;
     float m_residualBass = 0.0f;
     static constexpr int kLookahead = 240;  // 5 ms: the game sound goes out this much later
@@ -243,6 +255,8 @@ private:
     int m_floorFrames = 0;                  // 10 ms frames in the current part
     int m_floorPart = 0;
     int m_floorWarmup = 0;                  // 10 ms frames left before the floor is tracked again
+    int m_silentFrames = 0;                 // 10 ms frames of silence in a row
+    int m_settle = 0;                       // samples left in which sound without a known floor counts as steady
     bool m_gameOpen = false;                // the game sound was let through in the last block
     float m_headsetGain = 1.0f;
     float m_steadyGain = 1.0f;

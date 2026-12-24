@@ -45,7 +45,7 @@ CSoundChannelMono::~CSoundChannelMono() {
     }
 }
 
-int CSoundChannelMono::In(const short *samples, int sampleCount, const int channels) {
+int CSoundChannelMono::In(const short *samples, int sampleCount, const int channels, const short *voice) {
     //memset(samples, 0x00, sampleCount*sizeof(short));
     if (this->bufferLength + sampleCount <= this->bufferMaxSize) {
         if (channels == 1) {
@@ -56,19 +56,31 @@ int CSoundChannelMono::In(const short *samples, int sampleCount, const int chann
                 this->buffer[this->bufferLength + i] = samples[channels * i];
             }
         }
+        if (voice != nullptr && this->voiceBuffer.empty()) {
+            this->voiceBuffer.assign(this->buffer, this->buffer + this->bufferMaxSize);
+        }
+        if (!this->voiceBuffer.empty()) {
+            memcpy(this->voiceBuffer.data() + this->bufferLength, voice != nullptr ? voice : this->buffer + this->bufferLength, sampleCount * sizeof(short));
+        }
         this->bufferLength += sampleCount;
     }
     return this->bufferLength;
 }
 
-int CSoundChannelMono::Out(short *samples, int sampleCount) {
+int CSoundChannelMono::Out(short *samples, int sampleCount, short *voice) {
     int outLength = 0;
     if (this->bufferLength > 0) {
         outLength = std::min(sampleCount, this->bufferLength);
         memcpy(samples, this->buffer, outLength*sizeof(short));
+        if (voice != nullptr) {
+            memcpy(voice, this->voiceBuffer.empty() ? this->buffer : this->voiceBuffer.data(), outLength*sizeof(short));
+        }
         this->bufferLength -= outLength;
         if (this->bufferLength > 0) {
             memmove(this->buffer, this->buffer+outLength, this->bufferLength*sizeof(short));
+            if (!this->voiceBuffer.empty()) {
+                memmove(this->voiceBuffer.data(), this->voiceBuffer.data()+outLength, this->bufferLength*sizeof(short));
+            }
         }
         
     }

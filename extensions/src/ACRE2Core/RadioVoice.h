@@ -282,7 +282,9 @@ public:
     // quality: signal quality 0..1 from the game (1 = perfect).
     // noise: false removes hiss and clicks (setting, intercom).
     // loudSpeaker: radio heard through its external speaker.
-    void process(float *samples, int count, float quality, const RadioSetup &setup, float noise, bool loudSpeaker);
+    // voice (optional): the talker's voice alone, count samples, when samples also holds the sound of their game (radio
+    // background). The AGC follows the voice then: a distant shot stays quiet instead of being turned up like speech.
+    void process(float *samples, int count, float quality, const RadioSetup &setup, float noise, bool loudSpeaker, const float *voice = nullptr);
     // Generic radio (old mod versions, other mods' radios).
     void process(float *samples, int count, float quality, RadioProfile profile, float noise, bool loudSpeaker);
     void reset();
@@ -310,6 +312,8 @@ private:
     Agc m_agc;
     VoiceBand m_micBand;
     Biquad m_micPeak;
+    VoiceBand m_agcBand; // the same microphone filters for the voice the AGC follows
+    Biquad m_agcPeak;
     OnePole m_qualitySmooth;
     bool m_primed = false;
 

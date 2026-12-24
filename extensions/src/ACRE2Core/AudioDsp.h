@@ -134,10 +134,16 @@ class Agc {
 public:
     void reset();
     float process(float x);
+    // Gain for x from the level of voice, the talker's voice without the game sound that x also holds. The gain holds
+    // while they do not speak ("hang"): turning up in the pauses would make distant shots as loud as close ones.
+    float process(float x, float voice);
     float gain() const { return m_gain; }
 private:
+    float apply(float x, float level, bool raise);
     float m_envelope = 0.0f;
     float m_gain = 1.0f;
+    float m_voiceFast = 0.0f; // voice level now (30 ms release)
+    float m_voicePeak = 0.0f; // voice level while speaking (3 s release)
 };
 
 // tanh for audio saturation: rational approximation (continued fraction, order 9/8), largest error 6.9e-6 (-103 dB,

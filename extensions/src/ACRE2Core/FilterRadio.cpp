@@ -10,7 +10,7 @@
 #define RADIO_BLOCK_SIZE 4096
 
 acre::Result CFilterRadio::process(short* samples, int sampleCount, int channels, acre::volume_t value, float noise, const bool isLoudSpeaker,
-    const bool enhanced, const float signalModel) {
+    const bool enhanced, const float signalModel, const short *voice) {
     const int total = sampleCount * channels;
     if (value <= 0.0f) {
         memset(samples, 0x00, total * sizeof(short));
@@ -19,6 +19,7 @@ acre::Result CFilterRadio::process(short* samples, int sampleCount, int channels
 
     const tre::dsp::RadioSetup setup = tre::dsp::unpackRadioSetup(signalModel);
     float buffer[RADIO_BLOCK_SIZE];
+    float voiceBuffer[RADIO_BLOCK_SIZE];
     for (int start = 0; start < total; start += RADIO_BLOCK_SIZE) {
         const int count = std::min(RADIO_BLOCK_SIZE, total - start);
         for (int i = 0; i < count; ++i) {
@@ -26,7 +27,12 @@ acre::Result CFilterRadio::process(short* samples, int sampleCount, int channels
         }
 
         if (enhanced) {
-            this->m_voice.process(buffer, count, value, setup, noise, isLoudSpeaker);
+            if (voice != nullptr) {
+                for (int i = 0; i < count; ++i) {
+                    voiceBuffer[i] = static_cast<float>(voice[start + i]) * (1.0f / 32768.0f);
+                }
+            }
+            this->m_voice.process(buffer, count, value, setup, noise, isLoudSpeaker, voice != nullptr ? voiceBuffer : nullptr);
         } else {
             this->processLegacy(buffer, count, value, noise, isLoudSpeaker);
         }

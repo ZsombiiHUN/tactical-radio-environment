@@ -57,6 +57,9 @@ namespace {
     // slowly, so it does not follow the syllables (that would flatten the rhythm of speech and hurt intelligibility).
     const float kAgcGainDown = timeCoefficient(0.0015f);
     const float kAgcGainUp = timeCoefficient(0.250f);
+    const float kAgcVoiceRelease = timeCoefficient(0.030f);
+    const float kAgcHangRelease = timeCoefficient(3.0f);
+    constexpr float kAgcSpeaking = 0.2f; // speaking: at most 14 dB under the level of the last seconds
     constexpr float kAgcTarget = 0.25f;
     constexpr float kAgcGate = 0.004f;
     constexpr float kAgcMinGain = 0.25f;
@@ -197,14 +200,29 @@ float PinkNoise::tick(Rng &rng) {
 void Agc::reset() {
     m_envelope = 0.0f;
     m_gain = 1.0f;
+    m_voiceFast = 0.0f;
+    m_voicePeak = 0.0f;
 }
 
 float Agc::process(const float x) {
-    const float level = std::fabs(x);
+    return apply(x, std::fabs(x), true);
+}
+
+float Agc::process(const float x, const float voice) {
+    const float level = std::fabs(voice);
+    m_voiceFast += (level - m_voiceFast) * (level > m_voiceFast ? kAgcAttack : kAgcVoiceRelease);
+    m_voicePeak += (m_voiceFast - m_voicePeak) * (m_voiceFast > m_voicePeak ? kAgcAttack : kAgcHangRelease);
+    return apply(x, level, m_voiceFast > kAgcSpeaking * m_voicePeak);
+}
+
+// raise: the gain may go up now
+float Agc::apply(const float x, const float level, const bool raise) {
     m_envelope += (level - m_envelope) * (level > m_envelope ? kAgcAttack : kAgcRelease);
     if (m_envelope > kAgcGate) {
         const float desired = std::min(kAgcMaxGain, std::max(kAgcMinGain, kAgcTarget / m_envelope));
-        m_gain += (desired - m_gain) * (desired < m_gain ? kAgcGainDown : kAgcGainUp);
+        if (raise || desired < m_gain) {
+            m_gain += (desired - m_gain) * (desired < m_gain ? kAgcGainDown : kAgcGainUp);
+        }
     }
     return x * m_gain;
 }
