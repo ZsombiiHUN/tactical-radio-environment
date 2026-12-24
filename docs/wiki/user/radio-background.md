@@ -39,6 +39,9 @@ Things the game plays that are not part of the battlefield are not sent. The bac
 
 and while music plays (when your music volume is above zero).
 
+After the map, a dialog, the inventory or the arsenal it stays paused for another 1.5 seconds. Some
+[sound mods](sound-mods.md) play the rustle of the map or backpack while it closes.
+
 ACE's ear ringing and heartbeat do not pause it: those sounds are too low or too high to go out on the radio (only
 250-3800 Hz of the battlefield is sent), so the background keeps going in a firefight.
 
