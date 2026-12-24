@@ -246,7 +246,13 @@ def vehicle(t):
         assert game.wait(machine, "!isNil 'zz_apc' && {!isNull zz_apc}", 10), "no vehicle"
     game.run("p1", "player moveInDriver zz_apc; 1")
     check("the vehicle gets its radio", game.wait("p1", "vehicle player == zz_apc && {[zz_apc] call tre_api_fnc_areVehicleRacksInitialized}", 20))
+    game.run("server", "zz_second = createVehicle ['B_APC_Wheeled_01_cannon_F', [4000, 4100, 0], [], 0, 'CAN_COLLIDE']; publicVariable 'zz_second'; 1")
+    phones = "[zz_apc, zz_second] apply {_x getVariable ['tre_sys_intercom_infantryPhoneInfo', []]}"
+    game.wait("p2", "!isNil 'zz_second' && {!isNull zz_second}", 10)
     time.sleep(1)
+    first, second = game.run("p2", phones)
+    check("a second vehicle of the same type has its phone in the same place", first and first == second, f"{first} and {second}")
+    game.run("server", "deleteVehicle zz_second; 1")
     cabin = t.heard("from inside a closed vehicle", "p1", "p2", "key", -80)
     check("the cabin muffles the voice", cabin < outside-6, f"{outside:.0f} dBFS outside, {cabin:.0f} dBFS from inside")
 
@@ -255,7 +261,7 @@ def vehicle(t):
                "['connection', _this select 0] call _set; ['voiceActivation', _this select 1] call _set; 1")
     game.run("p1", station, 3, False)
     phone = "![zz_apc, player, _this select 0, 0] call tre_sys_intercom_fnc_updateInfantryPhoneStatus; 1"
-    place(t, "p2", 4, 4004)  # the phone hangs on the vehicle
+    place(t, "p2", -1, 4000)  # the phone hangs on the back of the vehicle and reaches 3 m
     game.run("p2", phone, 1)
     time.sleep(1.5)
     beside = t.heard("infantry phone, driver not on the intercom key", "p1", "p2", "key", -80)
