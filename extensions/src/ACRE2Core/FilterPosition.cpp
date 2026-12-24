@@ -236,15 +236,14 @@ X3DAUDIO_VECTOR CFilterPosition::getUpVector(X3DAUDIO_VECTOR inVector) {
     return outVector;
 }
 
+// Runs while Windows loads the plugin, so it must not start COM: that can lock up the voice app when another thread
+// does the same. X3DAudio works without it.
 CFilterPosition::CFilterPosition(void)
 {
-    CoInitializeEx(NULL, NULL);
     this->p_IsInitialized = FALSE;
 }
 
-CFilterPosition::~CFilterPosition(void) {
-    CoUninitialize();
-}
+CFilterPosition::~CFilterPosition(void) = default;
 
 /*
 #define TS_SPEAKER_FRONT_LEFT              0x1
