@@ -49,6 +49,7 @@ private _result = false;
     REM(GVAR(spectatorSpeakers),_speakingId);
     REM(GVAR(godSpeakers),_speakingId);
     REM(GVAR(keyedMicRadios),_unit);
+    _unit setVariable [QGVAR(pendingStart), nil];
 
     //Ensure the incoming ID is solid.
     private _found = false;
@@ -160,6 +161,21 @@ private _result = false;
             } else { // Direct / Intercom / Spectate / Zeus / Unknown
                 if (_unit call FUNC(inRange)) then {
                     GVAR(speakers) pushBack _unit;
+                } else {
+                    // Out of range for now: hear them as soon as they come into range while they still speak. The voice
+                    // app also tells us sooner than Arma that a Zeus speaks, and from which camera position.
+                    GVAR(pendingStartCount) = GVAR(pendingStartCount) + 1;
+                    _unit setVariable [QGVAR(pendingStart), GVAR(pendingStartCount)];
+                    [{
+                        params ["_unit", "_token"];
+                        (_unit getVariable [QGVAR(pendingStart), -1]) != _token || {_unit call FUNC(inRange)}
+                    }, {
+                        params ["_unit", "_token"];
+                        if ((_unit getVariable [QGVAR(pendingStart), -1]) == _token) then {
+                            _unit setVariable [QGVAR(pendingStart), nil];
+                            GVAR(speakers) pushBackUnique _unit;
+                        };
+                    }, [_unit, GVAR(pendingStartCount)]] call CBA_fnc_waitUntilAndExecute;
                 };
             };
             TRACE_1("REMOVING FROM RADIO MICS LIST",GVAR(keyedMicRadios));
