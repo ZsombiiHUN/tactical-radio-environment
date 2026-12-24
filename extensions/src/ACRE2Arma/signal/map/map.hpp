@@ -38,16 +38,21 @@ namespace acre {
                     return acre::wrp::LandscapeResult::Success;
                 }
                 loaded_ = false;
+                _current_map = "";
+                _map = nullptr;
                 acre::pbo::file_entry_p wrp_file;
                 if (acre::pbo::fileloader::get().get_file(wrp_path_, "wrp", wrp_file)) {
                     acre::wrp::landscape_p landscape = std::make_shared<acre::wrp::landscape>(wrp_file->stream());
                     result_ = std::make_shared<map>(landscape);
-                    _current_map = wrp_path_;
-                    return landscape.get()->failure;
+                    if (landscape->failure == acre::wrp::LandscapeResult::Success) {
+                        // Kept for the next mission on this terrain. A failed or recovered one is read again.
+                        _current_map = wrp_path_;
+                        _map = result_;
+                    }
+                    return landscape->failure;
                 }
 
-                _current_map = "";
-                result_      = nullptr;
+                result_ = nullptr;
                 LOG(ERROR) << "WRP unable to find wrp file: " << wrp_path_;
                 return acre::wrp::LandscapeResult::Failure;
             };
@@ -89,7 +94,6 @@ namespace acre {
 
             void write_cache(const std::string &bin_path_);
             std::unordered_map<std::string, float64_t> asc_header;
-            std::vector<glm::vec3> peaks;
         protected:
             float32_t        *_map_elevations = nullptr;
             uint32_t          _map_size = 0u;
@@ -97,12 +101,9 @@ namespace acre {
             float32_t         _inv_cell_size = 0.0f;
             MapClimate _mapClimate = MapClimate::continentalTemperate;
 
-            void _generate_peaks();
-
             float32_t _internal_elevation(const int32_t x_, const int32_t y_);
             std::vector<glm::vec2> _grids_on_line(const float32_t x1_, const float32_t y1_, const float32_t x2_, const float32_t y2_);
             float32_t _max_grid_height(const int32_t x_, const int32_t y_);
-            bool _is_peak(const int32_t x_, const int32_t y_);
         };
     }
 }

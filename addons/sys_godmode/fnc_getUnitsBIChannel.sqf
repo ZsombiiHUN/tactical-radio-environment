@@ -20,7 +20,7 @@ private _units = allPlayers select {!(_x isKindOf "HeadlessClient_F")};
 switch (currentChannel) do {
     case 1: { // Side
         private _side = side player;
-        _units = _units select {(_side == (side _x)) || {_x in ACRE_SPECTATORS_LIST}};
+        _units = _units select {(_side == (side _x)) || {(_x getVariable [QEGVAR(sys_core,ts3id), -1]) in ACRE_SPECTATORS_LIST}};
     };
     case 3: { // Group
         _units = units (group player);

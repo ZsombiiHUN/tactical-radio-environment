@@ -43,19 +43,12 @@ if (!_success) exitWith {
 
 [{
     params ["_vehicle"];
-    [_vehicle] call FUNC(areVehicleRacksInitialized)
+    [_vehicle] call FUNC(areVehicleRacksInitialized) && {!isNull ([] call FUNC(getRackPlayer))}
 }, {
     params ["_vehicle"];
 
     // A player must do the action of removing a rack
-    private _player = objNull;
-
-    if (isDedicated) then {
-        // Pick the first player
-        _player = (allPlayers - entities "HeadlessClient_F") select 0;
-    } else {
-        _player = acre_player;
-    };
+    private _player = [] call FUNC(getRackPlayer);
 
     private _racks = [_vehicle] call FUNC(getVehicleRacks);
     for "_i" from (count _racks) - 1 to 0 step -1 do {

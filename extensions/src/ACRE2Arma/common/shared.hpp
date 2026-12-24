@@ -3,6 +3,12 @@
 #include "targetver.h"
 #include <assert.h>
 #include <stdio.h>
+#include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <functional>
+#include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 #include <list>

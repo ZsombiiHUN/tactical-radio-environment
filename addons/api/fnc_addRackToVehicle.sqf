@@ -102,32 +102,12 @@ _intercoms = _intercoms apply {toLower _x};
 private _selectPlayer = {
     params ["_condition", "_vehicle"];
     // A player must do the action of adding a rack
-    private _player = objNull;
-
     private _vehiclePresetName = [_vehicle] call FUNC(getVehicleRacksPreset);
     if (_condition isEqualTo {} && {_vehiclePresetName isNotEqualTo ""}) then {
-        private _crewPlayers = [_vehicle] call EFUNC(sys_core,getPlayersInVehicle);
-
-        if (_crewPlayers isNotEqualTo []) then {
-            _player = _crewPlayers select 0;
-        } else {
-            _player = ([] call CBA_fnc_players) select 0;
-        };
+        ([_vehicle] call EFUNC(sys_core,getPlayersInVehicle)) param [0, [] call FUNC(getRackPlayer)]
     } else {
-        // Pick the first player that matches side criteria
-        {
-            if ([_x] call _condition) exitWith {
-                _player = _x;
-            };
-        } forEach ([] call CBA_fnc_players);
-
-        if (isNull _player) then {
-            WARNING_1("No unit found for condition %1 - defaulting to first player",_condition);
-            _player = ([] call CBA_fnc_players) select 0;
-        };
+        [_condition] call FUNC(getRackPlayer)
     };
-
-    _player
 };
 
 [{
@@ -135,9 +115,8 @@ private _selectPlayer = {
 
     if !([_vehicle] call FUNC(areVehicleRacksInitialized)) exitWith {false};
 
-    private _player = [_condition, _vehicle] call _selectPlayer;
-
-    !isNil "_player"
+    // On a server without players this waits for the first one
+    !isNull ([_condition, _vehicle] call _selectPlayer)
 }, {
     params ["_selectPlayer", "_condition", "_vehicle", "_rackClassname", "_rackName", "_rackShortName", "_isRadioRemovable", "_allowed", "_disabled", "_mountedRadio", "_defaultComponents","_intercoms"];
 

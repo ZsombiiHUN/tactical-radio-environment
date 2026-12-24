@@ -46,4 +46,8 @@ if (_ret != -1) then {
     };
 } else {
     WARNING_1("All IDs for class %1 are taken!",_class);
+    // Answer the player's radio monitor, which would wait for the ID. A duplicate that is not replaced keeps its ID.
+    if (_callback == QEGVAR(sys_radio,returnRadioId) && {_replacementId == ""}) then {
+        [QEGVAR(sys_radio,noRadioId), [_entity, _class], _entity] call CBA_fnc_targetEvent;
+    };
 };

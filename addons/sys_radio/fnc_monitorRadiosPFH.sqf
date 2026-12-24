@@ -41,31 +41,44 @@ if ("ItemRadioAcreFlagged" in _weapons) then {
     };
 };
 
+// The answer got lost, or came back for another unit (respawn, Zeus): ask again
+if (GVAR(requestingNewId) && {diag_tickTime > GVAR(newIdRequestTime) + RADIO_ID_TIMEOUT}) then {
+    WARNING("No answer to the request for a radio ID, asking again");
+    GVAR(requestingNewId) = false;
+};
+
+private _fnc_requestId = {
+    params ["_radio"];
+    // The server had none left a moment ago
+    if (diag_tickTime < (GVAR(noRadioIds) getOrDefault [toLower _radio, -RADIO_ID_RETRY]) + RADIO_ID_RETRY) exitWith {};
+    GVAR(requestingNewId) = true;
+    GVAR(newIdRequestTime) = diag_tickTime;
+    ["acre_getRadioId", [acre_player, _radio, QGVAR(returnRadioId)]] call CALLSTACK(CBA_fnc_serverEvent);
+    TRACE_1("Getting ID for",_radio);
+};
+
+// The whole inventory is read on every pass: only new requests wait for the last answer
 private _currentUniqueItems = [];
 {
-    if (GVAR(requestingNewId)) exitWith { };
     private _radio = _x;
     private _hasUnique = _radio call EFUNC(sys_radio,isBaseClassRadio);
 
     if (_radio == "ItemRadio") then {
+        if (GVAR(requestingNewId)) exitWith {};
         private _defaultRadio = GVAR(defaultRadio);
         if (_defaultRadio != "") then {
             // Replace vanilla radio item
             _radio = _defaultRadio;
-            GVAR(requestingNewId) = true;
             [acre_player, "ItemRadio", _radio] call EFUNC(sys_core,replaceGear);
-            ["acre_getRadioId", [acre_player, _radio, QGVAR(returnRadioId)]] call CALLSTACK(CBA_fnc_serverEvent);
-            TRACE_1("Getting ID for ItemRadio replacement",_radio);
+            [_radio] call _fnc_requestId;
         } else {
             // Vanilla radio item replacement disabled, simply remove it.
             [acre_player, "ItemRadio"] call EFUNC(sys_core,removeGear);
             TRACE_1("Removing ItemRadio",_radio);
         };
     } else {
-        if (_hasUnique) then {
-            GVAR(requestingNewId) = true;
-            ["acre_getRadioId", [acre_player, _radio, QGVAR(returnRadioId)]] call CALLSTACK(CBA_fnc_serverEvent);
-            TRACE_1("Getting ID for",_radio);
+        if (_hasUnique && {!GVAR(requestingNewId)}) then {
+            [_radio] call _fnc_requestId;
         };
     };
 
@@ -75,9 +88,9 @@ private _currentUniqueItems = [];
             WARNING_1("%1 was found in personal inventory but is uninitialized! Trying to collect new ID.",_radio);
             private _baseRadio = BASECLASS(_radio);
             [acre_player, _radio, _baseRadio] call EFUNC(sys_core,replaceGear);
-            _radio = _baseRadio;
+        } else {
+            _currentUniqueItems pushBack _radio;
         };
-        _currentUniqueItems pushBack _radio;
     };
 } forEach _weapons;
 
@@ -86,27 +99,27 @@ private _dif1 = GVAR(oldUniqueItemList) - _currentUniqueItems;
 private _dif2 = _currentUniqueItems - GVAR(oldUniqueItemList);
 private _dif = _dif1 + _dif2;
 if (_dif isNotEqualTo []) then {
-    {
-        if (_x in _currentUniqueItems) then {
-            [(_currentUniqueItems select 0)] call EFUNC(sys_radio,setActiveRadio);
-        } else {
-            if (_x == ACRE_ACTIVE_RADIO) then {
-                if (_x == ACRE_BROADCASTING_RADIOID) then {
-                    // simulate a key up event to end the current transmission
-                    [] call EFUNC(sys_core,handleMultiPttKeyPressUp);
-                };
-                if (_currentUniqueItems isNotEqualTo []) then {
-                    [_currentUniqueItems select 0] call EFUNC(sys_radio,setActiveRadio);
-                } else {
-                    [""] call EFUNC(sys_radio,setActiveRadio);
-                };
-            };
+    // The active radio stays the same as long as the player still has it, wherever it is
+    private _activeLost = (_dif1 findIf {_x == ACRE_ACTIVE_RADIO}) != -1;
+    if ((_activeLost || {_dif2 isNotEqualTo []}) && {!([_currentUniqueItems] call FUNC(hasActiveRadio))}) then {
+        if (_activeLost && {ACRE_ACTIVE_RADIO == ACRE_BROADCASTING_RADIOID}) then {
+            // simulate a key up event to end the current transmission
+            [] call EFUNC(sys_core,handleMultiPttKeyPressUp);
         };
-        if (ACRE_HOLD_OFF_ITEMRADIO_CHECK) then {
-            ACRE_HOLD_OFF_ITEMRADIO_CHECK = false;
-            acre_player assignItem "ItemRadioAcreFlagged";
-        };
-    } forEach _dif;
+        [(_currentUniqueItems - ACRE_EXTERNALLY_USED_PERSONAL_RADIOS) param [0, ""]] call EFUNC(sys_radio,setActiveRadio);
+    };
+
+    if (ACRE_HOLD_OFF_ITEMRADIO_CHECK) then {
+        ACRE_HOLD_OFF_ITEMRADIO_CHECK = false;
+        acre_player assignItem "ItemRadioAcreFlagged";
+    };
+
+    // Not while remote controlling another unit: the player still has the own radios then
+    if (acre_player isEqualTo player) then {
+        {GVAR(radioSlots) deleteAt _x} forEach _dif1;
+        {[_x] call FUNC(radioSlot)} forEach _dif2;
+        [_currentUniqueItems] call FUNC(restorePTT);
+    };
 
     // Update the radio list
     acre_player setVariable [QEGVAR(sys_data,radioIdList), _currentUniqueItems, true];

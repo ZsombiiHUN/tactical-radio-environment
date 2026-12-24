@@ -18,8 +18,9 @@
  * Public: No
  */
 
-params ["_param", ""];
-_param params ["_player", "_vehicle"];
+// The unit and vehicle of this moment: both change while the PFH runs (respawn, Zeus, another vehicle)
+private _player = acre_player;
+private _vehicle = vehicle _player;
 
 // Check if the player entered a position with a rack already active in intercom
 if (!isNull objectParent _player) then {
@@ -48,7 +49,7 @@ private _readd = [];
 
     // Check only those radios connected on intercom systems
     if (_isRackHearable && {([_rack] call FUNC(getWiredIntercoms)) isNotEqualTo []}) then {
-        private _functionality = [_x, _vehicle, _player, _rack] call EFUNC(sys_intercom,getRackRxTxCapabilities);
+        private _functionality = [_x, [_rack] call FUNC(getVehicleFromRack), _player, _rack] call EFUNC(sys_intercom,getRackRxTxCapabilities);
 
         if (_functionality == RACK_NO_MONITOR) then {
             _remove pushBackUnique _x;
@@ -75,7 +76,7 @@ private _readd = [];
     [_x] call EFUNC(sys_radio,stopUsingRadio);
 } forEach _remove;
 {
-    [_vehicle, _player, _x] call FUNC(startUsingMountedRadio);
+    [[[_x] call FUNC(getRackFromRadio)] call FUNC(getVehicleFromRack), _player, _x] call FUNC(startUsingMountedRadio);
 } forEach _readd;
 
 if (_remove isNotEqualTo []) then {

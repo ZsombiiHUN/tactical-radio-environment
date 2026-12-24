@@ -60,6 +60,15 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
         if (_playerRadios isNotEqualTo (GVAR(coreCache) getVariable ["playerRadios", []])) then {
             GVAR(speaking_cache_valid) = false;
         };
+        if (!GVAR(speaking_cache_valid)) then {
+            // Also covers what this pass does not process: radios that receive nothing at the moment and skipped talkers
+            {
+                HASH_REM(GVAR(coreCache),"on" + _x);
+            } forEach _playerRadios;
+            {
+                _x setVariable [QGVAR(speakingCacheDirty), true];
+            } forEach GVAR(keyedMicRadios);
+        };
         HASH_SET(GVAR(coreCache),"playerRadios",_playerRadios);
         GVAR(playerRadiosCheckTime) = time + 1;
     } else {
@@ -339,7 +348,10 @@ if (ACRE_IS_SPECTATOR) then {
     };
 #endif
 
-GVAR(speaking_cache_valid) = true;
+// Only a pass with transmissions refreshes the cache, a change while nobody transmits is kept for the next one
+if (GVAR(keyedMicRadios) isNotEqualTo []) then {
+    GVAR(speaking_cache_valid) = true;
+};
 
 // Use a plain text control. Player names never become markup.
 disableSerialization;

@@ -31,7 +31,13 @@ if (!isNull objectParent acre_player) then {
 [QGVAR(initVehicleRacks), {
     params ["_vehicle"];
 
-    [_vehicle] call FUNC(initVehicle);
+    // A player who is still joining gets the data of all radios first, which would replace that of new racks
+    [{
+        ACRE_DATA_SYNCED && {!isNil "ACRE_SERVER_INIT"}
+    }, {
+        params ["_vehicle"];
+        [_vehicle] call FUNC(initVehicle);
+    }, [_vehicle]] call CBA_fnc_waitUntilAndExecute;
 
     // Some classes are initialised automatically. Only initialise ACE interaction if the vehicle does not belong to
     // any of these classes

@@ -6,10 +6,9 @@
 #include <iostream>
 #include <limits>
 
-INITIALIZE_EASYLOGGINGPP
-
 // Run in a fresh build directory. Use the native peak count width of each target.
 int main() {
+    acre::logging::open_console();
     using acre::signal::map;
     const std::string path = "tre-map-cache-test.bin";
     if (std::ifstream(path).good()) return 1;

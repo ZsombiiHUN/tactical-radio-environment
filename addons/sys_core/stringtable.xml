@@ -596,6 +596,12 @@
         <Key ID="STR_TRE_sys_core_receiverTip">
             <English>PRC-163: Bind Channel 1 and 2 transmit keys under Controls &gt; Configure Addons &gt; TRE. Normal transmit uses the selected channel.</English>
         </Key>
+        <Key ID="STR_TRE_sys_core_rememberChannel_label">
+            <English>Remember radio channels and push-to-talk order</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_rememberChannel_tip">
+            <English>Newly issued personal radios start on your last channel, separately for the first and second radio of a model. The push-to-talk order is kept too. Channels set by the mission go first.</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_rememberRadio_label">
             <English>Remember radio volume and ear</English>
         </Key>
@@ -801,22 +807,6 @@
         </Key>
         <Key ID="STR_TRE_sys_core_underwaterRadio_displayName">
             <English>Radios do not work underwater</English>
-        </Key>
-        <Key ID="STR_TRE_sys_core_unmuteClients_displayName">
-            <English>Unmute Clients</English>
-            <Czech>Zrušit ztlumení diváků</Czech>
-            <French>Démuter les clients</French>
-            <Spanish>Desmutear clientes</Spanish>
-            <Italian>Smuta i Client</Italian>
-            <Polish>Odmutuj klientów</Polish>
-            <Portuguese>Desmutar Clientes</Portuguese>
-            <Russian>Размьютить клиенты</Russian>
-            <German>Stummschaltung der Clients aufheben</German>
-            <Korean>클라이언트 음소거 해제</Korean>
-            <Japanese>クライアントの消音解除</Japanese>
-            <Chinese>客戶端取消禁音</Chinese>
-            <Chinesesimp>客户端取消禁音</Chinesesimp>
-            <Turkish>Diğer Client'ları Susturma</Turkish>
         </Key>
     </Package>
 </Project>

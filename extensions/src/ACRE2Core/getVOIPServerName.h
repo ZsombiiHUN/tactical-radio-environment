@@ -1,5 +1,6 @@
 #pragma once
 
+#include "CharacterCodes.h"
 #include "IRpcFunction.h"
 #include "IServer.h"
 #include "TextMessage.h"
@@ -8,8 +9,9 @@
 #include <string>
 
 RPC_FUNCTION(getVOIPServerName) {
-    std::string id = CEngine::getInstance()->getClient()->getServerName();
-    vServer->sendMessage(CTextMessage::formatNewMessage("handleGetVOIPServerName", "%s", id.c_str()));
+    // Character codes, as the name can contain commas and any letter (tre_sys_core_fnc_handleGetVOIPServerName decodes it)
+    const std::string name = tre::encodeCharacterCodes(CEngine::getInstance()->getClient()->getServerName());
+    vServer->sendMessage(CTextMessage::formatNewMessage("handleGetVOIPServerName", "%s", name.c_str()));
     return acre::Result::ok;
 }
 public:

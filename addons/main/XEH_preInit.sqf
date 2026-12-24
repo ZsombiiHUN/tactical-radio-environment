@@ -15,7 +15,8 @@ ACRE_CURRENT_FUNCTION = "";
 // All hash stuff must be in main to guarantee it is compiled and executed first for proper data handling.
 if (isNil "ACRE_FAST_HASH_POOL") then {
     ACRE_FAST_HASH_POOL = [];
-    for "_i" from 1 to 50000 do {
+    // Enough for about 100 radios with 100 channels each. More are created when needed (fnc_hashMonitor).
+    for "_i" from 1 to 10000 do {
         ACRE_FAST_HASH_POOL pushBack HASH_CREATE_NAMESPACE;
     };
 };

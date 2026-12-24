@@ -57,6 +57,7 @@ PREP(processRadioSpeaker);
 PREP(processVehicleSystemAccessArray);
 PREP(radioBackgroundPFH);
 PREP(radioBlockedReason);
+PREP(radioDataChanged);
 PREP(radioSoundModel);
 PREP(remoteStartSpeaking);
 PREP(remoteStopSpeaking);

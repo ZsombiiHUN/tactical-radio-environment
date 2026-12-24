@@ -65,10 +65,30 @@ _command = format["%1:%2", _command, _paramsString];
 #else
     private _res = "tre" callExtension _command;
 #endif
-_res = call compile _res;
-if (_threaded) then {
-    TRACE_1("thread[old]",_res);
-    GVAR(threadedExtCalls) set [(_res select 1), [_callBackArgs, _callBack]];
+
+// Replies are read as data and never run as code
+if ((_res select [0, 1]) == "[") then {
+    _res = parseSimpleArray _res;
+} else {
+    if (_res regexMatch "[-+]?[0-9.]+(e[-+]?[0-9]+)?/i") then {
+        _res = parseNumber _res;
+    } else {
+        if (_res != "") then {
+            ERROR_2("Unexpected reply to %1: %2",_command,_res);
+        };
+        _res = nil;
+    };
 };
 
-_res;
+if (_threaded) then {
+    if (isNil "_res" || {!IS_ARRAY(_res)} || {count _res < 2}) exitWith {
+        ERROR_1("No ID in the reply to %1",_command);
+    };
+
+    TRACE_1("thread[old]",_res);
+    GVAR(threadedExtCalls) set [_res select 1, [_callBackArgs, _callBack]];
+};
+
+if (isNil "_res") exitWith {nil};
+
+_res

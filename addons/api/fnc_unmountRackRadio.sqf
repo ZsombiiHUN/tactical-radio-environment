@@ -27,13 +27,10 @@ if (!isServer) exitWith {
 };
 
 // A player must do the action of unmounting a rack
-private _player = objNull;
-
-if (isDedicated) then {
-    // Pick the first player
-    _player = (allPlayers - entities "HeadlessClient_F") select 0;
-} else {
-    _player = acre_player;
+private _player = [] call FUNC(getRackPlayer);
+if (isNull _player) exitWith {
+    WARNING("No player is connected. Radio is not being unmounted.");
+    false
 };
 
 [QEGVAR(sys_rack,unmountRackRadio), [_rackId, _radioId], _player] call CBA_fnc_targetEvent;

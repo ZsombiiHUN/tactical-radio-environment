@@ -9,7 +9,10 @@
 //   capture <ms> <out.raw>       microphone blocks (10 ms, 48 kHz mono, a quiet 300 Hz hum) through the plugin's
 //                                capture hook in real time; what TeamSpeak would send goes to out.raw (16-bit)
 //   playback <client> <in.raw>   in.raw (16-bit mono 48 kHz) as voice of that client through the playback hook
-//   command <text>               a plugin command from the peer's TRE plugin
+//   command <text>               a plugin command from the peer's TRE plugin (64-bit TeamSpeak)
+//   command-from <plugin> <text> a plugin command from the peer's plugin with that name
+//   leave / timeout / kick / ban <client>   that client is gone from the server
+//   move <client> <channel>      that client (or our own) goes from channel 7 to another channel
 //   transmit / receive / drain   file-backed audio for test_duplex.py
 // With --duplex or --second after the channel metadata, report outgoing plugin
 // commands as "relay ...". --second also swaps the local and peer IDs.
@@ -18,7 +21,8 @@
 // ts_host.exe <plugin.dll> <seconds> <config dir> --events
 // loads the plugin but leaves the rest to commands on stdin (for test_connect.py), like a user clicking in TeamSpeak:
 //   init / shutdown              the plugin is switched on / off in Tools > Options > Addons
-//   current <tab>                the selected server tab (0 = none); a plugin switched on asks for it
+//   current <tab>                the player selects that server tab (0 = none); a plugin switched on asks for it
+//   use <tab>                    Plugins > TRE > Use TRE on this server tab
 //   connect <tab> / disconnect <tab>   that server tab connects to / disconnects from its TeamSpeak server
 //   quit
 #include <windows.h>
@@ -32,6 +36,8 @@
 #include <vector>
 
 #include "teamspeak/public_definitions.h"
+#include "teamspeak/clientlib_publicdefinitions.h"
+#include "teamspeak/public_errors.h"
 #include "plugin_definitions.h"
 #include "ts3_functions.h"
 
@@ -66,9 +72,15 @@ static unsigned int fakeGetClientID(uint64 tab, anyID *result) { *result = tab =
 // Scriptable local TeamSpeak state for test_session.py.
 static std::atomic<uint64> selectedTab{0};
 static std::atomic<int> inputMute{MUTEINPUT_NONE};
+static std::atomic<bool> serverLost{false};
 static uint64 fakeCurrentTab() { return selectedTab.load(); }
-static unsigned int fakeSelfInt(uint64, size_t, int *result) { *result = inputMute.load(); return 0; }
+static unsigned int fakeSelfInt(uint64, size_t, int *result) {
+    if (serverLost) return ERROR_not_connected;
+    *result = inputMute.load();
+    return 0;
+}
 static unsigned int fakeSetInt(uint64 tab, size_t flag, int value) {
+    if (serverLost) return ERROR_not_connected;
     if (flag == CLIENT_INPUT_MUTED) {
         inputMute = value;
         printf("input %llu %d\n", tab, value);
@@ -132,11 +144,49 @@ static unsigned int fakeGetClientVariableAsInt(uint64, anyID id, size_t flag, in
     return 0;
 }
 
+// Channels for test_channel_move.py. Names in UTF-8, as TeamSpeak returns them.
+static uint64 g_channels[] = {kChannel, 20, 21, 22, 23, 24, 25, 0};
+static const char *channelName(const uint64 channel) {
+    switch (channel) {
+        case kChannel: return "Lobby";
+        case 20: return "Ops";
+        case 21: return "Hadm\xC5\xB1" "velet";
+        case 22: return "\xD0\x9E\xD0\xBF\xD0\xB5\xD1\x80\xD0\xB0\xD1\x86\xD0\xB8\xD1\x8F";
+        case 23: return "Alpha, Bravo";
+        case 24: return "Radio \xF0\x9F\x93\xBB";
+        case 25: return "ACRE Night Ops, EU";
+        default: return nullptr;
+    }
+}
+static unsigned int fakeGetChannelList(uint64, uint64 **result) { *result = g_channels; return 0; }
+static unsigned int fakeGetChannelVariableAsString(uint64, uint64 channel, size_t flag, char **result) {
+    const char *const name = channelName(channel);
+    if (flag != CHANNEL_NAME || name == nullptr) {
+        return 1;
+    }
+    *result = copyString(name);
+    return 0;
+}
+static unsigned int fakeRequestClientMove(uint64 tab, anyID, uint64 channel, const char *password, const char *) {
+    // The password in hex: it may contain spaces and any letter
+    printf("join %llu %llu x", tab, channel);
+    for (const char *c = password; *c != '\0'; ++c) printf("%02x", static_cast<unsigned>(static_cast<unsigned char>(*c)));
+    printf("\n");
+    fflush(stdout);
+    return 0;
+}
+
 typedef void (*setFunctionPointers_t)(const struct TS3Functions);
 typedef void (*registerPluginID_t)(const char *);
 typedef int (*init_t)();
 typedef void (*shutdown_t)();
 typedef void (*connectStatus_t)(uint64, int, unsigned int);
+typedef void (*move_t)(uint64, anyID, uint64, uint64, int, const char *);
+typedef void (*kick_t)(uint64, anyID, uint64, uint64, int, anyID, const char *, const char *, const char *);
+typedef void (*ban_t)(uint64, anyID, uint64, uint64, int, anyID, const char *, const char *, uint64, const char *);
+typedef void (*currentTab_t)(uint64);
+typedef void (*initMenus_t)(PluginMenuItem ***, char **);
+typedef void (*menuItem_t)(uint64, PluginMenuType, int, uint64);
 typedef void (*captured_t)(uint64, short *, int, int, int *);
 typedef void (*playback_t)(uint64, anyID, short *, int, int);
 typedef void (*mixed_t)(uint64, short *, int, int, const unsigned int *, unsigned int *);
@@ -170,12 +220,18 @@ static void runCommands(HMODULE plugin, const int seconds) {
         }
         char path[MAX_PATH] = {};
         int number = 0;
+        int channel = 0;
         // Fixed filenames in each host's private working directory. Mono microphone,
         // mono transport and stereo listener output, all signed 16-bit PCM at 48 kHz.
         if (text == "second-tab") {
             selectedTab = 2;
             auto connect = (connectStatus_t) GetProcAddress(plugin, "ts3plugin_onConnectStatusChangeEvent");
             connect(2, STATUS_CONNECTION_ESTABLISHED, 0);
+        } else if (text == "lose-server" || text == "rejoin-server") {
+            // The input mute stays as it was, as if TeamSpeak kept it across the reconnect
+            serverLost = text == "lose-server";
+            auto connect = (connectStatus_t) GetProcAddress(plugin, "ts3plugin_onConnectStatusChangeEvent");
+            connect(1, serverLost ? STATUS_DISCONNECTED : STATUS_CONNECTION_ESTABLISHED, 0);
         } else if (text == "manual-mute") {
             inputMute = MUTEINPUT_MUTED;
         } else if (text == "manual-unmute") {
@@ -245,12 +301,31 @@ static void runCommands(HMODULE plugin, const int seconds) {
                 }
                 fclose(in);
             }
-        } else if (text.compare(0, 8, "command ") == 0) {
-            const std::string body = text.substr(8);
+        } else if (sscanf_s(text.c_str(), "leave %d", &number) == 1 || sscanf_s(text.c_str(), "timeout %d", &number) == 1) {
+            auto moved = (move_t) GetProcAddress(plugin, text[0] == 'l' ? "ts3plugin_onClientMoveEvent" : "ts3plugin_onClientMoveTimeoutEvent");
+            moved(1, static_cast<anyID>(number), kChannel, 0, LEAVE_VISIBILITY, "");
+        } else if (sscanf_s(text.c_str(), "kick %d", &number) == 1) {
+            auto kicked = (kick_t) GetProcAddress(plugin, "ts3plugin_onClientKickFromServerEvent");
+            if (kicked != nullptr) kicked(1, static_cast<anyID>(number), kChannel, 0, LEAVE_VISIBILITY, 9, "admin", "uid", "");
+        } else if (sscanf_s(text.c_str(), "ban %d", &number) == 1) {
+            auto banned = (ban_t) GetProcAddress(plugin, "ts3plugin_onClientBanFromServerEvent");
+            if (banned != nullptr) banned(1, static_cast<anyID>(number), kChannel, 0, LEAVE_VISIBILITY, 9, "admin", "uid", 0, "");
+        } else if (sscanf_s(text.c_str(), "move %d %d", &number, &channel) == 2) {
+            auto moved = (move_t) GetProcAddress(plugin, "ts3plugin_onClientMoveEvent");
+            moved(1, static_cast<anyID>(number), kChannel, static_cast<uint64>(channel), RETAIN_VISIBILITY, "");
+        } else if (text.compare(0, 8, "command ") == 0 || text.compare(0, 13, "command-from ") == 0) {
+            // TeamSpeak names the sender's plugin after its DLL
+            std::string name = "tre_win64";
+            std::string body = text.substr(text.find(' ') + 1);
+            if (text[7] == '-') {
+                const size_t space = body.find(' ');
+                name = body.substr(0, space);
+                body = space == std::string::npos ? std::string() : body.substr(space + 1);
+            }
             if (commandV23 != nullptr) {
-                commandV23(1, "tre_win64", body.c_str(), g_listenerId, "listener", "uid");
+                commandV23(1, name.c_str(), body.c_str(), g_listenerId, "listener", "uid");
             } else if (command != nullptr) {
-                command(1, "tre_win64", body.c_str());
+                command(1, name.c_str(), body.c_str());
             }
         } else {
             printf("unknown %s\n", text.c_str());
@@ -275,7 +350,10 @@ static int runEvents(HMODULE plugin, const int seconds) {
     auto init = (init_t) GetProcAddress(plugin, "ts3plugin_init");
     auto shutdown = (shutdown_t) GetProcAddress(plugin, "ts3plugin_shutdown");
     auto connectStatus = (connectStatus_t) GetProcAddress(plugin, "ts3plugin_onConnectStatusChangeEvent");
-    if (!init || !shutdown || !connectStatus) {
+    auto currentTab = (currentTab_t) GetProcAddress(plugin, "ts3plugin_currentServerConnectionChanged");
+    auto initMenus = (initMenus_t) GetProcAddress(plugin, "ts3plugin_initMenus");
+    auto menuEvent = (menuItem_t) GetProcAddress(plugin, "ts3plugin_onMenuItemEvent");
+    if (!init || !shutdown || !connectStatus || !currentTab || !initMenus || !menuEvent) {
         printf("missing exports\n");
         return 1;
     }
@@ -300,6 +378,16 @@ static int runEvents(HMODULE plugin, const int seconds) {
             running = false;
         } else if (sscanf_s(text.c_str(), "current %llu", &tab) == 1) {
             g_currentTab = tab;
+            if (running) currentTab(tab);
+        } else if (sscanf_s(text.c_str(), "use %llu", &tab) == 1) {
+            PluginMenuItem **items = nullptr;
+            char *icon = nullptr;
+            initMenus(&items, &icon);
+            for (PluginMenuItem **item = items; item != nullptr && *item != nullptr; ++item) {
+                if (strcmp((*item)->text, "Use TRE on this server tab") == 0) {
+                    menuEvent(tab, (*item)->type, (*item)->id, 0);
+                }
+            }
         } else if (sscanf_s(text.c_str(), "connect %llu", &tab) == 1) {
             g_connectedTabs |= 1ULL << (tab & 63);
             if (running) connectStatus(tab, STATUS_CONNECTION_ESTABLISHED, 0); // a disabled plugin gets no events
@@ -346,6 +434,7 @@ int main(int argc, char **argv) {
         funcs.getConnectionStatus = &eventsConnectionStatus;
     }
     if (channel) {
+        funcs.getChannelVariableAsString = &fakeGetChannelVariableAsString;
         if (argc >= 9 && (strcmp(argv[8], "--second") == 0 || strcmp(argv[8], "--duplex") == 0)) {
             funcs.sendPluginCommand = &relayCommand;
             funcs.getCurrentServerConnectionHandlerID = &fakeCurrentTab;
@@ -354,6 +443,8 @@ int main(int argc, char **argv) {
             funcs.flushClientSelfUpdates = &fakeFlush;
             funcs.requestMuteClients = &fakeMute;
             funcs.requestUnmuteClients = &fakeUnmute;
+            funcs.getChannelList = &fakeGetChannelList;
+            funcs.requestClientMove = &fakeRequestClientMove;
         }
         if (argc >= 9 && strcmp(argv[8], "--second") == 0) {
             g_ownId = 2;

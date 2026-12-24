@@ -20,10 +20,11 @@
 params ["_radioId", "_radioIsOpened", "_unit"];
 
 // Check first if the radio is opened by somebody else
-private _radioOpenedBy = missionNamespace getVariable [_radioId, objNull];
+private _radioOpenedBy = HASH_GET(GVAR(radioOpenedBy),_radioId);
+if (isNil "_radioOpenedBy") then {_radioOpenedBy = objNull};
 
-// If it does not exist or it has a value of -1, the value can be updated
-if (isNull _radioOpenedBy || {_radioOpenedBy == _unit}) then {
+// Nobody has it open (a dead player no longer does), or it is the same player
+if (!alive _radioOpenedBy || {_radioOpenedBy == _unit}) then {
     private _newState = objNull;
     if (_radioIsOpened) then {
         _newState = _unit;

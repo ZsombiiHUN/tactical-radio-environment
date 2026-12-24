@@ -74,6 +74,7 @@ switch (_key) do {
         _receiver set [RX_SELECTOR, _selector];
         _receiver set [RX_CHANNEL, [_selector - 1, _receiver select RX_FP] select (_selector == 0)];
         [_radioId, "setStateCritical", ["receivers", _receivers]] call EFUNC(sys_data,dataEvent);
+        [_radioId] call EFUNC(sys_radio,rememberChannel);
     };
     case "6";
     case "9";
@@ -82,6 +83,7 @@ switch (_key) do {
         if (_onFP) then {
             private _step = [1, -1] select (_key in ["-", "9"]);
             [_radioId, "setCurrentChannel", ((_receiver select RX_CHANNEL) + _count + _step) mod _count] call EFUNC(sys_data,dataEvent);
+            [_radioId] call EFUNC(sys_radio,rememberChannel);
         } else {
             GVAR(message) = localize LSTRING(setFP);
         };

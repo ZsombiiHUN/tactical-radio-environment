@@ -5,7 +5,10 @@
 // with characters outside it (e.g. accented letters in the user folder name) breaks. Keep paths as
 // UTF-8 in std::string and convert to wide strings for every Windows or file stream call.
 
-#include "compat.h"
+// The Arma extension has Windows.h already, without the socket headers compat.h adds
+#ifndef _WINDOWS_
+    #include "compat.h"
+#endif
 
 #include <string>
 

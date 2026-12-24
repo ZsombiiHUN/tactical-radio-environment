@@ -42,13 +42,10 @@ if (!([_vehicle] call FUNC(areVehicleRacksInitialized))) exitWith {
 };
 
 // A player must do the action of removing a rack
-private _player = objNull;
-
-if (isDedicated) then {
-    // Pick the first player
-    _player = (allPlayers - entities "HeadlessClient_F") select 0;
-} else {
-    _player = acre_player;
+private _player = [] call FUNC(getRackPlayer);
+if (isNull _player) exitWith {
+    WARNING("No player is connected. Rack is not being removed.");
+    false
 };
 
 [QEGVAR(sys_rack,removeVehicleRacks), [_vehicle, _rackId], _player] call CBA_fnc_targetEvent;

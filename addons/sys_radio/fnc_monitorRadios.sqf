@@ -18,6 +18,8 @@
 GVAR(oldUniqueItemList) = [];
 GVAR(forceRecheck) = false;
 GVAR(requestingNewId) = false;
+GVAR(newIdRequestTime) = 0;
+GVAR(noRadioIds) = createHashMap; // base class: when the server had no ID left for it
 
 LOG("Monitor Inventory Starting");
 

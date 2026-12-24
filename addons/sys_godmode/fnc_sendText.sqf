@@ -18,7 +18,8 @@
 
 params ["_text", "_group"];
 
-if !([_group] call FUNC(accessAllowed)) exitWith { false };
+// Groups count from 0 here, from GODMODE_GROUP1 in the access check
+if !([_group + GODMODE_GROUP1] call FUNC(accessAllowed)) exitWith { false };
 
 private _targetUnits = GVAR(groupPresets) select _group;
 

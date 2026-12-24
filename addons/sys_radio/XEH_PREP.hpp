@@ -7,6 +7,8 @@ PREP(onDialogClose);
 
 PREP(initDefaultRadio);
 PREP(onReturnRadioId);
+PREP(onNoRadioId);
+PREP(hasActiveRadio);
 
 PREP(getRadioVolume);
 PREP(setRadioVolume);
@@ -47,3 +49,9 @@ PREP(isManpackRadio);
 PREP(stopUsingRadio);
 PREP(rememberAudio);
 PREP(restoreAudio);
+PREP(rememberChannel);
+PREP(restoreChannel);
+PREP(rememberPTT);
+PREP(restorePTT);
+PREP(radioSlot);
+PREP(saveProfile);

@@ -68,6 +68,7 @@ if (_menu in ["goto", "pick"]) exitWith {
             if (_menu == "goto") then {
                 if ((_receiver select RX_SELECTOR) == 0) then {
                     [_radioId, "setCurrentChannel", _n - 1] call EFUNC(sys_data,dataEvent);
+                    [_radioId] call EFUNC(sys_radio,rememberChannel);
                 } else {
                     GVAR(message) = localize LSTRING(setFP);
                 };

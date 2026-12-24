@@ -19,8 +19,8 @@ namespace {
     };
 }
 
-void acre::signal::model::propagation::process(result *const result_, const tre::propagation::Terminal &tx_, const glm::vec3 &tx_dir_,
-                                                const tre::propagation::Terminal &rx_, const glm::vec3 &rx_dir_,
+void acre::signal::model::propagation::process(result *const result_, const tre::propagation::Terminal &tx_, const glm::vec3 &tx_dir_, const glm::vec3 &tx_up_,
+                                                const tre::propagation::Terminal &rx_, const glm::vec3 &rx_dir_, const glm::vec3 &rx_up_,
                                                 const antenna_p &tx_antenna_, const antenna_p &rx_antenna_, const float32_t frequency_MHz_,
                                                 const float32_t power_mW_, const float32_t terrain_scale_, const bool omnidirectional_,
                                                 tre::propagation::LinkLoss *const breakdown_) {
@@ -30,8 +30,8 @@ void acre::signal::model::propagation::process(result *const result_, const tre:
     float32_t tx_gain = kOmnidirectionalGainDbi;
     float32_t rx_gain = kOmnidirectionalGainDbi;
     if (!omnidirectional_) {
-        tx_gain = tx_antenna_->gain(tx_dir_, rx_pos - tx_pos, frequency_MHz_) - static_cast<float32_t>(tre::propagation::kGroundImageGainDb);
-        rx_gain = rx_antenna_->gain(rx_dir_, tx_pos - rx_pos, frequency_MHz_) - static_cast<float32_t>(tre::propagation::kGroundImageGainDb);
+        tx_gain = tx_antenna_->gain(tx_dir_, tx_up_, rx_pos - tx_pos, frequency_MHz_) - static_cast<float32_t>(tre::propagation::kGroundImageGainDb);
+        rx_gain = rx_antenna_->gain(rx_dir_, rx_up_, tx_pos - rx_pos, frequency_MHz_) - static_cast<float32_t>(tre::propagation::kGroundImageGainDb);
     }
 
     const float32_t budget = static_cast<float32_t>(tre::propagation::linkBudgetDbm(
@@ -43,7 +43,7 @@ void acre::signal::model::propagation::process(result *const result_, const tre:
 }
 
 void acre::signal::model::propagation::process_jammer(result *const result_, const tre::propagation::Terminal &jammer_,
-                                                       const tre::propagation::Terminal &rx_, const glm::vec3 &rx_dir_, const antenna_p &rx_antenna_,
+                                                       const tre::propagation::Terminal &rx_, const glm::vec3 &rx_dir_, const glm::vec3 &rx_up_, const antenna_p &rx_antenna_,
                                                        const float32_t frequency_MHz_, const float32_t power_mW_, const float32_t band_min_MHz_,
                                                        const float32_t band_max_MHz_, const float32_t cutoff_m_, const float32_t terrain_scale_,
                                                        const bool omnidirectional_, tre::propagation::LinkLoss *const breakdown_) {
@@ -52,7 +52,7 @@ void acre::signal::model::propagation::process_jammer(result *const result_, con
 
     float32_t rx_gain = kOmnidirectionalGainDbi;
     if (!omnidirectional_) {
-        rx_gain = rx_antenna_->gain(rx_dir_, jammer_pos - rx_pos, frequency_MHz_) - static_cast<float32_t>(tre::propagation::kGroundImageGainDb);
+        rx_gain = rx_antenna_->gain(rx_dir_, rx_up_, jammer_pos - rx_pos, frequency_MHz_) - static_cast<float32_t>(tre::propagation::kGroundImageGainDb);
     }
 
     tre::propagation::JammerLink link;

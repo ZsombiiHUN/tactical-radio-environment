@@ -101,6 +101,7 @@ if ((_settings isEqualTo []) || {!((_settings select 0) isEqualType [])}) exitWi
             };
 
             [_radio, "setCurrentChannel", _eventData] call EFUNC(sys_data,dataEvent);
+            [_radio, false] call EFUNC(sys_radio,rememberChannel);
 
             INFO_2("Applied radio setup %1 onto carried radio %2",_settings select _i,_radio);
 

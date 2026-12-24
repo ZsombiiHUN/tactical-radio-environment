@@ -31,6 +31,10 @@
 #define INFANTRY_PHONE_SOUNDPITCH 1
 #define INFANTRY_PHONE_MAX_DISTANCE 75
 
+// How often a listener checks who is on the intercom (s): with a pause of a second, the first words said with the
+// intercom key were lost
+#define INTERCOM_UPDATE_INTERVAL 0.1
+
 #define ACTION_INTERCOM_PTT 0
 #define ACTION_BROADCAST   1
 #define INTERCOM_ACCENT_VOLUME_FACTOR   0.8

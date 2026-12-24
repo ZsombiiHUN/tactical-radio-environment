@@ -51,10 +51,16 @@ if (_player == acre_player) then {
             // initialize the new radio
             private _preset = [BASECLASS(_class)] call EFUNC(sys_data,getRadioPresetName);
             [_class, _preset] call FUNC(initDefaultRadio);
-            if (acre_player isEqualTo player) then {[_class, _baseRadio] call FUNC(restoreAudio)};
+            if (acre_player isEqualTo player) then {
+                [_class, _baseRadio] call FUNC(restoreAudio);
+                [_class] call FUNC(restoreChannel);
+            };
 
             [acre_player, _baseRadio, _class] call EFUNC(sys_core,replaceGear);
-            [_class] call EFUNC(sys_radio,setActiveRadio);
+            // A new radio does not take over from the one in use
+            if !([_weapons] call FUNC(hasActiveRadio)) then {
+                [_class] call EFUNC(sys_radio,setActiveRadio);
+            };
         } else {
             [acre_player, _replacementId, _class] call EFUNC(sys_core,replaceGear);
             if (_replacementId == ACRE_ACTIVE_RADIO) then {
@@ -80,5 +86,6 @@ if (_player == acre_player) then {
         WARNING_3("Radio ID %1 was returned for a non-existent base class (%2) in inventory! Possibly removed by a gear script while requesting ID: %3!",_class,_baseRadio,_weapons);
     };
     GVAR(requestingNewId) = false;
+    GVAR(noRadioIds) deleteAt (toLower BASECLASS(_class));
     ["acre_acknowledgeId", [_class, acre_player]] call CALLSTACK(CBA_fnc_serverEvent);
 };

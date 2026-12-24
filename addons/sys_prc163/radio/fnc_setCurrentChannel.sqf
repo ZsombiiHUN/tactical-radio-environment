@@ -31,3 +31,5 @@ if ((_receiver select RX_SELECTOR) != _preset + 1) then {
 if ((_receiver select RX_SELECTOR) == 0) then {
     _receiver set [RX_FP, _preset];
 };
+// Explicit nil: ending on an if-then with no value broke the caller (see fnc_setChannelData)
+nil
