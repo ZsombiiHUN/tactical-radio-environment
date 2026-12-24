@@ -58,6 +58,11 @@ DFUNC(connectionFnc) = {
                 INFO("Pipe opened.");
                 GVAR(serverStarted) = true;
 
+                // Whatever was being said when the connection was lost never reports its end
+                if (missionNamespace getVariable ["ACRE_CORE_INIT", false]) then {
+                    [] call EFUNC(sys_core,endLostTransmissions);
+                };
+
                 // Move TeamSpeak 3 channel if already in-game (otherwise display XEH will take care of it)
                 if (!isNull (findDisplay 46)) then {
                     call FUNC(ts3ChannelMove);

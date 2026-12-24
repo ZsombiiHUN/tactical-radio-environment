@@ -14,6 +14,7 @@ PREP(canUnderstand);
 PREP(cycleLanguage);
 PREP(decodeRadioId);
 PREP(encodeRadioId);
+PREP(endLostTransmissions);
 PREP(findOcclusion);
 PREP(getAlive);
 PREP(getAllRadios);

@@ -328,6 +328,27 @@ tre_sys_core_rememberChannel = false;
 saveProfileNamespace;
 call TT_dropRadios;
 
+// ---- The voice connection is lost while the radio key is held and somebody else talks
+private _ptt = ["ACRE_PRC152"] call TT_give;
+[_ptt] call tre_api_fnc_setCurrentRadio;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_run;
+["lost connection: the test transmits", [{ACRE_LOCAL_SPEAKING && {ACRE_BROADCASTING_RADIOID != ""}}, 5] call TT_wait, true] call TT_check;
+[{tre_sys_core_speakers pushBackUnique TT_other}] call TT_run;
+[{["tre_arma", "disconnected", "test"] call tre_sys_io_fnc_handleExtensionCallback; tre_sys_io_pipeCode}] call TT_run;
+["lost connection: it comes back", [{tre_sys_io_pipeCode == "1"}, 15] call TT_wait, true] call TT_check;
+sleep 2;
+["lost connection: the own transmission has ended", [ACRE_LOCAL_SPEAKING, ACRE_BROADCASTING_RADIOID, tre_sys_core_pttKeyDown], [false, "", false]] call TT_check;
+["lost connection: so has the other talker", TT_other in tre_sys_core_speakers, false] call TT_check;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_run;
+sleep 2;
+["lost connection: the radio is free after the key is released", [ACRE_LOCAL_SPEAKING, ACRE_BROADCASTING_RADIOID, tre_sys_core_pttKeyDown], [false, "", false]] call TT_check;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_run;
+["lost connection: the next transmission starts", [{ACRE_LOCAL_SPEAKING && {ACRE_BROADCASTING_RADIOID != ""}}, 5] call TT_wait, true] call TT_check;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_run;
+["lost connection: and ends", [{!ACRE_LOCAL_SPEAKING && {ACRE_BROADCASTING_RADIOID == ""}}, 5] call TT_wait, true] call TT_check;
+[{tre_sys_core_speakers = tre_sys_core_speakers - [TT_other]}] call TT_run;
+call TT_dropRadios;
+
 // ---- Vehicle racks: the server asked for them before anybody was connected
 ["#137 racks are ready after the first player joined", [{[TT_vehicle] call tre_api_fnc_areVehicleRacksInitialized && {([TT_vehicle] call tre_api_fnc_getVehicleRacks) isNotEqualTo []}}, 20] call TT_wait, true] call TT_check;
 [{(([TT_vehicle] call tre_api_fnc_getVehicleRacks) findIf {([_x] call tre_api_fnc_getMountedRackRadio) != ""}) != -1}, 20] call TT_wait;
