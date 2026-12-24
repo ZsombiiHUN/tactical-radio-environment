@@ -3,6 +3,7 @@
 - **Remember radio channels and push-to-talk order:** opt in to start every mission, and every respawn, on your last channels and with your push-to-talk order. Two radios of the same model are remembered separately. Channels set by the mission go first. Edited presets and frequencies are not saved.
 
 ## Changes
+- **AN/PRC-117F model:** the radio now has its own 3D model when it lies on the ground, with field wear, four levels of detail, a shadow and collision.
 - **TeamSpeak server tabs:** until the game connects, TRE runs on the server tab you have selected, not on the first one that connected. During a mission it stays on its tab; to move it, select the other tab and use **Plugins → TRE → Use TRE on this server tab**.
 - **Unmute Clients setting removed:** it no longer did anything since RC4. TRE only lifts mutes it set itself; players you muted in TeamSpeak stay muted.
 - **Radio performance:** finding the vehicle rack a radio is mounted in no longer searches every rack in the mission. Each radio's signal calculation did this search, so missions with many racked vehicles gain the most. When another player changes a setting on a radio you can't hear, your game no longer recalculates every radio talker.
