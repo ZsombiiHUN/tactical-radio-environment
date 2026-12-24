@@ -22,13 +22,7 @@ if (getNumber (configOf _target >> "acre_hasInfantryPhone") != 1) exitWith {};
 
 private _type = typeOf _target;
 
-// Exit if class already initialized
-if (_type in GVAR(initializedInfantryPhone)) exitWith {};
-GVAR(initializedInfantryPhone) pushBack _type;
-
-// Add action
-TRACE_1("Adding Infantry Phone Action",_type);
-
+// Every vehicle needs its own phone position and reach, the actions below are added once per class
 private _positionConfig = configFile >> "CfgVehicles" >> _type >> "acre_infantryPhonePosition";
 private _position = [0, 0, 0]; // Default to main action point
 if (isText _positionConfig) then {
@@ -37,6 +31,14 @@ if (isText _positionConfig) then {
 if (isArray _positionConfig) then {
     _position = getArray _positionConfig;
 };
+_target setVariable [QGVAR(infantryPhoneInfo), [_position, [PHONE_MAXDISTANCE_HULL, PHONE_MAXDISTANCE_DEFAULT] select (_position isEqualTo [0, 0, 0])]];
+
+// Exit if class already initialized
+if (_type in GVAR(initializedInfantryPhone)) exitWith {};
+GVAR(initializedInfantryPhone) pushBack _type;
+
+// Add action
+TRACE_1("Adding Infantry Phone Action",_type);
 
 private _infantryPhoneAction = [
     QGVAR(infantryPhone),
@@ -60,10 +62,8 @@ private _infantryPhoneAction = [
 // Put inside main actions if no other position was found above
 if (_position isEqualTo [0, 0, 0]) then {
     [_type, 0, ["ACE_MainActions"], _infantryPhoneAction] call ace_interact_menu_fnc_addActionToClass;
-    _target setVariable [QGVAR(infantryPhoneInfo), [_position, PHONE_MAXDISTANCE_DEFAULT]];
 } else {
     [_type, 0, [], _infantryPhoneAction] call ace_interact_menu_fnc_addActionToClass;
-    _target setVariable [QGVAR(infantryPhoneInfo), [_position, PHONE_MAXDISTANCE_HULL]];
 };
 
 // Passenger actions

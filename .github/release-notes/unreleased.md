@@ -23,7 +23,7 @@
 - **Radio IDs:** a request the server did not answer no longer leaves you without a radio; the game asks again. If all IDs of a radio type are taken, you get a message.
 - **Shared radios:** giving back your only radio no longer causes script errors, two players can no longer open the same radio at once, and a radio you pass on is free for its new user.
 - **Vehicle racks:** dying in a vehicle no longer breaks the rack radios of the next one.
-- **Infantry phone:** it now uses the intercom you select on vehicles where it covers only some of them.
+- **Infantry phone:** it now uses the intercom you select on vehicles where it covers only some of them. Every vehicle now has its phone in the right place; only the first one of each type had, the others let you walk 10 m from their middle before hanging up.
 - **God Mode:** spectators are reached, the end sound plays, you can always stop talking, and messages to a group check the right group.
 - **Antennas:** the gain now follows the direction and tilt of the antenna. The angles of antenna and signal were added up before, so a turned or tilted antenna could be too strong or too weak.
 - **Terrain:** the terrain data stays loaded between missions on the same map. If loading fails, TRE uses level ground instead of the hills of the previous map.
