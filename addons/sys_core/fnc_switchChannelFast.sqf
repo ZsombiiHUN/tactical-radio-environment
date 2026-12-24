@@ -56,6 +56,7 @@ if (_isManpack == 0 || {_isRackRadio}) then {
     };
 
     _return = [_radioId,_channel] call EFUNC(api,setRadioChannel);
+    [_radioId] call EFUNC(sys_radio,rememberChannel);
 
     private _listInfo = [_radioId, "getListInfo"] call EFUNC(sys_data,dataEvent);
     ["acre_switchChannel", _typeName, _listInfo, "", 0.5, EGVAR(sys_list,SwitchChannelColor)] call EFUNC(sys_list,displayHint);

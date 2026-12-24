@@ -22,4 +22,8 @@ _params append _this;
 if ((_this select 0) in ["setVolume", "setSpatial"]) then {
     [_params select 1, _this select 0, _this select 1] call EFUNC(sys_radio,rememberAudio);
 };
+if ((_this select 0) == "setCurrentChannel") exitWith {
+    _params call FUNC(acreEvent);
+    [_params select 1] call EFUNC(sys_radio,rememberChannel);
+};
 _params call FUNC(acreEvent);
