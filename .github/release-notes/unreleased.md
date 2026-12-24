@@ -10,6 +10,9 @@
 - **Babel:** the third default language of the mission setup module is now called "Independent" (it was "Indepedent"). Scripts that use the old spelling must be changed.
 
 ## Fixes
+- **SEM 52 SL:** it receives again. It had received nothing since 1.1.1.
+- **Intercom key:** the first words after pressing it, up to about a second, are no longer lost for the crew and the infantry phone.
+- **Talkers coming into range:** you now hear somebody who walks up to you while already talking, and a Zeus talking from the camera no longer sometimes stays silent.
 - **TeamSpeak channel switching:** the channel name and password settings now work with accented and other non-English letters, and with commas. A comma in the server name no longer cuts it off when TRE looks for the channel that matches it.
 - **Ghost transmissions:** a player who loses TeamSpeak, leaves, is kicked or changes channel while transmitting no longer keeps the radio channel busy for everyone else.
 - **TeamSpeak reconnects:** losing the TeamSpeak server while unconscious or dead no longer leaves your microphone muted after the reconnect. If TRE's server tab disconnects, selecting another connected tab brings TRE back.
