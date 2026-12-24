@@ -30,6 +30,11 @@ if (hasInterface) then {
 
     DGVAR(currentRadioDialog) = "";
 
+    // Remember radio channels and push-to-talk order
+    GVAR(radioSlots) = createHashMap; // place of each carried radio among those of its model
+    GVAR(missionChannels) = createHashMap; // channels set by the mission, until it ends
+    GVAR(restoredPTT) = []; // the last order that was restored or chosen by the player
+
     DVAR(ACRE_ACTIVE_RADIO) = "";
     DVAR(ACRE_SPECTATOR_RADIOS) = [];
 };

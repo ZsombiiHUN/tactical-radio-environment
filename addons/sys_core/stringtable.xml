@@ -596,6 +596,12 @@
         <Key ID="STR_TRE_sys_core_receiverTip">
             <English>PRC-163: Bind Channel 1 and 2 transmit keys under Controls &gt; Configure Addons &gt; TRE. Normal transmit uses the selected channel.</English>
         </Key>
+        <Key ID="STR_TRE_sys_core_rememberChannel_label">
+            <English>Remember radio channels and push-to-talk order</English>
+        </Key>
+        <Key ID="STR_TRE_sys_core_rememberChannel_tip">
+            <English>Newly issued personal radios start on your last channel, separately for the first and second radio of a model. The push-to-talk order is kept too. Channels set by the mission go first.</English>
+        </Key>
         <Key ID="STR_TRE_sys_core_rememberRadio_label">
             <English>Remember radio volume and ear</English>
         </Key>

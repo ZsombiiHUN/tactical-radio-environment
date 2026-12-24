@@ -29,6 +29,7 @@ if (_channelNumber isEqualType 0) then {
         _eventData = [_channelNumber, 0] // ACRE_PRC77 expects an array of [mhzKnob, khzKnob]
     };
     [_radioId, "setCurrentChannel", _eventData] call EFUNC(sys_data,dataEvent);
+    [_radioId, false] call EFUNC(sys_radio,rememberChannel);
 } else {
     // Should we handle a channel NAME and find it, and change it?!?
 

@@ -50,7 +50,7 @@ switch (_action) do {
         [QEGVAR(sys_core,handleConnectorRopeEvent), [true, 0, _vehicle, _unit, _position]] call CBA_fnc_localEvent;
 
         [[ICON_RADIO_CALL], [format [localize LSTRING(infantryPhoneConnected), _intercomText]], true] call CBA_fnc_notify;
-        GVAR(intercomPFH) = [DFUNC(intercomPFH), 1.1, [acre_player, _vehicle]] call CBA_fnc_addPerFrameHandler;
+        GVAR(intercomPFH) = [DFUNC(intercomPFH), INTERCOM_UPDATE_INTERVAL, [acre_player, _vehicle]] call CBA_fnc_addPerFrameHandler;
     };
     case 2: {
         TRACE_4("Give infantry phone to another unit",_vehicle,_unit,_intercomNetwork,_givingUnit);
