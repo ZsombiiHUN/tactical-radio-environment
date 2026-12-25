@@ -339,6 +339,16 @@ tre_sys_core_rememberChannel = false;
 saveProfileNamespace;
 call TT_dropRadios;
 
+// ---- Battlefield sound: paused with the map open and while it closes (sound mods play up to 1.1 s of paper then)
+["background: on without the map", [{(tre_sys_core_radioBackgroundState param [1, false])}, 10] call TT_wait, true] call TT_check;
+openMap true;
+["background: paused with the map open", [{(tre_sys_core_radioBackgroundState param [3, ""]) == "map"}, 5] call TT_wait, true] call TT_check;
+openMap false;
+waitUntil {!visibleMap};
+sleep 1.2;
+["background: still paused while the map closes", tre_sys_core_radioBackgroundState param [3, ""], "map"] call TT_check;
+["background: on again after it", [{(tre_sys_core_radioBackgroundState param [1, false])}, 5] call TT_wait, true] call TT_check;
+
 // ---- The voice connection is lost while the radio key is held and somebody else talks
 // In TeamSpeak the player's own stop also comes back and frees the radio. The stand-in for TeamSpeak does not send it,
 // so the test frees the radio itself after a normal transmission.

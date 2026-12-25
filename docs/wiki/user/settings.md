@@ -45,4 +45,4 @@ All settings are in **Options → Addon Options → TRE**.
 
 With 3D Headphone Audio on, turn off TeamSpeak's and Windows' own 3D sound (for example Windows Sonic) so it is not applied twice.
 
-See the [TMF example and JSRS test notes](tmf-jsrs.md) for multiplayer setup and test results.
+See the [TMF example and JSRS test notes](tmf-jsrs.md) for multiplayer setup and test results, and [Sound Mods](sound-mods.md) for the sound mods tested with TRE.

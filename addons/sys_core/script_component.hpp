@@ -91,8 +91,9 @@
 #define ZEUS_INTERFACE_DISPLAY 312
 
 // Radio background (fnc_radioBackgroundPFH): update interval (s), highest gain that makes up for a quiet game (earplugs,
-// low effects volume)
+// low effects volume), time the sound of a closing map or inventory takes (s)
 #define RADIO_BACKGROUND_INTERVAL 0.25
+#define RADIO_BACKGROUND_INTERFACE_TAIL 1.5
 #define RADIO_BACKGROUND_MAX_GAIN 10
 
 #define ROPE_HELPER QGVAR(connectorHelper)
