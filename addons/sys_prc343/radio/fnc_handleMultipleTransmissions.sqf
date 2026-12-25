@@ -149,7 +149,9 @@ if (_transmissionsChanged) then {
     };
 
     if (_okRadios isNotEqualTo []) then {
-        private _squelch = -100;
+        // Digital voice is clean down to about -100 and breaks up to about -107 (plugin, digitalFrameErrorRate): open
+        // within that, so a weak signal is heard breaking up, key-up included, instead of nothing at all
+        private _squelch = -105;
         _okRadios = [_radioId, _okRadios, _squelch, EGVAR(sys_core,interference)] call EFUNC(sys_radio,updateReception);
     } else {
         [_radioId, [], 0] call EFUNC(sys_radio,updateReception);

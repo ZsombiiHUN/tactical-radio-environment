@@ -16,10 +16,14 @@ listening on the radio hear it through their radio's sound, so it sounds like it
   - radios get your voice and the battlefield sound.
 - Only while you transmit on a radio. Direct speech, intercom and Zeus are not affected.
 - The background follows how loud **you** speak, so a quiet microphone and a loud one get the same balance:
-  - steady noise (engines, rotors, wind) stays about 10 dB under your voice;
+  - steady noise (engines, rotors, wind) stays about 14 dB under your voice, from the moment you press the button.
+    Rumble too deep for a radio does not count, so a tank next to you does not turn the gunfire around you down;
   - while you speak it is turned down a further 6 dB, and comes back up in your pauses;
   - gunfire and explosions keep their punch but stay a little under your voice's peaks, so they cannot drown it out.
-    Radios still duck the voice a little on loud bangs, like a real radio's audio compressor does.
+    Radios still duck the voice a little on loud bangs, like a real radio's audio compressor does;
+  - distance stays audible: an explosion nearby gets a short boost, told by its sharp crack. A far one has lost that
+    crack and gets none, and the listener's radio does not turn distant shots up while you pause. Engines are not
+    boosted.
 - **Vehicle crew on the intercom** (pilots, drivers, gunners; not passengers in firing-from-vehicle seats) talk through
   a noise-cancelling headset: the steady engine and rotor noise is turned down about 12 dB more. Sudden sounds such as
   a door gun firing still come through.

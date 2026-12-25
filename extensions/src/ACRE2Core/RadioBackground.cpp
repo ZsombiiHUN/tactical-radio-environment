@@ -243,6 +243,7 @@ void BackgroundShaper::restart() {
     // short transmissions is still learned. The microphone window starts again (no silence before the button).
     m_micWindowPos = 0;
     m_micWindowFill = 0;
+    m_carriedBass = m_carriedBass2 = 0.0f;
     m_gamePower = 0.0f;
     m_gameEnvelope = 0.0f;
     m_gameSlow = 0.0f;
@@ -258,7 +259,8 @@ void BackgroundShaper::restart() {
 }
 
 void BackgroundShaper::restartFloor() {
-    m_bass = m_bassPower = m_delayedBass = m_residualBass = m_blastMix = 0.0f;
+    m_bass = m_bassPower = m_bassAverage = m_delayedBass = m_residualBass = m_blastMix = 0.0f;
+    m_blastNear = m_blastDull = m_blastDull2 = m_blastPower = m_blastCrack = 0.0f;
     m_blastHold = 0;
     m_blastWarmup = kWarmupFrames * kFrame;
     for (float &minimum : m_floorMin) {
@@ -268,6 +270,8 @@ void BackgroundShaper::restartFloor() {
     m_floorFrames = 0;
     m_floorPart = 0;
     m_floorWarmup = kWarmupFrames;
+    m_silentFrames = 0;
+    m_settle = kSettle;
 }
 
 BackgroundShaper::VoiceLimits BackgroundShaper::voiceLimits(const float scale) const {
@@ -354,7 +358,14 @@ void BackgroundShaper::updateFloor() {
     // Not while the sound is still fading in after silence (start of a transmission, the gate opening
     // again): the rising level would pass for a low floor and let the drone through at full level. Not
     // while the gate is closed either: the fading sound would pass for a low floor after it opens again.
-    if (!m_gameOpen || m_gamePower <= kGameGate) {
+    // Silence that lasts is the floor, though: a shot out of it is no steady sound. Shorter silence is a gap in the
+    // captured sound.
+    constexpr int kSilence = 20;
+    m_silentFrames = m_gameOpen && m_gamePower <= kGameGate ? (std::min)(m_silentFrames + 1, kSilence) : 0;
+    if (m_silentFrames >= kSilence) {
+        m_floorWarmup = 0;
+        m_floorCurrent = (std::min)(m_floorCurrent, m_gamePower);
+    } else if (!m_gameOpen || m_gamePower <= kGameGate) {
         m_floorWarmup = kWarmupFrames;
     } else if (m_floorWarmup > 0) {
         --m_floorWarmup;
@@ -408,6 +419,15 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
     constexpr int kOnsetHold = static_cast<int>(0.1 * kRate);
     static const float kBassStep = smoothing(1.0 / (kTwoPi * 180.0));
     constexpr int kBlastHold = static_cast<int>(0.16 * kRate);
+    static const float kBassAverage = smoothing(1.0);
+    // Measured in Arma (vanilla and JSRS): explosions rise 16-22 dB over the bass of the last second, boat engines
+    // at idle and at speed 4-12 dB
+    constexpr float kBlastOverAverage = 20.0f;       // 13 dB
+    // The crack (over 1.2 kHz) tells near from far. 82 mm shells, vanilla and JSRS: 0.039 and 0.069 at 30 m, 0.010 and
+    // 0.047 at 300 m, 0.008 and 0.023 at 1 km
+    static const float kCrackStep = smoothing(1.0 / (kTwoPi * 1200.0));
+    constexpr float kBlastFaint = 0.025f;            // no boost
+    constexpr float kBlastLoud = 0.045f;             // all of it
     constexpr float kReleaseHalf = 0.99979f;         // peak envelope halves in about 70 ms
 
     const float scale = (std::isfinite(level) ? (std::min)((std::max)(level, 0.1f), 1.0f) : 0.5f) / 0.5f;
@@ -430,7 +450,13 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
         m_voicePeakFrame = (std::max)(m_voicePeakFrame, std::fabs(v));
 
         float x = std::isfinite(game[i]) ? game[i] : 0.0f;
-        m_gamePower += (x * x - m_gamePower) * kGameFast;
+        // Without the deep rumble, which does not go out: a tank's would turn the shots around it down for a noise
+        // nobody hears
+        m_carriedBass += (x - m_carriedBass) * kBassStep;
+        const float overBass = x - m_carriedBass;
+        m_carriedBass2 += (overBass - m_carriedBass2) * kBassStep;
+        const float carried = overBass - m_carriedBass2;
+        m_gamePower += (carried * carried - m_gamePower) * kGameFast;
         // Level for the headset's decision (5 ms): the sound itself goes out kLookahead later, so the headset is
         // already open when a shot's crack arrives
         m_gameEnvelope += (x * x - m_gameEnvelope) * kGameDecision;
@@ -450,19 +476,28 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
 
         // Steady sound stays under the voice: the whole sound is turned down by what the steady part is over the
         // ceiling (a bang on top of it keeps its punch)
+        // Until the floor is known (start of a transmission) all of it counts as steady: an engine would come out at
+        // full level for a moment with every press of the button
+        const bool settling = open && m_settle > 0 && (m_floorWarmup > 0 || !haveFloor);
+        if (m_settle > 0) {
+            --m_settle;
+        }
         float steadyTarget = 1.0f;
-        if (haveFloor) {
-            const float steadyRms = std::sqrt(kFloorBias * floor);
+        if (haveFloor || settling) {
+            const float steadyRms = std::sqrt(settling ? m_gamePower : kFloorBias * floor);
             if (steadyRms > limits.steadyCeiling) {
                 steadyTarget = limits.steadyCeiling / steadyRms;
             }
         }
-        m_steadyGain += (steadyTarget - m_steadyGain) * (steadyTarget < m_steadyGain ? kRelease50ms : kRelease500ms);
+        m_steadyGain += (steadyTarget - m_steadyGain) * (steadyTarget < m_steadyGain ? (settling ? kGameDecision : kRelease50ms) : kRelease500ms);
 
         // Headset: noise-cancelling microphone, the drone turned down (sound near the floor, blade slap and engine
         // ripple), sudden sounds (a shot's crack, rising much faster than any slap) kept for a moment
         const bool onset = m_gameEnvelope > kGameGate && m_gameEnvelope > kOnsetRatio * m_gameSlow;
-        if (onset) {
+        if (settling) {
+            m_onsetHold = 0; // the fade-in is no shot
+            m_gameSlow = (std::max)(m_gameSlow, m_gameEnvelope);
+        } else if (onset) {
             m_onsetHold = kOnsetHold;
         } else if (m_onsetHold > 0) {
             --m_onsetHold;
@@ -472,7 +507,10 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
             const float kept = m_gamePower > kGameGate ? 1.0f - kOverSubtract * kFloorBias * floor / m_gamePower : 0.0f;
             headsetTarget = std::sqrt((std::max)(kept, kHeadsetFloor * kHeadsetFloor));
         }
-        m_headsetGain += (headsetTarget - m_headsetGain) * (headsetTarget > m_headsetGain ? kAttackFast : kRelease50ms);
+        if (headset && settling) {
+            headsetTarget = kHeadsetFloor;
+        }
+        m_headsetGain += (headsetTarget - m_headsetGain) * (headsetTarget > m_headsetGain ? kAttackFast : (settling ? kGameDecision : kRelease50ms));
 
         // Quieter while the talker speaks
         const float duckTarget = m_speakingHold > 0 ? kDuck : 1.0f;
@@ -485,6 +523,15 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
         // Ignore the initial capture fade-in, which also looks like a sudden onset.
         m_bass += (x - m_bass) * kBassStep;
         m_bassPower += (m_bass * m_bass - m_bassPower) * kGameDecision;
+        // Plain average while the sound fades in at the start, so an engine that runs already is known from there on
+        m_bassAverage += (m_bassPower - m_bassAverage)
+            * (m_blastWarmup > 0 ? 1.0f / static_cast<float>(kWarmupFrames * kFrame + 1 - m_blastWarmup) : kBassAverage);
+        m_blastDull += (x - m_blastDull) * kCrackStep;
+        const float sharp = x - m_blastDull;
+        m_blastDull2 += (sharp - m_blastDull2) * kCrackStep;
+        const float crack = sharp - m_blastDull2;
+        m_blastPower += (crack * crack - m_blastPower) * kGameDecision;
+        m_blastCrack = (std::max)(m_blastPower, m_blastCrack - m_blastCrack * kRelease50ms);
         if (headset) {
             // Drop even a boost already in progress when switching to a headset.
             m_blastHold = 0;
@@ -492,12 +539,19 @@ void BackgroundShaper::process(const short *voice, const int frames, const int c
         }
         if (m_blastWarmup > 0) {
             --m_blastWarmup;
-        } else if (!headset && open && onset && m_bassPower > 0.0001f && m_bassPower > 0.4f * m_gameEnvelope) {
+        } else if (!headset && open && onset && m_bassPower > 0.0001f && m_bassPower > 0.4f * m_gameEnvelope
+            && m_bassPower > kBlastOverAverage * m_bassAverage) {
+            if (m_blastHold == 0) {
+                m_blastNear = 0.0f;
+            }
             m_blastHold = kBlastHold;
         } else if (m_blastHold > 0) {
             --m_blastHold;
         }
-        m_blastMix += m_blastHold > 0 ? (1.0f - m_blastMix) * kAttackFast : -m_blastMix * kRelease50ms;
+        if (m_blastHold > 0) {
+            m_blastNear = (std::max)(m_blastNear, (std::min)((std::sqrt(m_blastCrack) - kBlastFaint) / (kBlastLoud - kBlastFaint), 1.0f));
+        }
+        m_blastMix += m_blastHold > 0 ? (m_blastNear - m_blastMix) * kAttackFast : -m_blastMix * kRelease50ms;
         // Boost the part that survives the radio bandpass. Sub-bass alone would
         // otherwise drive the limiter and leave very little at the listener.
         m_delayedBass += (delayed - m_delayedBass) * kBassStep;

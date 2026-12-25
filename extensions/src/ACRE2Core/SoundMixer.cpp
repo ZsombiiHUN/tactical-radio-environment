@@ -34,11 +34,13 @@ bool CSoundMixer::acquireChannel(CSoundChannelMono **returnChannel, int bufferSi
 void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const unsigned int speakerMask) {
     // Reused buffers: no allocation per audio callback
     thread_local std::vector<short> monoBuffer;
+    thread_local std::vector<short> voiceBuffer;
     thread_local std::vector<short> mixBuffer;
     if (sampleCount <= 0 || channels <= 0) {
         return;
     }
     monoBuffer.resize(static_cast<size_t>(sampleCount));
+    voiceBuffer.resize(static_cast<size_t>(sampleCount));
     mixBuffer.resize(static_cast<size_t>(sampleCount) * static_cast<size_t>(channels));
     short *monoSamples = monoBuffer.data();
     short *mixSamples = mixBuffer.data();
@@ -77,12 +79,13 @@ void CSoundMixer::mixDown(short* samples, int sampleCount, int channels, const u
         channel->lock();
         if (channel->GetCurrentBufferSize() > 0) {
             
-            channel->Out(monoSamples, sampleCount);
+            std::fill(voiceBuffer.begin(), voiceBuffer.end(), static_cast<short>(0));
+            channel->Out(monoSamples, sampleCount, voiceBuffer.data());
             for (int i = 0; i < 8; ++i) {
                 monoEffect = channel->getEffectInsert(i);
                 if (monoEffect) {
                     monoEffect->lock();
-                    monoEffect->process(monoSamples, sampleCount);
+                    monoEffect->process(monoSamples, sampleCount, voiceBuffer.data());
                     monoEffect->unlock();
                 }
             }
