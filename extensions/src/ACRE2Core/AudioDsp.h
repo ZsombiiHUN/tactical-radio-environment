@@ -143,7 +143,8 @@ private:
     float m_envelope = 0.0f;
     float m_gain = 1.0f;
     float m_voiceFast = 0.0f; // voice level now (30 ms release)
-    float m_voicePeak = 0.0f; // voice level while speaking (3 s release)
+    float m_voicePeak = 0.0f; // voice level while speaking (3 s release, faster during words)
+    float m_voiceFloor = 0.0f; // microphone noise between the words (1 s rise)
 };
 
 // tanh for audio saturation: rational approximation (continued fraction, order 9/8), largest error 6.9e-6 (-103 dB,

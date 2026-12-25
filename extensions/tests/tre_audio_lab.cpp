@@ -2936,6 +2936,45 @@ void testBackgroundLevel() {
         const Signal silence(length, 0.0f);
         const float change = speech(listen(silence, true)) - speech(listen(silence, false));
         check(std::fabs(change) < 0.5f, "speech without game sound is as loud as before", fmt("%+.2f dB", change));
+
+        // A bump of the microphone (60 ms, near full scale) in quiet speech: the speech is back soon after it. The gain
+        // still holds in a pause that follows speech, with some microphone noise in it.
+        const Signal quiet = speechLike(8.0f, 0.05f);
+        auto gainAfter = [&](const bool bump) {
+            tre::dsp::Agc agc;
+            float energy = 0.0f;
+            int counted = 0;
+            for (size_t i = 0; i < quiet.size(); ++i) {
+                const float t = static_cast<float>(i) / kSampleRate;
+                const float x = bump && t >= 3.0f && t < 3.06f ? 0.95f * std::sin(2513.27f * t) : quiet[i];
+                const float y = agc.process(x, x);
+                if (t >= 5.0f && t < 7.0f) {
+                    energy += y * y;
+                    ++counted;
+                }
+            }
+            return db(std::sqrt(energy / static_cast<float>(counted)));
+        };
+        const float bumped = gainAfter(true) - gainAfter(false);
+        check(bumped > -3.0f, "a bump of the microphone does not keep quiet speech turned down", fmt("%+.1f dB, 2-4 s after it", bumped));
+
+        for (const float hiss : {0.001f, 0.002f}) { // microphone noise, all the time
+            Signal talkThenPause = speechLike(4.0f, 0.3f);
+            const size_t spoken = talkThenPause.size();
+            talkThenPause.resize(spoken + static_cast<size_t>(2 * kSampleRate), 0.0f);
+            const Signal noise = bandNoise(talkThenPause.size(), hiss, rng);
+            tre::dsp::Agc agc;
+            float speaking = 0.0f;
+            for (size_t i = 0; i < talkThenPause.size(); ++i) {
+                if (i == spoken) {
+                    speaking = agc.gain();
+                }
+                const float x = talkThenPause[i] + noise[i];
+                agc.process(x, x);
+            }
+            const float rise = db(agc.gain() / speaking);
+            check(rise < 1.0f, "microphone noise in a pause does not raise the gain", fmt("noise %.3f: %+.1f dB", hiss, rise));
+        }
     }
 
     // 8. Safe: never over the limit, broken input, starts with a sensible voice level
