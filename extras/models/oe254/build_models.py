@@ -1738,11 +1738,16 @@ def build_bag(work):
     hull = [((-.165, -.23, .165), (.165, .82, .36))]
     cloth = "a3\\data_f\\penetration\\cloth.rvmat"
     bones = ("Spine2",)
+    # A bag on the ground lies on this point: the middle of the side against the wearer, as in the game's own bags.
+    # Without it the bag floats, for example when it is placed in Eden.
+    contact = Lod(2e15)
+    contact.points = [(0.0, (Y0 + Y1) / 2000, BACK_Z / 1000)]
     lods = [visual_lod(lows[i], r, "oe254_bag", lodnoshadow=1).whole("camo", *bones)
             for i, r in enumerate((1.0, 2.0, 4.0, 6.5, 10.0, 16.0))]
     lods += [visual_lod(lows[1], 1100.0, "oe254_bag", lodnoshadow=1).whole("camo", *bones),
              shadow_lod(10001.0, harness).whole(*bones), shadow_lod(11000.0, solid).whole(*bones),
              box_lod(1e13, hull, BAG_MASS).whole(*bones),
+             contact,
              box_lod(6e15, hull).whole(*bones), box_lod(7e15, hull, material_path=cloth).whole(*bones)]
     # No memory LOD: with a "doplnovani" point the game lets the bag float above the ground when it is dropped
     save_p3d(SOURCE / "oe254_bag.p3d", lods)        # binarize_bag.py makes the game's version
