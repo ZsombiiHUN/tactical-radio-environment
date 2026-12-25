@@ -67,6 +67,7 @@ DGVAR(pttKeyDown) = false;
 DGVAR(musicPlaying) = false;
 DGVAR(radioBackgroundState) = [];
 DGVAR(radioBackgroundNextSend) = 0;
+DGVAR(radioBackgroundInterface) = ["", 0]; // last open interface, time its closing sound is over
 
 DGVAR(speaking_cache_valid) = false;
 DGVAR(playerRadiosCheckTime) = -1; // fnc_speaking: next check of the cached radio list while transmissions play

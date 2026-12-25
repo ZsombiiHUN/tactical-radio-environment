@@ -57,6 +57,13 @@ namespace {
     // slowly, so it does not follow the syllables (that would flatten the rhythm of speech and hurt intelligibility).
     const float kAgcGainDown = timeCoefficient(0.0015f);
     const float kAgcGainUp = timeCoefficient(0.250f);
+    const float kAgcVoiceRelease = timeCoefficient(0.030f);
+    const float kAgcHangRelease = timeCoefficient(3.0f);
+    constexpr float kAgcSpeaking = 0.2f; // speaking: at most 14 dB under the level of the last seconds
+    // Words stand out of the microphone's own noise by 10 dB; while they do, an older, far higher level fades faster
+    const float kAgcFloorRise = timeCoefficient(1.0f);
+    const float kAgcWordsRelease = timeCoefficient(0.200f);
+    constexpr float kAgcOverFloor = 3.0f;
     constexpr float kAgcTarget = 0.25f;
     constexpr float kAgcGate = 0.004f;
     constexpr float kAgcMinGain = 0.25f;
@@ -197,14 +204,35 @@ float PinkNoise::tick(Rng &rng) {
 void Agc::reset() {
     m_envelope = 0.0f;
     m_gain = 1.0f;
+    m_voiceFast = 0.0f;
+    m_voicePeak = 0.0f;
+    m_voiceFloor = 0.0f;
 }
 
 float Agc::process(const float x) {
-    const float level = std::fabs(x);
+    return apply(x, std::fabs(x), true);
+}
+
+float Agc::process(const float x, const float voice) {
+    const float level = std::fabs(voice);
+    m_voiceFast += (level - m_voiceFast) * (level > m_voiceFast ? kAgcAttack : kAgcVoiceRelease);
+    m_voiceFloor += (m_voiceFast - m_voiceFloor) * (m_voiceFast < m_voiceFloor ? kAgcVoiceRelease : kAgcFloorRise);
+    // A cough or a bump of the microphone is far louder than quiet speech: if its peak faded as slowly as in a pause,
+    // the speech after it would pass for a pause and stay turned down for many seconds
+    const bool words = m_voiceFast > std::max(kAgcGate, kAgcOverFloor * m_voiceFloor);
+    const float release = words ? kAgcWordsRelease : kAgcHangRelease;
+    m_voicePeak += (m_voiceFast - m_voicePeak) * (m_voiceFast > m_voicePeak ? kAgcAttack : release);
+    return apply(x, level, m_voiceFast > kAgcSpeaking * m_voicePeak);
+}
+
+// raise: the gain may go up now
+float Agc::apply(const float x, const float level, const bool raise) {
     m_envelope += (level - m_envelope) * (level > m_envelope ? kAgcAttack : kAgcRelease);
     if (m_envelope > kAgcGate) {
         const float desired = std::min(kAgcMaxGain, std::max(kAgcMinGain, kAgcTarget / m_envelope));
-        m_gain += (desired - m_gain) * (desired < m_gain ? kAgcGainDown : kAgcGainUp);
+        if (raise || desired < m_gain) {
+            m_gain += (desired - m_gain) * (desired < m_gain ? kAgcGainDown : kAgcGainUp);
+        }
     }
     return x * m_gain;
 }

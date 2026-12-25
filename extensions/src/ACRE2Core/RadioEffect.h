@@ -12,5 +12,6 @@ private:
 public:
     CRadioEffect();
     ~CRadioEffect();
-    void process(short *samples, int sampleCount);
+    void process(short *samples, int sampleCount) override;
+    void process(short *samples, int sampleCount, const short *voice) override;
 };

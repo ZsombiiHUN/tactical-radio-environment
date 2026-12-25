@@ -7,7 +7,9 @@
  *
  * The plugin captures everything the game plays, so the "gate" closes while sounds that are not part of the
  * battlefield would go out: the map, dialogs and menus (UI clicks), Zeus, spectator, the arsenal, ACE's interaction
- * menu, and music.
+ * menu, and music. After the map, a dialog, the inventory or the arsenal it stays closed for
+ * RADIO_BACKGROUND_INTERFACE_TAIL s more: sound mods play paper and fabric when they close (JSRS up to 0.8 s, Project
+ * SFX: Remastered up to 1.1 s).
  * ACE's ear ringing and heartbeat need no pause: their sounds (52 Hz rumble and 8.8 kHz tone, heartbeat below 250 Hz)
  * lie outside the 250-3800 Hz band that is sent. Pausing for them closed the gate for 11 s every 3 s while a player
  * kept shooting, so nothing went out in a firefight.
@@ -46,6 +48,14 @@ private _closed = call {
     if ((missionNamespace getVariable ["ace_interact_menu_openedMenuType", -1]) >= 0) exitWith {"interaction"};
     if (GVAR(musicPlaying) && {musicVolume * ((getAudioOptionVolumes select 1) max 0) >= 0.01}) exitWith {"music"};
     ""
+};
+// The sound of closing them goes on for a moment
+if (_closed in ["map", "dialog", "inventory", "arsenal"]) then {
+    GVAR(radioBackgroundInterface) = [_closed, diag_tickTime + RADIO_BACKGROUND_INTERFACE_TAIL];
+} else {
+    if (_closed == "" && {diag_tickTime < (GVAR(radioBackgroundInterface) select 1)}) then {
+        _closed = GVAR(radioBackgroundInterface) select 0;
+    };
 };
 private _open = _closed == "";
 

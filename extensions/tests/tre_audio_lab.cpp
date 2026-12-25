@@ -2777,6 +2777,12 @@ void testBackgroundLevel() {
         for (size_t i = 0; i < rumble.size(); ++i) {
             game[start + i] = (rumble[i] + body[i]) * std::exp(-static_cast<float>(i) / (0.18f * kSampleRate));
         }
+        // Nearby, so with a crack: without one it counts as far away
+        tre::dsp::Rng crackRng(37);
+        const Signal crack = bandNoise(rumble.size(), 0.12f, crackRng);
+        for (size_t i = 0; i < crack.size(); ++i) {
+            game[start + i] += crack[i] * std::exp(-static_cast<float>(i) / (0.01f * kSampleRate));
+        }
         backgroundRoundTrip(mic, shapeBackground(mic, game, false), receivedVoice, receivedGame);
         auto impactDb = [&](const Signal &s) {
             return db(rms(Signal(s.begin() + start, s.begin() + start + static_cast<size_t>(kSampleRate / 10))));
@@ -2785,16 +2791,190 @@ void testBackgroundLevel() {
         check(gap > -12.0f && gap < 0.0f, "blast stays audible below ongoing speech at receiver", fmt("%+.1f dB", gap));
         Signal paused = mic;
         std::fill(paused.begin() + start / 2, paused.end(), 0.0f);
-        const float speaking = impactDb(shapeBackground(mic, game, false));
-        const float duck = impactDb(shapeBackground(paused, game, false)) - speaking;
-        const float reduction = speaking - impactDb(shapeBackground(mic, game, false, 0.5f, true));
-        check(duck > 3.0f, "speech ducks the blast boost", fmt("%.1f dB", duck));
+        Signal quieter = game; // under the limiter with and without speech
+        for (float &sample : quieter) {
+            sample *= 0.1f;
+        }
+        const float duck = impactDb(shapeBackground(paused, quieter, false)) - impactDb(shapeBackground(mic, quieter, false));
+        // A blast as loud as one nearby: the boost shrinks with distance, so a fainter one has little to suppress
+        Signal nearby = game;
+        for (float &sample : nearby) {
+            sample *= 3.0f;
+        }
+        const float reduction = impactDb(shapeBackground(mic, nearby, false)) - impactDb(shapeBackground(mic, nearby, false, 0.5f, true));
+        check(duck > 3.0f, "speech ducks a blast", fmt("%.1f dB", duck));
         check(reduction > 3.0f, "headset suppresses the blast boost", fmt("%.1f dB", reduction));
         for (float &sample : game) {
             sample *= 0.05f;
         }
         backgroundRoundTrip(mic, shapeBackground(mic, game, false), receivedVoice, receivedGame);
         check(impactDb(receivedGame) < impactDb(receivedVoice) - 20.0f, "faint rumble stays under speech", "");
+    }
+
+    // Engines and distance (tester report on 1.2.0-rc.4): a boat at idle sounded like gunshots, far explosions and shots
+    // as if next to the talker. Levels as measured in Arma, with the button held in silence after speaking.
+    {
+        const size_t length = static_cast<size_t>(8 * kSampleRate);
+        const size_t from = static_cast<size_t>(4 * kSampleRate); // the talker is silent from 3 s on
+        Signal talk = loud;
+        talk.resize(length, 0.0f);
+        std::fill(talk.begin() + static_cast<std::ptrdiff_t>(3 * kSampleRate), talk.end(), 0.0f);
+        auto loudest = [&](const Signal &s) { // loudest 50 ms, dBFS
+            const size_t window = static_cast<size_t>(0.05f * kSampleRate);
+            float maximum = 0.0f;
+            for (size_t i = from; i + window <= s.size(); i += window / 5) {
+                maximum = std::max(maximum, rms(s, i, i + window));
+            }
+            return db(maximum);
+        };
+        // How much louder the talker's plugin makes the part of a sound that the radio carries
+        auto lift = [&](const Signal &game) {
+            Signal voiceOut, before, after;
+            backgroundRoundTrip(talk, game, voiceOut, before);
+            backgroundRoundTrip(talk, shapeBackground(talk, game, false), voiceOut, after);
+            return loudest(after) - loudest(before);
+        };
+        // The same for the body of a blast at 5 s: its crack comes first and always reaches the limiter
+        auto blastLift = [&](const Signal &game) {
+            Signal voiceOut, before, after;
+            backgroundRoundTrip(talk, game, voiceOut, before);
+            backgroundRoundTrip(talk, shapeBackground(talk, game, false), voiceOut, after);
+            const size_t body = static_cast<size_t>(5.03f * kSampleRate), end = static_cast<size_t>(5.15f * kSampleRate);
+            return db(rms(after, body, end)) - db(rms(before, body, end));
+        };
+        // Rumble with some body, and a crack when it is near
+        auto hits = [&](const float first, const float every, const float decay, const float level, const float crackLevel = 0.0f) {
+            const Signal crack = bandNoise(length, 1.0f, rng);
+            Signal s(length, 0.0f);
+            for (float at = first; at < 7.5f; at += every) {
+                const size_t start = static_cast<size_t>(at * kSampleRate);
+                for (size_t i = start; i < length; ++i) {
+                    const float t = static_cast<float>(i - start) / kSampleRate;
+                    s[i] += level * std::exp(-t / decay) * (2.0f * std::sin(2.0f * kPi * 90.0f * t) + std::sin(2.0f * kPi * 520.0f * t));
+                    s[i] += crackLevel * std::exp(-t / 0.01f) * crack[i];
+                }
+            }
+            return s;
+        };
+        const float engine = lift(hits(0.0f, 0.4f, 0.1f, 0.05f));
+        check(engine < 2.0f, "engine at idle is not boosted like a blast", fmt("%+.1f dB", engine));
+        const float nearBlast = blastLift(hits(5.0f, 10.0f, 0.18f, 0.06f, 0.12f));
+        const float farBlast = blastLift(hits(5.0f, 10.0f, 0.18f, 0.06f)); // as loud: Arma plays them so at 1 km
+        check(nearBlast > 2.0f, "near blast is still boosted", fmt("%+.1f dB", nearBlast));
+        check(farBlast < 1.0f, "far blast is not boosted", fmt("%+.1f dB", farBlast));
+
+        // A shot out of dead silence (no wind, no rain) is not taken for steady sound and turned down
+        {
+            Signal bang(length, 0.0f);
+            const Signal noise = bandNoise(length, 0.1f, rng);
+            const size_t start = static_cast<size_t>(5 * kSampleRate), end = start + static_cast<size_t>(0.4f * kSampleRate);
+            std::copy(noise.begin() + static_cast<std::ptrdiff_t>(start), noise.begin() + static_cast<std::ptrdiff_t>(end), bang.begin() + static_cast<std::ptrdiff_t>(start));
+            const Signal sent = shapeBackground(talk, bang, false);
+            const float drop = db(rms(sent, start + 960, start + 3360)) - db(rms(sent, end - 2400, end));
+            check(drop < 2.0f, "long bang out of silence is not turned down as steady noise", fmt("%.1f dB", drop));
+        }
+
+        // Pressing the button next to an engine: no burst of noise before its level is known
+        for (const bool headset : { false, true }) {
+            Signal quiet(length, 0.0f);
+            const Signal sent = shapeBackground(quiet, bandNoise(length, 0.12f, rng), false, 0.5f, headset);
+            float burst = 0.0f;
+            for (size_t i = 0; i < static_cast<size_t>(0.3f * kSampleRate); i += 960) {
+                burst = std::max(burst, rms(sent, i, i + 960));
+            }
+            const float over = db(burst) - db(rms(sent, from));
+            check(over < 6.0f, headset ? "no burst of rotor noise at the start of a pilot's transmission" : "no burst of engine noise at the start of a transmission",
+                fmt("%+.1f dB over what follows", over));
+        }
+
+        // Rumble too deep for the radio (a tank next to the talker) does not turn the shots down
+        {
+            const Signal shots = gunfireSound(length, 0.1f, rng);
+            Signal withRumble = shots;
+            const Signal rumble = sine(45.0f, 0.12f, 8.0f);
+            for (size_t i = 0; i < length; ++i) {
+                withRumble[i] += rumble[i];
+            }
+            Signal voiceOut, alone, together;
+            backgroundRoundTrip(talk, shapeBackground(talk, shots, false), voiceOut, alone);
+            backgroundRoundTrip(talk, shapeBackground(talk, withRumble, false), voiceOut, together);
+            const float lost = loudest(alone) - loudest(together);
+            check(lost < 4.0f, "rumble below the radio's band does not turn shots down", fmt("%.1f dB", lost));
+        }
+
+        // At the listener: the radio's AGC follows the voice, so a shot keeps its distance in the pauses
+        auto listen = [&](const Signal &game, const bool voiceKnown) {
+            Signal voiceOut, gameOut;
+            backgroundRoundTrip(talk, shapeBackground(talk, game, false), voiceOut, gameOut);
+            Signal heard = voiceOut;
+            for (size_t i = 0; i < heard.size(); ++i) {
+                heard[i] += gameOut[i];
+            }
+            tre::dsp::RadioVoice radioVoice;
+            const auto setup = radios(tre::dsp::RadioModel::prc343, tre::dsp::RadioModel::prc343, true);
+            for (size_t i = 0; i < heard.size(); i += 960) {
+                const int count = static_cast<int>(std::min<size_t>(960, heard.size() - i));
+                radioVoice.process(heard.data() + i, count, 1.0f, setup, 0.0f, false, voiceKnown ? voiceOut.data() + i : nullptr);
+            }
+            return heard;
+        };
+        auto speech = [&](const Signal &heard) { return db(rms(heard, static_cast<size_t>(1.5f * kSampleRate), static_cast<size_t>(3 * kSampleRate))); };
+        auto battle = [&](const float shots, const float rumble) { // shots over the steady noise of a battle
+            Signal s = gunfireSound(length, shots, rng);
+            const Signal steady = bandNoise(length, rumble, rng);
+            for (size_t i = 0; i < length; ++i) {
+                s[i] += steady[i];
+            }
+            return s;
+        };
+        const Signal farShots = listen(battle(0.02f, 0.006f), true); // peak of a machine gun at 1-2 km
+        const Signal closeShots = listen(battle(0.5f, 0.006f), true);
+        const float farGap = loudest(farShots) - speech(farShots);
+        const float closeGap = loudest(closeShots) - speech(closeShots);
+        check(farGap < -4.0f, "distant fire in a pause stays well under the voice", fmt("%+.1f dB", farGap));
+        check(closeGap - farGap > 5.0f, "close shots clearly louder than distant ones", fmt("%.1f dB", closeGap - farGap));
+        const Signal silence(length, 0.0f);
+        const float change = speech(listen(silence, true)) - speech(listen(silence, false));
+        check(std::fabs(change) < 0.5f, "speech without game sound is as loud as before", fmt("%+.2f dB", change));
+
+        // A bump of the microphone (60 ms, near full scale) in quiet speech: the speech is back soon after it. The gain
+        // still holds in a pause that follows speech, with some microphone noise in it.
+        const Signal quiet = speechLike(8.0f, 0.05f);
+        auto gainAfter = [&](const bool bump) {
+            tre::dsp::Agc agc;
+            float energy = 0.0f;
+            int counted = 0;
+            for (size_t i = 0; i < quiet.size(); ++i) {
+                const float t = static_cast<float>(i) / kSampleRate;
+                const float x = bump && t >= 3.0f && t < 3.06f ? 0.95f * std::sin(2513.27f * t) : quiet[i];
+                const float y = agc.process(x, x);
+                if (t >= 5.0f && t < 7.0f) {
+                    energy += y * y;
+                    ++counted;
+                }
+            }
+            return db(std::sqrt(energy / static_cast<float>(counted)));
+        };
+        const float bumped = gainAfter(true) - gainAfter(false);
+        check(bumped > -3.0f, "a bump of the microphone does not keep quiet speech turned down", fmt("%+.1f dB, 2-4 s after it", bumped));
+
+        for (const float hiss : {0.001f, 0.002f}) { // microphone noise, all the time
+            Signal talkThenPause = speechLike(4.0f, 0.3f);
+            const size_t spoken = talkThenPause.size();
+            talkThenPause.resize(spoken + static_cast<size_t>(2 * kSampleRate), 0.0f);
+            const Signal noise = bandNoise(talkThenPause.size(), hiss, rng);
+            tre::dsp::Agc agc;
+            float speaking = 0.0f;
+            for (size_t i = 0; i < talkThenPause.size(); ++i) {
+                if (i == spoken) {
+                    speaking = agc.gain();
+                }
+                const float x = talkThenPause[i] + noise[i];
+                agc.process(x, x);
+            }
+            const float rise = db(agc.gain() / speaking);
+            check(rise < 1.0f, "microphone noise in a pause does not raise the gain", fmt("noise %.3f: %+.1f dB", hiss, rise));
+        }
     }
 
     // 8. Safe: never over the limit, broken input, starts with a sensible voice level

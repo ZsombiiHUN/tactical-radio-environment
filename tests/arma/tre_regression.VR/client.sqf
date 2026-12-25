@@ -197,6 +197,17 @@ sleep 3;
 [{[] call compile preprocessFileLineNumbers "\z\tre\addons\api\fnc_tests.sqf"}] call TT_run;
 ["tre_api_fnc_tests", tre_api_testResults select {!(_x select 1)}, []] call TT_check;
 
+// ---- PRC-343: a weak signal is heard breaking up, down to -105 dBm (the plugin's digital voice is gone at about -107)
+private _prr = ["ACRE_PRC343"] call TT_give;
+TT_hear = {
+    params ["_id", "_dbm"];
+    [_id] call tre_sys_radio_fnc_resetReception;
+    count ([_id, "handleMultipleTransmissions", [[player, "ACRE_PRC343_ID_999", [((_dbm + 110) / 30) max 0, _dbm]]], [], false] call tre_sys_prc343_fnc_handleMultipleTransmissions)
+};
+["#78 PRC-343 under -105 dBm: nothing", [{_this call TT_hear}, [_prr, -108]] call TT_run, 0] call TT_check;
+["#78 PRC-343 at -103 dBm: opens", [{_this call TT_hear}, [_prr, -103]] call TT_run, 1] call TT_check;
+[{[_this] call tre_sys_radio_fnc_resetReception}, _prr] call TT_run;
+
 // ---- Remember radio channels and push-to-talk order
 TT_models = ["ACRE_PRC152", "ACRE_PRC152", "ACRE_PRC148", "ACRE_PRC343", "ACRE_PRC117F", "ACRE_BF888S", "ACRE_SEM52SL", "ACRE_PRC77", "ACRE_PRC163"];
 TT_dropRadios = {
@@ -327,6 +338,16 @@ call TT_clearSaved;
 tre_sys_core_rememberChannel = false;
 saveProfileNamespace;
 call TT_dropRadios;
+
+// ---- Battlefield sound: paused with the map open and while it closes (sound mods play up to 1.1 s of paper then)
+["background: on without the map", [{(tre_sys_core_radioBackgroundState param [1, false])}, 10] call TT_wait, true] call TT_check;
+openMap true;
+["background: paused with the map open", [{(tre_sys_core_radioBackgroundState param [3, ""]) == "map"}, 5] call TT_wait, true] call TT_check;
+openMap false;
+waitUntil {!visibleMap};
+sleep 1.2;
+["background: still paused while the map closes", tre_sys_core_radioBackgroundState param [3, ""], "map"] call TT_check;
+["background: on again after it", [{(tre_sys_core_radioBackgroundState param [1, false])}, 5] call TT_wait, true] call TT_check;
 
 // ---- The voice connection is lost while the radio key is held and somebody else talks
 // In TeamSpeak the player's own stop also comes back and frees the radio. The stand-in for TeamSpeak does not send it,

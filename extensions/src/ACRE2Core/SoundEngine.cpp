@@ -200,7 +200,7 @@ acre::Result CSoundEngine::onEditPlaybackVoiceDataEvent(acre::id_t id, short* sa
                 for (size_t i = 1; i < player->channels.size(); ++i) {
                     if (player->channels[i]) {
                         player->channels[i]->lock();
-                        player->channels[i]->In(game.data(), sampleCount, 1);
+                        player->channels[i]->In(game.data(), sampleCount, 1, voice.data());
                         player->channels[i]->unlock();
                     }
                 }

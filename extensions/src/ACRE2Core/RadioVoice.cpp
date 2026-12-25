@@ -737,12 +737,16 @@ void RadioVoice::configure(const RadioSetup &setup) {
         const bool digital = m_codec == VoiceCodec::cvsd || m_codec == VoiceCodec::lpc;
         m_micBand.setup(transmitter.micLow, digital ? transmitter.micHigh : 5500.0f);
         m_micPeak.peak(transmitter.micPeakHz, 1.0f, transmitter.micPeakDb);
+        m_agcBand.setup(transmitter.micLow, digital ? transmitter.micHigh : 5500.0f);
+        m_agcPeak.peak(transmitter.micPeakHz, 1.0f, transmitter.micPeakDb);
         m_fm.configure(transmitter, receiver);
         m_digitalBand.setup(std::max(200.0f, receiver.rxLow - 50.0f), std::min(3500.0f, receiver.rxHigh + 200.0f));
         m_wiredBand.setup(transmitter.micLow, transmitter.micHigh);
         m_trim = transmitter.trim;
         m_micBand.reset();
         m_micPeak.reset();
+        m_agcBand.reset();
+        m_agcPeak.reset();
         m_fm.reset();
         m_link.reset();
         m_cvsd.reset();
@@ -797,7 +801,8 @@ void RadioVoice::process(float *samples, const int count, const float quality, c
     process(samples, count, quality, setup, noise, loudSpeaker);
 }
 
-void RadioVoice::process(float *samples, const int count, const float quality, const RadioSetup &setup, const float noise, const bool loudSpeaker) {
+void RadioVoice::process(float *samples, const int count, const float quality, const RadioSetup &setup, const float noise, const bool loudSpeaker,
+    const float *voice) {
     const DenormalGuard denormals; // see AudioDsp.h: no denormal slowdown in fading filters
     if (!m_configured || setup != m_setup) {
         configure(setup);
@@ -811,7 +816,9 @@ void RadioVoice::process(float *samples, const int count, const float quality, c
     for (int i = 0; i < count; ++i) {
         // Microphone and the radio's audio AGC
         float x = m_micPeak.process(m_micBand.process(samples[i]));
-        x = m_agc.process(x);
+        // The voice filters always run, so they are settled when the game sound starts during a transmission
+        const float key = m_agcPeak.process(m_agcBand.process(voice != nullptr ? voice[i] : samples[i]));
+        x = m_agc.process(x, voice != nullptr ? key : x);
         const float q = m_qualitySmooth.process(target);
 
         float y = 0.0f;
