@@ -33,6 +33,8 @@ jobs:
       run: python3 tools/radio_stats_checker.py
     - name: Check that every radio is wired up
       run: python3 tools/radio_checker.py
+    - name: Check that vehicle racks and intercoms are complete
+      run: python3 tools/rack_checker.py
     - name: Test radio generator safeguards
       run: python3 tools/test_new_radio.py
     - name: Validate stringtables
