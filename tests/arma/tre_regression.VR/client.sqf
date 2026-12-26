@@ -98,6 +98,27 @@ TT_link = [_c, _b];
 ["#149 antennas have an upright axis", count ((([{[TT_link select 0] call tre_sys_components_fnc_findAntenna}] call TT_run) select 0) param [4, []]), 3] call TT_check;
 ["#132 current channel of the PRC-152", (([{[TT_link select 1, "getCurrentChannelData"] call tre_sys_data_fnc_dataEvent}] call TT_run) getVariable ["mode", ""]), "singleChannel"] call TT_check;
 
+// A result that comes after the end of its transmission goes nowhere
+[{
+    [50, 5000, TT_link select 0, TT_link select 1] call tre_sys_signal_fnc_getSignalCore;
+    [TT_link select 0, "handleEndTransmission", [TT_link select 1]] call tre_sys_signal_fnc_handleEndTransmission;
+}] call TT_run;
+sleep 1;
+TT_cached = 0;
+{ TT_cached = TT_cached + count _y } forEach tre_sys_signal_signalCache;
+["late signal result leaves nothing behind", TT_cached, 0] call TT_check;
+// Straight from this scheduled script, not through TT_run
+TT_answers = 0;
+for "_i" from 1 to 500 do { ["antenna_status", [], true, {TT_answers = TT_answers + 1}] call tre_sys_core_fnc_callExt };
+["threaded calls of a scheduled script are all answered", [{TT_answers == 500}, 10] call TT_wait, true] call TT_check;
+["and forgotten", call TT_pendingCalls, 0] call TT_check;
+TT_signal = nil;
+private _antenna = ["ACRE_123CM_VHF_TNC", eyePos player, [0, 1, 0]];
+["calculateSignal starts", [60, 5000, _antenna, ["acre_123cm_vhf_tnc", (eyePos player) vectorAdd [0, 500, 0], [0, 1, 0]], {TT_signal = _this}, "mine"] call tre_api_fnc_calculateSignal, true] call TT_check;
+["calculateSignal answers", [{!isNil "TT_signal"}, 5] call TT_wait, true] call TT_check;
+["calculateSignal gives a signal and the argument", (TT_signal select 0) > -120 && {(TT_signal select 1) isEqualTo "mine"}, true] call TT_check;
+["calculateSignal refuses an unknown antenna", [60, 5000, _antenna, ["no_antenna", [0, 0, 5], [0, 1, 0]], {}] call tre_api_fnc_calculateSignal, false] call TT_check;
+
 // ---- Radio menu
 ["#140 radio menu opens", [{[_this] call tre_sys_radio_fnc_openRadio}, _b] call TT_run, true] call TT_check;
 ["#140 and shows", [{dialog}, 3] call TT_wait, true] call TT_check;
@@ -414,10 +435,14 @@ sleep 4;
 ["respawned on foot", player != _oldUnit && {isNull objectParent player}, true] call TT_check;
 ["#145 no rack radio after respawning on foot", ACRE_ACCESSIBLE_RACK_RADIOS + ACRE_HEARABLE_RACK_RADIOS, []] call TT_check;
 ["#145 the rack monitor has stopped", tre_sys_rack_rackPFH, -1] call TT_check;
+// Out of the seat first: when a body is deleted in it, Arma sometimes keeps the seat taken and moveInDriver does nothing
+moveOut _oldUnit;
+sleep 1;
 deleteVehicle _oldUnit;
 sleep 1;
 player moveInDriver TT_vehicle;
 sleep 3;
+["back in the vehicle", vehicle player == TT_vehicle, true] call TT_check;
 [{[TT_vehicle, player, TT_rackRadio] call tre_sys_rack_fnc_startUsingMountedRadio}] call TT_run;
 sleep 2.5;
 ["#145 rack radio works again in the vehicle", TT_rackRadio in ACRE_ACCESSIBLE_RACK_RADIOS, true] call TT_check;

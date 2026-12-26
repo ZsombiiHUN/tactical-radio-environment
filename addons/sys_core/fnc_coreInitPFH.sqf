@@ -34,9 +34,7 @@ GVAR(lastKeyCount) = 0;
 GVAR(speakingHandle) = [DFUNC(speaking), 0.06, []] call CBA_fnc_addPerFrameHandler;
 // =====
 
-// Set the speaking volume to normal
-[0.7] call EFUNC(api,setSelectableVoiceCurve);
-EGVAR(sys_gui,volumeLevel) = 0.5;
+[] call EFUNC(sys_gui,setInitialVoiceLevel);
 
 ACRE_CORE_INIT = true;
 TRACE_1("TRE CORE INIT",ACRE_CORE_INIT);

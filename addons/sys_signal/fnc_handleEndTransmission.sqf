@@ -21,9 +21,9 @@ params ["_receiverClass", "", "_data"];
 _data params ["_transmitterClass"];
 
 // Forget the cached signal of this transmitter/receiver pair
-private _txCache = GVAR(signalCache) get _transmitterClass;
+private _txCache = GVAR(signalCache) get (toLowerANSI _transmitterClass);
 if (!isNil "_txCache") then {
-    _txCache deleteAt _receiverClass;
+    _txCache deleteAt (toLowerANSI _receiverClass);
 };
 
 nil

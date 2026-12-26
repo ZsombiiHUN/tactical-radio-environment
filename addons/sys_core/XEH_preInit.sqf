@@ -70,6 +70,7 @@ DGVAR(radioBackgroundNextSend) = 0;
 DGVAR(radioBackgroundInterface) = ["", 0]; // last open interface, time its closing sound is over
 
 DGVAR(speaking_cache_valid) = false;
+DGVAR(samplePhase) = 0; // last place given in the sample period, see fnc_processRadioSpeaker
 DGVAR(playerRadiosCheckTime) = -1; // fnc_speaking: next check of the cached radio list while transmissions play
 
 DGVAR(connectorRope) = objNull;

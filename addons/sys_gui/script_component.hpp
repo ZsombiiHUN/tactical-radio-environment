@@ -67,6 +67,8 @@
 #define VOLUME_LEVEL_CHANGE 0.25
 // Number of named voice levels (whisper, quiet, normal, loud, shout)
 #define VOLUME_LEVEL_STEPS 5
+// Starting voice level of group leaders: the same as everyone else's
+#define VOICE_LEVEL_SAME -1
 // Seconds the volume control stays on screen after the cycle key
 #define VOLUME_CONTROL_FLASH_TIME 1.5
 
@@ -78,3 +80,5 @@
 #define VEHICLE_INFO_DEFAULT_Y IGUI_GRID_VEHICLE_YDef + 4.3 * IGUI_GRID_VEHICLE_H
 #define VEHICLE_INFO_DEFAULT_W IGUI_GRID_VEHICLE_WAbs
 #define VEHICLE_INFO_DEFAULT_H IGUI_GRID_VEHICLE_H
+
+#include "script_vehicleInfo_defines.hpp"
