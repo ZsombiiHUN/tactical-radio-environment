@@ -52,7 +52,7 @@ _Replace `hemtt` with `hemtt.exe` on Windows. P-drive is **not** required for HE
 
 ### Initial Setup
 
-Execute `tools\setup.bat` (double-click on Windows) or download [HEMTT](https://github.com/BrettMayson/HEMTT/releases/latest) and place the executable in project root (Windows and Linux - binarization supported only on Windows at this time).
+Execute `tools\setup.bat` (double-click on Windows) or download [HEMTT](https://github.com/BrettMayson/HEMTT/releases/latest) and put it on your PATH.
 
 You will also need `acre_x64.dll` and `ACRE2Arma_x64.dll` (or `acre.dll` and `ACRE2Arma.dll` for 32-bit) placed in `idi\acre` folder. You can obtain those from last release or [build them yourself](building-extensions). TeamSpeak plugin is not required for basic operation, however the `plugins` folder may also be placed in `idi\acre` folder.
 
@@ -90,7 +90,13 @@ To start the game using this build, you can use the following modline:
 
 ### Create a Release Build
 
-To create a complete build that you can use without the source files, with full binarization and all optimizations, run `$ hemtt release` in the root folder. This will populate the `.hemttout/releases` folder with binarized PBOs and an archive in `releases` that you can redistribute. These handle like those of any other mod.
+From the repository root, run `python tools/check_models.py --cached-release` to reproduce the CI model packaging step. It checks the hashes of addon P3Ds, model configs, materials and generated models. It temporarily replaces editable P3Ds with the checked-in ODOLs, runs `hemtt release --no-archive` and restores the sources. Use a clean checkout and avoid editing models during this step. The signed PBOs are in `.hemttout/release/addons`. Run `python tools/check_models.py` to verify an existing release.
+
+### Updating models
+
+Edit the MLOD files in `addons`. The OE-254 bag already ships as ODOL and has its own source and rebuild script in `extras/models/oe254`. After changing a model, a CFG or an RVMAT, install [Arma 3 Tools](https://hemtt.dev/installation/arma3tools) and run `python tools/check_models.py --refresh`. This builds a fresh release and extracts the compiled models from the PBOs. Commit the changed sources together with `extras/models/odol`, including its manifest. Remove obsolete cached P3Ds when deleting or renaming models.
+
+CI uses these files because SteamCMD requires a subscription for Arma 3 Tools. Development builds with `hemtt dev` continue to use the editable models.
 
 
 ## Setup and Building (Mikero Tools)
