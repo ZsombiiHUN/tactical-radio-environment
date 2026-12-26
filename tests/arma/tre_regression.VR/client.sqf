@@ -98,6 +98,27 @@ TT_link = [_c, _b];
 ["#149 antennas have an upright axis", count ((([{[TT_link select 0] call tre_sys_components_fnc_findAntenna}] call TT_run) select 0) param [4, []]), 3] call TT_check;
 ["#132 current channel of the PRC-152", (([{[TT_link select 1, "getCurrentChannelData"] call tre_sys_data_fnc_dataEvent}] call TT_run) getVariable ["mode", ""]), "singleChannel"] call TT_check;
 
+// A result that comes after the end of its transmission goes nowhere
+[{
+    [50, 5000, TT_link select 0, TT_link select 1] call tre_sys_signal_fnc_getSignalCore;
+    [TT_link select 0, "handleEndTransmission", [TT_link select 1]] call tre_sys_signal_fnc_handleEndTransmission;
+}] call TT_run;
+sleep 1;
+TT_cached = 0;
+{ TT_cached = TT_cached + count _y } forEach tre_sys_signal_signalCache;
+["late signal result leaves nothing behind", TT_cached, 0] call TT_check;
+// Straight from this scheduled script, not through TT_run
+TT_answers = 0;
+for "_i" from 1 to 500 do { ["antenna_status", [], true, {TT_answers = TT_answers + 1}] call tre_sys_core_fnc_callExt };
+["threaded calls of a scheduled script are all answered", [{TT_answers == 500}, 10] call TT_wait, true] call TT_check;
+["and forgotten", call TT_pendingCalls, 0] call TT_check;
+TT_signal = nil;
+private _antenna = ["ACRE_123CM_VHF_TNC", eyePos player, [0, 1, 0]];
+["calculateSignal starts", [60, 5000, _antenna, ["acre_123cm_vhf_tnc", (eyePos player) vectorAdd [0, 500, 0], [0, 1, 0]], {TT_signal = _this}, "mine"] call tre_api_fnc_calculateSignal, true] call TT_check;
+["calculateSignal answers", [{!isNil "TT_signal"}, 5] call TT_wait, true] call TT_check;
+["calculateSignal gives a signal and the argument", (TT_signal select 0) > -120 && {(TT_signal select 1) isEqualTo "mine"}, true] call TT_check;
+["calculateSignal refuses an unknown antenna", [60, 5000, _antenna, ["no_antenna", [0, 0, 5], [0, 1, 0]], {}] call tre_api_fnc_calculateSignal, false] call TT_check;
+
 // ---- Radio menu
 ["#140 radio menu opens", [{[_this] call tre_sys_radio_fnc_openRadio}, _b] call TT_run, true] call TT_check;
 ["#140 and shows", [{dialog}, 3] call TT_wait, true] call TT_check;

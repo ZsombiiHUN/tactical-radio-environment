@@ -93,7 +93,17 @@ if (_okRadios isNotEqualTo []) then {
             _unit setVariable [format["ACRE_%1CachedSampleData", _x], _returnData];
             _returnData params ["_transmittingRadioId","_receivingRadioid","_signalQuality","_signalDb",["_signalModel", 0]];
 
-            private _nextTime = time + 0.2;
+            // Every talker and receiver pair keeps its own place in the sample period. Samples taken together (all talkers
+            // after a refresh of the cache) would otherwise all be due in the same pass again and again. The golden ratio
+            // spreads any number of pairs evenly.
+            private _phaseVar = format ["ACRE_%1SamplePhase", _x];
+            private _phase = _unit getVariable _phaseVar;
+            if (isNil "_phase") then {
+                GVAR(samplePhase) = (GVAR(samplePhase) + 0.618034) % 1;
+                _phase = GVAR(samplePhase);
+                _unit setVariable [_phaseVar, _phase];
+            };
+            private _nextTime = time + SIGNAL_SAMPLE_PERIOD - ((time + _phase * SIGNAL_SAMPLE_PERIOD) % SIGNAL_SAMPLE_PERIOD);
             if (_signalDb isEqualTo -992) then { _nextTime = 0; }; // force recheck next time as data hasn't returned yet.
             _unit setVariable [format["ACRE_%1CachedSampleTime", _x], _nextTime];
 

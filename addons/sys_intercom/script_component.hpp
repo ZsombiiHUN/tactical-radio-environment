@@ -20,6 +20,7 @@
 #include "\z\tre\addons\main\script_macros.hpp"
 #include "script_acre_rackIntercom_defines.hpp"
 #include "script_acre_intercom_defines.hpp"
+#include "\z\tre\addons\sys_gui\script_vehicleInfo_defines.hpp"
 
 #define PHONE_MAXDISTANCE_DEFAULT 10
 #define PHONE_MAXDISTANCE_HULL    3

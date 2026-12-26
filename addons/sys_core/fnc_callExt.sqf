@@ -2,6 +2,8 @@
 /*
  * Author: ACRE2Team
  * This function is used to make calls in acre.dll.
+ * May be called from scheduled scripts: the call and the storing of its callback always happen in one go, so the answer
+ * of a threaded call cannot arrive before its callback is known.
  *
  * Arguments:
  * 0: Command <STRING>
@@ -18,6 +20,14 @@
  *
  * Public: No
  */
+
+if (canSuspend) exitWith {
+    private _arguments = _this;
+    private "_return";
+    isNil { _return = _arguments call FUNC(callExt) };
+    if (isNil "_return") exitWith {nil};
+    _return
+};
 
 params ["_command", "_params", ["_threaded", false], ["_callBack",{}], ["_callBackArgs",[]]];
 

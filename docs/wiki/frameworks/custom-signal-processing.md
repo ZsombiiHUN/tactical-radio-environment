@@ -37,6 +37,18 @@ The provided inputs are a bit lacking as they don't provide the position or any 
 - `acre_sys_signal_fnc_getSignalCore` - This will call ACRE2's default implementation of the signal calculation in C++, with currently selected signal model. It will return Power and Maximum signal strenth (dBm) which can be further adjusted with custom processing.
 
 
+To calculate the signal between two antennas without radios, for example for a relay, a sensor or a coverage check, use `tre_api_fnc_calculateSignal`. It uses the same propagation model as radio traffic, including the terrain, buildings and woodland around both antennas. The result arrives in a callback, in dBm, or -1000 for no signal:
+
+```sqf
+[60, 5000, ["ACRE_123CM_VHF_TNC", eyePos player, vectorDir player], ["ACRE_123CM_VHF_TNC", getPosASL hq, vectorDir hq], {
+    params ["_signal"];
+    systemChat format ["Signal at HQ: %1 dBm", _signal];
+}] call tre_api_fnc_calculateSignal;
+```
+
+An antenna can also have an up direction and the object it is on, `["ACRE_123CM_VHF_TNC", _position, _direction, vectorUp _vehicle, _vehicle]`: with the object, being inside a building or a closed vehicle counts too. Jamming and a custom signal function are not applied. The function returns `false`, and the callback does not run, on a machine without an interface, before the terrain is loaded, or if an argument is not usable. All calculations share one queue with ongoing transmissions, so spread large numbers of requests out. Missions written for ACRE2's `acre_api_fnc_calculateSignal` work unchanged; its signal model argument is ignored.
+
+
 ## Examples
 
 ### Simple calculation
