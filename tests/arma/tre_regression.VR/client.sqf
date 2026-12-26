@@ -435,10 +435,14 @@ sleep 4;
 ["respawned on foot", player != _oldUnit && {isNull objectParent player}, true] call TT_check;
 ["#145 no rack radio after respawning on foot", ACRE_ACCESSIBLE_RACK_RADIOS + ACRE_HEARABLE_RACK_RADIOS, []] call TT_check;
 ["#145 the rack monitor has stopped", tre_sys_rack_rackPFH, -1] call TT_check;
+// Out of the seat first: when a body is deleted in it, Arma sometimes keeps the seat taken and moveInDriver does nothing
+moveOut _oldUnit;
+sleep 1;
 deleteVehicle _oldUnit;
 sleep 1;
 player moveInDriver TT_vehicle;
 sleep 3;
+["back in the vehicle", vehicle player == TT_vehicle, true] call TT_check;
 [{[TT_vehicle, player, TT_rackRadio] call tre_sys_rack_fnc_startUsingMountedRadio}] call TT_run;
 sleep 2.5;
 ["#145 rack radio works again in the vehicle", TT_rackRadio in ACRE_ACCESSIBLE_RACK_RADIOS, true] call TT_check;
