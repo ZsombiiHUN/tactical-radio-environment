@@ -23,6 +23,19 @@ waitUntil { sleep 0.5; !isNull player && {missionNamespace getVariable ["ACRE_DA
 private _ready = [{missionNamespace getVariable ["ACRE_CORE_INIT", false]}, 120] call TT_wait;
 ["client starts with TeamSpeak connected", _ready, true] call TT_check;
 
+// ---- Model config: radios show errors when CfgModels/Default is incomplete in the game's merged config
+private _default = configFile >> "CfgModels" >> "Default";
+["#166 the default model config is complete", [isArray (_default >> "sections"), isText (_default >> "sectionsInherit"), isText (_default >> "skeletonName")], [true, true, true]] call TT_check;
+
+// ---- Starting voice level: the plugin is told even if the game already has that level, as at the start of a mission
+TT_levelMessages = [{
+    [] call tre_sys_gui_fnc_setInitialVoiceLevel; // from here on the game has the starting level
+    private _before = count tre_sys_io_outbox;
+    [] call tre_sys_gui_fnc_setInitialVoiceLevel;
+    (tre_sys_io_outbox select [_before, count tre_sys_io_outbox]) select {(_x find "setSelectableVoiceCurve:") == 0}
+}] call TT_run;
+["#168 the plugin is told the starting voice level", TT_levelMessages, [format ["setSelectableVoiceCurve:%1,", tre_api_selectableCurveScale]]] call TT_check;
+
 // ---- Extension calls
 TT_antennas = nil;
 [{["antenna_status", [], true, {TT_antennas = _this}, "argument"] call tre_sys_core_fnc_callExt}] call TT_run;
@@ -229,6 +242,29 @@ TT_hear = {
 ["#78 PRC-343 at -103 dBm: opens", [{_this call TT_hear}, [_prr, -103]] call TT_run, 1] call TT_check;
 [{[_this] call tre_sys_radio_fnc_resetReception}, _prr] call TT_run;
 
+// ---- Radio report: a transmission is recorded, also when the talker's name in text changes while they talk
+private _talkerGroup = createGroup [side group player, true];
+TT_talker = _talkerGroup createUnit ["C_man_1", player getPos [5, 0], [], 0, "NONE"];
+[TT_talker] joinSilent _talkerGroup; // on the player's side, other sides are not recorded
+TT_talker disableAI "ALL";
+TT_report = {
+    params ["_change"];
+    private _count = count tre_sys_report_entries;
+    private _name = str TT_talker;
+    [{["acre_remoteStartedSpeaking", [TT_talker, 1, "ACRE_PRC152_ID_998"]] call CBA_fnc_localEvent; true}] call TT_run;
+    private _open = count tre_sys_report_active;
+    sleep 0.7;
+    call _change;
+    sleep 0.7;
+    private _renamed = str TT_talker != _name;
+    [{["acre_remoteStoppedSpeaking", [TT_talker]] call CBA_fnc_localEvent; true}] call TT_run;
+    [_renamed, _open, (count tre_sys_report_entries) - _count, count tre_sys_report_active, count tre_sys_report_queue]
+};
+// Name changed, open while talking, recorded, still open, still in the queue
+["#174 radio report: a transmission is recorded", [{}] call TT_report, [false, 1, 1, 0, 0]] call TT_check;
+["#174 radio report: also when the talker changes group", [{[TT_talker] joinSilent createGroup [side group player, true]}] call TT_report, [true, 1, 1, 0, 0]] call TT_check;
+deleteVehicle TT_talker;
+
 // ---- Remember radio channels and push-to-talk order
 TT_models = ["ACRE_PRC152", "ACRE_PRC152", "ACRE_PRC148", "ACRE_PRC343", "ACRE_PRC117F", "ACRE_BF888S", "ACRE_SEM52SL", "ACRE_PRC77", "ACRE_PRC163"];
 TT_dropRadios = {
@@ -366,7 +402,7 @@ openMap true;
 ["background: paused with the map open", [{(tre_sys_core_radioBackgroundState param [3, ""]) == "map"}, 5] call TT_wait, true] call TT_check;
 openMap false;
 waitUntil {!visibleMap};
-sleep 1.2;
+sleep 1; // the pause may end from about 1.25 s on
 ["background: still paused while the map closes", tre_sys_core_radioBackgroundState param [3, ""], "map"] call TT_check;
 ["background: on again after it", [{(tre_sys_core_radioBackgroundState param [1, false])}, 5] call TT_wait, true] call TT_check;
 

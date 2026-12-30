@@ -112,6 +112,11 @@ if (isServer) then {
 
 // part.sqf is written by run_regression.py (--part)
 if (hasInterface) then {
+    // run_regression.py compares it with the first transmission
+    [] spawn {
+        waitUntil { missionNamespace getVariable ["ACRE_CORE_INIT", false] };
+        (format ["INFO starting voice level %1", tre_api_selectableCurveScale]) call TT_log;
+    };
     [] spawn {
         private _part = call compile preprocessFileLineNumbers "part.sqf";
         if (_part != "checks") then { waitUntil { sleep 0.5; !isNull player }; [] call compile preprocessFileLineNumbers "loadouts.sqf" };

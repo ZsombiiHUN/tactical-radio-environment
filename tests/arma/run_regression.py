@@ -65,6 +65,16 @@ def script_errors(log):
     return errors
 
 
+def starting_level(host_log, client_log):
+    """#168: the first transmission of the mission carries the starting voice level, not the plugin's own default"""
+    expected = re.search(r"TRETEST INFO starting voice level ([\d.e+-]+)", client_log)
+    # relay ext_remoteStartSpeaking:<client>,<language>,<net ID>,<type>,<radio>,<voice level>,...
+    sent = re.search(r"^relay ext_remoteStartSpeaking:(?:[^,\n]*,){5}([\d.]+)", host_log, re.M)
+    good = bool(expected and sent) and abs(float(expected[1]) - float(sent[1])) < 0.001
+    return (f"{'PASS' if good else 'FAIL'} #168 the first transmission has the starting voice level: "
+            f"got {sent and sent[1]}, expected {expected and expected[1]}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("mod")
@@ -97,11 +107,13 @@ def main():
     server_logs = os.path.join(work, "*.rpt")
     client_logs = os.path.join(os.environ["LOCALAPPDATA"], "Arma 3", "arma3_x64_*.rpt")
 
+    host_log = os.path.join(work, "host.txt")
     host = server = client = None
     done = False
     try:
-        host = subprocess.Popen([args.ts_host, os.path.abspath(args.plugin), str(SERVER_TIMEOUT_S + 2 * CONNECT_TIMEOUT_S + CLIENT_TIMEOUT_S), host_dir, "--channel", "4", "10", "-"],
-                                stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True)
+        with open(host_log, "w", encoding="utf-8") as output:  # --duplex: with the plugin's messages to other players
+            host = subprocess.Popen([args.ts_host, os.path.abspath(args.plugin), str(SERVER_TIMEOUT_S + 2 * CONNECT_TIMEOUT_S + CLIENT_TIMEOUT_S), host_dir, "--channel", "4", "10", "-", "--duplex"],
+                                    stdin=subprocess.PIPE, stdout=output, stderr=subprocess.DEVNULL, text=True)
         server = subprocess.Popen([os.path.join(args.server, "arma3server_x64.exe"), f"-config={config}", f"-profiles={work}",
                                    f"-port={PORT}", "-autoInit", "-noSound", mod_arg], cwd=args.server)
         if wait_for("TRETEST server done", server_logs, start, [server, host], SERVER_TIMEOUT_S):
@@ -137,6 +149,13 @@ def main():
         if path and args.logs:
             os.makedirs(args.logs, exist_ok=True)
             shutil.copy(path, os.path.join(args.logs, f"{name}.rpt"))
+    if args.part != "checks":  # the other checks change the level before they transmit
+        result = starting_level(read(host_log), read(newest(client_logs, start)) if client else "")
+        print(f"== plugin\n  {result}")
+        passed += result.startswith("PASS")
+        failed += result.startswith("FAIL")
+    if args.logs and os.path.exists(host_log):
+        shutil.copy(host_log, args.logs)
     shutil.rmtree(work, ignore_errors=True)
     print(f"{passed} passed, {failed} failed, {time.time() - start:.0f} s")
     return 1 if failed else 0
