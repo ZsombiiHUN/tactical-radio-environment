@@ -7,6 +7,7 @@ PREP(masterIdTracker);
 PREP(collect);
 PREP(onGetRadioId);
 PREP(acknowledgeId);
+PREP(reassignSetups);
 PREP(stopRadioGarbageCollect);
 PREP(sendIntentToGarbageCollect);
 PREP(removeGCQueue);

@@ -8,6 +8,8 @@
  * 1: Radio base classname <STRING>
  * 2: CBA event name that is triggered when complete <STRING>
  * 3: Replacement ID - Use this when copying data from another radio <STRING> (default: "")
+ * 4: Owner ID of the client that sets up a rack or its radio, passed on to the callback <NUMBER> (default: -1)
+ * 5: What that client needs for it, passed on to the callback <ARRAY> (default: [])
  *
  * Return Value:
  * None
@@ -18,7 +20,14 @@
  * Public: No
  */
 
-params["_entity", "_class", "_callback", ["_replacementId",""]];
+params["_entity", "_class", "_callback", ["_replacementId",""], ["_requester", -1], ["_setup", []]];
+
+// Two players who get in at the same moment both start to initialize the racks: the first one does it
+if (_setup param [1, 0] > 0 && {
+    [_entity] call EFUNC(api,areVehicleRacksInitialized) || {
+        (values GVAR(pendingSetups)) findIf {(_x select 1) isEqualTo _entity && {(_x select 5) != _requester}} != -1
+    }
+}) exitWith {};
 
 if (getNumber (configFile >> "CfgWeapons" >> _class >> "acre_hasUnique") == 0 && getNumber(configFile >> "CfgVehicles" >> _class >> "acre_hasUnique") == 0) then {
     _class = BASECLASS(_class);
@@ -41,7 +50,11 @@ if (_ret != -1) then {
         GVAR(unacknowledgedIds) pushBack _uniqueClass;
         HASH_SET(GVAR(unacknowledgedTable),_uniqueClass,time);
         HASH_SET(GVAR(masterIdTable),_uniqueClass,[ARR_2(acre_player,acre_player)]);
-        [_callback, [_entity, _uniqueClass, _ret, _replacementId]] call CALLSTACK(CBA_fnc_globalEvent);
+        if (_requester != -1) then {
+            // Kept until the setup is confirmed, somebody else has to do it if this client leaves (fnc_reassignSetups)
+            GVAR(pendingSetups) set [_uniqueClass, [_callback, _entity, _uniqueClass, _ret, _replacementId, _requester, _setup]];
+        };
+        [_callback, [_entity, _uniqueClass, _ret, _replacementId, _requester, _setup]] call CALLSTACK(CBA_fnc_globalEvent);
         // GVAR(waitingForIdAck) = true;
     };
 } else {

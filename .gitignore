@@ -27,3 +27,7 @@ Thumbs.db
 # written by the plugin and extensions when run from the repo
 tre.ini
 acre.ini
+
+# local paths and results of the two-player checks
+shakedown.local.toml
+.shakedown/

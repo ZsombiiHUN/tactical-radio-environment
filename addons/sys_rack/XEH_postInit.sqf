@@ -147,7 +147,7 @@ if (!isNull objectParent acre_player) then {
         [_rackId, "setState", ["mountedRadio", _baseRadio]] call EFUNC(sys_data,dataEvent);
 
         //Init the radio
-        ["acre_getRadioId", [_rackObject, _baseRadio, QGVAR(returnRadioId)]] call CBA_fnc_globalEvent;
+        ["acre_getRadioId", [_rackObject, _baseRadio, QGVAR(returnRadioId), "", clientOwner]] call CBA_fnc_serverEvent;
     };
 }] call CBA_fnc_addEventHandler;
 

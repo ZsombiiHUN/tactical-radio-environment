@@ -8,6 +8,8 @@
  * 1: Unique rack ID <STRING>
  * 2: Unique ID Number <NUMBER>
  * 3: Replacement ID - if the rack is replacing an older rack <STRING>
+ * 4: Owner ID of the client that sets up the rack <NUMBER>
+ * 5: Rack configuration and number of racks to initialize, see fnc_addRackOnReturn <ARRAY>
  *
  * Return Value:
  * None
@@ -20,7 +22,7 @@
 
 LOG("HIT CALLBACK");
 
-params ["_entity", "_class", "_returnIdNumber", "_replacementId"];
+params ["_entity", "_class", "_returnIdNumber", "_replacementId", "_requester", "_setup"];
 
 private _dataHash = HASH_CREATE;
 
@@ -34,30 +36,10 @@ if (_replacementId != "") then {
     HASH_SET(EGVAR(sys_data,radioData),_class,HASH_COPY(_radioData));
 };
 
-// To further check. No isses found.
-private _crewPlayers = [_entity] call EFUNC(sys_core,getPlayersInVehicle);
-private _condition = false;
+// Only the client that asked for the rack sets it up, or the one the server picked after that client left
+if (_requester != clientOwner) exitWith {};
 
-if (_crewPlayers isNotEqualTo []) then {
-    if (local (_crewPlayers select 0)) then {
-        _condition = true;
-    };
-} else {
-    // Rack is initialised through an API function. Get the player that matched the condition
-    // in order to initialise the rack.
-    private _player = _entity getVariable [QGVAR(initPlayer), objNull];
-    if (isNull _player) then {
-        _player = ([] call CBA_fnc_players) select 0;
-    };
+//Add to vehicle
+([_entity, _class] + _setup) call FUNC(addRackOnReturn);
 
-    if (local _player) then {
-        _condition = true;
-    };
-};
-
-if (_condition) then {
-    //Add to vehicle
-    [_entity, _class] call FUNC(addRackOnReturn);
-
-    ["acre_acknowledgeId", [_class, acre_player]] call CALLSTACK(CBA_fnc_globalEvent);
-};
+["acre_acknowledgeId", [_class, acre_player]] call CALLSTACK(CBA_fnc_serverEvent);

@@ -1,0 +1,23 @@
+# Two-player checks on a dedicated server, run with Shakedown (github.com/casvanluijtelaar/shakedown), see README.md
+tests = "checks"
+base_port = 2862
+
+[mods.cba]
+patch = "cba_main"
+
+[mods.tre]
+patch = "tre_main"
+
+[setups.mp]
+mode = "dedicated"
+clients = 2
+mods = ["cba", "tre"]
+world = "VR"
+spawn = [4000, 4000]
+start_timeout = 300
+
+[setups.sp]
+mode = "singleplayer"
+mods = ["cba", "tre"]
+world = "VR"
+spawn = [4000, 4000]

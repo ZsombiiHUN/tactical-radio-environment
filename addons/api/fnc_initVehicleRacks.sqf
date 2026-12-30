@@ -50,8 +50,6 @@ if ([_vehicle] call FUNC(areVehicleRacksInitialized)) exitWith {
     if ([_vehicle] call FUNC(areVehicleRacksInitialized)) exitWith {};
 
     private _player = [_condition] call FUNC(getRackPlayer);
-    _vehicle setVariable [QEGVAR(sys_rack,initPlayer), _player, true];
-
     [QEGVAR(sys_rack,initVehicleRacks), [_vehicle], _player] call CBA_fnc_targetEvent;
 }, [_vehicle, _condition]] call CBA_fnc_waitUntilAndExecute;
 

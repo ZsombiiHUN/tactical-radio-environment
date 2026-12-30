@@ -122,10 +122,6 @@ private _selectPlayer = {
 
     // A player must do the action of adding a rack
     private _player = [_condition, _vehicle] call _selectPlayer;
-    if (_player != _vehicle getVariable [QEGVAR(sys_rack,initPlayer), objNull]) then {
-        _vehicle setVariable [QEGVAR(sys_rack,initPlayer), _player, true];
-    };
-
     [QEGVAR(sys_rack,addVehicleRacks), [_vehicle, _rackClassname, _rackName, _rackShortName, _isRadioRemovable, _allowed, _disabled, _mountedRadio, _defaultComponents, _intercoms], _player] call CBA_fnc_targetEvent;
 }, [_selectPlayer, _condition, _vehicle, _rackClassname, _rackName, _rackShortName, _isRadioRemovable, _allowed, _disabled, _mountedRadio, _defaultComponents, _intercoms]] call CBA_fnc_waitUntilAndExecute;
 

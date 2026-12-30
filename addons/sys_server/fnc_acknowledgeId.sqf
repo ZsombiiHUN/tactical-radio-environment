@@ -19,6 +19,8 @@
 params ["_class","_player"];
 _class = toLower _class;
 
+GVAR(pendingSetups) deleteAt _class;
+
 private _index = GVAR(unacknowledgedIds) find _class;
 if (_index != -1) then {
     if (hasInterface && {isServer && {acre_player == _player}}) then {
