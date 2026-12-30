@@ -134,6 +134,7 @@ if ([findDisplay 0] isNotEqualTo allDisplays) then {
         {
             params ["_callbackArgs", "_result"];
             _callbackArgs params ["_wrpLocation"];
+            GVAR(mapLoadResult) = _result; // for the radio report (sys_report)
 
             if (_result < 0) then {
                 if (_result == -1) then {

@@ -3,6 +3,7 @@
 - New setting "Vehicle radio and intercom bar": show it always, only while you select an intercom network, or never.
 - Mission makers: `tre_api_fnc_calculateSignal` gives the signal between two antennas at any position. It takes the same arguments as ACRE2's function.
 - Radio signals of several people talking at once are updated one after the other instead of all in the same moment, which evens out the load.
+- **Radio report:** type `#trereport` in chat, or use the new key, to see why the last transmissions were heard or not, ready to copy when you ask for help. It holds no names and only your own side. `tools/compare_reports.py` compares the reports of two players.
 
 ## Fixes
 - Spearhead 1944: tanks other than the command versions have their radios again (M10, M18, Sherman, Panzer III to VI, Nashorn, StuG III, Jagdpanther).
