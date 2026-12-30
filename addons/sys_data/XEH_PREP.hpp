@@ -3,6 +3,7 @@ PREP(getRadioState);
 PREP(getRadioPresetName);
 PREP(acreEvent);
 PREP(transEvent);
+PREP(packRadioData);
 PREP(physicalEvent);
 PREP(processSysEvent);
 PREP(processRadioEvent);
@@ -44,3 +45,4 @@ PREP(noApiSystemFunction);
 
 PREP(serialize);
 PREP(deserialize);
+PREP(unpackRadioData);
