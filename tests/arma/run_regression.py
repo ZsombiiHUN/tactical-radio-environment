@@ -5,7 +5,8 @@ mod's must come from a test build (cmake -DACRE_TEST_PIPES=ON, see extensions/te
 pipes and do not touch a real TeamSpeak. Prints every check, script errors of both logs and a summary.
 
 Usage: python run_regression.py <mod folder> <plugin DLL> <ts_host.exe> [--server <dir>] [--game <dir>]
-                                [--mods <CBA folder> <ACE folder>] [--logs <dir>]
+                                [--mods <CBA folder> <ACE folder>] [--logs <dir>] [--part all|checks|loadouts]
+--part loadouts only runs the stress test with saved loadouts, --part checks everything else.
 Exit code 0 if every check passed and TRE raised no script error.
 """
 import argparse
@@ -24,7 +25,7 @@ MISSION = "tre_regression.VR"
 PORT = 2472
 SERVER_TIMEOUT_S = 100
 CONNECT_TIMEOUT_S = 100
-CLIENT_TIMEOUT_S = 5 * 60
+CLIENT_TIMEOUT_S = 9 * 60
 
 
 def read(path):
@@ -73,6 +74,7 @@ def main():
     parser.add_argument("--game", default=os.path.join(STEAM, "Arma 3"))
     parser.add_argument("--mods", nargs="*")
     parser.add_argument("--logs")
+    parser.add_argument("--part", choices=("all", "checks", "loadouts"), default="all")
     args = parser.parse_args()
     workshop = os.path.join(args.game, "!Workshop")
     mods = args.mods or [os.path.join(workshop, "@CBA_A3"), os.path.join(workshop, "@ace")]
@@ -84,6 +86,8 @@ def main():
     shutil.copytree(os.path.join(HERE, MISSION), mission, dirs_exist_ok=True)
     with open(os.path.join(mission, "cba_settings.sqf"), "w", encoding="ascii") as file:
         file.write("\n")
+    with open(os.path.join(mission, "part.sqf"), "w", encoding="ascii") as file:
+        file.write(f'"{args.part}"\n')
     config = os.path.join(work, "server.cfg")
     with open(config, "w", encoding="ascii") as file:
         file.write('hostname="tre-regression"; persistent=1; maxPlayers=2; BattlEye=0; verifySignatures=0; loopback=1;\n'

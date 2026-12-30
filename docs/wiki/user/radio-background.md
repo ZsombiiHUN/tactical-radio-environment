@@ -39,6 +39,9 @@ Things the game plays that are not part of the battlefield are not sent. The bac
 
 and while music plays (when your music volume is above zero).
 
+Only music played as music (`playMusic`, triggers, Zeus) counts. A mission or mod that plays a song as a sound effect
+(`playSound`, `playSound3D`, `say3D`) sends it out like any other sound, as TRE cannot tell the two apart.
+
 After the map, a dialog, the inventory or the arsenal it stays paused for another 1.5 seconds. Some
 [sound mods](sound-mods.md) play the rustle of the map or backpack while it closes.
 

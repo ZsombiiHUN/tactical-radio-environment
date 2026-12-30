@@ -11,3 +11,4 @@
 - No more "No entry ... CfgModels/default.sections" messages when radios are loaded together with maps or mods that bring an incomplete model config, such as Yulakia (#166).
 - A signal result that arrives after a transmission has ended no longer ends up in the next one.
 - Calls to the extension from scheduled scripts of missions and other mods can no longer lose their answer.
+- A radio from a saved loadout no longer ends up dead, with a white screen and no push-to-talk, when the server hands out the same radio ID again.

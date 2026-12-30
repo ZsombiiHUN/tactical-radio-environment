@@ -370,6 +370,21 @@ sleep 1.2;
 ["background: still paused while the map closes", tre_sys_core_radioBackgroundState param [3, ""], "map"] call TT_check;
 ["background: on again after it", [{(tre_sys_core_radioBackgroundState param [1, false])}, 5] call TT_wait, true] call TT_check;
 
+// ---- Battlefield sound: paused while music plays, also when the mission removed all music event handlers
+removeAllMusicEventHandlers "MusicStart";
+removeAllMusicEventHandlers "MusicStop";
+private _track = configName (("getNumber (_x >> 'duration') > 60" configClasses (configFile >> "CfgMusic")) select 0);
+private _duration = getNumber (configFile >> "CfgMusic" >> _track >> "duration");
+0 fadeMusic 1;
+playMusic _track;
+["background: paused while music plays", [{(tre_sys_core_radioBackgroundState param [3, ""]) == "music"}, 3] call TT_wait, true] call TT_check;
+// Near its end only now: Arma drops a start position that late while the track is not loaded yet
+playMusic [_track, _duration - 4];
+sleep 1;
+["background: still paused near the end of the track", tre_sys_core_radioBackgroundState param [3, ""], "music"] call TT_check;
+["background: on again when the track ends", [{(tre_sys_core_radioBackgroundState param [1, false])}, 12] call TT_wait, true] call TT_check;
+playMusic "";
+
 // ---- The voice connection is lost while the radio key is held and somebody else talks
 // In TeamSpeak the player's own stop also comes back and frees the radio. The stand-in for TeamSpeak does not send it,
 // so the test frees the radio itself after a normal transmission.
@@ -401,6 +416,42 @@ sleep 2;
 ["lost connection: and it transmits again", call TT_transmits, true] call TT_check;
 [{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_run;
 ["lost connection: and stops", [{!ACRE_LOCAL_SPEAKING && {!tre_sys_core_pttKeyDown}}, 5] call TT_wait, true] call TT_check;
+[{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_run;
+call TT_dropRadios;
+
+// ---- A saved loadout with an old radio ID, applied while the server hands out that same ID
+removeBackpack player;
+player addBackpack "B_Carryall_mcamo";
+sleep 1.5;
+TT_staleId = nil;
+[[], {
+    private _index = (tre_sys_server_radioIdMap select 0) find "acre_prc152";
+    private _taken = if (_index == -1) then {[]} else {(tre_sys_server_radioIdMap select 1) select _index};
+    private _free = 1;
+    while {_free in _taken} do {_free = _free + 1};
+    TT_staleId = format ["acre_prc152_id_%1", _free];
+    publicVariable "TT_staleId";
+}] remoteExec ["call", 2];
+[{!isNil "TT_staleId"}, 5] call TT_wait;
+[{
+    tre_sys_core_arsenalOpen = true; // holds the radio monitor until the answer is here
+    tre_sys_data_radioData setVariable [TT_staleId, nil];
+    (backpackContainer player) addItemCargoGlobal [TT_staleId, 1];
+    ["acre_getRadioId", [player, "ACRE_PRC152", "tre_sys_radio_returnRadioId"]] call CBA_fnc_serverEvent;
+}] call TT_run;
+["stale ID: the server hands out the ID of the loadout", [{!isNil {tre_sys_data_radioData getVariable TT_staleId}}, 5] call TT_wait, true] call TT_check;
+tre_sys_core_arsenalOpen = false;
+sleep 4;
+private _staleRadios = ["ACRE_PRC152"] call TT_idsOf;
+["stale ID: the player has one PRC-152", count _staleRadios, 1] call TT_check;
+TT_staleRadio = _staleRadios param [0, ""];
+["stale ID: it is switched on", [{[TT_staleRadio, "getOnOffState"] call tre_sys_data_fnc_dataEvent}] call TT_run, 1] call TT_check;
+["stale ID: it can be shared", [{[TT_staleRadio] call tre_sys_external_fnc_isRadioShared}] call TT_run, false] call TT_check;
+[{[TT_staleRadio] call tre_api_fnc_setCurrentRadio}] call TT_run;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_run;
+["stale ID: it transmits", call TT_transmits, true] call TT_check;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_run;
+[{!ACRE_LOCAL_SPEAKING && {!tre_sys_core_pttKeyDown}}, 5] call TT_wait;
 [{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_run;
 call TT_dropRadios;
 
@@ -460,4 +511,3 @@ _logic setVariable ["DefaultRadio", "ACRE_PRC117F"];
 ["#137 basicMissionSetup runs with a full inventory", [{[_this, [], true] call AcreModules_fnc_basicMissionSetup}, _logic] call TT_run, true] call TT_check;
 sleep 2;
 (format ["INFO #126 hashes: %1 in use, %2 in the pool", count ACRE_FAST_HASH_CREATED_HASHES + count ACRE_FAST_HASH_CREATED_HASHES_NEW, count ACRE_FAST_HASH_POOL]) call TT_log;
-"client done" call TT_log;

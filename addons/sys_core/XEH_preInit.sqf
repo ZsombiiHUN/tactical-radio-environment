@@ -64,7 +64,7 @@ DGVAR(pendingStartCount) = 0;
 DGVAR(pttKeyDown) = false;
 
 // Radio background (fnc_radioBackgroundPFH)
-DGVAR(musicPlaying) = false;
+DGVAR(musicPlayedTime) = 0;
 DGVAR(radioBackgroundState) = [];
 DGVAR(radioBackgroundNextSend) = 0;
 DGVAR(radioBackgroundInterface) = ["", 0]; // last open interface, time its closing sound is over
