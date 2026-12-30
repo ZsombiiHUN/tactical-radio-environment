@@ -23,4 +23,10 @@ if (GVAR(initialVoiceLevelLeader) != VOICE_LEVEL_SAME && {acre_player isEqualTo 
 };
 TRACE_1("initial voice level",_level);
 
-[_level] call FUNC(setVoiceLevel)
+_level = [_level] call FUNC(setVoiceLevel);
+
+// setVoiceLevel only tells the plugin about changes. The plugin may still have its own default or the level of the last
+// mission, so it is told the starting level in any case.
+[EGVAR(api,selectableCurveScale)] call EFUNC(api,setSelectableVoiceCurve);
+
+_level
