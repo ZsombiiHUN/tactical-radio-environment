@@ -8,7 +8,7 @@
  * 1: Radio base classname <STRING>
  * 2: CBA event name that is triggered when complete <STRING>
  * 3: Replacement ID - Use this when copying data from another radio <STRING> (default: "")
- * 4: Owner ID of the client that sets up a rack or its radio, passed on to the callback <NUMBER> (default: -1)
+ * 4: Owner ID of the client that sets up the radio or rack, passed on to the callback <NUMBER> (default: the entity's)
  * 5: What that client needs for it, passed on to the callback <ARRAY> (default: [])
  *
  * Return Value:
@@ -21,6 +21,10 @@
  */
 
 params["_entity", "_class", "_callback", ["_replacementId",""], ["_requester", -1], ["_setup", []]];
+
+if (_requester == -1) then {
+    _requester = [owner _entity, clientOwner] select (local _entity);
+};
 
 // Two players who get in at the same moment both start to initialize the racks: the first one does it
 if (_setup param [1, 0] > 0 && {
@@ -39,21 +43,12 @@ if (_ret != -1) then {
 
     if !(_uniqueClass in GVAR(masterIdList)) then {
         GVAR(masterIdList) pushBack _uniqueClass;
-        if (isServer) then {
-            private _dataHash = HASH_CREATE;
-            if (_replacementId != "") then {
-                _dataHash = HASH_COPY(HASH_GET(EGVAR(sys_data,radioData),_replacementId));
-            };
-            HASH_SET(EGVAR(sys_data,radioData),_uniqueClass,_dataHash);
-        };
+        [_uniqueClass, _replacementId] call EFUNC(sys_data,createRadioData);
         TRACE_1("callback=",_callback);
         GVAR(unacknowledgedIds) pushBack _uniqueClass;
-        HASH_SET(GVAR(unacknowledgedTable),_uniqueClass,time);
         HASH_SET(GVAR(masterIdTable),_uniqueClass,[ARR_2(acre_player,acre_player)]);
-        if (_requester != -1) then {
-            // Kept until the setup is confirmed, somebody else has to do it if this client leaves (fnc_reassignSetups)
-            GVAR(pendingSetups) set [_uniqueClass, [_callback, _entity, _uniqueClass, _ret, _replacementId, _requester, _setup]];
-        };
+        // Kept until the setup is confirmed, in case this client leaves (fnc_reassignSetups)
+        GVAR(pendingSetups) set [_uniqueClass, [_callback, _entity, _uniqueClass, _ret, _replacementId, _requester, _setup]];
         [_callback, [_entity, _uniqueClass, _ret, _replacementId, _requester, _setup]] call CALLSTACK(CBA_fnc_globalEvent);
         // GVAR(waitingForIdAck) = true;
     };

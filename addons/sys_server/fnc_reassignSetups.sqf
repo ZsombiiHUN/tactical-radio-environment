@@ -2,7 +2,7 @@
 /*
  * Author: TRE contributors
  * Gives the racks and rack radios that a client had not finished setting up when it left to another player. Waits for
- * one if nobody else is connected.
+ * one if nobody else is connected. The IDs for the radios the leaving player carried are free again.
  *
  * Arguments:
  * 0: Owner ID of the client that left <NUMBER>
@@ -28,8 +28,13 @@ private _getPlayer = {
 };
 
 {
-    if ((_y select 5) != _ownerId) then { continue };
-    _y set [5, -1];
+    private _setup = GVAR(pendingSetups) get _x;
+    if ((_setup select 5) != _ownerId) then { continue };
+    if ((_setup select 0) == QEGVAR(sys_radio,returnRadioId)) then {
+        [_x] call FUNC(releaseId);
+        continue
+    };
+    _setup set [5, -1];
 
     [{
         params ["_id", "", "_getPlayer"];
@@ -38,11 +43,10 @@ private _getPlayer = {
         params ["_id", "", "_getPlayer"];
         private _setup = GVAR(pendingSetups) getOrDefault [_id, []];
         if (_setup isEqualTo []) exitWith {};
-        if (isNull (_setup select 1)) exitWith { GVAR(pendingSetups) deleteAt _id }; // The vehicle is gone
+        if (isNull (_setup select 1)) exitWith { [_id] call FUNC(releaseId) }; // The vehicle is gone
 
         _setup set [5, owner (_this call _getPlayer)];
-        HASH_SET(GVAR(unacknowledgedTable),_id,time);
         INFO_2("The player who was setting up %1 left, player %2 takes over.",_id,_setup select 5);
         [_setup select 0, _setup select [1, 6]] call CALLSTACK(CBA_fnc_globalEvent);
     }, [_x, _ownerId, _getPlayer]] call CBA_fnc_waitUntilAndExecute;
-} forEach GVAR(pendingSetups);
+} forEach (keys GVAR(pendingSetups));

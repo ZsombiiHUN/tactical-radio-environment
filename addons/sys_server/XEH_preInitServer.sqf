@@ -20,7 +20,6 @@ GVAR(waitingForIdAck) = false;
 GVAR(nextSearchTime) = diag_tickTime + 5;
 
 GVAR(unacknowledgedIds) = [];
-GVAR(unacknowledgedTable) = HASH_CREATE;
 
 GVAR(pendingSetups) = createHashMap; // Racks and their radios a client is setting up, by ID (lower case): [callback, its arguments...]
 

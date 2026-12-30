@@ -53,7 +53,7 @@ private _fnc_requestId = {
     if (diag_tickTime < (GVAR(noRadioIds) getOrDefault [toLower _radio, -RADIO_ID_RETRY]) + RADIO_ID_RETRY) exitWith {};
     GVAR(requestingNewId) = true;
     GVAR(newIdRequestTime) = diag_tickTime;
-    ["acre_getRadioId", [acre_player, _radio, QGVAR(returnRadioId)]] call CALLSTACK(CBA_fnc_serverEvent);
+    ["acre_getRadioId", [acre_player, _radio, QGVAR(returnRadioId), "", clientOwner]] call CALLSTACK(CBA_fnc_serverEvent);
     TRACE_1("Getting ID for",_radio);
 };
 

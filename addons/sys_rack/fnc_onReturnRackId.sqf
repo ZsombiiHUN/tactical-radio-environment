@@ -24,17 +24,9 @@ LOG("HIT CALLBACK");
 
 params ["_entity", "_class", "_returnIdNumber", "_replacementId", "_requester", "_setup"];
 
-private _dataHash = HASH_CREATE;
-
-// diag_log text format ["tre_sys_data_radioData: %1", tre_sys_data_radioData];
-
-HASH_SET(EGVAR(sys_data,radioData),_class,_dataHash);
+[_class, _replacementId] call EFUNC(sys_data,createRadioData);
 private _idRelation = [_entity, _entity];
 HASH_SET(EGVAR(sys_server,objectIdRelationTable),_class,_idRelation);
-if (_replacementId != "") then {
-    private _radioData = HASH_GET(EGVAR(sys_data,radioData),_replacementId);
-    HASH_SET(EGVAR(sys_data,radioData),_class,HASH_COPY(_radioData));
-};
 
 // Only the client that asked for the rack sets it up, or the one the server picked after that client left
 if (_requester != clientOwner) exitWith {};

@@ -19,6 +19,7 @@ PREP(closeGui);
 PREP(handleSetRadioState);
 PREP(handleSetRadioStateEvent);
 PREP(handleGetRadioState);
+PREP(createRadioData);
 PREP(clearRadioData);
 PREP(isRadioInitialized);
 PREP(assignRadioPreset);

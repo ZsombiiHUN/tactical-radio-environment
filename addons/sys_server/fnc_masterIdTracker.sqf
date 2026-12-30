@@ -160,33 +160,9 @@ if (GVAR(doFullSearch)) then {
 
     {
         private _key = _x;
+        // Nobody has it yet. It is confirmed or released (fnc_releaseId) by the client that sets it up, or when that one leaves.
         if (HASH_HASKEY(GVAR(masterIdTable),_key)) then {
             HASH_SET(_idTable,_key,HASH_GET(GVAR(masterIdTable),_key));
-        } else {
-            private _time = HASH_GET(GVAR(unacknowledgedTable),_key);
-
-            if (time > _time + 10) then { // Allow 10 seconds before indiciating it is unacknowledged.
-                #ifdef DEBUG_MODE_FULL
-                    acre_player sideChat format["%1 TRE WARNING: Unacknowledged key not found in masterIdTable (%2)", diag_tickTime, _key];
-                #endif
-                WARNING_1("Unacknowledged key not found in masterIdTable (%1)",_key);
-                if (time > _time + 60) then { // Free up the ID after if it remains unclaimed after 60 seconds.
-                    // Cleanup unacknowledge ID.
-                    WARNING_1("Releasing unacknowledged key (%1)",_key);
-                    GVAR(unacknowledgedIds) deleteAt (GVAR(unacknowledgedIds) find _key);
-                    GVAR(masterIdList) deleteAt (GVAR(masterIdList) find _key);
-                    HASH_REM(GVAR(unacknowledgedTable),_key);
-
-                    private _baseRadio = [_key] call EFUNC(sys_radio,getRadioBaseClassname);
-                    private _idNumber = getNumber (configFile >> "CfgWeapons" >> _key >> "acre_uniqueId");
-                    private _keyIndex = (GVAR(radioIdMap) select 0) find (toLower _baseRadio);
-                    if (_keyIndex != -1) then {
-                        private _newIds = (GVAR(radioIdMap) select 1) select _keyIndex;
-                        _newIds deleteAt (_newIds find _idNumber);
-                        (GVAR(radioIdMap) select 1) set [_keyIndex, _newIds];
-                    };
-                };
-            };
         };
     } forEach GVAR(unacknowledgedIds);
 

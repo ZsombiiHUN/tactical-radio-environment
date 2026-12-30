@@ -1,4 +1,4 @@
-// @check SETUP-01 Another player finishes the racks when the one who started leaves the server
+// @check SETUP-01 When a player leaves during the setup, another one finishes the racks and the IDs of the own radios are free again
 // @setups mp
 // @tags racks
 // @timeout 200
@@ -8,12 +8,13 @@ private _vehicle = ["B_MRAP_01_F", AGLToASL [4030, 4080, 0], 0] call skd_fnc_cre
 ["p2", { !isNull (_this select 0) }, "the vehicle exists", 10, [_vehicle]] call skd_fnc_waitUntil;
 private _known = +tre_sys_server_masterIdList;
 
-// p2 asks for the racks and hangs in the next frame, so that the answer finds nobody
+// p2 asks for the racks and a radio, and hangs in the next frame, so that the answer finds nobody
 ["p2", {
     _this spawn {
         sleep 0.5;
         isNil {
             _this call tre_sys_rack_fnc_initVehicle;
+            ["acre_getRadioId", [player, "ACRE_PRC77", "tre_sys_radio_returnRadioId", "", clientOwner]] call CBA_fnc_serverEvent;
             [{
                 private _end = diag_tickTime + 8;
                 for "_i" from 0 to 1 step 0 do { if (diag_tickTime > _end) exitWith {} };
@@ -37,4 +38,6 @@ private _radios = count (configProperties [configOf _vehicle >> "AcreRacks", "is
         "_id_" in toLower _radio && {[_radio] call tre_sys_data_fnc_isRadioInitialized}
     } count ([_this select 0] call tre_api_fnc_getVehicleRacks)
 }, "==", _radios, "working radios in the racks", 10, [_vehicle]] call skd_fnc_expectEach;
+["server", { (tre_sys_server_masterIdList - (_this select 0)) findIf {"acre_prc77" in _x} }, "==", -1, "the ID of p2's own radio is free again", 5, [_known]] call skd_fnc_expectOn;
+["server", { count tre_sys_server_unacknowledgedIds }, "==", 0, "IDs nobody confirmed", 5] call skd_fnc_expectOn;
 ["p2"] call skd_fnc_join;
