@@ -10,6 +10,7 @@ PREP_RECOMPILE_END;
 GVAR(entries) = [];
 GVAR(active) = createHashMap;
 GVAR(queue) = [];
+GVAR(lastKey) = 0;
 GVAR(handle) = -1; // only runs while someone transmits
 GVAR(receivers) = [];
 GVAR(receiversTime) = -RECEIVERS_MAX_AGE;

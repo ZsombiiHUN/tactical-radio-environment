@@ -17,7 +17,7 @@
 
 params ["_unit"];
 
-private _key = netId _unit + str _unit;
+private _key = _unit getVariable [QGVAR(key), -1];
 private _found = GVAR(active) get _key;
 if (isNil "_found") exitWith {};
 

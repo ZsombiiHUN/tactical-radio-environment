@@ -30,7 +30,10 @@ if (!(_radioId isEqualType "") || {count _radioId > 64} || {!(_radioId regexMatc
 };
 
 private _clock = systemTimeUTC select [3, 3] apply {[_x, 2] call CBA_fnc_formatNumber};
-private _key = netId _unit + str _unit;
+// Kept on the unit: its name in text changes with its group or when it dies, and the stop has to find this again
+GVAR(lastKey) = GVAR(lastKey) + 1;
+private _key = GVAR(lastKey);
+_unit setVariable [QGVAR(key), _key];
 GVAR(active) set [_key, [_unit, [
     ["FROM", "SENT"] select (_unit == acre_player),
     [time, serverTime] select isMultiplayer,
