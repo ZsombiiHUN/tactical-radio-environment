@@ -30,6 +30,8 @@ All settings are in **Options → Addon Options → TRE**.
 | Headset radio ignores earplugs | On | Each player | ACE hearing protection leaves raised headsets clear. Injury and unconsciousness still apply. |
 | Remember radio volume and ear | Off | Each player | Reuse your choices by model on newly issued radios, separately for M1 and M2. |
 | Remember radio channels and push-to-talk order | Off | Each player | Newly issued radios start on your last channel, separately for the first and second radio of a model. PRC-77 and SEM 70 keep the dialled frequency. Channels set by the mission go first and are not saved. Edited presets and frequencies are not saved. |
+| Starting voice level | Normal | Each player | How loud you speak at the start of a mission. Group leaders can have their own level under Starting voice level (group leader); by default it is the same. |
+| Vehicle radio and intercom bar | Always | Each player | When to show the bar with the vehicle's radios and intercoms: always, only while you select an intercom network, or never. |
 | Radio reminders | On | Each player | Blocked transmission reasons, a one-time PRC-163 tip and a reminder on first reception after lowering your headset. |
 | Radio receive sound | Tones | Each player | Sound when a transmission starts. Tones: key-up tones per radio family. Static: short static bursts and clicks per radio family, a hiss and beep on encrypted channels. Classic click: the ACRE2 click. |
 | Enhanced Audio | On | Each player | Realistic radio voice, muffling walls, distance and facing. Off gives the ACRE2 sound. |

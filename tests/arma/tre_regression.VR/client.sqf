@@ -23,6 +23,19 @@ waitUntil { sleep 0.5; !isNull player && {missionNamespace getVariable ["ACRE_DA
 private _ready = [{missionNamespace getVariable ["ACRE_CORE_INIT", false]}, 120] call TT_wait;
 ["client starts with TeamSpeak connected", _ready, true] call TT_check;
 
+// ---- Model config: radios show errors when CfgModels/Default is incomplete in the game's merged config
+private _default = configFile >> "CfgModels" >> "Default";
+["#166 the default model config is complete", [isArray (_default >> "sections"), isText (_default >> "sectionsInherit"), isText (_default >> "skeletonName")], [true, true, true]] call TT_check;
+
+// ---- Starting voice level: the plugin is told even if the game already has that level, as at the start of a mission
+TT_levelMessages = [{
+    [] call tre_sys_gui_fnc_setInitialVoiceLevel; // from here on the game has the starting level
+    private _before = count tre_sys_io_outbox;
+    [] call tre_sys_gui_fnc_setInitialVoiceLevel;
+    (tre_sys_io_outbox select [_before, count tre_sys_io_outbox]) select {(_x find "setSelectableVoiceCurve:") == 0}
+}] call TT_run;
+["#168 the plugin is told the starting voice level", TT_levelMessages, [format ["setSelectableVoiceCurve:%1,", tre_api_selectableCurveScale]]] call TT_check;
+
 // ---- Extension calls
 TT_antennas = nil;
 [{["antenna_status", [], true, {TT_antennas = _this}, "argument"] call tre_sys_core_fnc_callExt}] call TT_run;
@@ -97,6 +110,27 @@ TT_link = [_c, _b];
 }, 5] call TT_wait, true] call TT_check;
 ["#149 antennas have an upright axis", count ((([{[TT_link select 0] call tre_sys_components_fnc_findAntenna}] call TT_run) select 0) param [4, []]), 3] call TT_check;
 ["#132 current channel of the PRC-152", (([{[TT_link select 1, "getCurrentChannelData"] call tre_sys_data_fnc_dataEvent}] call TT_run) getVariable ["mode", ""]), "singleChannel"] call TT_check;
+
+// A result that comes after the end of its transmission goes nowhere
+[{
+    [50, 5000, TT_link select 0, TT_link select 1] call tre_sys_signal_fnc_getSignalCore;
+    [TT_link select 0, "handleEndTransmission", [TT_link select 1]] call tre_sys_signal_fnc_handleEndTransmission;
+}] call TT_run;
+sleep 1;
+TT_cached = 0;
+{ TT_cached = TT_cached + count _y } forEach tre_sys_signal_signalCache;
+["late signal result leaves nothing behind", TT_cached, 0] call TT_check;
+// Straight from this scheduled script, not through TT_run
+TT_answers = 0;
+for "_i" from 1 to 500 do { ["antenna_status", [], true, {TT_answers = TT_answers + 1}] call tre_sys_core_fnc_callExt };
+["threaded calls of a scheduled script are all answered", [{TT_answers == 500}, 10] call TT_wait, true] call TT_check;
+["and forgotten", call TT_pendingCalls, 0] call TT_check;
+TT_signal = nil;
+private _antenna = ["ACRE_123CM_VHF_TNC", eyePos player, [0, 1, 0]];
+["calculateSignal starts", [60, 5000, _antenna, ["acre_123cm_vhf_tnc", (eyePos player) vectorAdd [0, 500, 0], [0, 1, 0]], {TT_signal = _this}, "mine"] call tre_api_fnc_calculateSignal, true] call TT_check;
+["calculateSignal answers", [{!isNil "TT_signal"}, 5] call TT_wait, true] call TT_check;
+["calculateSignal gives a signal and the argument", (TT_signal select 0) > -120 && {(TT_signal select 1) isEqualTo "mine"}, true] call TT_check;
+["calculateSignal refuses an unknown antenna", [60, 5000, _antenna, ["no_antenna", [0, 0, 5], [0, 1, 0]], {}] call tre_api_fnc_calculateSignal, false] call TT_check;
 
 // ---- Radio menu
 ["#140 radio menu opens", [{[_this] call tre_sys_radio_fnc_openRadio}, _b] call TT_run, true] call TT_check;
@@ -207,6 +241,29 @@ TT_hear = {
 ["#78 PRC-343 under -105 dBm: nothing", [{_this call TT_hear}, [_prr, -108]] call TT_run, 0] call TT_check;
 ["#78 PRC-343 at -103 dBm: opens", [{_this call TT_hear}, [_prr, -103]] call TT_run, 1] call TT_check;
 [{[_this] call tre_sys_radio_fnc_resetReception}, _prr] call TT_run;
+
+// ---- Radio report: a transmission is recorded, also when the talker's name in text changes while they talk
+private _talkerGroup = createGroup [side group player, true];
+TT_talker = _talkerGroup createUnit ["C_man_1", player getPos [5, 0], [], 0, "NONE"];
+[TT_talker] joinSilent _talkerGroup; // on the player's side, other sides are not recorded
+TT_talker disableAI "ALL";
+TT_report = {
+    params ["_change"];
+    private _count = count tre_sys_report_entries;
+    private _name = str TT_talker;
+    [{["acre_remoteStartedSpeaking", [TT_talker, 1, "ACRE_PRC152_ID_998"]] call CBA_fnc_localEvent; true}] call TT_run;
+    private _open = count tre_sys_report_active;
+    sleep 0.7;
+    call _change;
+    sleep 0.7;
+    private _renamed = str TT_talker != _name;
+    [{["acre_remoteStoppedSpeaking", [TT_talker]] call CBA_fnc_localEvent; true}] call TT_run;
+    [_renamed, _open, (count tre_sys_report_entries) - _count, count tre_sys_report_active, count tre_sys_report_queue]
+};
+// Name changed, open while talking, recorded, still open, still in the queue
+["#174 radio report: a transmission is recorded", [{}] call TT_report, [false, 1, 1, 0, 0]] call TT_check;
+["#174 radio report: also when the talker changes group", [{[TT_talker] joinSilent createGroup [side group player, true]}] call TT_report, [true, 1, 1, 0, 0]] call TT_check;
+deleteVehicle TT_talker;
 
 // ---- Remember radio channels and push-to-talk order
 TT_models = ["ACRE_PRC152", "ACRE_PRC152", "ACRE_PRC148", "ACRE_PRC343", "ACRE_PRC117F", "ACRE_BF888S", "ACRE_SEM52SL", "ACRE_PRC77", "ACRE_PRC163"];
@@ -345,7 +402,7 @@ openMap true;
 ["background: paused with the map open", [{(tre_sys_core_radioBackgroundState param [3, ""]) == "map"}, 5] call TT_wait, true] call TT_check;
 openMap false;
 waitUntil {!visibleMap};
-sleep 1.2;
+sleep 1; // the pause may end from about 1.25 s on
 ["background: still paused while the map closes", tre_sys_core_radioBackgroundState param [3, ""], "map"] call TT_check;
 ["background: on again after it", [{(tre_sys_core_radioBackgroundState param [1, false])}, 5] call TT_wait, true] call TT_check;
 
@@ -465,10 +522,14 @@ sleep 4;
 ["respawned on foot", player != _oldUnit && {isNull objectParent player}, true] call TT_check;
 ["#145 no rack radio after respawning on foot", ACRE_ACCESSIBLE_RACK_RADIOS + ACRE_HEARABLE_RACK_RADIOS, []] call TT_check;
 ["#145 the rack monitor has stopped", tre_sys_rack_rackPFH, -1] call TT_check;
+// Out of the seat first: when a body is deleted in it, Arma sometimes keeps the seat taken and moveInDriver does nothing
+moveOut _oldUnit;
+sleep 1;
 deleteVehicle _oldUnit;
 sleep 1;
 player moveInDriver TT_vehicle;
 sleep 3;
+["back in the vehicle", vehicle player == TT_vehicle, true] call TT_check;
 [{[TT_vehicle, player, TT_rackRadio] call tre_sys_rack_fnc_startUsingMountedRadio}] call TT_run;
 sleep 2.5;
 ["#145 rack radio works again in the vehicle", TT_rackRadio in ACRE_ACCESSIBLE_RACK_RADIOS, true] call TT_check;
