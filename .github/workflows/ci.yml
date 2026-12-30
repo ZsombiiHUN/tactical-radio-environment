@@ -124,8 +124,8 @@ jobs:
       uses: arma-actions/hemtt@a0570ddd80d2b7be9c0f052494c0f700b42668dd # v1
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    - name: HEMTT release (signed)
-      run: hemtt release --no-archive
+    - name: Sign release with prebuilt models and verify packaged ODOLs
+      run: python3 tools/check_models.py --cached-release
     - name: Check signatures
       run: |
         ls .hemttout/release/keys/*.bikey
