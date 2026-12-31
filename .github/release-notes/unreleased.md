@@ -1,4 +1,5 @@
 ## Changes
+- All TRE keys can now also be bound in the normal Arma 3 controls, under the TRE entries at the bottom of the list. Joystick and HOTAS buttons work directly, without custom user actions. They are unbound by default and the keys under Configure Addons stay as they are.
 - Servers with many AI, vehicles and crates stutter less: looking after the radios takes much less time, most of all while somebody is in the arsenal (#124).
 - Joining a running mission is quicker: the radio data arrives in a fraction of a second instead of several, and the server stutters much less when somebody joins.
 - New setting "Starting voice level": how loud you speak at the start of a mission, with an own level for group leaders if you want one.

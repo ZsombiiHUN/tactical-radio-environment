@@ -62,6 +62,7 @@ DGVAR(surroundingsNextUpdate) = 0;
 DGVAR(pendingStartCount) = 0;
 
 DGVAR(pttKeyDown) = false;
+DGVAR(heldUserActions) = createHashMap; // native actions held down and their release code (fnc_handleUserAction)
 
 // Radio background (fnc_radioBackgroundPFH)
 DGVAR(musicPlayedTime) = 0;
