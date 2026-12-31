@@ -1,10 +1,12 @@
 ## Changes
+- Servers with many AI, vehicles and crates stutter less: looking after the radios takes much less time, most of all while somebody is in the arsenal (#124).
 - New setting "Starting voice level": how loud you speak at the start of a mission, with an own level for group leaders if you want one.
 - New setting "Vehicle radio and intercom bar": show it always, only while you select an intercom network, or never.
 - Mission makers: `tre_api_fnc_calculateSignal` gives the signal between two antennas at any position. It takes the same arguments as ACRE2's function.
 - Radio signals of several people talking at once are updated one after the other instead of all in the same moment, which evens out the load.
 
 ## Fixes
+- A player's radio gets its own ID when a crate or vehicle has a radio with the same one. Before, the two kept sharing their channel and settings.
 - Spearhead 1944: tanks other than the command versions have their radios again (M10, M18, Sherman, Panzer III to VI, Nashorn, StuG III, Jagdpanther).
 - Mission music stays off the radio when the mission has removed all music event handlers, or when the track started before TRE did (#171).
 - Ground spike antennas and the antenna mast: the cable is removed for the player who connected it, also when the radio is in a vehicle rack or was lost. The host of a game no longer loses their own cable or infantry phone wire when another player's antenna disconnects (#170).

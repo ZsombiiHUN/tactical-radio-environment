@@ -17,6 +17,7 @@ DVAR(ACRE_SPECTATORS_A3_CLIENT_ID_LIST) = []; // clientOwner IDs of players spec
 GVAR(masterIdTable) = HASH_CREATE;
 GVAR(doFullSearch) = false;
 GVAR(waitingForIdAck) = false;
+GVAR(suspectedDuplicates) = createHashMap; // Radio IDs found more than once in the last search, and when that was first seen
 GVAR(nextSearchTime) = diag_tickTime + 5;
 
 GVAR(unacknowledgedIds) = [];

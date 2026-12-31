@@ -40,31 +40,49 @@ if (!GVAR(doFullSearch)) then {
         (_idsOfObject select _index) pushBack _x;
     } forEach _shortSearchList;
 
+    private _missing = [];
     {
-        if (GVAR(doFullSearch)) exitWith {};
+        private _object = _x;
+        private _ids = _idsOfObject select _forEachIndex;
 
-        private _found = [];
-        {
-            private _object = _x;
-            if (_object isKindOf "Man") then {
-                _found append ([_object] call EFUNC(sys_core,getGear));
-            } else {
-                _found append (((getItemCargo _object) select 0) select {(_x select [0, 4]) == "ACRE"});
-                {
-                    _found pushBack _x; // Add rack unique ID
-                    private _mountedRadio = [_x] call EFUNC(sys_rack,getMountedRadio);
-                    if (_mountedRadio != "") then {
-                        _found pushBack _mountedRadio; // Add mounted radio unique ID
-                    };
-                } forEach (_object getVariable [QEGVAR(sys_rack,vehicleRacks), []]);
-            };
-        } forEach ([_x] call FUNC(getSearchObjects));
-
-        _found = _found apply {toLower _x};
-        if (((_idsOfObject select _forEachIndex) findIf {!((toLower _x) in _found)}) != -1) then {
-            GVAR(doFullSearch) = true;
+        // Most radios are where they were. Only look into the bags and vests in there if one is not. The list is searched
+        // as text, with the quotes around each name, as that is much quicker than going through the items.
+        private _items = [];
+        if (_object isKindOf "Man") then {
+            _items = assignedItems _object;
+            {
+                _items append (getItemCargo _x select 0);
+            } forEach ([uniformContainer _object, vestContainer _object, backpackContainer _object] select {!isNull _x});
+        } else {
+            if (!isNull _object) then { _items = getItemCargo _object select 0 };
         };
+        _items = toLower str _items;
+        _ids = _ids select {!((str toLower _x) in _items)};
+        if (_ids isEqualTo []) then { continue };
+
+        private _found = ([_object] call FUNC(getCarriedRadios)) apply {_x select 0};
+        {
+            _found pushBack toLower _x; // Rack unique ID
+            private _mountedRadio = [_x] call EFUNC(sys_rack,getMountedRadio);
+            if (_mountedRadio != "") then {
+                _found pushBack toLower _mountedRadio; // Mounted radio unique ID
+            };
+        } forEach (_object getVariable [QEGVAR(sys_rack,vehicleRacks), []]);
+
+        _missing append (_ids select {!((toLower _x) in _found)});
     } forEach _mainObjects;
+
+    // Look for a missing radio right away. One that stays missing is looked for less often until it is collected after
+    // 20 seconds or found again, instead of searching everything every second.
+    if (!GVAR(doFullSearch) && {_missing isNotEqualTo []}) then {
+        private _searchedRecently = diag_tickTime < GVAR(nextSearchTime) - 5;
+        GVAR(doFullSearch) = !_searchedRecently || {
+            (_missing findIf {
+                private _mark = HASH_GET(GVAR(markedForGC),_x);
+                isNil "_mark" || {time < (_mark select 1) + 3}
+            }) != -1
+        };
+    };
 };
 
 TRACE_2("Enter masterIdTracker",GVAR(doFullSearch),GVAR(nextSearchTime));
@@ -88,19 +106,9 @@ if (GVAR(doFullSearch)) then {
     private _cfgWeapons = configFile >> "CfgWeapons";
     {
         private _mainObject = _x;
-        private _objects = [_mainObject] call FUNC(getSearchObjects);
-
         {
-            private _object = _x;
-            private _items = [];
-            if (_object isKindOf "Man") then {
-                _items = [_object] call EFUNC(sys_core,getGear);
-            } else {
-                _items = ((getItemCargo _object) select 0) select {(_x select [0, 4]) == "ACRE"}; /* || _x == "ItemRadio" || _x == "ItemRadioAcreFlagged" // Only interested in unique IDs*/
-            };
-
-            {
-                private _item = _x;
+            _x params ["_item", "_object"];
+            if (_item call EFUNC(sys_radio,isUniqueRadio)) then {
                 if (_idList pushBackUnique _item != -1) then { // Add to ID list and this condition returns true if it was not present in the _idList.
                     HASH_SET(_idTable,_item,[ARR_2(_mainObject,_object)]);
                 } else { // Already present in _idList
@@ -112,14 +120,14 @@ if (GVAR(doFullSearch)) then {
                     };
                     _duplicateIdList pushBack [_mainObject, _object];
                 };
-            } forEach (_items select {_x call EFUNC(sys_radio,isUniqueRadio)});
-        } forEach _objects;
+            };
+        } forEach ([_mainObject] call FUNC(getCarriedRadios));
     } forEach _searchObjects;
     // VEHICLE RACKS
     {
 
         if (getNumber (configOf _x >> "acre_isUnique") == 1) then {
-            private _rackId = typeOf _x;
+            private _rackId = toLower typeOf _x;
             private _vehicle = _x getVariable [QEGVAR(sys_rack,rackVehicle), objNull];
             private _mainObject = _x;
             if (isNull _vehicle || {!alive _vehicle}) then {
@@ -138,7 +146,7 @@ if (GVAR(doFullSearch)) then {
                     _duplicateIdList pushBack [_mainObject, _x];
                 };
                //Mounted Radio
-                private _mountedRadio = [_rackId] call EFUNC(sys_rack,getMountedRadio);
+                private _mountedRadio = toLower ([_rackId] call EFUNC(sys_rack,getMountedRadio));
                 if (_mountedRadio != "") then { // Radio is mounted.
                     if (getNumber (_cfgWeapons >> _mountedRadio >> "acre_isUnique") == 1) then {
                         if (_idList pushBackUnique _mountedRadio != -1) then { // Add to ID list and this condition returns true if it was not present in the _idList.
@@ -190,6 +198,10 @@ if (GVAR(doFullSearch)) then {
         };
     } forEach GVAR(unacknowledgedIds);
 
+    // A radio that is just being moved can be in two places for a moment, and replacing it would change its ID. So only
+    // duplicates that are still there after 2 seconds are replaced.
+    private _suspects = GVAR(suspectedDuplicates);
+    GVAR(suspectedDuplicates) = createHashMap;
     {
         private _key = _x;
         private _duplicates = HASH_GET(_duplicateIdTable,_key);
@@ -198,6 +210,12 @@ if (GVAR(doFullSearch)) then {
         private _players = allPlayers;
         // firstFound is always a player if a player has the item.
         if ((_firstFound select 0) in _players) then {
+            private _firstSeen = _suspects getOrDefault [_key, diag_tickTime];
+            if (diag_tickTime < _firstSeen + 2) then {
+                GVAR(suspectedDuplicates) set [_key, _firstSeen];
+                continue;
+            };
+
             private _baseRadio = [_key] call EFUNC(sys_radio,getRadioBaseClassname);
             //Only collect firstFound if there are non-player objects with IDs as well.
             if ({!((_x select 0) in _players)} count _duplicates > 0) then {
@@ -283,7 +301,7 @@ if (GVAR(doFullSearch)) then {
         ["acre_updateIdObjects", _toUpdate] call CALLSTACK(CBA_fnc_globalEvent);
     };
     GVAR(masterIdTable) = _idTable;
-    GVAR(nextSearchTime) = diag_tickTime + 10;
+    GVAR(nextSearchTime) = diag_tickTime + ([10, 2.5] select (count GVAR(suspectedDuplicates) > 0));
 
     TRACE_1("COMPLETE crate search",GVAR(nextSearchTime));
 
