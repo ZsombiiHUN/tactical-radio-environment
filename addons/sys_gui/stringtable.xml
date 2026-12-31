@@ -44,6 +44,76 @@
             <Chinesesimp>绿，橘，红</Chinesesimp>
             <Turkish>Yeşil, Turuncu, Kırmızı</Turkish>
         </Key>
+        <Key ID="STR_TRE_sys_gui_InitialVoiceLevelLeader_Description">
+            <English>Starting voice level when you lead your group.</English>
+            <Czech>Počáteční úroveň hlasu, když velíte své skupině.</Czech>
+            <French>Niveau de voix initial quand vous dirigez votre groupe.</French>
+            <Spanish>Nivel de voz inicial cuando lideras tu grupo.</Spanish>
+            <Italian>Livello voce iniziale quando guidi il tuo gruppo.</Italian>
+            <Polish>Początkowy poziom głosu, gdy dowodzisz swoją grupą.</Polish>
+            <Portuguese>Nível de voz inicial quando você lidera o seu grupo.</Portuguese>
+            <Russian>Начальная громкость голоса, когда вы командуете группой.</Russian>
+            <German>Anfängliche Stimmlautstärke, wenn du deine Gruppe führst.</German>
+            <Japanese>自分がグループを率いているときの、開始時の声の大きさです。</Japanese>
+            <Chinese>你帶領小隊時的初始音量等級。</Chinese>
+            <Chinesesimp>你带领小队时的初始音量等级。</Chinesesimp>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_InitialVoiceLevelLeader_DisplayName">
+            <English>Starting voice level (group leader)</English>
+            <Czech>Počáteční úroveň hlasu (velitel skupiny)</Czech>
+            <French>Niveau de voix initial (chef de groupe)</French>
+            <Spanish>Nivel de voz inicial (líder de grupo)</Spanish>
+            <Italian>Livello voce iniziale (capogruppo)</Italian>
+            <Polish>Początkowy poziom głosu (dowódca grupy)</Polish>
+            <Portuguese>Nível de voz inicial (líder do grupo)</Portuguese>
+            <Russian>Начальная громкость голоса (командир группы)</Russian>
+            <German>Anfängliche Stimmlautstärke (Gruppenführer)</German>
+            <Japanese>開始時の声の大きさ (グループリーダー)</Japanese>
+            <Chinese>初始音量等級(小隊長)</Chinese>
+            <Chinesesimp>初始音量等级(小队长)</Chinesesimp>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_InitialVoiceLevelLeader_Same">
+            <English>Same as everyone</English>
+            <Czech>Stejná jako u ostatních</Czech>
+            <French>Comme tout le monde</French>
+            <Spanish>Igual que los demás</Spanish>
+            <Italian>Come tutti gli altri</Italian>
+            <Polish>Tak jak pozostali</Polish>
+            <Portuguese>Igual a todos</Portuguese>
+            <Russian>Как у всех</Russian>
+            <German>Wie alle anderen</German>
+            <Japanese>全員と同じ</Japanese>
+            <Chinese>與其他人相同</Chinese>
+            <Chinesesimp>与其他人相同</Chinesesimp>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_InitialVoiceLevel_Description">
+            <English>How loud you speak at the start of a mission. You can change it at any time in the game.</English>
+            <Czech>Jak hlasitě mluvíte na začátku mise. Ve hře to můžete kdykoli změnit.</Czech>
+            <French>Volume de votre voix au début d'une mission. Vous pouvez le changer à tout moment en jeu.</French>
+            <Spanish>Volumen de tu voz al empezar una misión. Puedes cambiarlo en cualquier momento durante la partida.</Spanish>
+            <Italian>Quanto forte parli all'inizio di una missione. Puoi cambiarlo in qualsiasi momento durante il gioco.</Italian>
+            <Polish>Jak głośno mówisz na początku misji. Możesz to zmienić w każdej chwili w grze.</Polish>
+            <Portuguese>O volume da sua voz no início de uma missão. Você pode mudá-lo a qualquer momento no jogo.</Portuguese>
+            <Russian>Насколько громко вы говорите в начале миссии. Это можно изменить в любой момент игры.</Russian>
+            <German>Wie laut du zu Beginn einer Mission sprichst. Du kannst es im Spiel jederzeit ändern.</German>
+            <Japanese>ミッション開始時の声の大きさです。ゲーム中いつでも変更できます。</Japanese>
+            <Chinese>任務開始時你說話的音量。遊戲中可隨時更改。</Chinese>
+            <Chinesesimp>任务开始时你说话的音量。游戏中可随时更改。</Chinesesimp>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_InitialVoiceLevel_DisplayName">
+            <English>Starting voice level</English>
+            <Czech>Počáteční úroveň hlasu</Czech>
+            <French>Niveau de voix initial</French>
+            <Spanish>Nivel de voz inicial</Spanish>
+            <Italian>Livello voce iniziale</Italian>
+            <Polish>Początkowy poziom głosu</Polish>
+            <Portuguese>Nível de voz inicial</Portuguese>
+            <Russian>Начальная громкость голоса</Russian>
+            <German>Anfängliche Stimmlautstärke</German>
+            <Japanese>開始時の声の大きさ</Japanese>
+            <Chinese>初始音量等級</Chinese>
+            <Chinesesimp>初始音量等级</Chinesesimp>
+        </Key>
         <Key ID="STR_TRE_sys_gui_Open">
             <English>Open</English>
             <Czech>Otevřít</Czech>
@@ -89,6 +159,76 @@
             <Chinese>TRE - 載具資訊</Chinese>
             <Chinesesimp>TRE - 载具资讯</Chinesesimp>
             <Turkish>TRE - Araç Bilgisi</Turkish>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_VehicleInfoMode_Always">
+            <English>Always</English>
+            <Czech>Vždy</Czech>
+            <French>Toujours</French>
+            <Spanish>Siempre</Spanish>
+            <Italian>Sempre</Italian>
+            <Polish>Zawsze</Polish>
+            <Portuguese>Sempre</Portuguese>
+            <Russian>Всегда</Russian>
+            <German>Immer</German>
+            <Japanese>常に表示</Japanese>
+            <Chinese>總是</Chinese>
+            <Chinesesimp>总是</Chinesesimp>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_VehicleInfoMode_Description">
+            <English>When to show the bar with the vehicle's radios and intercom networks. Radios and intercoms work the same without it.</English>
+            <Czech>Kdy zobrazovat lištu s vysílačkami a sítěmi interkomu vozidla. Vysílačky a interkom fungují i bez ní stejně.</Czech>
+            <French>Quand afficher la barre des radios et réseaux d'intercom du véhicule. Les radios et l'intercom fonctionnent de la même façon sans elle.</French>
+            <Spanish>Cuándo mostrar la barra con las radios y redes de intercomunicación del vehículo. Funcionan igual sin ella.</Spanish>
+            <Italian>Quando mostrare la barra con le radio e le reti interfono del veicolo. Radio e interfono funzionano allo stesso modo anche senza.</Italian>
+            <Polish>Kiedy pokazywać pasek z radiami i sieciami interkomu pojazdu. Radia i interkom działają bez niego tak samo.</Polish>
+            <Portuguese>Quando mostrar a barra com os rádios e redes de intercomunicação do veículo. Eles funcionam da mesma forma sem ela.</Portuguese>
+            <Russian>Когда показывать панель с рациями и сетями интеркома техники. Без неё рации и интерком работают так же.</Russian>
+            <German>Wann die Leiste mit den Funkgeräten und Sprechanlagen des Fahrzeugs angezeigt wird. Beides funktioniert auch ohne sie.</German>
+            <Japanese>車両の無線機とインターコムのネットワークを示すバーを表示するタイミングです。非表示でも機能は変わりません。</Japanese>
+            <Chinese>何時顯示載具無線電與對講機網路的資訊列。隱藏時功能不受影響。</Chinese>
+            <Chinesesimp>何时显示载具无线电与对讲机网络的信息栏。隐藏时功能不受影响。</Chinesesimp>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_VehicleInfoMode_DisplayName">
+            <English>Vehicle radio and intercom bar</English>
+            <Czech>Lišta vysílaček a interkomu vozidla</Czech>
+            <French>Barre radio et intercom du véhicule</French>
+            <Spanish>Barra de radio e intercomunicador del vehículo</Spanish>
+            <Italian>Barra radio e interfono del veicolo</Italian>
+            <Polish>Pasek radia i interkomu pojazdu</Polish>
+            <Portuguese>Barra de rádio e intercomunicador do veículo</Portuguese>
+            <Russian>Панель раций и интеркома техники</Russian>
+            <German>Funk- und Sprechanlagenleiste im Fahrzeug</German>
+            <Japanese>車両の無線・インターコム表示</Japanese>
+            <Chinese>載具無線電與對講機資訊列</Chinese>
+            <Chinesesimp>载具无线电与对讲机信息栏</Chinesesimp>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_VehicleInfoMode_Never">
+            <English>Never</English>
+            <Czech>Nikdy</Czech>
+            <French>Jamais</French>
+            <Spanish>Nunca</Spanish>
+            <Italian>Mai</Italian>
+            <Polish>Nigdy</Polish>
+            <Portuguese>Nunca</Portuguese>
+            <Russian>Никогда</Russian>
+            <German>Nie</German>
+            <Japanese>表示しない</Japanese>
+            <Chinese>從不</Chinese>
+            <Chinesesimp>从不</Chinesesimp>
+        </Key>
+        <Key ID="STR_TRE_sys_gui_VehicleInfoMode_Selecting">
+            <English>While selecting an intercom network</English>
+            <Czech>Při výběru sítě interkomu</Czech>
+            <French>Pendant la sélection d'un réseau d'intercom</French>
+            <Spanish>Al seleccionar una red de intercomunicación</Spanish>
+            <Italian>Durante la selezione di una rete interfono</Italian>
+            <Polish>Podczas wybierania sieci interkomu</Polish>
+            <Portuguese>Ao selecionar uma rede de intercomunicação</Portuguese>
+            <Russian>При выборе сети интеркома</Russian>
+            <German>Beim Auswählen einer Sprechanlage</German>
+            <Japanese>インターコム選択中のみ</Japanese>
+            <Chinese>選擇對講機網路時</Chinese>
+            <Chinesesimp>选择对讲机网络时</Chinesesimp>
         </Key>
         <Key ID="STR_TRE_sys_gui_VoiceLevelLoud">
             <English>Loud</English>

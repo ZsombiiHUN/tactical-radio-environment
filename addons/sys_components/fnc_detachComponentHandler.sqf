@@ -24,9 +24,10 @@ TRACE_3("detachComponentHandler",_radioID,_data,_radioData);
 
 // clear out their signal caches from sys_signal call backs.
 // The radio's antennas changed, so drop every cached signal it is part of (as transmitter or receiver)
-EGVAR(sys_signal,signalCache) deleteAt _radioId;
+private _signalKey = toLowerANSI _radioID;
+EGVAR(sys_signal,signalCache) deleteAt _signalKey;
 {
-    _y deleteAt _radioId;
+    _y deleteAt _signalKey;
 } forEach EGVAR(sys_signal,signalCache);
 
 private _childConnector = _data select 0; // this is the connector on this event's device

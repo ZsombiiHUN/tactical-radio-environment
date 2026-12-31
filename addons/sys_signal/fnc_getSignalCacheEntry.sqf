@@ -2,7 +2,7 @@
 /*
  * Author: ACRE2Team
  * Returns the signal cache entry of a transmitter/receiver radio pair, creating it if needed.
- * The entry is returned by reference, changes to it are kept.
+ * The entry is returned by reference, changes to it are kept. Radio IDs are compared without regard to case.
  *
  * Entry layout:
  * 0: Signal calculations still running <NUMBER>
@@ -26,6 +26,8 @@
  */
 
 params ["_transmitterClass", "_receiverClass"];
+_transmitterClass = toLowerANSI _transmitterClass;
+_receiverClass = toLowerANSI _receiverClass;
 
 private _txCache = GVAR(signalCache) get _transmitterClass;
 if (isNil "_txCache") then {

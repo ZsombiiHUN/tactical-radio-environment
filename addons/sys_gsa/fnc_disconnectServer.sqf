@@ -5,8 +5,9 @@
  *
  * Arguments:
  * 0: Ground Spike Antenna (could be null) <OBJECT>
- * 1: Player or unit <OBJECT>
+ * 1: Unit that disconnects the antenna, objNull if nobody did (e.g. too far away) <OBJECT>
  * 2: RadioID <STRING> (default: "")
+ * 3: Unit that connected the antenna <OBJECT> (default: the one saved on the antenna)
  *
  * Return Value:
  * None
@@ -17,7 +18,7 @@
  * Public: No
  */
 
-params ["_gsa", "_unit", ["_radioId", ""]];
+params ["_gsa", ["_unit", objNull], ["_radioId", ""], ["_connectedUnit", objNull]];
 
 private _success = false;
 
@@ -37,8 +38,10 @@ private _fnc_removePFEH = {
     };
 };
 
-// objNull if nobody has the radio any more, e.g. its owner left: the antenna still has to be free for others then
-[[_radioId] call EFUNC(sys_radio,getRadioObject)] params [["_connectedUnit", objNull]];
+// Stays objNull if the unit is gone, e.g. the player left: the antenna still has to be free for others then
+if (isNull _connectedUnit) then {
+    _connectedUnit = _gsa getVariable [QGVAR(connectedUnit), objNull];
+};
 
 private _parentComponentClass = configFile >> "CfgAcreComponents" >> BASE_CLASS_CONFIG(_radioId);
 {
@@ -49,27 +52,24 @@ private _parentComponentClass = configFile >> "CfgAcreComponents" >> BASE_CLASS_
         _success = [_radioId, 0, _component, HASH_CREATE, true] call EFUNC(sys_components,attachSimpleComponent);
         if (_success) exitWith {
             _gsa setVariable [QGVAR(connectedRadio), "", true];
+            _gsa setVariable [QGVAR(connectedUnit), objNull, true];
             [_radioId, "setState", ["externalAntennaConnected", [false, objNull]]] call EFUNC(sys_data,dataEvent);
 
             call _fnc_removePFEH;
 
-            if (_connectedUnit isKindOf "CAManBase" || {crew _connectedUnit isNotEqualTo []}) then {
-                if (_connectedUnit isKindOf "CAManBase") then {
-                    [QGVAR(notifyPlayer), [localize LSTRING(disconnected)], _connectedUnit] call CBA_fnc_targetEvent;
-                    [QEGVAR(sys_core,handleConnectorRopeEvent), [false], _connectedUnit] call CBA_fnc_targetEvent;
-                } else {
-                    {
-                        [QGVAR(notifyPlayer), [localize LSTRING(disconnected)], _connectedUnit] call CBA_fnc_targetEvent;
-                        [QEGVAR(sys_core,handleConnectorRopeEvent), [false], _connectedUnit] call CBA_fnc_targetEvent;
-                    } forEach (crew _connectedUnit);
-                };
+            if (!isNull _connectedUnit) then {
+                [QGVAR(notifyPlayer), [localize LSTRING(disconnected)], _connectedUnit] call CBA_fnc_targetEvent;
+                [QEGVAR(sys_core,handleConnectorRopeEvent), [false], _connectedUnit] call CBA_fnc_targetEvent;
             };
 
-            if (_connectedUnit isKindOf "CAManBase" && {_connectedUnit != _unit}) then {
-                // The unit that disconnected the antenna is different from the unit that was connected to it
-                private _text = format [localize LSTRING(disconnectedUnit), name _connectedUnit];
+            // Somebody else disconnected the antenna. Their own cable, if they have one, belongs to another antenna
+            if (!isNull _unit && {_connectedUnit != _unit}) then {
+                private _text = if (isNull _connectedUnit) then {
+                    localize LSTRING(disconnected)
+                } else {
+                    format [localize LSTRING(disconnectedUnit), name _connectedUnit]
+                };
                 [QGVAR(notifyPlayer), [_text], _unit] call CBA_fnc_targetEvent;
-                [QEGVAR(sys_core,handleConnectorRopeEvent), [false], _unit] call CBA_fnc_targetEvent;
             };
         };
     };
