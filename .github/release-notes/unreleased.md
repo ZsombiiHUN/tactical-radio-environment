@@ -1,5 +1,6 @@
 ## Changes
 - Servers with many AI, vehicles and crates stutter less: looking after the radios takes much less time, most of all while somebody is in the arsenal (#124).
+- Joining a running mission is quicker: the radio data arrives in a fraction of a second instead of several, and the server stutters much less when somebody joins.
 - New setting "Starting voice level": how loud you speak at the start of a mission, with an own level for group leaders if you want one.
 - New setting "Vehicle radio and intercom bar": show it always, only while you select an intercom network, or never.
 - Mission makers: `tre_api_fnc_calculateSignal` gives the signal between two antennas at any position. It takes the same arguments as ACRE2's function.
@@ -14,3 +15,6 @@
 - A signal result that arrives after a transmission has ended no longer ends up in the next one.
 - Calls to the extension from scheduled scripts of missions and other mods can no longer lose their answer.
 - A radio from a saved loadout no longer ends up dead, with a white screen and no push-to-talk, when the server hands out the same radio ID again.
+- Vehicle racks no longer stay without a working radio when a mission adds a rack or mounts a radio while another player is in the vehicle, or when the player who got in gets out again or leaves the server right away.
+- Two players who get into a vehicle at the same moment no longer give it every rack twice.
+- Radio IDs are free again when a radio is gone, or the player respawned or left, before the server answered. They used to stay in use until the mission ended.

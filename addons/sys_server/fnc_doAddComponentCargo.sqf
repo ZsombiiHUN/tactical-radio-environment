@@ -26,10 +26,8 @@ if (_hasUnique) then {
          private _uniqueComponent = format ["%1_id_%2", toLower _type, _ret];
          if !(_uniqueComponent in GVAR(masterIdList)) then {
              GVAR(masterIdList) pushBack _uniqueComponent;
-             private _dataHash = HASH_CREATE;
-             HASH_SET(EGVAR(sys_data,radioData),_uniqueComponent,_dataHash);
+             [_uniqueComponent] call EFUNC(sys_data,createRadioData);
              GVAR(unacknowledgedIds) pushBack _uniqueComponent;
-             HASH_SET(GVAR(unacknowledgedTable),_uniqueComponent,time);
              HASH_SET(GVAR(masterIdTable),_uniqueComponent,[ARR_2(_container,_container)]);
              _container addItemCargoGlobal [_uniqueComponent, 1];
              [_uniqueComponent, "initializeComponent", [_type, _preset]] call EFUNC(sys_data,dataEvent);
@@ -39,7 +37,6 @@ if (_hasUnique) then {
              private _fnc = {
                  private _uniqueComponent = _this;
                  GVAR(unacknowledgedIds) deleteAt (GVAR(unacknowledgedIds) find _uniqueComponent);
-                 HASH_REM(GVAR(unacknowledgedTable),_uniqueComponent);
              };
              [_fnc, _uniqueComponent] call CBA_fnc_execNextFrame;
              // GVAR(waitingForIdAck) = true;

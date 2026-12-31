@@ -28,3 +28,5 @@ while {_idx != -1} do {
     _idx = ACRE_SPECTATORS_A3_CLIENT_ID_LIST find _ownerId;
 };
 publicVariable "ACRE_SPECTATORS_LIST";
+
+[_ownerId] call FUNC(reassignSetups);
