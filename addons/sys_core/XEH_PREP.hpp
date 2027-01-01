@@ -39,6 +39,7 @@ PREP(handleGetVOIPServerName);
 PREP(handleGetVOIPServerUID);
 PREP(handleMultiPttKeyPress);
 PREP(handleMultiPttKeyPressUp);
+PREP(handleUserAction);
 PREP(hasAccessToVehicleSystem);
 PREP(hasItem);
 PREP(headsetVolume);

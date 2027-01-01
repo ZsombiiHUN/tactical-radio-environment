@@ -6,6 +6,10 @@ title: Settings and Keybinds
 
 Your voice has five levels: whisper, quiet, normal, loud and shout. **Ctrl+Tab** steps to the next one (normal, loud, shout, whisper, quiet); holding **Tab** and scrolling picks one directly. Both show the same voice level display, which you can move or resize in the layout editor (Options → Game → Layout). Change the keys under Configure Addons in the controls menu. The server's voice curve determines how far you carry.
 
+## Joystick and HOTAS buttons
+
+Every TRE key, push-to-talk included, is also in the normal Arma 3 controls: **Options → Controls**, in the groups **TRE**, **TRE Intercom**, **TRE God Mode** and **TRE Zeus** at the bottom of the list. Bind joystick, HOTAS or pedal buttons there directly; the custom user actions are no longer needed. These are unbound by default and work next to the keys under Configure Addons, so do not bind the same button in both places. The one exception is *Clear Spectator Radios*, which is only under Configure Addons.
+
 ## Quick radio switch
 
 Bind **Quick radio switch (hold)** under Controls → Configure Addons → TRE. While holding it, scroll to cycle radios, use Up/Down to step channels on supported radios and Left/Right to choose an ear. Home selects both ears. Release to resume normal controls.
