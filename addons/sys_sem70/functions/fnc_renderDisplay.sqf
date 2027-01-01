@@ -128,11 +128,13 @@ if (_manualChannelSelection == 1) then {
     RADIO_CTRL(304) ctrlSetText (_fourthDigit param [_numbers param [3,0]]);
     RADIO_CTRL(305) ctrlSetText (_fifthDigit param [_numbers param [4,0]]);
 } else {
-    private _networkKnobPosition = ["getState", "NetworkKnobPosition"] call GUI_DATA_EVENT;
+    // Of the selected memory slot: the knobs may still stand on the ID of another slot
+    private _networkID = HASH_GET(_channel,"networkID");
+    private _networkDigits = [floor (_networkID / 100), floor ((_networkID mod 100) / 10), _networkID mod 10];
 
     RADIO_CTRL(301) ctrlSetText (_firstDigit param [_currentChannel param [0,0]]);
-    RADIO_CTRL(302) ctrlSetText (_thirdDigit param [_networkKnobPosition param [0,0]]);
+    RADIO_CTRL(302) ctrlSetText (_thirdDigit param [_networkDigits param [0,0]]);
     RADIO_CTRL(303) ctrlSetText _dotDisplay; // Yeah, swapped with the other dialog due to layer order
-    RADIO_CTRL(304) ctrlSetText (_fourthDigit param [_networkKnobPosition param [1,0]]);
-    RADIO_CTRL(305) ctrlSetText (_fifthDigit param [_networkKnobPosition param [2,0]]);
+    RADIO_CTRL(304) ctrlSetText (_fourthDigit param [_networkDigits param [1,0]]);
+    RADIO_CTRL(305) ctrlSetText (_fifthDigit param [_networkDigits param [2,0]]);
 };

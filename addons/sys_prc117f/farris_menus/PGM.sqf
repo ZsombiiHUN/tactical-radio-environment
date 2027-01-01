@@ -79,7 +79,11 @@ GVAR(EXT_DEV) = ["EXT_DEV", "EXT_DEV", "",
                 [ROW_SMALL_5, ALIGN_CENTER, "^ TO SCROLL / ENT TO CONT"]
             ],
             [
-                nil, // onEntry
+                {
+                    if (GET_STATE("pgm_pa_mode") == "BYPASS") then {
+                        SET_STATE("menuSelection",1);
+                    };
+                }, // onEntry
                 nil,  // onExit. Our parent static display generic event handler handles the 'Next' key
                 nil     // We've implemented dynamic button press handlers for static displays
             ],
@@ -112,7 +116,8 @@ GVAR(EXT_DEV) = ["EXT_DEV", "EXT_DEV", "",
     nil],    // This will be called after every action within the action list
      // This will get called on series completion
     {
-        // Set the current channel to the edited preset, and save the so-far-edited values
+        // The selection menu keeps the choice in the scratch data
+        SET_STATE("pgm_pa_mode",SCRATCH_GET_DEF(GVAR(currentRadioId),"pgm_pa_mode","ON"));
         ["EXT_DEV"] call FUNC(changeMenu);
         true
     },
@@ -164,7 +169,13 @@ GVAR(PGM_NORM) = ["PGM_NORM", "PGM_NORM", "",
                 [ROW_SMALL_5, ALIGN_CENTER, "^ TO SCROLL / ENT TO CONT"]
             ],
             [
-                nil, // onEntry
+                {
+                    private _channels = GET_STATE("channels");
+                    private _channel = HASHLIST_SELECT(_channels,(GET_STATE("pgm_preset_number") - 1));
+                    if (HASH_GET(_channel,"active") isEqualTo false) then {
+                        SET_STATE("menuSelection",1);
+                    };
+                }, // onEntry
                 nil,  // onExit. Our parent static display generic event handler handles the 'Next' key
                 nil     // We've implemented dynamic button press handlers for static displays
             ],
@@ -199,7 +210,7 @@ GVAR(PGM_NORM) = ["PGM_NORM", "PGM_NORM", "",
     {
         // Set the current channel to the edited preset, and save the so-far-edited values
         private _channelNumber = GET_STATE("pgm_preset_number") - 1;
-        private _activeInList = GET_STATE("pgm_active_in_list");
+        private _activeInList = SCRATCH_GET(GVAR(currentRadioId),"pgm_active_in_list");
         //_channelDescription = [_channelDescription] call CBA_fnc_trim;
 
         ["setCurrentChannel", _channelNumber] call GUI_DATA_EVENT;
@@ -219,7 +230,6 @@ GVAR(PGM_NORM) = ["PGM_NORM", "PGM_NORM", "",
 
         SET_STATE("pgm_preset_number",0);
         SET_STATE("pgm_name",nil);
-        SET_STATE("pgm_active_in_list",nil);
 
         ["PGM_NORM_LOS"] call FUNC(changeMenu);
         true
@@ -568,11 +578,12 @@ GVAR(PGM_NORM_LOS) = ["PGM_NORM_LOS", "PGM_NORM_LOS", "",
                     } forEach _options;
                 }, // onEntry
                 nil,
-                nil,
                 {
+                    // Only ENT saves, scrolling and CLR do not
+                    params ["_menu", "_event"];
+                    if ((_event select 0) != "ENT") exitWith { false };
                     TRACE_1("Saving tx selection","");
-                    // If we are not in user mode, just skip this menu item
-                    private _options = MENU_SELECTION_DISPLAYSET(_this) select 0;
+                    private _options = MENU_SELECTION_DISPLAYSET(_menu) select 0;
                     private _selection = GET_STATE("menuSelection");
                     private _value = (parseNumber (_options select _selection)) * 1000;
 
@@ -586,10 +597,8 @@ GVAR(PGM_NORM_LOS) = ["PGM_NORM_LOS", "PGM_NORM_LOS", "",
                     TRACE_1("Set radio power",_value);
                     HASHLIST_SET(_channels,_channelNumber,_channel);
                     SET_STATE("channels",_channels);
-                },
-                nil,
-                nil,
-                nil
+                    false // the menu itself handles the key too
+                }
             ],
             [
                 ["1", "1.3", "1.6", "2", "2.5", "3", "4", "5", "6.3", "8", "10", "13", "16", "20"],

@@ -74,7 +74,11 @@ if (_manualChannel isEqualTo 1) then {
     HASH_SET(_return,"CTCSSRx",HASH_GET(_radioData,"CTCSS"));
     HASH_SET(_return,"modulation",HASH_GET(_radioData,"modulation"));
     HASH_SET(_return,"encryption",HASH_GET(_radioData,"encryption"));
-    HASH_SET(_return,"power",HASH_GET(_radioData,"power"));
+    if (HASH_GET(_radioData,"powerSource") == "VAU") then {
+        HASH_SET(_return,"power",(HASH_GET(_radioData,"power") * SEM90_RACK_POWER_MULTIPLIER));
+    } else {
+        HASH_SET(_return,"power",HASH_GET(_radioData,"power"));
+    };
     HASH_SET(_return,"squelch",HASH_GET(_radioData,"squelch"));
 } else {
     HASH_SET(_return,"mode",HASH_GET(_channel,"mode"));
@@ -86,7 +90,11 @@ if (_manualChannel isEqualTo 1) then {
     //HASH_SET(_return,"CTCSSRx",HASH_GET(_radioData,"CTCSS"));
     //HASH_SET(_return,"modulation",HASH_GET(_radioData,"modulation"));
     //HASH_SET(_return,"encryption",HASH_GET(_radioData,"encryption"));
-    HASH_SET(_return,"power",HASH_GET(_radioData,"power"));
+    if (HASH_GET(_radioData,"powerSource") == "VAU") then {
+        HASH_SET(_return,"power",(HASH_GET(_radioData,"power") * SEM90_RACK_POWER_MULTIPLIER));
+    } else {
+        HASH_SET(_return,"power",HASH_GET(_radioData,"power"));
+    };
     //HASH_SET(_return,"squelch",HASH_GET(_radioData,"squelch"));
 };
 _return

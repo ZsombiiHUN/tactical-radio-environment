@@ -18,6 +18,9 @@
 
 params ["_radioId"];
 
+// Always: the channel may have been changed to a receive-only one while the key was held
+SCRATCH_SET(_radioId,"PTTDown",false);
+
 private _channelNumber = [_radioId, "getCurrentChannel"] call EFUNC(sys_data,dataEvent);
 private _channelData = [_radioId, _channelNumber] call FUNC(getChannelDataInternal);
 
@@ -28,6 +31,5 @@ if (_rxOnly) exitWith {
 
 private _volume = [_radioId, "getVolume"] call EFUNC(sys_data,dataEvent);
 [_radioId, "Acre_GenericClickOff", [0,0,0], [0,1,0], _volume] call EFUNC(sys_radio,playRadioSound);
-SCRATCH_SET(_radioId,"PTTDown",false);
 
 true

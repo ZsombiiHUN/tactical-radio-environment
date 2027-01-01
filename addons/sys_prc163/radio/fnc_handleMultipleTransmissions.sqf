@@ -43,6 +43,8 @@ private _result = [];
     private _receiver = _receivers select _index;
     private _key = RECEIVER_KEY(_radioId,_index);
     private _rxData = [_radioId, "getChannelData", _receiver select RX_CHANNEL, _radioData] call FUNC(getChannelData);
+    // After ZERO secure (CT) presets cannot decrypt anything (see getCurrentChannelData)
+    if (HASH_GET(_radioData,"zeroized") isEqualTo true) then {HASH_SET(_rxData,"TEK",-2)};
     private _frequency = HASH_GET(_rxData,"frequencyRX");
     private _matched = [];
     if ([_index, _frequency] call EFUNC(sys_prc163,isInBand)) then {

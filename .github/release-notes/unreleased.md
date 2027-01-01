@@ -8,6 +8,14 @@
 
 ## Fixes
 - A player's radio gets its own ID when a crate or vehicle has a radio with the same one. Before, the two kept sharing their channel and settings.
+- AN/PRC-163: a zeroized radio no longer hears secure traffic (#186). PGM accepts every frequency the radio works on, such as those of its default4 preset (#220).
+- Changing the ear of a radio no longer jumps back and forth on servers: other players' games sent the change again (#194).
+- SEM 70: in a SEM 90 rack it transmits with the power of the rack (#200), and the display shows the network ID of the selected memory slot (#201).
+- AN/PRC-148: the power follows the rack the radio is put in (#202), the radio finishes starting when its window is closed (#203), 6.25 kHz steps work on all frequencies, and a refused frequency changes nothing (#216).
+- AN/PRC-152: receive-only frequencies (#204) and preset names entered under GENERAL CONFIG (#205) are saved. COMSEC NONE keeps the key number (#219).
+- AN/PRC-117F: ACTIVE IN LIST and the PA mode are saved (#205), and a power level is only saved with ENT (#219).
+- AN/PRC-152 and AN/PRC-117F: they hear again after changing to a receive-only channel while talking (#218), and refuse preset numbers outside the limits (#219).
+- SEM 52 SL: the radio stays on when its window is closed right after switching it on (#217).
 - Spearhead 1944: tanks other than the command versions have their radios again (M10, M18, Sherman, Panzer III to VI, Nashorn, StuG III, Jagdpanther).
 - Mission music stays off the radio when the mission has removed all music event handlers, or when the track started before TRE did (#171).
 - Ground spike antennas and the antenna mast: the cable is removed for the player who connected it, also when the radio is in a vehicle rack or was lost. The host of a game no longer loses their own cable or infantry phone wire when another player's antenna disconnects (#170).

@@ -168,13 +168,14 @@ GVAR(PGMChannelMenu) = ["PGM PRESET", "PGM PRESET", "PGM-SYS PRESETS-CFG",
                     [
                         {
                             private _value = GET_RADIO_VALUE("description");
+                            _value = (_value + CHANNEL_PADDING_STRING) select [0, CHANNEL_NAME_MAX_LENGTH]; // Make sure we have something at each editindex
                             SCRATCH_SET(GVAR(currentRadioId),"menuString",_value);
                         }, // onEntry
                         nil,  // onExit. Our parent static display generic event handler handles the 'Next' key
                         nil     // We've implemented dynamic button press handlers for static displays
                     ],
                     [
-                        20,    // Digit count
+                        CHANNEL_NAME_MAX_LENGTH, // Editable digits
                         [ROW_LARGE_3, 0, -1] // Highlighting cursor information
                     ],
                     "pgm_preset_description"
@@ -203,7 +204,7 @@ GVAR(PGMChannelMenu) = ["PGM PRESET", "PGM PRESET", "PGM-SYS PRESETS-CFG",
              // This will get called on series completion
             {
                 // Set the current channel to the edited preset, and save the so-far-edited values
-                private _channelType = GET_STATE("pgm_preset_type");
+                private _channelType = SCRATCH_GET(GVAR(currentRadioId),"pgm_preset_type");
                 private _channelDescription = GET_STATE("pgm_preset_description");
 
                 if (isNil "_channelType" || isNil "_channelDescription") exitWith {};
@@ -344,6 +345,7 @@ GVAR(PGMChannelMenu) = ["PGM PRESET", "PGM PRESET", "PGM-SYS PRESETS-CFG",
                 private _tx = GET_STATE("pgm_tx_freq");
                 private _rxOnly = SCRATCH_GET(GVAR(currentRadioId),"pgm_rx_only");
                 if (_rxOnly == "YES") then { _rxOnly = true; } else { _rxOnly = false; };
+                if (_rxOnly) then { _tx = _rx; }; // the transmit menus were skipped
 
                 if (isNil "_rx" || isNil "_tx") exitWith {};
 
@@ -442,16 +444,14 @@ GVAR(PGMChannelMenu) = ["PGM PRESET", "PGM PRESET", "PGM-SYS PRESETS-CFG",
                 switch _channelEncryption do{
                     default{
                         HASH_SET(_channel,"encryption",1);
-                        HASH_SET(_channel,"trafficRate",16); 
-
+                        HASH_SET(_channel,"trafficRate",16);
+                        HASH_SET(_channel,"TEK",_channelTEK);
                     };
                     case 'NONE': {
                         HASH_SET(_channel,"encryption",0);
 
                     };
                 };
-                               
-                HASH_SET(_channel,"TEK",_channelTEK);
 
                 HASHLIST_SET(_channels,_channelNumber,_channel);
                 SET_STATE("channels",_channels);
