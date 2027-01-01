@@ -16,7 +16,7 @@ RADIO = "ACRE_PRC343_ID_1"
 
 
 def record_talker(build, root):
-    """The plugin commands player 1's plugin sends for one transmission."""
+    """The plugin commands player 1's plugin sends for two transmissions: [(start, stop), (start, stop)]."""
     with ExitStack() as stack:
         client = Client(build, root, 1, stack)
         # The read pipe opens first; repeat like the game does until the plugin takes the messages.
@@ -31,12 +31,16 @@ def record_talker(build, root):
             raise RuntimeError("player 1's plugin sent no start")
         client.send("stopRadioSpeaking:")
         stop = client.commands.get(timeout=3)
-    assert start.startswith("ext_remoteStartSpeaking:1,") and RADIO in start, start
-    assert stop.startswith("ext_remoteStopSpeaking:1,"), stop
-    return start, stop
+        # A start is only good for one transmission: the plugin ignores one that is older than the last stop
+        client.send(f"startRadioSpeaking:{RADIO},", "stopRadioSpeaking:")
+        transmissions = [(start, stop), (client.commands.get(timeout=3), client.commands.get(timeout=3))]
+    for start, stop in transmissions:
+        assert start.startswith("ext_remoteStartSpeaking:1,") and RADIO in start, start
+        assert stop.startswith("ext_remoteStopSpeaking:1,"), stop
+    return transmissions
 
 
-def check_listener(build, root, start, stop):
+def check_listener(build, root, transmissions):
     received = queue.Queue()
 
     def on_message(name, function, data):
@@ -62,10 +66,10 @@ def check_listener(build, root, start, stop):
 
         assert game_got("pong:", 6), "player 2's plugin did not answer the game"
 
-        client.run("command-from other_plugin " + start, client)
+        client.run("command-from other_plugin " + transmissions[0][0], client)
         assert not game_got("remoteStartSpeaking:", 1), "a command from another plugin is ignored"
 
-        for plugin in ("tre_win64", "tre_win32"):
+        for plugin, (start, stop) in zip(("tre_win64", "tre_win32"), transmissions):
             client.run(f"command-from {plugin} {start}", client)
             assert game_got("remoteStartSpeaking:1,", 3), f"start from {plugin} reaches player 2's game"
             client.run(f"command-from {plugin} {stop}", client)
@@ -75,4 +79,4 @@ def check_listener(build, root, start, stop):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as root:
         build = Path(sys.argv[1]).resolve()
-        check_listener(build, Path(root), *record_talker(build, Path(root)))
+        check_listener(build, Path(root), record_talker(build, Path(root)))

@@ -37,6 +37,15 @@
 #include "setRadioBackground.h"
 #include <shlobj.h>
 
+#include <chrono>
+#include <random>
+
+namespace {
+    int64_t steadyMs() {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+}
+
 acre::Result CEngine::initialize(IClient *client, IServer *externalServer, std::string fromPipeName, std::string toPipeName) {
 
     if (!g_Log) {
@@ -122,6 +131,10 @@ acre::Result CEngine::initialize(IClient *client, IServer *externalServer, std::
 }
 
 acre::Result CEngine::start(const acre::id_t id) {
+    this->getSelf()->lock();
+    this->m_ownState.begin(std::random_device{}());
+    this->getSelf()->unlock();
+
     if (this->getExternalServer()) {
         this->getExternalServer()->initialize();
     } else {
@@ -168,6 +181,7 @@ acre::Result CEngine::stop() {
 
     // A replacement server can assign the same client IDs to unrelated speakers.
     this->clearRemoteSpeakers();
+    this->m_talkers.clear();
 
     // The game pipe and the RPC worker are stopped: release the radio background capture (thread and handles)
     if (this->getSoundEngine()) {
@@ -220,19 +234,9 @@ acre::Result CEngine::localStartSpeaking(const acre::Speaking speakingType, cons
     }
     this->getSoundEngine()->setBackgroundBand(backgroundBand);
 
-    // Parameter 6 (background band) is read by TRE 1.1+; older plugins ignore it, but are never sent the band
-    CEngine::getInstance()->getExternalServer()->sendMessage(
-        CTextMessage::formatNewMessage("ext_remoteStartSpeaking",
-            "%d,%d,%s,%d,%s,%f,%d,",
-            this->getSelf()->getId(),
-            this->getSelf()->getCurrentLanguageId(),
-            this->getSelf()->getNetId().c_str(),
-            this->getSelf()->getSpeakingType(),
-            this->getSelf()->getCurrentRadioId().c_str(),
-            this->getSelf()->getSelectableCurveScale(),
-            backgroundBand ? 1 : 0
-        )
-    );
+    this->getSelf()->setSpeaking(true);
+    this->m_ownState.change(true, steadyMs());
+    this->sendStartSpeaking();
 
     // Send the local start speaking event to ourselves, so we can play squawk, etc in game.
     CEngine::getInstance()->getGameServer()->sendMessage( CTextMessage::formatNewMessage("localStartSpeaking",
@@ -244,9 +248,77 @@ acre::Result CEngine::localStartSpeaking(const acre::Speaking speakingType, cons
         )
     );
 
-    this->getSelf()->setSpeaking(true);
     this->getSelf()->unlock();
     return acre::Result::ok;
+}
+
+void CEngine::sendStartSpeaking() {
+    CSelf *const self = this->getSelf();
+    // Parameter 6 (background band) is read by TRE 1.1+; older plugins ignore it, but are never sent the band.
+    // Without it listeners would stop taking the band apart for the rest of the transmission.
+    // Parameters 7 and 8 (session and number, TalkerState.h) are ignored by plugins that do not know them.
+    this->getExternalServer()->sendMessage(
+        CTextMessage::formatNewMessage("ext_remoteStartSpeaking",
+            "%d,%d,%s,%d,%s,%f,%d,%d,%d,",
+            self->getId(),
+            self->getCurrentLanguageId(),
+            self->getNetId().c_str(),
+            self->getSpeakingType(),
+            self->getCurrentRadioId().c_str(),
+            self->getSelectableCurveScale(),
+            this->getSoundEngine()->getBackgroundBand() ? 1 : 0,
+            this->m_ownState.session(),
+            this->m_ownState.number()
+        )
+    );
+}
+
+void CEngine::sendStopSpeaking() {
+    this->getExternalServer()->sendMessage(
+        CTextMessage::formatNewMessage("ext_remoteStopSpeaking",
+            "%d,%s,%d,%d,",
+            this->getSelf()->getId(),
+            this->getSelf()->getNetId().c_str(),
+            this->m_ownState.session(),
+            this->m_ownState.number()
+        )
+    );
+}
+
+void CEngine::localSpeakingChanged() {
+    this->getSelf()->lock();
+    if (this->getSelf()->getSpeaking()) {
+        this->m_ownState.change(true, steadyMs());
+        this->sendStartSpeaking();
+    }
+    this->getSelf()->unlock();
+}
+
+void CEngine::updateTalkers() {
+    if (this->getState() != acre::State::running) {
+        return;
+    }
+    const int64_t now = steadyMs();
+    this->getSelf()->lock();
+    if (this->m_ownState.repeat(now)) {
+        if (this->m_ownState.speaking()) {
+            this->sendStartSpeaking();
+        } else {
+            this->sendStopSpeaking();
+        }
+    }
+    this->getSelf()->unlock();
+
+    uint32_t expired = 0;
+    while (this->m_talkers.takeExpired(now, expired)) {
+        LOG("No word from client %u for %d seconds, ending their transmission", expired, static_cast<int32_t>(tre::talker::kExpireMs / 1000));
+        // The RPC worker serializes starts and stops
+        this->getRpcEngine()->runProcedure(this->getExternalServer(), CTextMessage::formatNewMessage("ext_reset", "%u,", expired));
+    }
+}
+
+bool CEngine::acceptTalkerState(const acre::id_t remoteId, const int32_t session, const int32_t number, const bool speaking) {
+    return this->m_talkers.accept(static_cast<uint32_t>(remoteId), session, number, speaking, steadyMs());
 }
 
 void CEngine::recheckRadioBackground() {
@@ -268,6 +340,8 @@ void CEngine::recheckRadioBackground() {
 
 acre::Result CEngine::localStopSpeaking( void ) {
     this->getSoundEngine()->monitoring = false;
+    // Locked until the stop is on its way: a repeat of the start from updateTalkers() must not come after it
+    this->getSelf()->lock();
     this->getSelf()->setSpeaking(false);
     if (this->getSoundEngine()->getBackgroundBand()) {
         this->getSoundEngine()->setBackgroundBand(false);
@@ -280,13 +354,9 @@ acre::Result CEngine::localStopSpeaking( void ) {
     } else {
         this->getSoundEngine()->setBackgroundBand(false);
     }
-    CEngine::getInstance()->getExternalServer()->sendMessage(
-        CTextMessage::formatNewMessage("ext_remoteStopSpeaking",
-            "%d,%s,",
-            this->getSelf()->getId(),
-            this->getSelf()->getNetId().c_str()
-        )
-    );
+    this->m_ownState.change(false, steadyMs());
+    this->sendStopSpeaking();
+    this->getSelf()->unlock();
 
     CEngine::getInstance()->getGameServer()->sendMessage( CTextMessage::formatNewMessage("localStopSpeaking",
         "%d,%d,%s,",

@@ -16,6 +16,9 @@
  * Public: No
  */
 
+// Nobody whose unit we are still waiting for may start later (fnc_remoteStartSpeaking)
+GVAR(pendingUnits) = createHashMap;
+
 if (isNull acre_player) exitWith {};
 
 // Forced release: a radio key held all the time has to be pressed again.

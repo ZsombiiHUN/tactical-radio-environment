@@ -36,6 +36,14 @@ RPC_FUNCTION(ext_remoteStartSpeaking) {
         return acre::Result::error;
     }
 
+    // Parameters 7 and 8: session and number of this state (TalkerState.h); absent in older plugins
+    const bool numbered = vMessage->getParameterCount() > 8;
+    if (!CEngine::getInstance()->acceptTalkerState(id, numbered ? vMessage->getParameterAsInt(7) : 0,
+            numbered ? vMessage->getParameterAsInt(8) : 0, true)) {
+        TRACE("Ignored an old start of speaking from %d", id);
+        return acre::Result::ok;
+    }
+
     CEngine::getInstance()->remoteStartSpeaking(id, languageId, netId, speakingType, radio_id, curveScale, backgroundBand);
 
     return acre::Result::ok;

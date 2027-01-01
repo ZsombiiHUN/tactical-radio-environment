@@ -62,6 +62,7 @@ DFUNC(connectionFnc) = {
                 if (missionNamespace getVariable ["ACRE_CORE_INIT", false]) then {
                     [] call EFUNC(sys_core,endLostTransmissions);
                 };
+                [] call EFUNC(sys_core,restorePluginState);
 
                 // Move TeamSpeak 3 channel if already in-game (otherwise display XEH will take care of it)
                 if (!isNull (findDisplay 46)) then {
@@ -80,7 +81,6 @@ if (isMultiplayer) then {
 #endif
     [] call FUNC(connectionFnc);
     [DFUNC(connectionFnc), 1, []] call CBA_fnc_addPerFrameHandler;
-    GVAR(serverStarted) = true;
 #ifndef DEBUG_MODE_FULL
 };
 #endif

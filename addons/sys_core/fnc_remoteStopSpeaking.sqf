@@ -18,6 +18,7 @@
 
 params ["_speakingId","_netId"];
 _speakingId = parseNumber _speakingId;
+GVAR(pendingUnits) deleteAt _speakingId; // Stopped before their unit was here: do not start them later
 // if (_speakingId != GVAR(ts3id)) then {
     private _found = false;
     private _unit = objectFromNetId _netId;

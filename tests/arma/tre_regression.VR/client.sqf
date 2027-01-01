@@ -468,6 +468,31 @@ sleep 2;
 [{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_run;
 call TT_dropRadios;
 
+// ---- The voice app tells us about a talker before Arma knows their unit (still loading, just joined or respawned)
+// Units made here one after the other get network IDs at a steady distance, so the ID of the next one can be told.
+TT_lateGroup = createGroup civilian;
+TT_makeLate = { TT_lateGroup createUnit ["C_man_1", player getPos [3, 90], [], 0, "NONE"] };
+TT_nextNetId = {
+    private _ids = [call TT_makeLate, call TT_makeLate] apply {(netId _x) splitString ":"};
+    (_ids select 1) params ["_owner", "_last"];
+    format ["%1:%2", _owner, 2 * parseNumber _last - parseNumber (_ids select 0 select 1)]
+};
+TT_lateId = [{call TT_nextNetId}] call TT_run;
+[{["4242", "0", TT_lateId, "0"] call tre_sys_core_fnc_remoteStartSpeaking}] call TT_run;
+["#172 talker without a unit: not heard yet", isNull objectFromNetId TT_lateId, true] call TT_check;
+TT_late = [{call TT_makeLate}] call TT_run;
+["#172 the test guessed the network ID", netId TT_late, TT_lateId] call TT_check;
+["#172 heard as soon as their unit exists", [{TT_late in tre_sys_core_speakers}, 5] call TT_wait, true] call TT_check;
+[{["4242", TT_lateId] call tre_sys_core_fnc_remoteStopSpeaking}] call TT_run;
+["#172 and stops", TT_late in tre_sys_core_speakers, false] call TT_check;
+TT_lateId = [{call TT_nextNetId}] call TT_run;
+[{["4243", "0", TT_lateId, "0"] call tre_sys_core_fnc_remoteStartSpeaking}] call TT_run;
+[{["4243", TT_lateId] call tre_sys_core_fnc_remoteStopSpeaking}] call TT_run;
+TT_late = [{call TT_makeLate}] call TT_run;
+sleep 1.5;
+["#172 stopped before their unit exists: not started", [netId TT_late, TT_late in tre_sys_core_speakers], [TT_lateId, false]] call TT_check;
+{deleteVehicle _x} forEach units TT_lateGroup;
+
 // ---- A saved loadout with an old radio ID, applied while the server hands out that same ID
 removeBackpack player;
 player addBackpack "B_Carryall_mcamo";

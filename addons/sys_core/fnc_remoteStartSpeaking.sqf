@@ -50,6 +50,7 @@ private _result = false;
     REM(GVAR(godSpeakers),_speakingId);
     REM(GVAR(keyedMicRadios),_unit);
     _unit setVariable [QGVAR(pendingStart), nil];
+    GVAR(pendingUnits) deleteAt _speakingId;
 
     //Ensure the incoming ID is solid.
     private _found = false;
@@ -81,6 +82,19 @@ private _result = false;
 
     if (isNull _unit) exitWith {
         WARNING_4("START SPEAKING: acre_player [%1] could not find a player with ID: %2 %3 - Speaking Type: %4",acre_player,_speakingId,_netId,_speakingType);
+        // The voice app can be faster than Arma, for example while we are still loading. Start them as soon as their
+        // unit is here, unless they stop speaking (or start again) before that.
+        GVAR(pendingStartCount) = GVAR(pendingStartCount) + 1;
+        GVAR(pendingUnits) set [_speakingId, GVAR(pendingStartCount)];
+        [{
+            params ["_args", "_speakingId", "_token"];
+            (GVAR(pendingUnits) getOrDefault [_speakingId, -1]) != _token || {!isNull objectFromNetId (_args select 2)}
+        }, {
+            params ["_args", "_speakingId", "_token"];
+            if ((GVAR(pendingUnits) getOrDefault [_speakingId, -1]) == _token) then {
+                _args call FUNC(remoteStartSpeaking);
+            };
+        }, [+_this, _speakingId, GVAR(pendingStartCount)]] call CBA_fnc_waitUntilAndExecute;
         false
     };
 

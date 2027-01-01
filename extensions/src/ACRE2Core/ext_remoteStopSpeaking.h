@@ -23,6 +23,14 @@ RPC_FUNCTION(ext_remoteStopSpeaking) {
 
     const acre::id_t id = static_cast<acre::id_t>(vMessage->getParameterAsInt(0));
 
+    // Parameters 2 and 3: session and number of this state (TalkerState.h); absent in older plugins
+    const bool numbered = vMessage->getParameterCount() > 3;
+    if (!CEngine::getInstance()->acceptTalkerState(id, numbered ? vMessage->getParameterAsInt(2) : 0,
+            numbered ? vMessage->getParameterAsInt(3) : 0, false)) {
+        TRACE("Ignored an old stop of speaking from %d", id);
+        return acre::Result::ok;
+    }
+
     CEngine::getInstance()->remoteStopSpeaking(id);
 
     return acre::Result::ok;
