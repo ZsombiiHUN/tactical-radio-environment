@@ -130,6 +130,10 @@ def main():
     # Not -I: imports test_duplex.py from its own folder
     results["test_speaker_updates"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_speaker_updates.py"), build_dir])
     print()
+    print("== Several talk keys at once, changes of the speaker layout")
+    # Not -I: imports test_duplex.py and test_session.py from its own folder
+    results["test_talk_keys"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_talk_keys.py"), build_dir])
+    print()
     results["test_ptt_beep"] = subprocess.call([sys.executable, "-I", "-B", os.path.join(HERE, "test_ptt_beep.py"), build_dir])
     for name, code in results.items():
         print(f"{name}: {'passed' if code == 0 else 'FAILED'}")

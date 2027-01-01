@@ -29,4 +29,5 @@ public:
 private:
     X3DAUDIO_HANDLE p_X3DInstance;
     BOOL p_IsInitialized;
+    unsigned int p_SpeakerMask = 0; // speaker layout p_X3DInstance was set up for
 };

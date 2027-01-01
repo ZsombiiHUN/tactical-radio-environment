@@ -112,7 +112,12 @@ public:
     DECLARE_MEMBER(std::vector<std::string>, Ts3ChannelDetails);
     DECLARE_MEMBER(bool, ShouldSwitchTS3Channel)
 protected:
+    // A talk key that is held, "unknown" when none is
+    acre::Speaking heldSpeakingKey();
+
     std::recursive_mutex m_inputMutex;
+    acre::Speaking m_keyedSpeaking = acre::Speaking::unknown; // talk key pressed last, of those still held
+    std::string m_keyedRadioId; // radio of the radio key
     bool m_mutedInput = false;
     uint64 m_mutedInputTab = 0; // server tab m_mutedInput belongs to
     std::mutex m_muteMutex;
