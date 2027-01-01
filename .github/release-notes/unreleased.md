@@ -5,6 +5,7 @@
 - New setting "Vehicle radio and intercom bar": show it always, only while you select an intercom network, or never.
 - Mission makers: `tre_api_fnc_calculateSignal` gives the signal between two antennas at any position. It takes the same arguments as ACRE2's function.
 - Radio signals of several people talking at once are updated one after the other instead of all in the same moment, which evens out the load.
+- The AN/PRC-163 has a new look: new 3D model, panel picture and icon after photos of the real radio, and a redrawn display that stays sharp at every interface size. The menus show the stored values, and choices are a list you can walk through with 6 and 9. The volume and preset knobs on the panel turn when you click them.
 
 ## Fixes
 - A player's radio gets its own ID when a crate or vehicle has a radio with the same one. Before, the two kept sharing their channel and settings.
