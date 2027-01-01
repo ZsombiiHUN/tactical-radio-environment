@@ -32,6 +32,14 @@ for "_i" from IDC_LCD_BACKLIGHT to IDC_ENTRY do {
         default {_on && {!_home}};
     });
 };
+
+// The knobs turn with the channel in focus, also while the radio is off: volume 0 (off) to 10, preset FP (0) to 15
+private _receivers = [_radioId, "getState", "receivers"] call EFUNC(sys_data,dataEvent);
+private _focus = [_radioId, "getState", "focus"] call EFUNC(sys_data,dataEvent);
+private _receiver = _receivers select _focus;
+private _volume = [0, 1 max round (10 * (_receiver select RX_VOLUME)) min 10] select _on;
+(_display displayCtrl IDC_KNOB_VOLUME) ctrlSetText format [QPATHTOF(data\knobs\volume_%1_ca.paa), _volume];
+(_display displayCtrl IDC_KNOB_PRESET) ctrlSetText format [QPATHTOF(data\knobs\preset_%1_ca.paa), (_receiver select RX_SELECTOR) min 15];
 if (!_on) exitWith {};
 
 (ctrlPosition _glass) params ["_glassX", "_glassY", "_glassW", "_glassH"];
@@ -61,9 +69,6 @@ private _write = {
 private _light = [0.5, 0.74, 1] select PANEL_STATE(_radioId,"panelLight",LIGHT_DEFAULT);
 _glass ctrlSetTextColor [_light, _light, _light, 1];
 (_display displayCtrl IDC_LCD_GRID) ctrlSetTextColor [_light, _light, _light, 1]; // the grid dims with the backlight
-private _receivers = [_radioId, "getState", "receivers"] call EFUNC(sys_data,dataEvent);
-private _focus = [_radioId, "getState", "focus"] call EFUNC(sys_data,dataEvent);
-private _receiver = _receivers select _focus;
 private _channels = _receivers apply {
     [_radioId, "getChannelData", _x select RX_CHANNEL] call EFUNC(sys_data,dataEvent)
 };

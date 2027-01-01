@@ -153,8 +153,11 @@ def dknob(x,y,z,marks,name):
         q=rad(a-90);rr_=7.75;txt(t,(x+rr_*cos(q),y+rr_*sin(q),z+.7+8.0),2.3,whitep,(44,0,a),'arialbd')
     return z
 KB=194.3;PLATE=(147,158,95)
+KNOBS={};_n=set(S.objects)                                                                        # parts of each knob, for turning it in knobs.py
 dknob(-KX,KY_,KB,[('O',-48)],'vol');tube('Volume arc',[(-KX+6.9*cos(rad(a)),KY_+6.9*sin(rad(a)),KB+9.35) for a in range(-118,20,6)],.3,whitep)
-dknob(KX,KY_,KB,[(t,-78+k*15.5) for k,t in enumerate(('7','\u2022','9','\u2022','11','\u2022','13','\u2022','15','\u2022','FP'))],'pre')
+KNOBS['volume']=set(S.objects)-_n;_n=set(S.objects)
+dknob(KX,KY_,KB,[('FP' if p_==0 else str(p_) if p_%2 else '\u2022',(p_-12)*15.5) for p_ in range(16)],'pre')
+KNOBS['preset']=set(S.objects)-_n
 def plugf(X,Y,Z_):
     R_=np.hypot(X,Y);d=ext(R_-7.1,Z_-8,8,.45);d=sub(d,ext(R_-5.9,Z_-16,1.6,.1),.15)
     for z,r in ((4.6,6.55),(9.6,6.6),(12.9,6.6)):d=sub(d,np.maximum(np.abs(Z_-z)-.7,r-R_),.35)

@@ -7,6 +7,9 @@ COL=[OFF-16.4,OFF-5.5,OFF+5.6,OFF+16.9];ROW=[KZ+13.6-k*9.05 for k in range(4)];Y
 for n,c,r in (('KEY1',0,0),('KEY2',1,0),('KEY3',2,0),('KEYCLEAR',3,0),('KEY4',0,1),('KEY5',1,1),('KEY6',2,1),('KEYENTER',3,1),('KEY7',0,2),('KEY8',1,2),('KEY9',2,2),('KEY0',0,3),('FOCUS1',1,3),('FOCUS2',2,3)):R[n]=rect(COL[c],YK,ROW[r],9.7,8.2)
 m=(ROW[2]+ROW[3])/2;R['KEYNEXT']=rect(COL[3],YK,m+4.3,9.7,8.5);R['KEYPREVIOUS']=rect(COL[3],YK,m-4.3,9.7,8.5)
 for n,s in (('KNOBVOLUME',-1),('KNOBPRESET',1)):R[n]=rect(s*27.2,-11.5,204.7,20,23)
+def knob(s):                                                                     # the 256 of 1600 pixels knobs.py cuts out
+    return (round(fx(s*27.2)*1600-128)/1600,round(fy(-11.5,204.7)*1600-128)/1600,.16,.16)
+R['KNOBVOLUME_PICTURE']=knob(-1);R['KNOBPRESET_PICTURE']=knob(1)
 L=rect(OFF,-24.28,LZ+1.3,54.4,31.2);f=lambda r:','.join(f'{v:.5f}' for v in r)
 out=f'''// AN/PRC-163 panel: the rendered face (data\\\\panel_ca.paa) with the display and the clickable regions on top.
 // Written by extras/models/prc163/layout.py from the measures of the 3D model. Rectangles are parts of the picture

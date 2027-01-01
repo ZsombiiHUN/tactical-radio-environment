@@ -79,6 +79,9 @@
 #define IDC_LINE_VALUE_FIRST 57
 #define IDC_ENTRY 62
 #define LCD_ROWS 5
+// Pictures of the two knobs, one for every position (data\knobs)
+#define IDC_KNOB_VOLUME 63
+#define IDC_KNOB_PRESET 64
 
 // Panel settings kept in the radio's data, so they travel with the radio and reach every machine:
 // panelLight (0-2), panelZulu, panelLocked, zeroized

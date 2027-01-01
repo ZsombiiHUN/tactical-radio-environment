@@ -57,6 +57,16 @@ class GVAR(Panel) {
             colorText[] = {1, 1, 1, 1};
             PANEL_FACE
         };
+        class KnobVolumePicture: RscPicture {
+            idc = IDC_KNOB_VOLUME;
+            text = QPATHTOF(data\knobs\volume_0_ca.paa);
+            PANEL_KNOBVOLUME_PICTURE
+        };
+        class KnobPresetPicture: RscPicture {
+            idc = IDC_KNOB_PRESET;
+            text = QPATHTOF(data\knobs\preset_0_ca.paa);
+            PANEL_KNOBPRESET_PICTURE
+        };
         class Backlight: RscPicture {
             idc = IDC_LCD_BACKLIGHT;
             text = QPATHTOF(data\lcd_ca.paa);

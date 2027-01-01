@@ -33,7 +33,7 @@ On a single-channel radio, the Channel 1 key transmits as usual and the Channel 
 
 ### Panel
 
-Use the softkeys below the display to choose M1 or M2. Each receiver remembers its own FP (front panel) preset. Positions 1?15 recall fixed preset numbers. Returning to FP restores the last front panel selection.
+Use the softkeys below the display to choose M1 or M2. Each receiver remembers its own FP (front panel) preset. Positions 1?15 recall fixed preset numbers. Returning to FP restores the last front panel selection. Both knobs turn on the panel and show the setting of the channel in focus.
 
 | Control | Outside menus | In menus |
 | --- | --- | --- |

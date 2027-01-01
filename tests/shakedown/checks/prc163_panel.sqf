@@ -96,6 +96,18 @@ private _r = ["p1", {
     ["VOL"] call _keys;
     _r pushBack [_preset, _light, _frequency, _error, tre_sys_prc163_menu];
     _r append [T_bad, count T_page];
+    // Turn both knobs to one end and back: every position has its own picture
+    private _turn = {
+        params ["_knob", "_idc", "_steps"];
+        for "_i" from 1 to 20 do { [_knob, 1] call tre_sys_prc163_fnc_onButtonPress };
+        private _seen = [ctrlText (_panel displayCtrl _idc)];
+        for "_i" from 1 to _steps do {
+            [_knob, 0] call tre_sys_prc163_fnc_onButtonPress;
+            _seen pushBackUnique ctrlText (_panel displayCtrl _idc);
+        };
+        [count _seen, { !fileExists _x } count _seen]
+    };
+    _r pushBack [["VOL", 63, 12] call _turn, ["PRE", 64, 17] call _turn];
     closeDialog 0;
     _r
 }, [], 40] call skd_fnc_on;
@@ -104,3 +116,4 @@ private _r = ["p1", {
 [_r select 2, "==", [18, 0], "controls, and how many are misplaced"] call skd_fnc_expect;
 [_r select 3, "==", [6, 1, 46.5, true, ""], "preset 7, low backlight, 46.5 MHz, a refused value, back on HOME"] call skd_fnc_expect;
 [_r select 4, "==", [], "texts that leave the display or overlap"] call skd_fnc_expect;
+[_r select 6, "==", [[11, 0], [16, 0]], "knob pictures seen, and how many of them are missing"] call skd_fnc_expect;

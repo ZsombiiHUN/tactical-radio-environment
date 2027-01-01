@@ -13,6 +13,7 @@ You need Blender 5.3 (run.sh has the path), Python with NumPy, and HEMTT on the 
 | Display letters, frames, glass | `lcd.py`, `lcd_game.py` | `python lcd_game.py ../../../addons/sys_fonts ../../../addons/sys_prc163` |
 | Shape, materials, lettering | `prc163.py` | `S=world.py bash run.sh blank` (bakes for about four minutes), then copy `work/radio/radio.p3d`, `radio.rvmat` and the four `.paa` files to `data` |
 | Panel picture | `prc163.py` | `bash run.sh blank Plate`, then convert `renders/Plate.png` to `panel_ca.paa` with `hemtt utils paa convert` |
+| Turning knobs | `prc163.py`, angles in `knobs.py` | `S=knobs.py bash run.sh blank`, then convert every `work/knobs/<name>.png` to `data/knobs/<name>_ca.paa`. It prints where the pictures sit, `layout.py` has the same numbers |
 | Icon | `prc163.py` | `python lcd.py`, `bash run.sh draft lit page=home Icon`, then convert it to `icon.paa` |
 | Places to click | `layout.py`, when a key moves | `python layout.py ../../../addons/sys_prc163/gui/panelLayout.hpp` |
 
