@@ -37,7 +37,7 @@ if (_mode == MODE_OFF) then {
 } else {
     if (_index < 0) then {
         GVAR(serial) = GVAR(serial) + 1;
-        _index = GVAR(sources) pushBack [_unit, _frequencies, BEACON_MW, true, true, GVAR(serial), _mode];
+        _index = GVAR(sources) pushBack [_unit, _frequencies, BEACON_MW, true, true, GVAR(serial), _mode, false, [false, 0]];
     } else {
         private _entry = GVAR(sources) select _index;
         _entry set [1, _frequencies];

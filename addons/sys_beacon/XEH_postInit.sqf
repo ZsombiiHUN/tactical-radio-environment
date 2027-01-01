@@ -5,9 +5,9 @@ if (isServer) then {
         if (GVAR(sources) isEqualTo [] && {count GVAR(alerts) == 0}) exitWith {};
         private _remaining = GVAR(sources) select {
             _x params ["_source", "", "", "", "_personal"];
-            alive _source && {
+            CAN_CARRY(_source) && {
                 if (_personal) then {
-                    isPlayer _source && {BEACON_ITEM in items _source}
+                    alive _source && {isPlayer _source} && {BEACON_ITEM in items _source}
                 } else {
                     !(_source getVariable [QGVAR(dropped), false]) || {BEACON_ITEM in itemCargo _source}
                 }
@@ -18,6 +18,7 @@ if (isServer) then {
             publicVariable QGVAR(sources);
         };
         [] call FUNC(satellite);
+        [1] call FUNC(batteries);
     }, 1] call CBA_fnc_addPerFrameHandler;
 };
 

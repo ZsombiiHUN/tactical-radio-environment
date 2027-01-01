@@ -57,6 +57,22 @@ It only works in your hands. In the holster it is silent.
 
 Analog radios tuned to 121.5 or 243 MHz also hear the beacon, with TeamSpeak. Each player sets how loud under **Addon Options → TRE → Emergency beacons → Radio beacon tone**.
 
+## Zeus module
+
+**Modules → TRE → Rescue Beacon** works while the mission runs. Placed on an object (a pilot, a helicopter, a crate) it makes that object a beacon. Placed on the ground it puts an RB-2 there. The pilot may be an AI.
+
+With [Zeus Enhanced](https://steamcommunity.com/sharedfiles/filedetails/?id=1779063631) loaded, a dialog asks for the settings. Place the module on the beacon again to change or remove it. Without Zeus Enhanced it is a standard beacon (121.5 and 243 MHz, 500 mW), and placing the module on it again removes it.
+
+| Setting | What it does |
+| --- | --- |
+| Beacon | On or off, and **Remove** on an existing beacon |
+| Frequency | 121.5 and 243 MHz, or only one of them |
+| Power | 1 to 5000 mW. A real rescue beacon has about 500 |
+| Weak battery | The signal drops out for 4 to 12 seconds now and then |
+| Battery life | The beacon switches off after this many minutes, and drops out in the last fifth. 0 means no end. It runs down only while the beacon is on |
+
+Every side hears it, so it can also be a race or a trap. Nothing on the DF-2 tells it apart from a player's beacon. A player's own RB-2 that is switched on cannot be changed from here.
+
 ## Mission setup
 
 ```sqf
@@ -78,10 +94,11 @@ Server settings, **Addon Options → TRE → Emergency beacons**:
 [convoyTruck, 150, 2000] call tre_api_fnc_addBeacon;                // one frequency of your own, 2 W
 [rescueStation, false] call tre_api_fnc_setBeaconState;
 [rescueStation] call tre_api_fnc_removeBeacon;
+[wreck, true, 30] call tre_api_fnc_setBeaconBattery;                // weak battery, empty after 30 minutes
 ```
 
-Each call returns whether it worked. One beacon per living object, one to four frequencies from 30 to 512 MHz, 1 to 5000 mW. Registered beacons only send homing signals, not satellite alerts. To track a frequency of your own, tune the DF-2 on the player's machine with `[150] call tre_sys_beacon_fnc_tuneReceiver`.
+Each call returns whether it worked. One beacon per object, one to four frequencies from 30 to 512 MHz, 1 to 5000 mW. Registered beacons only send homing signals, not satellite alerts. People and vehicles keep their beacon when they are killed or destroyed, other objects lose it. To track a frequency of your own, tune the DF-2 on the player's machine with `[150] call tre_sys_beacon_fnc_tuneReceiver`.
 
-A mission that whitelists remote execution in its `description.ext` has to allow `tre_sys_beacon_fnc_requestMode` and `tre_sys_beacon_fnc_dropBeacon` with `allowedTargets = 2`.
+A mission that whitelists remote execution in its `description.ext` has to allow `tre_sys_beacon_fnc_requestMode`, `tre_sys_beacon_fnc_dropBeacon` and `tre_sys_beacon_fnc_zeusRequest` with `allowedTargets = 2`.
 
 Each player's game works out up to four signal paths per second, so with many beacons on one frequency the readings refresh more slowly.

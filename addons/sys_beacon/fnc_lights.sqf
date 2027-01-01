@@ -20,8 +20,8 @@ if (GVAR(sources) isEqualTo [] && {GVAR(lights) isEqualTo []}) exitWith {};
 private _near = [];
 private _modes = [];
 {
-    _x params ["_source", "", "", "_on", "", "", "_mode"];
-    if (_on && {alive _source} && {player distance _source < 25}
+    _x params ["_source", "", "", "", "", "", "_mode"];
+    if (IS_SENDING(_x) && {alive _source} && {player distance _source < 25}
         && {_source isKindOf "TRE_BeaconStation" || {_source getVariable [QGVAR(dropped), false]}}) then {
         _near pushBack _source;
         _modes pushBack _mode;

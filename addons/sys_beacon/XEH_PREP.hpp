@@ -25,3 +25,7 @@ PREP(jammerShares);
 PREP(drawScreen);
 PREP(renderFinder);
 PREP(writeScreen);
+PREP(register);
+PREP(batteries);
+PREP(zeusModuleBeacon);
+PREP(zeusRequest);

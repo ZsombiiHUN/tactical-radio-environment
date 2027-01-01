@@ -33,7 +33,7 @@ if (_mode != GVAR(sentMode)) then {
     };
 };
 
-private _sources = GVAR(sources) select {(_x select 3) && {alive (_x select 0)} && {(_x select 0) != player}};
+private _sources = GVAR(sources) select {IS_SENDING(_x) && {CAN_CARRY(_x select 0)} && {(_x select 0) != player}};
 if ((_sources isEqualTo [] && {!GVAR(receiverActive)}) || {!ACRE_MAP_LOADED} || {!alive player} || {ACRE_IS_SPECTATOR} || {IS_MUTED(player)}) exitWith {
     GVAR(samples) = createHashMap;
     GVAR(finderLinks) = [];
