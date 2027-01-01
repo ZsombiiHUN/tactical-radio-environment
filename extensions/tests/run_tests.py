@@ -110,6 +110,10 @@ def main():
     # Not -I: imports test_duplex.py from its own folder
     results["test_session"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_session.py"), build_dir])
     print()
+    print("== Mutes for the game: always lifted again, the player's own mutes stay")
+    # Not -I: imports test_duplex.py from its own folder
+    results["test_mutes"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_mutes.py"), build_dir])
+    print()
     print("== Switching to the mission's TeamSpeak channel")
     # Not -I: imports test_duplex.py and test_session.py from its own folder
     results["test_channel_move"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_channel_move.py"), build_dir])

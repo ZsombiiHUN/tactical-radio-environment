@@ -13,6 +13,14 @@
 //   command-from <plugin> <text> a plugin command from the peer's plugin with that name
 //   leave / timeout / kick / ban <client>   that client is gone from the server
 //   move <client> <channel>      that client (or our own) goes from channel 7 to another channel
+//   refuse-unmutes <0|1>         the server answers unmute requests with an error, as when a client floods it
+//   player-mute / player-unmute <client>   the player mutes or unmutes that client by hand
+//   join <client> <person>       a client with that ID joins; the person (uid-<person>) keeps their mute
+//   delay-replies <ms>           how long the server takes to answer an unmute
+//   revive-mutes <0|1>           unmutes TRE asks for are undone when the connection ends, as TeamSpeak does right after one
+//   lag-flags <ms>               how long a mute or unmute TRE asks for takes to show up in CLIENT_IS_MUTED
+//   mutes                        prints who TeamSpeak shows as muted and whose voice the server holds back
+//   rejoin-client <old> <new>    that client leaves and comes back with another ID; its mute stays, as in TeamSpeak
 //   transmit / receive / drain   file-backed audio for test_duplex.py
 //   layout <channels>            speakers for receive / drain: 2, 6 (5.1) or 8 (7.1) channels
 //   talk <0|1>                   TeamSpeak reports that we stopped or started talking
@@ -29,13 +37,18 @@
 //   connect <tab> / disconnect <tab>   that server tab connects to / disconnects from its TeamSpeak server
 //   quit
 #include <windows.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <atomic>
 #include <cstring>
 #include <cstdlib>
 #include <cstdint>
+#include <map>
+#include <mutex>
+#include <set>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "teamspeak/public_definitions.h"
@@ -94,14 +107,89 @@ static unsigned int fakeSetInt(uint64 tab, size_t flag, int value) {
     return 0;
 }
 static unsigned int fakeFlush(uint64, const char *) { return 0; }
+// Mutes belong to the unique ID and outlive a reconnect. Client 3 was muted by hand before joining.
+// As measured with TeamSpeak 3.6.2 and server 3.13.7: the client shows a mute or unmute as done without waiting for the
+// server, though sometimes a moment after it was asked for (lag-flags).
+// When the server refuses an unmute (flooding), it goes on holding the voice back. An unmute of a client that is shown as
+// unmuted is ignored without an answer. A new connection of either side brings the server in line with what is shown.
+static std::mutex g_muteLock;
+static std::map<anyID, std::string> g_uniqueIds;
+static std::set<std::string> g_mutes{"uid-3"};    // shown as muted
+static std::set<std::string> g_heldBack{"uid-3"}; // not sent to us by the server
+static std::atomic<int> g_replyDelay{30};
+static std::atomic<int> g_flagLag{0};
+static std::atomic<bool> g_reviveMutes{false};
+static std::set<std::string> g_revived;
+struct OldFlag { bool muted; ULONGLONG until; };
+static std::map<std::string, OldFlag> g_oldFlags; // what CLIENT_IS_MUTED still says
+static std::atomic<bool> g_refuseUnmutes{false};
+static std::set<anyID> g_gone; // clients that left
+static std::string uniqueIdOf(const anyID id) { // with g_muteLock held
+    const auto it = g_uniqueIds.find(id);
+    return it != g_uniqueIds.end() ? it->second : "uid-" + std::to_string(id);
+}
+typedef int (*serverError_t)(uint64, const char *, unsigned int, const char *, const char *);
+static serverError_t g_serverError = nullptr;
+static void keepOldFlag(const std::string &uniqueId) { // with g_muteLock held, before g_mutes changes
+    const ULONGLONG now = GetTickCount64();
+    const auto old = g_oldFlags.find(uniqueId);
+    const bool muted = old != g_oldFlags.end() && now < old->second.until ? old->second.muted : g_mutes.count(uniqueId) != 0;
+    g_oldFlags[uniqueId] = {muted, now + static_cast<ULONGLONG>(g_flagLag.load())};
+}
+static void fakeCreateReturnCode(const char *, char *code, size_t maxLen) {
+    static std::atomic<int> next{0};
+    snprintf(code, maxLen, "tre-%d", ++next);
+}
+static void answer(const uint64 tab, const char *returnCode, const unsigned int error) {
+    if (returnCode == nullptr || g_serverError == nullptr) return;
+    std::thread([tab, code = std::string(returnCode), error]() {
+        Sleep(static_cast<DWORD>((std::max)(g_replyDelay.load(), g_flagLag.load()))); // the flag is right by then
+        if (!serverLost) g_serverError(tab, "", error, code.c_str(), "");
+    }).detach();
+}
 static unsigned int fakeMute(uint64 tab, const anyID *ids, const char *) {
-    for (; *ids; ++ids) printf("mute %llu %u\n", tab, static_cast<unsigned>(*ids));
-    fflush(stdout);
+    if (serverLost) return ERROR_not_connected;
+    {
+        std::lock_guard<std::mutex> lock(g_muteLock);
+        for (; *ids; ++ids) {
+            keepOldFlag(uniqueIdOf(*ids));
+            g_mutes.insert(uniqueIdOf(*ids));
+            g_heldBack.insert(uniqueIdOf(*ids));
+            printf("mute %llu %u\n", tab, static_cast<unsigned>(*ids));
+        }
+        fflush(stdout);
+    }
     return 0;
 }
-static unsigned int fakeUnmute(uint64 tab, const anyID *ids, const char *) {
-    for (; *ids; ++ids) printf("unmute %llu %u\n", tab, static_cast<unsigned>(*ids));
-    fflush(stdout);
+static unsigned int fakeUnmute(uint64 tab, const anyID *ids, const char *returnCode) {
+    if (serverLost) return ERROR_not_connected;
+    const bool refuse = g_refuseUnmutes;
+    bool sent = false;
+    {
+        std::lock_guard<std::mutex> lock(g_muteLock);
+        for (; *ids; ++ids) {
+            keepOldFlag(uniqueIdOf(*ids));
+            const bool shown = g_mutes.erase(uniqueIdOf(*ids)) != 0;
+            if (shown && !refuse) g_heldBack.erase(uniqueIdOf(*ids));
+            if (shown && g_reviveMutes) g_revived.insert(uniqueIdOf(*ids));
+            sent = sent || shown;
+            printf("%s %llu %u\n", !shown ? "ignored" : refuse ? "refused" : "unmute", tab, static_cast<unsigned>(*ids));
+        }
+        fflush(stdout);
+    }
+    if (sent) answer(tab, returnCode, refuse ? ERROR_client_is_flooding : ERROR_ok);
+    return 0;
+}
+static unsigned int fakeGetClientList(uint64, anyID **result) {
+    if (serverLost) return ERROR_not_connected;
+    std::lock_guard<std::mutex> lock(g_muteLock);
+    std::set<anyID> online{g_ownId, g_listenerId, 3};
+    for (const auto &client : g_uniqueIds) online.insert(client.first);
+    for (const anyID id : g_gone) online.erase(id);
+    anyID *list = static_cast<anyID *>(calloc(online.size() + 1, sizeof(anyID)));
+    size_t count = 0;
+    for (const anyID id : online) list[count++] = id;
+    *result = list;
     return 0;
 }
 static unsigned int fakeGetChannelOfClient(uint64, anyID, uint64 *result) { *result = kChannel; return 0; }
@@ -131,6 +219,11 @@ static unsigned int fakeGetChannelClientList(uint64, uint64 channel, anyID **res
     return 0;
 }
 static unsigned int fakeGetClientVariableAsString(uint64, anyID client, size_t flag, char **result) {
+    if (flag == CLIENT_UNIQUE_IDENTIFIER) {
+        std::lock_guard<std::mutex> lock(g_muteLock);
+        *result = copyString(uniqueIdOf(client));
+        return 0;
+    }
     if (flag != CLIENT_META_DATA) {
         return 1;
     }
@@ -143,7 +236,11 @@ static unsigned int fakeGetClientVariableAsString(uint64, anyID client, size_t f
 }
 // Volume modifier of a client (playback hook): 0 dB
 static unsigned int fakeGetClientVariableAsInt(uint64, anyID id, size_t flag, int *result) {
-    *result = flag == CLIENT_IS_MUTED && id == 3; // manually muted before joining
+    std::lock_guard<std::mutex> lock(g_muteLock);
+    const std::string unique_id = uniqueIdOf(id);
+    const auto old = g_oldFlags.find(unique_id);
+    const bool muted = old != g_oldFlags.end() && GetTickCount64() < old->second.until ? old->second.muted : g_mutes.count(unique_id) != 0;
+    *result = flag == CLIENT_IS_MUTED && muted;
     return 0;
 }
 
@@ -241,8 +338,59 @@ static void runCommands(HMODULE plugin, const int seconds) {
         } else if (text == "lose-server" || text == "rejoin-server") {
             // The input mute stays as it was, as if TeamSpeak kept it across the reconnect
             serverLost = text == "lose-server";
+            {
+                std::lock_guard<std::mutex> lock(g_muteLock);
+                g_mutes.insert(g_revived.begin(), g_revived.end());
+                g_revived.clear();
+                g_heldBack = g_mutes;
+            }
             auto connect = (connectStatus_t) GetProcAddress(plugin, "ts3plugin_onConnectStatusChangeEvent");
             connect(1, serverLost ? STATUS_DISCONNECTED : STATUS_CONNECTION_ESTABLISHED, 0);
+        } else if (sscanf_s(text.c_str(), "refuse-unmutes %d", &number) == 1) {
+            g_refuseUnmutes = number != 0;
+        } else if (sscanf_s(text.c_str(), "player-mute %d", &number) == 1) {
+            std::lock_guard<std::mutex> lock(g_muteLock);
+            g_oldFlags.erase(uniqueIdOf(static_cast<anyID>(number)));
+            g_mutes.insert(uniqueIdOf(static_cast<anyID>(number)));
+            g_heldBack.insert(uniqueIdOf(static_cast<anyID>(number)));
+        } else if (sscanf_s(text.c_str(), "player-unmute %d", &number) == 1) {
+            std::lock_guard<std::mutex> lock(g_muteLock);
+            g_oldFlags.erase(uniqueIdOf(static_cast<anyID>(number)));
+            if (g_mutes.erase(uniqueIdOf(static_cast<anyID>(number))) != 0) g_heldBack.erase(uniqueIdOf(static_cast<anyID>(number)));
+        } else if (sscanf_s(text.c_str(), "delay-replies %d", &number) == 1) {
+            g_replyDelay = number;
+        } else if (sscanf_s(text.c_str(), "revive-mutes %d", &number) == 1) {
+            g_reviveMutes = number != 0;
+        } else if (sscanf_s(text.c_str(), "lag-flags %d", &number) == 1) {
+            g_flagLag = number;
+        } else if (text == "mutes") {
+            std::lock_guard<std::mutex> lock(g_muteLock);
+            printf("shown");
+            for (const std::string &unique_id : g_mutes) printf(" %s", unique_id.c_str());
+            printf(" | held");
+            for (const std::string &unique_id : g_heldBack) printf(" %s", unique_id.c_str());
+            printf("\n");
+        } else if (sscanf_s(text.c_str(), "join %d %d", &number, &channel) == 2) {
+            {
+                std::lock_guard<std::mutex> lock(g_muteLock);
+                const std::string unique_id = "uid-" + std::to_string(channel);
+                g_uniqueIds[static_cast<anyID>(number)] = unique_id;
+                g_gone.erase(static_cast<anyID>(number));
+                if (g_mutes.count(unique_id) == 0) g_heldBack.erase(unique_id);
+            }
+            auto moved = (move_t) GetProcAddress(plugin, "ts3plugin_onClientMoveEvent");
+            moved(1, static_cast<anyID>(number), 0, kChannel, ENTER_VISIBILITY, "");
+        } else if (sscanf_s(text.c_str(), "rejoin-client %d %d", &number, &channel) == 2) {
+            {
+                std::lock_guard<std::mutex> lock(g_muteLock);
+                g_uniqueIds[static_cast<anyID>(channel)] = uniqueIdOf(static_cast<anyID>(number));
+                g_gone.insert(static_cast<anyID>(number));
+                g_gone.erase(static_cast<anyID>(channel));
+                if (g_mutes.count(uniqueIdOf(static_cast<anyID>(channel))) == 0) g_heldBack.erase(uniqueIdOf(static_cast<anyID>(channel)));
+            }
+            auto moved = (move_t) GetProcAddress(plugin, "ts3plugin_onClientMoveEvent");
+            moved(1, static_cast<anyID>(number), kChannel, 0, LEAVE_VISIBILITY, "");
+            moved(1, static_cast<anyID>(channel), 0, kChannel, ENTER_VISIBILITY, "");
         } else if (sscanf_s(text.c_str(), "layout %d", &number) == 1) {
             g_outChannels = number == 6 || number == 8 ? number : 2;
         } else if (sscanf_s(text.c_str(), "vad %d", &number) == 1) {
@@ -322,6 +470,10 @@ static void runCommands(HMODULE plugin, const int seconds) {
             }
         } else if (sscanf_s(text.c_str(), "leave %d", &number) == 1 || sscanf_s(text.c_str(), "timeout %d", &number) == 1) {
             auto moved = (move_t) GetProcAddress(plugin, text[0] == 'l' ? "ts3plugin_onClientMoveEvent" : "ts3plugin_onClientMoveTimeoutEvent");
+            {
+                std::lock_guard<std::mutex> lock(g_muteLock);
+                g_gone.insert(static_cast<anyID>(number));
+            }
             moved(1, static_cast<anyID>(number), kChannel, 0, LEAVE_VISIBILITY, "");
         } else if (sscanf_s(text.c_str(), "kick %d", &number) == 1) {
             auto kicked = (kick_t) GetProcAddress(plugin, "ts3plugin_onClientKickFromServerEvent");
@@ -462,6 +614,8 @@ int main(int argc, char **argv) {
             funcs.flushClientSelfUpdates = &fakeFlush;
             funcs.requestMuteClients = &fakeMute;
             funcs.requestUnmuteClients = &fakeUnmute;
+            funcs.getClientList = &fakeGetClientList;
+            funcs.createReturnCode = &fakeCreateReturnCode;
             funcs.getChannelList = &fakeGetChannelList;
             funcs.requestClientMove = &fakeRequestClientMove;
             funcs.getPreProcessorConfigValue = &fakeGetPreProcessorConfigValue;
@@ -507,6 +661,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     setFunctionPointers(funcs);
+    g_serverError = (serverError_t) GetProcAddress(plugin, "ts3plugin_onServerErrorEvent");
     if (registerPluginID) {
         registerPluginID("acre2_test");
     }

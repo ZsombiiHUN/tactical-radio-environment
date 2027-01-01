@@ -5,6 +5,7 @@
 #include "Player.h"
 
 
+#include "TS3Client.h"
 #include "TsFunctions.h"
 #include "TrePresence.h"
 
@@ -158,6 +159,10 @@ void ts3plugin_configure(void* handle, void* qParentWidget) {
 }
 
 int ts3plugin_onServerErrorEvent(uint64 serverConnectionHandlerID, const char* errorMessage, unsigned int error, const char* returnCode, const char* extraMessage) {
-
+    CEngine *const engine = CEngine::getInstance();
+    if (returnCode != nullptr && engine != nullptr && engine->getClient() != nullptr
+        && static_cast<CTS3Client *>(engine->getClient())->onServerReply(returnCode, error)) {
+        return 1; // handled, TeamSpeak shows no error
+    }
     return 0;  /* If no plugin return code was used, the return value of this function is ignored */
 }

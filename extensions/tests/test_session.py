@@ -33,7 +33,7 @@ def check(client):
     def expect(message):
         while True:
             line = client.lines.get(timeout=4)
-            if line.startswith(("input ", "ptt ", "mute ", "unmute ", "relay ext_handleGetClientID:")):
+            if line.startswith(("input ", "ptt ", "mute ", "unmute ", "refused ", "relay ext_handleGetClientID:")):
                 assert line == message, (line, message)
                 return
 
@@ -52,6 +52,7 @@ def check(client):
     expect("ptt 1 close")
     expect("unmute 1 2")
     check_lost_server(client, expect)
+    check_stuck_mutes(client, expect)
 
 
 def check_lost_server(client, expect):
@@ -82,6 +83,62 @@ def check_lost_server(client, expect):
     client.call("close")
     host("rejoin-server")
     expect("input 1 0")
+
+
+def check_stuck_mutes(client, expect):
+    # A mute set for the game must be lifted again, whatever happens to the request, the talker or the connection.
+    # A mute the player set must stay.
+    def host(cmd):
+        client.run(cmd, client)
+
+    def connect_game():
+        for _ in range(150):
+            if client.call("connect") == 0:
+                return wait_connected(client)
+            time.sleep(.1)
+        raise RuntimeError("game did not reconnect")
+
+    connect_game()
+    # The server refuses the unmute: the next list tries again
+    client.send("setMuted:2,1,")
+    expect("mute 1 2")
+    host("refuse-unmutes 1")
+    client.send("setMuted:2,0,")
+    expect("refused 1 2")
+    time.sleep(.3)
+    host("refuse-unmutes 0")
+    client.send("setMuted:2,0,")
+    # TeamSpeak already shows 2 as unmuted and would ignore the unmute alone
+    expect("mute 1 2")
+    expect("unmute 1 2")
+    # The talker reconnects while muted and gets another ID
+    client.send("setMuted:2,1,")
+    expect("mute 1 2")
+    host("rejoin-client 2 5")
+    client.send("setMuted:5,0,")
+    expect("unmute 1 5")
+    # We reconnect while the talker is muted
+    client.send("setMuted:5,1,")
+    expect("mute 1 5")
+    host("lose-server")
+    client.call("close")
+    # Lifted as soon as we are back. Not host(): it would skip the line.
+    client.proc.stdin.write("rejoin-server\n")
+    client.proc.stdin.flush()
+    expect("unmute 1 5")
+    connect_game()
+    # Muted by the player, then reconnected: not ours
+    host("rejoin-client 3 6")
+    client.send("setMuted:6,1,6,0,7,1,")
+    expect("mute 1 7")
+    # Muted by the player right after we lifted our own mute: theirs, the next list must not touch it
+    client.send("setMuted:8,1,")
+    expect("mute 1 8")
+    client.send("setMuted:8,0,")
+    expect("unmute 1 8")
+    host("player-mute 8")
+    client.send("setMuted:8,0,9,1,")
+    expect("mute 1 9")
 
 
 if __name__ == "__main__":
