@@ -64,16 +64,8 @@ jobs:
       run: hemtt check
 
   extensions:
-    name: Extensions (${{ matrix.arch }})
+    name: Extensions (x64) # Required check on main: renaming it blocks every pull request
     runs-on: windows-2022
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-        - arch: x64
-          python: x64
-        - arch: Win32
-          python: x86
     steps:
     - name: Checkout the source code
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,21 +75,21 @@ jobs:
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: '3.12'
-        architecture: ${{ matrix.python }}
+        architecture: x64
     - name: Configure test build
-      run: cmake -S extensions -B build-test -A ${{ matrix.arch }} -DTRE_TEST_BUILD=ON
+      run: cmake -S extensions -B build-test -A x64 -DTRE_TEST_BUILD=ON
     - name: Build test DLLs
       run: cmake --build build-test --config RelWithDebInfo --parallel --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test tre_propagation_test tre_jamming_test tre_terrain_math_test tre_terrain_load_test tre_map_cache_test tre_log_test acre acre_map_test mapgen Wav2B64
     - name: Run extension tests
       run: python -I extensions/tests/run_tests.py build-test
     - name: Configure release build
-      run: cmake -S extensions -B build-release -A ${{ matrix.arch }}
+      run: cmake -S extensions -B build-release -A x64
     - name: Build release DLLs
       run: cmake --build build-release --config RelWithDebInfo --parallel --target ACRE2TS Arma2TS ACRE2Steam acre
     - name: Upload DLLs
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: extensions-${{ matrix.arch }}
+        name: extensions-x64
         path: |
           tre*.dll
           plugin/*.dll
@@ -115,13 +107,13 @@ jobs:
     - name: Download DLLs
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
-        pattern: extensions-*
-        merge-multiple: true
+        name: extensions-x64
     - name: Check DLLs
       run: |
-        for f in tre_arma.dll tre_arma_x64.dll tre_steam.dll tre_steam_x64.dll tre.dll tre_x64.dll plugin/tre_win32.dll plugin/tre_win64.dll; do
-          test -f "$f" || { echo "missing $f"; exit 1; }
-        done
+        # Exactly these: HEMTT packs every DLL it finds
+        printf '%s\n' plugin/tre_win64.dll tre_arma_x64.dll tre_steam_x64.dll tre_x64.dll > expected.txt
+        ls -1 *.dll plugin/*.dll | LC_ALL=C sort | diff expected.txt -
+        rm expected.txt
     - name: Setup HEMTT
       uses: arma-actions/hemtt@a0570ddd80d2b7be9c0f052494c0f700b42668dd # v1
       env:

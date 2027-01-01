@@ -14,7 +14,7 @@
 
 
 namespace {
-    // Plugin commands from other clients' TRE plugins (tre_win64 / tre_win32). CCommandServer only runs the commands
+    // Plugin commands from other clients' TRE plugins (tre_win64, or tre_win32 up to TRE 1.2.0). CCommandServer only runs the commands
     // TRE plugins send each other, and with a known sender only those about the sender.
     void handlePluginCommand(const char *const pluginName, const char *const pluginCommand, const bool invokerKnown, const anyID invokerClientID) {
         if (pluginName == nullptr || pluginCommand == nullptr || strstr(pluginName, "tre") == nullptr) {

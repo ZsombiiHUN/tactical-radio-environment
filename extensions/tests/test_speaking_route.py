@@ -65,6 +65,7 @@ def check_listener(build, root, start, stop):
         client.run("command-from other_plugin " + start, client)
         assert not game_got("remoteStartSpeaking:", 1), "a command from another plugin is ignored"
 
+        # tre_win32: players who still have TRE 1.2.0 or older in a 32-bit TeamSpeak
         for plugin in ("tre_win64", "tre_win32"):
             client.run(f"command-from {plugin} {start}", client)
             assert game_got("remoteStartSpeaking:1,", 3), f"start from {plugin} reaches player 2's game"

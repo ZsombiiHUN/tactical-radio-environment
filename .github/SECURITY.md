@@ -8,7 +8,7 @@ Only the latest release gets security fixes: the [latest GitHub release](https:/
 
 TRE runs native code on players' and servers' computers, so these are the most important:
 
-- A crash, memory corruption or code execution in a TRE DLL (`tre*.dll` loaded by Arma 3, or the TeamSpeak plugin `plugin/tre_win*.dll`) that another player, a server, a mission or a TeamSpeak server can trigger.
+- A crash, memory corruption or code execution in a TRE DLL (`tre*.dll` loaded by Arma 3, or the TeamSpeak plugin `plugin/tre_win64.dll`) that another player, a server, a mission or a TeamSpeak server can trigger.
 - A way for a player to read or change other players' radio traffic, settings or files that TRE should not allow, for example through remote execution of TRE functions.
 - A release file whose DLLs do not match the build provenance published for that release (see below).
 

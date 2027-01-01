@@ -20,7 +20,7 @@ PATCH version when a release contains only bug fixes.
 Every release commit has to pass the in-game test. It needs Arma 3, the Arma 3 Server, CBA and ACE, so CI cannot run it. In a Visual Studio x64 command prompt, on the commit that will be released:
 
 ```
-cmake -S extensions -B <folder> -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DTRE_TEST_BUILD=ON -DUSE_64BIT_BUILD=ON
+cmake -S extensions -B <folder> -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DTRE_TEST_BUILD=ON
 python tests/arma/release_check.py <folder>
 ```
 
