@@ -62,6 +62,7 @@ DGVAR(surroundingsNextUpdate) = 0;
 DGVAR(pendingStartCount) = 0;
 
 DGVAR(pttKeyDown) = false;
+DGVAR(pttRadioId) = ""; // radio keyed with push-to-talk, until its release was sent
 
 // Radio background (fnc_radioBackgroundPFH)
 DGVAR(musicPlayedTime) = 0;

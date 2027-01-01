@@ -106,8 +106,11 @@ private _result = false;
             if ([_radioId] call EFUNC(sys_radio,radioExists)) then {
                 // Read by a multi-channel radio's getCurrentChannelData; -1 for plain radio IDs
                 SCRATCH_SET(_radioId,"remoteTxChannel",_txChannel);
-                // Handle rack radios or shared manpack radios that are simultaneously in use.
-                if (_radioId in ACRE_ACCESSIBLE_RACK_RADIOS || {_radioId in ACRE_HEARABLE_RACK_RADIOS} || {_radioId in ACRE_EXTERNALLY_USED_MANPACK_RADIOS} || {_radioId in ACRE_ACTIVE_EXTERNAL_RADIOS}) then {
+                // Handle rack radios or shared manpack radios that are simultaneously in use. The own transmission must not
+                // block the next press of push-to-talk.
+                if (_unit != acre_player && {
+                    _radioId in ACRE_ACCESSIBLE_RACK_RADIOS || {_radioId in ACRE_HEARABLE_RACK_RADIOS} || {_radioId in ACRE_EXTERNALLY_USED_MANPACK_RADIOS} || {_radioId in ACRE_ACTIVE_EXTERNAL_RADIOS}
+                }) then {
                     ACRE_BLOCKED_TRANSMITTING_RADIOS pushBackUnique _radioId;
                 };
 

@@ -18,3 +18,10 @@
 - Vehicle racks no longer stay without a working radio when a mission adds a rack or mounts a radio while another player is in the vehicle, or when the player who got in gets out again or leaves the server right away.
 - Two players who get into a vehicle at the same moment no longer give it every rack twice.
 - Radio IDs are free again when a radio is gone, or the player respawned or left, before the server answered. They used to stay in use until the mission ended.
+- Push-to-talk always stops when you release the key. It could stay on when another stop message for the radio arrived while you held it, for example with two crew members on one rack radio (#183).
+- Releasing the Zeus camera or God Mode speech key no longer cuts off what you say on the radio, the intercom or directly (#184).
+- Releasing one talk key while you still hold another no longer ends your transmission: you go back to the radio or intercom you still hold (#191).
+- PRC-163: a transmission on the other channel than the focused one no longer jumps to the focused channel when a listener changes a channel (#185).
+- Rack and shared radios: pressing push-to-talk again quickly after a transmission works (#195).
+- Voices no longer go silent when your sound output changes from surround to stereo while TeamSpeak runs (#192).
+- Direct speech is heard the first time after you keyed a radio with a muted microphone (#208).
