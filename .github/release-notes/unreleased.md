@@ -5,6 +5,7 @@
 - New setting "Vehicle radio and intercom bar": show it always, only while you select an intercom network, or never.
 - Mission makers: `tre_api_fnc_calculateSignal` gives the signal between two antennas at any position. It takes the same arguments as ACRE2's function.
 - Radio signals of several people talking at once are updated one after the other instead of all in the same moment, which evens out the load.
+- TRE lists its extensions in the mod config (`CfgExtensions`), the entry Arma 3 2.22 added for mods with extensions.
 
 ## Fixes
 - A player's radio gets its own ID when a crate or vehicle has a radio with the same one. Before, the two kept sharing their channel and settings.

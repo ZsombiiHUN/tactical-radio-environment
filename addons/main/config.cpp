@@ -36,6 +36,7 @@ class CfgMods {
 #include "CfgSettings.hpp"
 
 #include "CfgEventHandlers.hpp"
+#include "CfgExtensions.hpp"
 #include "CfgLocationTypes.hpp"
 #include "CfgModels.hpp"
 #include "CfgWeapons.hpp"
