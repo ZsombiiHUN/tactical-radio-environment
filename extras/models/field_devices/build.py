@@ -21,11 +21,14 @@ def camera(k,pt,tg,w,h,lens_=0,ortho=0,f=None,stop=14):
     if ortho:d.type='ORTHO';d.ortho_scale=ortho*.001
     else:d.lens=lens_;d.dof.use_dof=True;d.dof.aperture_fstop=stop;d.dof.focus_distance=(tr(f)-o.location).length
     return o
-A=dict(rb2=dict(h=250,c=105,P=(97,150,70)),df2=dict(h=335,c=116,P=None),rj1=dict(h=372,c=118,P=(121,150,95)))[NAME];PLATE=A['P'];m=A['c'];h=A['h']
+A=dict(rb2=dict(h=250,c=105,P=(97,150,70)),df2=dict(h=560,c=0,P=(0,340,0)),rj1=dict(h=372,c=118,P=(121,150,95)))[NAME];PLATE=A['P'];m=A['c'];h=A['h']
 cams={'Hero':camera('Hero',(330,-800,h/2+190),(4,0,h/2-2),640,1100,80 if h>300 else 100,0,(0,-24,m)),'Close':camera('Close',(70,-330,m+84),(2,-15,m+6),800,1000,62,0,(2,-20,m),16),
  'Back':camera('Back',(-420,760,h/2+180),(0,0,h/2),640,1100,80 if h>300 else 100,0,(0,20,m)),'Top':camera('Top',(-60,-250,m+200),(0,-4,m+50),900,700,80,0,(0,-8,m+56),16),
  'Icon':camera('Icon',(330,-900,h/2+170),(2,0,h/2-1),512,512,0,h*1.07)}
-if NAME=='df2':cams['Plate']=camera('Plate',(0,-900,123),(0,0,123),512,1024,0,256)                    # 1 mm is one unit of fnc_drawPanel.sqf
+if NAME=='df2':                                                                                         # wide, blades up and down; folded it is a flat box
+    bench.location.z=-.45;cams={'Hero':camera('Hero',(520,-1350,250),(0,0,-8),900,1150,74,0,(0,-20,0)),'Back':camera('Back',(-560,1330,260),(0,0,-8),900,1150,74,0,(0,30,0)),
+     'Close':camera('Close',(95,-560,110),(6,-10,-8),1400,760,56,0,(0,-20,0),18),'Side':camera('Side',(560,-420,120),(60,0,-20),1100,800,62,0,(110,-10,0),18),
+     'Flat':camera('Flat',(260,860,330),(0,20,-16),1300,800,80,0,(0,30,0)),'Icon':camera('Icon',(520,-1350,330),(0,0,-10),512,512,0,600)}
 if PLATE:cams['Plate']=camera('Plate',(0,-700,PLATE[0]+PLATE[2]),(0,0,PLATE[0]),2048,2048,0,PLATE[1])
 q=b.context.preferences.addons['cycles'].preferences;q.compute_device_type='HIP';q.get_devices()
 for d in q.devices:d.use=d.type=='HIP'
