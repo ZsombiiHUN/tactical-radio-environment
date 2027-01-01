@@ -3,7 +3,7 @@
 class CfgPatches {
     class ADDON {
         name = COMPONENT_NAME;
-        units[] = {"TRE_BeaconStation"};
+        units[] = {"TRE_BeaconStation", QGVAR(zeusModuleBeacon)};
         weapons[] = {BEACON_ITEM, RECEIVER_WEAPON};
         requiredVersion = REQUIRED_VERSION;
         requiredAddons[] = {"A3_Weapons_F", "tre_main", "tre_api", "tre_sys_antenna", "tre_sys_fonts", "tre_sys_gui", "tre_sys_jamming", "tre_sys_sounds"};
@@ -55,22 +55,7 @@ class CfgWeapons {
     };
 };
 
-class CfgVehicles {
-    class House;
-    class TRE_BeaconStation: House {
-        scope = 2;
-        scopeCurator = 2;
-        displayName = CSTRING(beacon);
-        author = ECSTRING(main,Author);
-        model = QPATHTOF(rb2.p3d);
-        editorCategory = "EdCat_Things";
-        editorSubcategory = "EdSubcat_Communication";
-        vehicleClass = "Items";
-        mapSize = 0.4;
-        armor = 5;
-        destrType = "DestructNo";
-    };
-};
+#include "CfgVehicles.hpp"
 
 class CfgSounds {
     class TRE_BeaconPulse {
@@ -92,6 +77,7 @@ class CfgFunctions {
             PATHTO_FNC(addBeacon);
             PATHTO_FNC(setBeaconState);
             PATHTO_FNC(removeBeacon);
+            PATHTO_FNC(setBeaconBattery);
         };
     };
 };
@@ -103,6 +89,10 @@ class CfgRemoteExec {
             jip = 0;
         };
         class DFUNC(requestMode) {
+            allowedTargets = 2;
+            jip = 0;
+        };
+        class DFUNC(zeusRequest) {
             allowedTargets = 2;
             jip = 0;
         };

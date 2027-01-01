@@ -23,6 +23,21 @@
 // MAX and MIN on the screen forget after this many seconds
 #define MARK_TIME 6
 #define PANEL_ID 843027
+// A crashed vehicle and a dead body keep their beacon, other things lose it when they are destroyed
+#define CAN_CARRY(obj) (alive (obj) || {(obj) isKindOf "AllVehicles"})
+// Entry of a beacon: switched on, and not just dropped out on a weak battery
+#define IS_SENDING(entry) ((entry) select 3 && {!((entry) select 7)})
+// Batteries of mission beacons: seconds of signal and of silence, last part of its life in which one gets weak,
+// longest life in minutes
+#define BATTERY_GOOD (10 + random 20)
+#define BATTERY_GAP (4 + random 8)
+#define BATTERY_LOW 0.2
+#define BATTERY_MAX 180
+// What a Zeus asks of the server (fnc_zeusRequest), and the frequencies to choose from
+#define ZEUS_OFF 0
+#define ZEUS_ON 1
+#define ZEUS_REMOVE 2
+#define ZEUS_MHZ [[121.5, 243], [121.5], [243]]
 // Rescue beacon, positions of the mode knob: off, homing on 121.5 and 243 MHz, satellite only, both
 #define MODE_OFF 0
 #define MODE_2BCN 1

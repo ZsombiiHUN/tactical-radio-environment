@@ -2,7 +2,7 @@
 /*
  * Author: TRE
  * Missions call it as tre_api_fnc_addBeacon.
- * Server: makes an object a beacon that sends a homing signal. One beacon per living object.
+ * Server: makes an object a beacon that sends a homing signal. One beacon per object.
  *
  * Arguments:
  * 0: Object <OBJECT>
@@ -34,12 +34,4 @@ params [
     ["_enabled", true, [true]]
 ];
 if (_frequencies isEqualType 0) then { _frequencies = [_frequencies] };
-if (!alive _source || {_frequencies isEqualTo []} || {count _frequencies > 4} || {!(_frequencies isEqualTypeAll 0)}
-    || {_frequencies findIf {!finite _x || {_x < 30} || {_x > 512}} >= 0}
-    || {!finite _power} || {_power < 1 || {_power > 5000}}
-    || {GVAR(sources) findIf {(_x select 0) isEqualTo _source} >= 0}) exitWith {false};
-
-GVAR(serial) = GVAR(serial) + 1;
-GVAR(sources) pushBack [_source, +_frequencies, _power, _enabled, false, GVAR(serial), MODE_2BCN];
-publicVariable QGVAR(sources);
-true
+[_source, _frequencies, _power, _enabled, false] call FUNC(register)

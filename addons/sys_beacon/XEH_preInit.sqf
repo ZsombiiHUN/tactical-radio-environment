@@ -6,7 +6,8 @@ PREP_RECOMPILE_START;
 PREP_RECOMPILE_END;
 
 // Do not overwrite a snapshot already delivered to a joining client.
-// [object, frequencies (MHz), mW, enabled, personal item, unique registration number, position of the mode knob]
+// [object, frequencies (MHz), mW, enabled, personal item, unique registration number, position of the mode knob,
+// dropped out now (weak battery), [weak battery, its life in minutes]]
 if (isNil QGVAR(sources)) then {
     GVAR(sources) = [];
 };
@@ -37,6 +38,8 @@ GVAR(holdUntil) = -1;
 GVAR(testUntil) = -1;
 // Server: registration number -> [side, name, time of the next 406 MHz message]
 GVAR(alerts) = createHashMap;
+// Server: registration number -> [seconds left, time of the next drop-out or return], fnc_batteries
+GVAR(batteries) = createHashMap;
 // Registration number -> time of the last 406 MHz message on this map
 GVAR(alertTimes) = createHashMap;
 GVAR(lights) = [];

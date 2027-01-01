@@ -109,5 +109,56 @@
         <Key ID="STR_TRE_sys_beacon_volumeHint">
             <English>Off, and volume 1 to 3 | Left click: up, right click: down</English>
         </Key>
+        <Key ID="STR_TRE_sys_beacon_zeusModuleBeacon">
+            <English>Rescue Beacon</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_added">
+            <English>Rescue beacon added</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_changed">
+            <English>Rescue beacon changed</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_destroyed">
+            <English>This object is destroyed and cannot carry a beacon</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_frequency">
+            <English>Frequency</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_minutes">
+            <English>Battery life (min)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_minutesHint">
+            <English>The beacon switches off after this time. In the last fifth the signal starts to drop out. 0: no end. Changing the battery settings puts in a fresh one.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_off">
+            <English>Off</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_on">
+            <English>On</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_personal">
+            <English>This player uses an RB-2 of their own. Only they can switch it</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_power">
+            <English>Power (mW)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_powerHint">
+            <English>A real rescue beacon sends with about 500 mW. More power is heard farther away.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_remove">
+            <English>Remove</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_removed">
+            <English>Rescue beacon removed</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_state">
+            <English>Beacon</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_weak">
+            <English>Weak battery</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_zeus_weakHint">
+            <English>The signal drops out for some seconds now and then.</English>
+        </Key>
     </Package>
 </Project>

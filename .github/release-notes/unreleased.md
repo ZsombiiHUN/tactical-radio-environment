@@ -9,7 +9,8 @@
 - New: RB-2 rescue beacon. One knob as on the real AN/URT-44: homing signal on 121.5 and 243 MHz, a satellite message that puts your position on your side's map, or both.
 - New: DF-2 homing receiver, held like a pistol. Turn for the strongest signal, then hold the trigger and turn for the weakest one: that is the exact direction. Buildings throw signals back, jammers pull the needle. It finds beacons of every side.
 - New: RJ-1 soldier-worn jammer, 10 W, with five bands set by the mission.
-- Mission makers: `tre_api_fnc_addBeacon`, `tre_api_fnc_setBeaconState` and `tre_api_fnc_removeBeacon` turn any object into a beacon.
+- New Zeus module "Rescue Beacon": put a beacon on a pilot, a helicopter, a crate or the ground while the mission runs. With Zeus Enhanced you choose frequency, power and a weak battery or one that runs out.
+- Mission makers: `tre_api_fnc_addBeacon`, `tre_api_fnc_setBeaconState`, `tre_api_fnc_removeBeacon` and `tre_api_fnc_setBeaconBattery` turn any object into a beacon.
 
 ## Fixes
 - A player's radio gets its own ID when a crate or vehicle has a radio with the same one. Before, the two kept sharing their channel and settings.
