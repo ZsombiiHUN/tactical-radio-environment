@@ -81,3 +81,20 @@
 #define CLEANUP_INTERVAL 30
 
 #define TRE_SOUND_VEHICLE_SPEAKER 10
+
+// Soldier-worn jammer RJ-1: item, power (W), its antennas (MHz), positions of the switch, panel
+#define SOLDIER_ITEM "TRE_SoldierJammer"
+#define SOLDIER_POWER 10
+#define SOLDIER_LOWEST 30
+#define SOLDIER_HIGHEST 512
+#define SOLDIER_PRESETS 5
+#define SWITCH_OFF 0
+#define SWITCH_STANDBY 1
+#define SWITCH_JAM 2
+#define SOLDIER_IDD 843028
+#define IDC_SWITCH 120
+#define IDC_PRESET 121
+#define IDC_LAMP_FIRST 130
+// Lamps light up for this long when it is switched on (s)
+#define LAMP_TEST 1
+#include "panelLayout.hpp"

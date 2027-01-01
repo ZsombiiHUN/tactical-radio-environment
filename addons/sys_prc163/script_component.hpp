@@ -43,38 +43,45 @@
 
 #define PANEL_IDD 31630
 #define PANEL_DISPLAY (findDisplay PANEL_IDD)
-// Display controls, in the order render writes them (panelLayout.hpp places them)
-#define IDC_ROW_FIRST 10
-#define IDC_CLOCK 10
-#define IDC_CROSSBAND 11
-#define IDC_TAB_FIRST 12
-#define IDC_MODULE 14
-#define IDC_EAR 15
-#define IDC_WAVEFORM 16
-#define IDC_CHANNEL 17
+// Display: 232 by 133 pixels, like the real one. A small letter is 5 by 7 in a cell of 6 by 12 (font TRE_LCD),
+// a large one 8 by 11 in a cell of 9 by 18 (TRE_LCDL). gui\fnc_render.sqf has the position of every text.
+#define LCD_WIDTH 232
+#define LCD_HEIGHT 133
+#define LCD_INK 0.09, 0.1, 0.105, 0.9
+#define LCD_PAPER 0.8, 0.84, 0.76, 1
+// Display controls
+#define IDC_LCD_BACKLIGHT 10
+#define IDC_LCD_FRAME 11
+#define IDC_LCD_VOLUME 12
+#define IDC_LCD_METER 13
+#define IDC_LCD_CURSOR 14
+#define IDC_LCD_TRACK 15
+#define IDC_LCD_THUMB 16
+#define IDC_LCD_GRID 17
 #define IDC_DIRECTION 18
-#define IDC_VALUE_FIRST 19
-#define IDC_LABEL_FIRST 24
-#define IDC_SOFT_LEFT 29
-#define IDC_MESSAGE 30
-#define IDC_SOFT_RIGHT 31
-#define IDC_BANNER 32
-#define IDC_LINE_FIRST 33
-#define IDC_LINE_LAST 37
-#define IDC_LCD_BACKLIGHT 38
-#define IDC_LCD_VOLUME 39
-#define IDC_LCD_METER 40
-#define IDC_VOLUME_FRAME 41
-#define IDC_METER_FRAME 42
-#define IDC_LCD_GRID 43
-// Hatch over the tabs not in focus: 44 and 45 for the two receivers, 46 for the module tab
-#define IDC_HATCH_FIRST 44
-// PT/CT of each tab, right-aligned so the hatch between it and VULOS never depends on character widths
-#define IDC_TAB_CRYPTO_FIRST 47
-#define IDC_ROW_LAST 48
-// Message row on the 160 x 96 glass grid: centred on the softkey row, or moved up while the banner below it is in use
-#define LCD_MESSAGE_Y 80
-#define LCD_MESSAGE_Y_BANNER 76
+#define IDC_CLOCK 20
+#define IDC_CROSSBAND 21
+#define IDC_SOFT_LEFT 22
+#define IDC_MESSAGE 23
+#define IDC_SOFT_RIGHT 24
+#define IDC_BANNER 25
+// HOME page
+#define IDC_TAB_CRYPTO_FIRST 30
+#define IDC_EAR 32
+#define IDC_WAVEFORM 33
+#define IDC_CHANNEL 34
+#define IDC_VALUE_FIRST 35
+#define IDC_LABEL_FIRST 40
+// Other pages and menus: title bar, five rows with a value on the right, one large entry
+#define IDC_TITLE 50
+#define IDC_CORNER 51
+#define IDC_LINE_FIRST 52
+#define IDC_LINE_VALUE_FIRST 57
+#define IDC_ENTRY 62
+#define LCD_ROWS 5
+// Pictures of the two knobs, one for every position (data\knobs)
+#define IDC_KNOB_VOLUME 63
+#define IDC_KNOB_PRESET 64
 
 // Panel settings kept in the radio's data, so they travel with the radio and reach every machine:
 // panelLight (0-2), panelZulu, panelLocked, zeroized

@@ -33,6 +33,13 @@ title: Class Names
 - `TRE_OE254_Bag` - OE-254/GRC, packed (backpack)
 - `TRE_OE254` - OE-254/GRC, set up (object)
 
+### Beacons and Jammers
+
+- `TRE_EmergencyBeacon` - RB-2 rescue beacon
+- `TRE_BeaconStation` - RB-2 rescue beacon (object)
+- `TRE_DirectionFinder` - DF-2 homing receiver
+- `TRE_SoldierJammer` - RJ-1 soldier-worn jammer
+
 ### Antennas
 
 - `ACRE_100CM_VHF_TNC` - 1M VHF TNC

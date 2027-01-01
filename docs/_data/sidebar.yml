@@ -221,6 +221,10 @@ entries:
       url: /wiki/frameworks/radio-jamming
       output: web, pdf
 
+    - title: Rescue Beacon and Direction Finder
+      url: /wiki/frameworks/emergency-beacons
+      output: web, pdf
+
     - title: Spectator Displays
       url: /wiki/frameworks/spectator-displays
       output: web, pdf

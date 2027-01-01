@@ -102,17 +102,7 @@ if (_field in ["audio", "display", "bands", "info"]) exitWith {
     GVAR(menu) = _field;
 };
 if (_menu != "pgm") then {GVAR(preset) = _receiver select RX_CHANNEL};
-private _value = switch (_field) do {
-    case "ear": {_receiver select RX_EAR};
-    case "speaker": {[_radioId, "isExternalAudio"] call EFUNC(sys_data,dataEvent)};
-    case "light": {PANEL_STATE(_radioId,"panelLight",LIGHT_DEFAULT)};
-    case "clock": {PANEL_STATE(_radioId,"panelZulu",false)};
-    case "lock": {false};
-    default {
-        private _data = [_radioId, "getChannelData", GVAR(preset)] call EFUNC(sys_data,dataEvent);
-        HASH_GET(_data,_field)
-    };
-};
+private _value = [_radioId, _field, _receiver, GVAR(preset)] call FUNC(menuValue);
 GVAR(field) = _field;
 GVAR(lastTap) = -1;
 GVAR(choice) = ((_item param [2, []]) find _value) max 0;

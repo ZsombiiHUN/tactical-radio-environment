@@ -4,9 +4,9 @@ class CfgPatches {
     class ADDON {
         name = COMPONENT_NAME;
         units[] = {QGVAR(moduleJammer), QGVAR(zeusModuleJammer)};
-        weapons[] = {};
+        weapons[] = {SOLDIER_ITEM};
         requiredVersion = REQUIRED_VERSION;
-        requiredAddons[] = {"tre_main", "tre_sys_core", "tre_sys_data", "tre_sys_rpc", "tre_sys_signal", "tre_sys_components", "tre_sys_radio", "tre_sys_rack", "tre_api"};
+        requiredAddons[] = {"tre_main", "tre_sys_core", "tre_sys_data", "tre_sys_rpc", "tre_sys_signal", "tre_sys_components", "tre_sys_radio", "tre_sys_rack", "tre_sys_sounds", "tre_sys_gui", "tre_api"};
         author = ECSTRING(main,Author);
         url = ECSTRING(main,URL);
         VERSION_CONFIG;
@@ -21,6 +21,10 @@ class CfgRemoteExec {
             allowedTargets = 2;
             jip = 0;
         };
+        class DFUNC(soldierRequest) {
+            allowedTargets = 2;
+            jip = 0;
+        };
         class DFUNC(requestRefused) {
             allowedTargets = 1;
             jip = 0;
@@ -30,3 +34,11 @@ class CfgRemoteExec {
 
 #include "CfgEventHandlers.hpp"
 #include "CfgVehicles.hpp"
+#include "CfgWeapons.hpp"
+
+// Panel of the RJ-1, drawn by fnc_soldierPanel
+class GVAR(soldierPanel) {
+    idd = SOLDIER_IDD;
+    movingEnable = 0;
+    class controls {};
+};
