@@ -7,7 +7,7 @@
 - Radio signals of several people talking at once are updated one after the other instead of all in the same moment, which evens out the load.
 - The AN/PRC-163 has a new look: new 3D model, panel picture and icon after photos of the real radio, and a redrawn display that stays sharp at every interface size. The menus show the stored values, and choices are a list you can walk through with 6 and 9. The volume and preset knobs on the panel turn when you click them.
 - New: RB-2 rescue beacon. One knob as on the real AN/URT-44: homing signal on 121.5 and 243 MHz, a satellite message that puts your position on your side's map, or both.
-- New: DF-2 homing receiver. Turn until the signal is strongest and walk towards it. It finds beacons of every side.
+- New: DF-2 homing receiver, held like a pistol. Turn for the strongest signal, then hold the trigger and turn for the weakest one: that is the exact direction. Buildings throw signals back, jammers pull the needle. It finds beacons of every side.
 - New: RJ-1 soldier-worn jammer, 10 W, with five bands set by the mission.
 - Mission makers: `tre_api_fnc_addBeacon`, `tre_api_fnc_setBeaconState` and `tre_api_fnc_removeBeacon` turn any object into a beacon.
 

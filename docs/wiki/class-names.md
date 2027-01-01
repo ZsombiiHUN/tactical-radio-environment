@@ -37,7 +37,7 @@ title: Class Names
 
 - `TRE_EmergencyBeacon` - RB-2 rescue beacon
 - `TRE_BeaconStation` - RB-2 rescue beacon (object)
-- `TRE_DirectionFinder` - DF-2 homing receiver
+- `TRE_DirectionFinder` - DF-2 homing receiver (pistol slot)
 - `TRE_SoldierJammer` - RJ-1 soldier-worn jammer
 
 ### Antennas

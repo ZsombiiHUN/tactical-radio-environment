@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: TRE
- * What can hear a beacon on this machine now: the DF-2 and the idle analog radios of the player.
+ * What can hear a beacon on this machine now: the DF-2 in the hands and the idle analog radios of the player.
  *
  * Arguments:
  * 0: Beacons that are on (see XEH_preInit) <ARRAY>
@@ -18,7 +18,7 @@
 params ["_sources"];
 private _receivers = [];
 
-if (GVAR(receiverActive) && {GVAR(receiver) isEqualTo player}) then {
+if (GVAR(receiverActive)) then {
     private _antenna = [BEACON_ANTENNA, player, eyePos player, vectorDir player, [0, 0, 1]];
     private _jam = -1000;
     if (EGVAR(sys_jamming,enabled) && {([] call EFUNC(sys_jamming,getActiveJammers)) isNotEqualTo []}) then {

@@ -2,7 +2,7 @@
 title: Rescue Beacon and Direction Finder
 ---
 
-A downed pilot or a lost patrol switches on the **RB-2** rescue beacon. Their own side gets the position by satellite, and anyone with a **DF-2** homing receiver, the enemy included, can walk to the signal. Both are items for the uniform, vest or backpack and need no TeamSpeak.
+A downed pilot or a lost patrol switches on the **RB-2** rescue beacon. Their own side gets the position by satellite, and anyone with a **DF-2** homing receiver, the enemy included, can walk to the signal. The RB-2 is an item for the uniform, vest or backpack, the DF-2 goes into the pistol slot. Neither needs TeamSpeak.
 
 ## RB-2 rescue beacon
 
@@ -31,16 +31,29 @@ Inside a building, under a bridge or under water the message waits until the bea
 
 ## DF-2 homing receiver
 
-Turn slowly until the bar is longest and the reading highest, then walk that way and sweep again. The number in the box is your own heading, the strip beside it a compass. It never shows a direction or distance to the beacon: with a signal that weakens behind hills and buildings, finding it is your job. A powered DF-2 stays on the screen while you walk.
+You hold the DF-2 like a pistol and aim it with the mouse. It fires nothing. Its own screen shows how strong the signal is in the direction you point it, from 0 to 999. It never shows a distance, a compass or the way to the beacon.
 
-| Key | Function |
+1. **PEAK**: turn until the number is highest. This tells you roughly where the beacon is, and that it is not behind you.
+2. **NULL**: hold the trigger (fire button) and turn slowly until the number is *lowest*. That point is narrow: now you point exactly at the beacon. It is just as quiet exactly behind you, so always begin with PEAK.
+3. Walk, and repeat. Two directions from two places, drawn on the map, cross at the beacon.
+
+**MAX** and **MIN** on the screen keep the highest and lowest reading for six seconds, and the mark on the bar shows the same.
+
+- **Close to buildings** the signal also arrives off the walls. The peak moves and the null gets shallow. Step into the open or compare several places.
+- **Close to the beacon** the number stays near 999 and **FULL** blinks: turn up **ATT**.
+- **Jammers** on the same frequency are heard from their own direction, without the beacon's tone, and can pull you to the wrong place. Try the other frequency, or go and find the jammer.
+
+To change something, open the panel with the scroll menu, ACE self-interaction or the key **DF-2: panel** under **Configure Addons → TRE**. The same key takes it out of the holster. There is also a key for each control, which works while you aim.
+
+| Control | Function |
 | --- | --- |
-| PWR | On or off |
-| MHZ | 243 or 121.5 MHz. Try the other one when a jammer covers the first |
-| VOL | Tone: mute, low or high. The pulses come faster as the signal gets stronger |
-| ATT | 0, 20 or 40 dB less sensitive, for the last metres when the bar is full |
-| PEAK | Keeps the strongest reading on the bar for four seconds |
-| LT | Display light |
+| PWR / VOL | Off, and the tone at volume 1 to 3. The pulses get louder and faster as the signal gets stronger |
+| ATT DB | 0, 20, 40 or 60 dB less sensitive |
+| MODE | PEAK, or NULL without holding the trigger |
+| MHZ | 243 or 121.5 MHz |
+| LT | Display backlight |
+
+It only works in your hands. In the holster it is silent.
 
 Analog radios tuned to 121.5 or 243 MHz also hear the beacon, with TeamSpeak. Each player sets how loud under **Addon Options → TRE → Emergency beacons → Radio beacon tone**.
 
@@ -48,11 +61,12 @@ Analog radios tuned to 121.5 or 243 MHz also hear the beacon, with TeamSpeak. Ea
 
 ```sqf
 this addItem "TRE_EmergencyBeacon";
-this addItem "TRE_DirectionFinder";
+this addWeapon "TRE_DirectionFinder"; // replaces the pistol
 ```
 
 Server settings, **Addon Options → TRE → Emergency beacons**:
 
+- **Reflections**: on by default. Off means buildings no longer change the direction the DF-2 shows.
 - **Satellite alert (406 MHz)**: off means the messages are never delivered, and the lamp shows red in those modes. 2-BCN is not affected.
 - **Satellite alert delay**: 0 to 900 seconds from switching on to the first message.
 
@@ -66,7 +80,7 @@ Server settings, **Addon Options → TRE → Emergency beacons**:
 [rescueStation] call tre_api_fnc_removeBeacon;
 ```
 
-Each call returns whether it worked. One beacon per living object, one to four frequencies from 30 to 512 MHz, 1 to 5000 mW. Registered beacons only send homing signals, not satellite alerts. To track a frequency of your own, start the DF-2 on the player's machine with `[150] call tre_sys_beacon_fnc_toggleReceiver`.
+Each call returns whether it worked. One beacon per living object, one to four frequencies from 30 to 512 MHz, 1 to 5000 mW. Registered beacons only send homing signals, not satellite alerts. To track a frequency of your own, tune the DF-2 on the player's machine with `[150] call tre_sys_beacon_fnc_tuneReceiver`.
 
 A mission that whitelists remote execution in its `description.ext` has to allow `tre_sys_beacon_fnc_requestMode` and `tre_sys_beacon_fnc_dropBeacon` with `allowedTargets = 2`.
 

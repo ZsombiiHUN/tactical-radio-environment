@@ -12,19 +12,22 @@ if (isNil QGVAR(sources)) then {
 };
 GVAR(serial) = 0;
 GVAR(receiverActive) = false;
-GVAR(receiver) = objNull;
+// DF-2, see fnc_finderPFH. It leaves the holster switched on
 GVAR(frequency) = GUARD_MHZ;
+GVAR(finderLinks) = [];
+GVAR(nullMode) = false;
+GVAR(nullNow) = false;
+GVAR(smoothed) = 0;
+GVAR(maximum) = [0, -1];
+GVAR(minimum) = [0, -1];
+GVAR(screenLit) = true;
 GVAR(samples) = createHashMap;
 GVAR(cursor) = 0;
-GVAR(links) = [];
 GVAR(nextPulse) = 0;
 GVAR(nextRadioPulse) = 0;
-GVAR(volume) = 0;
+GVAR(volume) = 1;
 GVAR(attenuation) = 0;
 GVAR(lamp) = false;
-GVAR(peakHold) = true;
-GVAR(peak) = 0;
-GVAR(peakUntil) = 0;
 // Mode knob of the carried RB-2, and the change on its way to the server (fnc_syncMode)
 GVAR(mode) = MODE_OFF;
 GVAR(sentMode) = MODE_OFF;
@@ -46,6 +49,14 @@ GVAR(personalSerial) = -1;
     ["TRE", localize LSTRING(category)],
     [0, 1, 0.5, 2, true],
     false
+] call CBA_fnc_addSetting;
+[
+    QGVAR(reflections),
+    "CHECKBOX",
+    [localize LSTRING(reflections), localize LSTRING(reflectionsHint)],
+    ["TRE", localize LSTRING(category)],
+    true,
+    true
 ] call CBA_fnc_addSetting;
 [
     QGVAR(satellite),

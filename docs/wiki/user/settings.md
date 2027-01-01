@@ -44,8 +44,9 @@ All settings are in **Options → Addon Options → TRE**.
 | AN/PRC-163 band limits | Off | Server | Each channel of the AN/PRC-163 only receives and transmits in its own frequency bands (M1: 30-512 MHz, M2: 225-450 MHz). Off: both channels use every preset. |
 | Antenna mast setup time | 60 s | Server | Time one person needs to set up or pack an antenna mast, 5 to 900 s. A teammate within 6 m saves 40%. |
 | Jamming | On | Server | Jammers placed by the mission or Zeus degrade radios. Also: jammer strength, cut-off distance (5 km), whether jammers affect every side, range of each kind of radio under jamming, which players may add jammers, and the bands of the five RJ-1 presets. |
+| Reflections | On | Server | Buildings near a DF-2 homing receiver throw signals back: close to walls the strongest direction moves and the null gets less clear. |
 | Satellite alert (406 MHz) | On | Server | An RB-2 rescue beacon in mode 406 or 3-BCN reports its position to its own side. Also: delay until the first message, 60 s. |
-| Radio beacon tone | 0.5 | Each player | Volume of beacon tones on TRE radios. 0 = silent. The DF-2 has its own VOL key. |
+| Radio beacon tone | 0.5 | Each player | Volume of beacon tones on TRE radios. 0 = silent. The DF-2 has its own volume knob. |
 
 With 3D Headphone Audio on, turn off TeamSpeak's and Windows' own 3D sound (for example Windows Sonic) so it is not applied twice.
 

@@ -5,7 +5,7 @@
  * edge, and moved so that every letter sits on the pixels of the display.
  *
  * Arguments:
- * 0: Text control made by fnc_drawPanel <CONTROL>
+ * 0: Text control made by fnc_drawScreen <CONTROL>
  * 1: Text <STRING>
  * 2: Other place than its own, in pixels of the display, -1 for none <NUMBER> (default: -1)
  *

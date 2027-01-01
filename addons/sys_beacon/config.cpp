@@ -4,9 +4,9 @@ class CfgPatches {
     class ADDON {
         name = COMPONENT_NAME;
         units[] = {"TRE_BeaconStation"};
-        weapons[] = {BEACON_ITEM, RECEIVER_ITEM};
+        weapons[] = {BEACON_ITEM, RECEIVER_WEAPON};
         requiredVersion = REQUIRED_VERSION;
-        requiredAddons[] = {"tre_main", "tre_api", "tre_sys_antenna", "tre_sys_fonts", "tre_sys_gui", "tre_sys_jamming", "tre_sys_sounds"};
+        requiredAddons[] = {"A3_Weapons_F", "tre_main", "tre_api", "tre_sys_antenna", "tre_sys_fonts", "tre_sys_gui", "tre_sys_jamming", "tre_sys_sounds"};
         author = ECSTRING(main,Author);
         url = ECSTRING(main,URL);
         VERSION_CONFIG;
@@ -14,6 +14,10 @@ class CfgPatches {
 };
 
 class CfgWeapons {
+    class Pistol;
+    class Pistol_Base_F: Pistol {
+        class WeaponSlotsInfo;
+    };
     class CBA_MiscItem;
     class CBA_MiscItem_ItemInfo;
     class TRE_EmergencyBeacon: CBA_MiscItem {
@@ -28,16 +32,25 @@ class CfgWeapons {
             mass = 4;
         };
     };
-    class TRE_DirectionFinder: CBA_MiscItem {
+    // In the pistol slot, pointed like a weapon, fires nothing: fnc_finderPFH reads direction and trigger
+    class TRE_DirectionFinder: Pistol_Base_F {
         scope = 2;
         scopeCurator = 2;
+        scopeArsenal = 2;
+        baseWeapon = RECEIVER_WEAPON;
         author = ECSTRING(main,Author);
         displayName = CSTRING(receiver);
         descriptionShort = CSTRING(receiverDescription);
         picture = QPATHTOF(df2_icon_ca.paa);
         model = QPATHTOF(df2.p3d);
-        class ItemInfo: CBA_MiscItem_ItemInfo {
-            mass = 8;
+        magazines[] = {};
+        magazineWell[] = {};
+        drySound[] = {"", 0, 1};
+        cursor = "EmptyCursor";
+        cursorAim = "EmptyCursor";
+        inertia = 0.6;
+        class WeaponSlotsInfo: WeaponSlotsInfo {
+            mass = 42;
         };
     };
 };
@@ -114,4 +127,4 @@ class Extended_PostInit_EventHandlers {
     };
 };
 
-#include "RscTitles.hpp"
+#include "Displays.hpp"

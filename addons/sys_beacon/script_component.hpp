@@ -7,10 +7,21 @@
 #define HOMING_MHZ [121.5, 243]
 #define BEACON_MW 500
 #define BEACON_ITEM "TRE_EmergencyBeacon"
-#define RECEIVER_ITEM "TRE_DirectionFinder"
+#define RECEIVER_WEAPON "TRE_DirectionFinder"
 #define BEACON_ANTENNA "ACRE_100CM_VHF_TNC"
-#define DF_MIN -118
-#define DF_MAX -38
+// Weakest and strongest signal the DF-2 shows (dBm), as 0 and 999
+#define DF_MIN -128
+#define DF_MAX -48
+// Sensitivity of the analog radios that hear a beacon's tone, for the jamming (dBm)
+#define RADIO_MIN -118
+#define RADIO_MAX -38
+// What the loops pick up in their silent direction, as power: 36 dB down
+#define LOOP_LEAK 0.00025
+// Buildings this close (m) throw signals back, and how many of them count
+#define REFLECTION_RANGE 60
+#define REFLECTION_COUNT 4
+// MAX and MIN on the screen forget after this many seconds
+#define MARK_TIME 6
 #define PANEL_ID 843027
 // Rescue beacon, positions of the mode knob: off, homing on 121.5 and 243 MHz, satellite only, both
 #define MODE_OFF 0
@@ -27,12 +38,17 @@
 #define ALERT_KEEP 600
 // The lamp repeats its blinking every LAMP_PERIOD s
 #define LAMP_PERIOD 3
-// Screen of the DF-2: 128 by 60 pixels, letters as on the AN/PRC-163
+// Screen of the DF-2: 128 by 60 pixels, letters as on the AN/PRC-163. With its margin it is 60 by 29.2 mm of 0.453 mm pixels
+#define SCREEN_COLUMNS 132.41
+#define SCREEN_ROWS 64.44
+// The weapon shows the upper part of the texture (world.py, UI_V): the game draws letters as if it were square
+#define SCREEN_PART 0.486667
 #define DF_STEPS 30
 #define LCD_INK [0.09, 0.1, 0.105, 0.9]
 #define LCD_PAPER [[0.43, 0.475, 0.385, 1], [0.7, 0.77, 0.62, 1]]
 #define IDC_LAMP 120
 #define IDC_KNOB 121
+#define IDC_VOLUME 300
+#define IDC_ATT 301
+#define IDC_BATTERY 302
 #include "panelLayout.hpp"
-#define DF_LAYER (QGVAR(meter) call BIS_fnc_rscLayer)
-

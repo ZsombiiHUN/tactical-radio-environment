@@ -36,14 +36,10 @@ class GVAR(panel) {
     class controls {};
 };
 
-class RscTitles {
-    class GVAR(meter) {
-        idd = -1;
-        duration = 1e7;
-        fadeIn = 0;
-        fadeOut = 0;
-        onLoad = QUOTE(with uiNamespace do {GVAR(display) = _this select 0});
-        onUnload = QUOTE(with uiNamespace do {GVAR(display) = displayNull});
-        class controls {};
-    };
+// The same screen on the weapon in the hands. The P3D names this class in its texture, so the name stays
+class TRE_sys_beacon_screen {
+    idd = -1;
+    onLoad = QUOTE(with uiNamespace do {GVAR(screenDisplay) = _this select 0});
+    class controlsBackground {};
+    class controls {};
 };
