@@ -30,7 +30,7 @@ private _receiverKey = _receiverIndex >= 0;
 if (_receiverKey && {ACRE_ACTIVE_RADIO == "" || {_receiverIndex >= ([ACRE_ACTIVE_RADIO] call EFUNC(sys_radio,receiverCount))}}) exitWith {false};
 
 if ( GVAR(pttKeyDown) && {!isNil QGVAR(delayReleasePTT_Handle)} ) then {
-    [[ACRE_BROADCASTING_RADIOID, true]] call DFUNC(doHandleMultiPttKeyPressUp);
+    [[GVAR(pttRadioId), true]] call DFUNC(doHandleMultiPttKeyPressUp);
 } else {
     if (GVAR(pttKeyDown)) exitWith { true };
 };
@@ -73,6 +73,7 @@ if (ACRE_ACTIVE_PTTKEY == -2) then {
                 ACRE_BROADCASTING_RADIOID = _sendRadio;
                 // diag_log text format["ASSIGNED ACRE_BROADCASTING_RADIOID KEYDOWN: %1", ACRE_BROADCASTING_RADIOID];
                 GVAR(pttKeyDown) = true;
+                GVAR(pttRadioId) = _sendRadio;
 
                 private _ear = [_sendRadio, "getSpatial"] call EFUNC(sys_data,dataEvent);
                 GVAR(monitorEar) = if (isNil "_ear") then {0} else {_ear};

@@ -65,6 +65,6 @@ if (!_initialized) then {
             WARNING_2("Rack short name %1 is longer than 5 characters for %2",_shortName,_vehicle);
         };
 
-        [_vehicle, _componentName, _displayName, _shortName, _isRadioRemovable, _allowed, _disabled, _mountedRadio, _components, _intercoms] call FUNC(addRack);
+        [_vehicle, _componentName, _displayName, _shortName, _isRadioRemovable, _allowed, _disabled, _mountedRadio, _components, _intercoms, count _racks] call FUNC(addRack);
     } forEach _racks;
 };

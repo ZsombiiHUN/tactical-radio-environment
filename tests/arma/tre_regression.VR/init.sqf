@@ -110,4 +110,12 @@ if (isServer) then {
     };
 };
 
-if (hasInterface) then { [] execVM "client.sqf" };
+// part.sqf is written by run_regression.py (--part)
+if (hasInterface) then {
+    [] spawn {
+        private _part = call compile preprocessFileLineNumbers "part.sqf";
+        if (_part != "checks") then { waitUntil { sleep 0.5; !isNull player }; [] call compile preprocessFileLineNumbers "loadouts.sqf" };
+        if (_part != "loadouts") then { [] call compile preprocessFileLineNumbers "client.sqf" };
+        "client done" call TT_log;
+    };
+};

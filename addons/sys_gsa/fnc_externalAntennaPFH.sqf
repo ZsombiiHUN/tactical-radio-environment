@@ -13,6 +13,7 @@
  *  0,0: Ground Spike Antenna <OBJECT>
  *  0,1: Radio ID <STRING>
  *  0,2: Checks in a row in which nobody had the radio, kept by this function <NUMBER> (default: 0)
+ *  0,3: Unit that connected the antenna <OBJECT> (default: objNull)
  *
  * Return Value:
  * None
@@ -24,7 +25,7 @@
  */
 
 params ["_params"];
-_params params ["_gsa", "_radioId", ["_missing", 0]];
+_params params ["_gsa", "_radioId", ["_missing", 0], ["_connectedUnit", objNull]];
 
 private _unit = [_radioId] call EFUNC(sys_radio,getRadioObject);
 private _cableLength = [_gsa] call FUNC(getCableLength);
@@ -42,6 +43,5 @@ if (
 || {_radioId != (_gsa getVariable [QGVAR(connectedRadio), ""])}
 || {(_unit distance _gsa) > _cableLength}
 ) then {
-    [QGVAR(disconnectGsa), [_gsa, _unit, _radioId]] call CBA_fnc_localEvent;
-    [QEGVAR(sys_core,handleConnectorRopeEvent), [false]] call CBA_fnc_localEvent;
+    [QGVAR(disconnectGsa), [_gsa, objNull, _radioId, _connectedUnit]] call CBA_fnc_localEvent;
 };

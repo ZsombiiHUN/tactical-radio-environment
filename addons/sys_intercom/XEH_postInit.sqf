@@ -19,6 +19,14 @@ if (didJIP) then {
 
 // =================================== End Vehicle Initialisation
 
+if (isServer) then {
+    addMissionEventHandler ["HandleDisconnect", {
+        params ["_unit"];
+        [_unit] call FUNC(handleDisconnect);
+        nil // A returned true would keep the unit in the mission
+    }];
+};
+
 if (!hasInterface) exitWith {};
 
 // Keybinds - Intercom

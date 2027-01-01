@@ -18,8 +18,7 @@
 
 /*
  *  This function sets the spatialization state of
- *  the radio. The spatialization is set through
- *    a "setState" Event. It is generally recommended
+ *  the radio. It is generally recommended
  *    to insert a check if the values are safe for this
  *    kind of parameter.
  *    Spatial settings are -1/0/1 for left/center/right
@@ -48,10 +47,11 @@
  *      nil
 */
 
-params ["_radioId", "", "_eventData", ""];
+params ["", "", "_eventData", "_radioData"];
 
 private _spatial = _eventData;
 
 if (_spatial in [-1, 0, 1]) then {
-    [_radioId, "setState", ["ACRE_INTERNAL_RADIOSPATIALIZATION", _spatial]] call EFUNC(sys_data,dataEvent);
+    // Runs on every machine. Written directly: a setState event would be sent to everybody again by each of them.
+    HASH_SET(_radioData,"ACRE_INTERNAL_RADIOSPATIALIZATION",_spatial);
 };

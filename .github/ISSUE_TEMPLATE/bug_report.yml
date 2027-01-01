@@ -109,6 +109,15 @@ body:
     required: true
 
 - type: textarea
+  id: radio-report
+  attributes:
+    label: Radio report
+    description: |
+      For a problem with hearing someone on the radio: try it again, type `#trereport` in chat right after, and paste the text here, from **both** players if you can.
+      It holds no names, but it does show your position and frequencies.
+    render: text
+
+- type: textarea
   id: logs
   attributes:
     label: Log files

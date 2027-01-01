@@ -18,6 +18,9 @@
 
 params ["_radioId"];
 
-private _dataCheck = HASH_GET(GVAR(radioData),_radioId);
+private _radioData = HASH_GET(GVAR(radioData),_radioId);
+if (isNil "_radioData") exitWith { false };
 
-!isNil "_dataCheck"
+// An ID that was handed out has an empty hash until initializeComponent has run. It stays empty if a gear script
+// changed the inventory in the meantime, and the same ID can be in a saved loadout.
+HASH_HASKEY(_radioData,"acre_radioConnectionData")

@@ -4,6 +4,7 @@ PREP(getExternalRadioOwner);
 PREP(getExternalRadioUser);
 PREP(getExternalUseStatus);
 PREP(getSharedExternalRadios);
+PREP(handleDisconnect);
 PREP(initRadio);
 PREP(isExternalRadioAvailable);
 PREP(isExternalRadioUsed);

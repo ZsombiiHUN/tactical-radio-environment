@@ -17,7 +17,7 @@
  */
 
 private _client = _this;
-private _radioData = GVAR(radioData) call FUNC(serialize);
+private _radioData = [GVAR(radioData)] call FUNC(packRadioData);
 private _idTable = EGVAR(sys_server,masterIdTable) call FUNC(serialize);
 private _jipData = [_radioData, _idTable];
 if (ACRE_DEBUG_DATA_SYNC > 0) then {

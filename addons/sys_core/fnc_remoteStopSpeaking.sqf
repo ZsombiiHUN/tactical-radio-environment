@@ -52,7 +52,7 @@ GVAR(pendingUnits) deleteAt _speakingId; // Stopped before their unit was here: 
                 if (_unit in GVAR(keyedMicRadios)) then {
                     _unit setVariable [QGVAR(speakingCacheDirty), true]; // the other talkers are unchanged
                     // clear out their signal caches from sys_signal call backs.
-                    EGVAR(sys_signal,signalCache) deleteAt _radioId;
+                    EGVAR(sys_signal,signalCache) deleteAt (toLowerANSI _radioId);
 
                     if (_unit != acre_player && {ACRE_SIGNAL_DEBUGGING > 0}) then {
                         private _signalTrace = missionNamespace getVariable [_radioId + "_signal_trace", []];

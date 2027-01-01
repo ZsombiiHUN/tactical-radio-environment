@@ -2,6 +2,14 @@
 
 [FUNC(externalRadioPFH), 0.91, []] call CBA_fnc_addPerFrameHandler;
 
+if (isServer) then {
+    addMissionEventHandler ["HandleDisconnect", {
+        params ["_unit"];
+        [_unit] call FUNC(handleDisconnect);
+        nil // A returned true would keep the unit in the mission
+    }];
+};
+
 if (!hasInterface) exitWith {};
 
 [QGVAR(startUsingRadioLocal), {

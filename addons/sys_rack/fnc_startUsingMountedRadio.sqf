@@ -20,6 +20,9 @@ params ["_vehicle", "_unit", "_radioId"];
 private _isRadioAccessible = [_radioId, _unit] call FUNC(isRadioAccessible);
 private _isRadioHearable = [_radioId, _unit] call FUNC(isRadioHearable);
 
+// Not in a rack any more, or out of reach
+if (!_isRadioAccessible && {!_isRadioHearable}) exitWith {};
+
 if (_isRadioAccessible) then {
     ACRE_ACCESSIBLE_RACK_RADIOS pushBackUnique _radioId;
 };

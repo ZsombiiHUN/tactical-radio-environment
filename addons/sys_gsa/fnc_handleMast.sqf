@@ -21,7 +21,7 @@ if (_connectedRadio isEqualTo "") then {
     _connectedRadio = _gsa getVariable [QGVAR(connectedRadio), ""];
 };
 
-private _connectedPlayer = [_connectedRadio] call EFUNC(sys_radio,getRadioObject);
+private _connectedPlayer = _gsa getVariable [QGVAR(connectedUnit), objNull];
 
 // Temporarily disconnect the GSA from the radio
 if (_connectedRadio != "") then {

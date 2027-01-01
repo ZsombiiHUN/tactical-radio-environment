@@ -1,7 +1,7 @@
 #include "script_component.hpp"
 /*
  * Author: ACRE2Team
- * Gets the local radio volume affected by intercom.
+ * Gets the local radio volume affected by intercom: the radio's own volume, scaled by the volume of the intercom station.
  *
  * Arguments:
  * 0: Radio ID <STRING>
@@ -36,27 +36,23 @@ private _accentConfig = _vehicle getVariable [QGVAR(accent), [false]];
 private _connectedIntercoms = [_rackId] call EFUNC(sys_rack,getWiredIntercoms);
 if (_connectedIntercoms isEqualTo []) exitWith {_volume};
 
-private _modifiedVolume = 0;
+private _stationVolume = -1;
 {
     _x params ["_intercomName", "_intercomInUse"];
     private _connected = ([_vehicle, acre_player, _forEachIndex, INTERCOM_STATIONSTATUS_CONNECTION] call FUNC(getStationConfiguration)) > 0;
     if ((_intercomName in _connectedIntercoms) && {_connected}) then {
         private _intercomVolume = [_vehicle, acre_player, _forEachIndex, INTERCOM_STATIONSTATUS_VOLUME] call FUNC(getStationConfiguration);
         private _tempVolume = _intercomVolume;
-        if (_intercomInUse && {_accentConfig select _forEachIndex}) then {
-            _tempVolume = _intercomVolume * INTERCOM_ACCENT_VOLUME_FACTOR; // Reduce volume by 20% if intercom is active and there is an incomming radio transmission
-            if (_tempVolume < MINIMUM_INTERCOM_ACCENT_VOLUME) then {
-                _tempVolume = MINIMUM_INTERCOM_ACCENT_VOLUME;
-            };
+        if (_intercomInUse && {_accentConfig param [_forEachIndex, false]}) then {
+            // Reduce volume by 20% if intercom is active and there is an incomming radio transmission
+            _tempVolume = (_intercomVolume * INTERCOM_ACCENT_VOLUME_FACTOR) max (MINIMUM_INTERCOM_ACCENT_VOLUME min _intercomVolume);
         };
 
         // Always return the highest intercome outcome
-        if (_tempVolume > _modifiedVolume) then {
-            _modifiedVolume = _tempVolume;
-        };
+        _stationVolume = _stationVolume max _tempVolume;
     };
 } forEach GVAR(intercomUse);
 
-if (_modifiedVolume > 0) exitWith {_modifiedVolume};
+if (_stationVolume < 0) exitWith {_volume}; // Not connected to an intercom with this rack
 
-_volume
+_volume * _stationVolume

@@ -16,24 +16,42 @@ def check(client):
     tone = array("h", (round(3200 * math.sin(math.tau * 400 * i / 48000)) for i in range(19200)))
     (client.work / "wire.raw").write_bytes(tone.tobytes())
 
+    replies = queue.Queue()
+
+    def on_message(name, function, data):
+        message = (function or b"").decode() + " " + (data or b"").decode()
+        if "handleGetPluginVersion:" in message:
+            replies.put(message)
+        return 50
+
+    client.callback = CALLBACK(on_message)
+    client.dll.RVExtensionRegisterCallback(client.callback)
+
+    def settle(*messages):
+        # The plugin works through its messages in order: its reply to the last one means the others are in place,
+        # also on a busy machine where a fixed wait is too short.
+        client.send(*messages, "getPluginVersion:")
+        try:
+            replies.get(timeout=10)
+        except queue.Empty:
+            raise TimeoutError(("no answer from the plugin", messages)) from None
+
     def level(update):
-        client.send("updateSpeakingData:" + update)
-        time.sleep(.15)
+        settle("updateSpeakingData:" + update)
         client.run("receive", client)
         samples = array("h")
         samples.frombytes((client.work / "speaker.raw").read_bytes())
         tail = samples[-19200:]
         return math.sqrt(sum(x * x for x in tail) / len(tail))
 
+    settle()  # The plugin ignores talkers until the game is connected in both directions
     client.run("command ext_remoteStartSpeaking:2,0,2:2,0,,1,0,", client)
-    time.sleep(.1)
     direct = "d,2,0,1,0,1,0,0,1,0,1,"
     assert level(direct) > 100
     assert level("m,2,0,") < 10
     assert level(direct) > 100
 
     client.run("command ext_remoteStartSpeaking:2,0,2:2,1,ACRE_PRC343_ID_1,1,0,", client)
-    time.sleep(.1)
     silent = "0,1,1,0,0,0,0,1,"
     audible = "1,1,1,0,0,0,0,1,"
     assert level("r,2,0,2," + silent + audible) > 100

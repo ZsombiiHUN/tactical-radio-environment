@@ -22,7 +22,9 @@ params ["_vehicle", "_unit"];
 #define WHITE "#ffffff"
 #define GREEN "#008000"
 
-if (isNull objectParent _unit) exitWith {
+// The bar can be switched off, or limited to while the player selects an intercom network
+private _mode = EGVAR(sys_gui,vehicleInfoMode);
+if (isNull objectParent _unit || {_mode == VEHICLE_INFO_NEVER} || {_mode == VEHICLE_INFO_SELECTING && {!GVAR(guiOpened)}}) exitWith {
     [false] call EFUNC(sys_gui,showVehicleInfo); // Hide
 };
 

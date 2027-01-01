@@ -58,11 +58,6 @@ if (!isNull objectParent acre_player) then {
     params ["_vehicle", "_rackClassname", "_displayName", "_rackName", "_rackShortName", "_isRadioRemovable", "_allowed", "_disabled", "_mountedRadio", "_components", "_intercoms"];
 
     [_vehicle, _rackClassname, _displayName, _rackName, _rackShortName, _isRadioRemovable, _allowed, _disabled, _mountedRadio, _components, _intercoms] call FUNC(addRack);
-
-    // Give some time for the racks to initialise properly
-    [{
-        [_this select 0] call FUNC(configureRackIntercom);
-    }, [_vehicle], 0.5] call CBA_fnc_waitAndExecute;
 }] call CBA_fnc_addEventHandler;
 
 
@@ -147,7 +142,7 @@ if (!isNull objectParent acre_player) then {
         [_rackId, "setState", ["mountedRadio", _baseRadio]] call EFUNC(sys_data,dataEvent);
 
         //Init the radio
-        ["acre_getRadioId", [_rackObject, _baseRadio, QGVAR(returnRadioId)]] call CBA_fnc_globalEvent;
+        ["acre_getRadioId", [_rackObject, _baseRadio, QGVAR(returnRadioId), "", clientOwner]] call CBA_fnc_serverEvent;
     };
 }] call CBA_fnc_addEventHandler;
 

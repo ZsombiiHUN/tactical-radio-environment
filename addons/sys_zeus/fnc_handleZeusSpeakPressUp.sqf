@@ -19,6 +19,7 @@ DFUNC(doHandleZeusSpeakPressUp) = {
     params ["", "_pfhID"];
 
     [_pfhID] call CBA_fnc_removePerFrameHandler;
+    GVAR(releaseHandle) = nil;
 
     player setVariable [QGVAR(inZeus), false, true];
 
@@ -30,6 +31,9 @@ DFUNC(doHandleZeusSpeakPressUp) = {
     GVAR(speakFromZeusHandle) = nil;
 };
 
-[DFUNC(doHandleZeusSpeakPressUp), ACRE_PTT_RELEASE_DELAY, []] call CBA_fnc_addPerFrameHandler;
+// Not speaking from the camera: a stop would end whatever else is being said. Or the release is already on its way.
+if (isNil QGVAR(speakFromZeusHandle) || {!isNil QGVAR(releaseHandle)}) exitWith { false };
+
+GVAR(releaseHandle) = [DFUNC(doHandleZeusSpeakPressUp), ACRE_PTT_RELEASE_DELAY, []] call CBA_fnc_addPerFrameHandler;
 
 false

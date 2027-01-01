@@ -220,7 +220,8 @@ if (GVAR(keyedMicRadios) isNotEqualTo []) then {
                             _params set [5, 1];
 
                             // Scale radio volume for a lowered headset (local copy, so it does not compound per transmitter)
-                            private _headsetVolume = [_gain] call FUNC(headsetVolume);
+                            // A rack radio comes through the intercom station, whose volume and accent can change at any time
+                            private _headsetVolume = [[_recRadio, _gain] call EFUNC(sys_intercom,modifyRadioVolume)] call FUNC(headsetVolume);
                             _params set [0, _headsetVolume];
                             if (GVAR(lowered) && {!GVAR(loweredReminded)} && {_headsetVolume > 0} && {(_signalData select 0) > 0}) then {
                                 GVAR(loweredReminded) = true;

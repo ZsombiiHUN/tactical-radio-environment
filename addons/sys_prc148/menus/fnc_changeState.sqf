@@ -24,9 +24,9 @@ if ((count _this) > 4) then {
     _editEntry = true;
 };
 
-private _currentState = ["getState", "currentState"] call GUI_DATA_EVENT;
-//diag_log text format["setting last state: %1", [_currentState, PAGE_INDEX, MENU_INDEX, ENTRY_INDEX, SELECTED_ENTRY]];
-[_radioId, "setState", ["lastState", [_currentState, PAGE_INDEX, MENU_INDEX, ENTRY_INDEX, SELECTED_ENTRY]]] call EFUNC(sys_data,dataEvent);
+// Not the radio of the open window: a radio also finishes starting after its window was closed
+private _lastState = ["currentState", "menuPage", "menuIndex", "entryCursor", "selectedEntry"] apply {[_radioId, "getState", _x] call EFUNC(sys_data,dataEvent)};
+[_radioId, "setState", ["lastState", _lastState]] call EFUNC(sys_data,dataEvent);
 [_radioId, "setState", ["editEntry", _editEntry]] call EFUNC(sys_data,dataEvent);
 [_radioId, "setState", ["currentState", _state]] call EFUNC(sys_data,dataEvent);
 [_radioId, "setState", ["menuPage", _menuPage]] call EFUNC(sys_data,dataEvent);

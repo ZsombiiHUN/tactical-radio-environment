@@ -13,6 +13,7 @@ PREP(callExt);
 PREP(canUnderstand);
 PREP(cycleLanguage);
 PREP(decodeRadioId);
+PREP(encodeReceivedRadioId);
 PREP(encodeRadioId);
 PREP(endLostTransmissions);
 PREP(findOcclusion);

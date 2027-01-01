@@ -1,0 +1,11 @@
+PREP(buildReport);
+PREP(channelText);
+PREP(checkLink);
+PREP(checkTransmission);
+PREP(explain);
+PREP(readChannel);
+PREP(showReport);
+PREP(startTransmission);
+PREP(stopTransmission);
+PREP(update);
+PREP(updateReceivers);

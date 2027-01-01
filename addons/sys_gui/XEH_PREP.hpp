@@ -2,6 +2,7 @@
 PREP(cycleVoiceLevel);
 PREP(getVolumeColor);
 PREP(onMouseZChanged);
+PREP(setInitialVoiceLevel);
 PREP(setVoiceCurveLevel);
 PREP(setVoiceLevel);
 PREP(showVoiceLevel);

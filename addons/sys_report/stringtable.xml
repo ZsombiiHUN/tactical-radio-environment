@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project name="TRE">
+    <Package name="sys_report">
+        <Key ID="STR_TRE_sys_report_disabled">
+            <English>The radio report is turned off on this server.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_report_enabled_description">
+            <English>Players can make a radio report (key or #trereport in chat) that shows why transmissions were heard or not. It only lists the player's own side and holds no names.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_report_enabled_displayName">
+            <English>Radio report</English>
+        </Key>
+        <Key ID="STR_TRE_sys_report_help">
+            <English>Click in the text, press Ctrl+A and Ctrl+C, and paste it where you asked for help. It is also in your RPT file.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_report_inLog">
+            <English>The TRE radio report was written to your RPT file.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_report_key">
+            <English>Show radio report</English>
+        </Key>
+        <Key ID="STR_TRE_sys_report_key_description">
+            <English>Shows why the last radio transmissions were heard or not, to copy and send when you ask for help. Also: #trereport in chat.</English>
+        </Key>
+    </Package>
+</Project>

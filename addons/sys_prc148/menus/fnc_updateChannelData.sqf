@@ -22,30 +22,20 @@ _entry params ["_key", "_oldVal"];
 private _channelNumber = ["getCurrentChannel"] call GUI_DATA_EVENT;
 private _channel = HASHLIST_SELECT(GET_STATE("channels"),_channelNumber);
 if (_key == "frequencyRX" || {_key == "frequencyTX"}) then {
-    _oldVal = (parseNumber _oldVal)/100000;
-    // //diag_log text format["new freq: %1", _newVal];
-    _newVal = parseNumber _newVal;
-    // //diag_log text format["parse freq: %1", _newVal];
-    private _modulation = HASH_GET(_channel,"modulation");
-    private _spacing = 500;
-    if (_modulation == "NB") then {
-        _spacing = 625;
-    };
-    // //diag_log text format["check: %1 %2 %3", _newVal%_spacing, _newVal, _spacing];
-    if (_newVal%_spacing != 0) then {
-        // //diag_log text "!!!!!!!!!!! BAD FREQ!~!!!!!!!!!!!!!!";
+    // Entered as digits, the last five behind the decimal point. Above 167.77216 MHz a number cannot hold all of them, so
+    // the steps are checked on the part behind the point.
+    private _fnc_toMHz = {(parseNumber (_this select [0, count _this - 5])) + (parseNumber (_this select [count _this - 5])) / 100000};
+    private _spacing = [500, 625] select (HASH_GET(_channel,"modulation") == "NB");
+    private _inSteps = (parseNumber (_newVal select [count _newVal - 5])) % _spacing == 0;
+    _oldVal = _oldVal call _fnc_toMHz;
+    _newVal = _newVal call _fnc_toMHz;
+    if (!_inSteps || {_newVal != 0 && {_newVal > 512 || {_newVal < 30}}}) then {
         _newVal = _oldVal;
-    } else {
-        _newVal = _newVal/100000;
-        if (_newVal > 512 || {_newVal < 30}) then {
-            if (_key != "frequencyTX" && _newVal != 0) then {
-                _newVal = _oldVal;
-            };
-        };
     };
-
-    // //diag_log text format["final: %1", _newVal];
 };
+// Refused or unchanged: leave the other values of the channel alone, too
+if (_newVal isEqualTo _oldVal) exitWith {};
+
 switch _key do {
     case "frequencyRX": {
         HASH_SET(_channel,"frequencyTX",_newVal);
@@ -67,8 +57,5 @@ switch _key do {
         };
     };
 };
-// //diag_log text format["old: %1 new: %2", typeName _oldVal, typeName _newVal];
-if (_newVal != _oldVal) then {
-    HASH_SET(_channel,_key,_newVal);
-    ["setChannelData", [_channelNumber, _channel]] call GUI_DATA_EVENT;
-};
+HASH_SET(_channel,_key,_newVal);
+["setChannelData", [_channelNumber, _channel]] call GUI_DATA_EVENT;

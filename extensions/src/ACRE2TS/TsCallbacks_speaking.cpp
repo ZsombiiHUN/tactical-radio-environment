@@ -45,6 +45,7 @@ void ts3plugin_onTalkStatusChangeEvent(uint64 serverConnectionHandlerID, int sta
                       && (!((CTS3Client*)(CEngine::getInstance()->getClient()))->getGodPTTDown())
                       && (!((CTS3Client*)(CEngine::getInstance()->getClient()))->getZeusPTTDown())) {
                     ((CTS3Client *) (CEngine::getInstance()->getClient()))->setOnRadio(false);
+                    ((CTS3Client *) (CEngine::getInstance()->getClient()))->setDirectFirst(false);
                 } else {
                     if (!((CTS3Client *) (CEngine::getInstance()->getClient()))->getDirectFirst()) {
                         ((CTS3Client *) (CEngine::getInstance()->getClient()))->microphoneOpen(true);
@@ -71,7 +72,5 @@ void ts3plugin_onTalkStatusChangeEvent(uint64 serverConnectionHandlerID, int sta
         ((CTS3Client *) (CEngine::getInstance()->getClient()))->setDirectFirst(false);
         CEngine::getInstance()->getClient()->localStopSpeaking(acre::Speaking::direct);
         ((CTS3Client *) (CEngine::getInstance()->getClient()))->setMainPTTDown(false);
-        ((CTS3Client*)(CEngine::getInstance()->getClient()))->setGodPTTDown(false);
-        ((CTS3Client*)(CEngine::getInstance()->getClient()))->setZeusPTTDown(false);
     }
 }

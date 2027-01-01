@@ -4,9 +4,11 @@
  * Return function for signal calculation. Will be called after signal has been calculated in the extension.
  * Every transmitter/receiver radio pair is cached separately. A round computes one signal per antenna pair;
  * when the last result of a round arrives, the best antenna pair of that round becomes the cached signal.
+ * The entry is the one the round was started with. When the transmission ended meanwhile it is no longer in the cache,
+ * and late results go away with it instead of ending up in the next transmission.
  *
  * Arguments:
- * 0: Radio IDs (TX and RX) <ARRAY>
+ * 0: Radio IDs (TX and RX) and their cache entry <ARRAY>
  * 1: Antenna and Signal Strength <ARRAY>
  *
  * Return Value:
@@ -17,9 +19,7 @@
  */
 
 params ["_args", "_result"];
-_args params ["_transmitterClass", "_receiverClass"];
-
-private _entry = [_transmitterClass, _receiverClass] call FUNC(getSignalCacheEntry);
+_args params ["_transmitterClass", "_receiverClass", "_entry"];
 
 if (_result isNotEqualTo []) then {
     _result params ["_id", "_signal"];

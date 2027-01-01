@@ -20,6 +20,7 @@
  * Public: No
  */
 
-params ["_radioId",  "", "_eventData", "", ""];
+params ["", "", "_eventData", "_radioData"];
 
-[_radioId, "setState", ["ACRE_INTERNAL_RADIOSPATIALIZATION", _eventData]] call EFUNC(sys_data,dataEvent);
+// Runs on every machine. Written directly: a setState event would be sent to everybody again by each of them.
+HASH_SET(_radioData,"ACRE_INTERNAL_RADIOSPATIALIZATION",_eventData);

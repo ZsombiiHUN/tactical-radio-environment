@@ -7,9 +7,10 @@
  *
  * The plugin captures everything the game plays, so the "gate" closes while sounds that are not part of the
  * battlefield would go out: the map, dialogs and menus (UI clicks), Zeus, spectator, the arsenal, ACE's interaction
- * menu, and music. After the map, a dialog, the inventory or the arsenal it stays closed for
- * RADIO_BACKGROUND_INTERFACE_TAIL s more: sound mods play paper and fabric when they close (JSRS up to 0.8 s, Project
- * SFX: Remastered up to 1.1 s).
+ * menu, and music (while its played time moves on: music event handlers miss tracks that started before TRE did, and
+ * missions remove them with removeAllMusicEventHandlers). After the map, a dialog, the inventory or the arsenal it
+ * stays closed for RADIO_BACKGROUND_INTERFACE_TAIL s more: sound mods play paper and fabric when they close (JSRS up
+ * to 0.8 s, Project SFX: Remastered up to 1.1 s).
  * ACE's ear ringing and heartbeat need no pause: their sounds (52 Hz rumble and 8.8 kHz tone, heartbeat below 250 Hz)
  * lie outside the 250-3800 Hz band that is sent. Pausing for them closed the gate for 11 s every 3 s while a player
  * kept shooting, so nothing went out in a firefight.
@@ -34,6 +35,11 @@
 
 private _enabled = GVAR(radioBackground);
 
+// The played time stays where it was when a track ends by itself, so only a change means that music plays
+private _musicTime = getMusicPlayedTime;
+private _musicPlaying = _musicTime > 0 && {_musicTime != GVAR(musicPlayedTime)};
+GVAR(musicPlayedTime) = _musicTime;
+
 // Why the gate is closed, "" when open. One word each: the plugin reads it as one parameter (no commas or colons).
 private _closed = call {
     if (!_enabled) exitWith {"setting"};
@@ -46,7 +52,7 @@ private _closed = call {
     if (!isNull (findDisplay 602)) exitWith {"inventory"};
     if (!isNull (findDisplay 1127001) || {!isNull (uiNamespace getVariable ["RscDisplayArsenal", displayNull])}) exitWith {"arsenal"};
     if ((missionNamespace getVariable ["ace_interact_menu_openedMenuType", -1]) >= 0) exitWith {"interaction"};
-    if (GVAR(musicPlaying) && {musicVolume * ((getAudioOptionVolumes select 1) max 0) >= 0.01}) exitWith {"music"};
+    if (_musicPlaying && {musicVolume * ((getAudioOptionVolumes select 1) max 0) >= 0.01}) exitWith {"music"};
     ""
 };
 // The sound of closing them goes on for a moment

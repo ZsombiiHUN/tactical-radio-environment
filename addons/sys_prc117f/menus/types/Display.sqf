@@ -18,6 +18,30 @@
 
 #define GET_RADIO_VALUE(x) [x] call FUNC(CURRENT_RADIO_VALUE)
 
+// The next channel in the given direction that is active in the list, with the encryption of the current one. Stays on the
+// current channel when no other is active.
+DFUNC(nextActiveChannel) = {
+    params ["_direction"];
+
+    private _currentChannel = ["getCurrentChannel"] call GUI_DATA_EVENT;
+    private _channels = GET_STATE("channels");
+    private _count = 99 min count _channels; // presets 1 to 99
+    private _channelNumber = _currentChannel;
+    for "_i" from 1 to _count - 1 do {
+        _channelNumber = (_channelNumber + _direction + _count) mod _count;
+        private _candidate = HASHLIST_SELECT(_channels,_channelNumber);
+        if (HASH_GET(_candidate,"active") isNotEqualTo false) exitWith {
+            private _encryption = GET_RADIO_VALUE("encryption");
+            private _channel = [GVAR(currentRadioId), _channelNumber] call FUNC(getChannelDataInternal);
+            HASH_SET(_channel,"encryption",_encryption);
+            HASHLIST_SET(_channels,_channelNumber,_channel);
+            SET_STATE("channels",_channels);
+        };
+        if (_i == _count - 1) then {_channelNumber = _currentChannel};
+    };
+    _channelNumber
+};
+
 DFUNC(onButtonPress_Display) = {
 
     TRACE_1("onButtonPress_Display",_this);
@@ -26,49 +50,14 @@ DFUNC(onButtonPress_Display) = {
     private _currentSelection = GET_STATE_DEF("menuSelection",0);
     switch (_event select 0) do {
         case 'PRE_UP': {     // OPT
-            private _channelNumber = ["getCurrentChannel"] call GUI_DATA_EVENT;
-            private _channels = GET_STATE("channels");
-
-            private _active = false;
-            private _encryption = GET_RADIO_VALUE("encryption");
-            while { !_active } do {
-                if (_channelNumber < 98) then {
-                    _channelNumber = _channelNumber + 1;
-                } else {
-                    _channelNumber = 0;
-                };
-                private _channel = [GVAR(currentRadioId), _channelNumber] call FUNC(getChannelDataInternal);
-                HASH_SET(_channel,"encryption",_encryption);
-                HASHLIST_SET(_channels,_channelNumber,_channel);
-                SET_STATE("channels",_channels);
-                _active = HASH_GET(_channel,"active");
-
-            };
-
+            private _channelNumber = [1] call FUNC(nextActiveChannel);
 
             ["setCurrentChannel", _channelNumber] call GUI_DATA_EVENT;
 
             [MENU_SUBMENUS_ITEM(_menu,_currentSelection)] call CALLSTACK(FUNC(renderMenu_Static));
         };
         case 'PRE_DOWN': { // PGM
-            private _channelNumber = ["getCurrentChannel"] call GUI_DATA_EVENT;
-            private _channels = GET_STATE("channels");
-
-            private _active = false;
-            private _encryption = GET_RADIO_VALUE("encryption");
-            while { !_active } do {
-                if (_channelNumber > 0) then {
-                    _channelNumber = _channelNumber - 1;
-                } else {
-                    _channelNumber = 98;
-                };
-                private _channel = [GVAR(currentRadioId), _channelNumber] call FUNC(getChannelDataInternal);
-                HASH_SET(_channel,"encryption",_encryption);
-                HASHLIST_SET(_channels,_channelNumber,_channel);
-                SET_STATE("channels",_channels); 
-                _active = HASH_GET(_channel,"active");
-
-            };
+            private _channelNumber = [-1] call FUNC(nextActiveChannel);
 
             ["setCurrentChannel", _channelNumber] call GUI_DATA_EVENT;
 

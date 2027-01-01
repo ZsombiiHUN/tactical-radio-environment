@@ -14,6 +14,7 @@
  * 7: Stashed radio - Does the rack start with a radio in it <STRING> (default: "")
  * 8: Components <ARRAY> (default: [])
  * 9: Connected intercoms <ARRAY> (default: [])
+ * 10: Number of racks the vehicle is being initialized with, 0 for a rack added to an initialized vehicle <NUMBER> (default: 0)
  *
  * Return Value:
  * None
@@ -24,12 +25,8 @@
  * Public: No
  */
 
-params ["_vehicle", "_rackClassname", "_rackName", "_rackShortName", ["_isRadioRemovable", true], ["_allowed", ["inside"]], ["_disabled", []], ["_mountedRadio",""], ["_defaultComponents", []], ["_intercoms",[]]];
+params ["_vehicle", "_rackClassname", "_rackName", "_rackShortName", ["_isRadioRemovable", true], ["_allowed", ["inside"]], ["_disabled", []], ["_mountedRadio",""], ["_defaultComponents", []], ["_intercoms",[]], ["_racksToInitialize", 0]];
 
-private _queue = _vehicle getVariable [QGVAR(queue), []];
-
-_queue pushBack [_rackClassname, _rackName, _rackShortName, _isRadioRemovable, _allowed, _disabled, _mountedRadio, _defaultComponents, _intercoms];
-_vehicle setVariable [QGVAR(queue), _queue];
-
-// Request RACK ID
-["acre_getRadioId", [_vehicle, _rackClassname, QGVAR(returnRackId)]] call CALLSTACK(CBA_fnc_globalEvent);
+// Request RACK ID. The server sends the rack's configuration back with it, so that whoever sets up the rack has it.
+private _rackConfiguration = [_rackClassname, _rackName, _rackShortName, _isRadioRemovable, _allowed, _disabled, _mountedRadio, _defaultComponents, _intercoms];
+["acre_getRadioId", [_vehicle, _rackClassname, QGVAR(returnRackId), "", clientOwner, [_rackConfiguration, _racksToInitialize]]] call CALLSTACK(CBA_fnc_serverEvent);

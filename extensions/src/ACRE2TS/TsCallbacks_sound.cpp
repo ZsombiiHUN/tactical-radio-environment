@@ -83,33 +83,26 @@ void ts3plugin_onEditMixedPlaybackVoiceDataEvent(uint64 serverConnectionHandlerI
         return;
     if (!CEngine::getInstance()->getGameServer()->getConnected())
         return;
+    // Every time: the output can change while TeamSpeak runs, e.g. from a surround headset to a stereo one
     UINT32 speakerMask = 0;
-    if (!((CTS3Client *)(CEngine::getInstance()->getClient()))->getIsX3DInitialized())
+    for (int c = 0; c < channels; c++) {
+        speakerMask |= channelSpeakerArray[c];
+    }
+    const bool unknownSpeakers = channelSpeakerArray[0] >= 0x10000000;
+    const UINT32 reportedMask = speakerMask;
+    if (unknownSpeakers) {
+        speakerMask = SPEAKER_STEREO;
+    }
+    CTS3Client *const client = (CTS3Client *)(CEngine::getInstance()->getClient());
+    if (!client->getIsX3DInitialized() || client->getSpeakerMask() != speakerMask)
     {
-        
-        if (channelSpeakerArray[0] >= 0x10000000) {
-            for (int c = 0; c < channels; c++) {
-                //LOG("c: %d i: %08x o: %08x", c, channelSpeakerArray[c], this->getChannelMask(channelSpeakerArray[c]));
-                speakerMask |= channelSpeakerArray[c];
-            }
+        if (unknownSpeakers) {
             LOG("WARNING! WARNING! Teamspeak is possibly running in Windows Audio Session playback mode. This mode does not correctly determine surround sound channels!");
             LOG("WARNING! WARNING! ACRE IS NOW INITIALIZING POSITIONAL AUDIO IN STEREO MODE!");
-            LOG("Speaker setup init: %08x [%dx%d] (2CH = %08x, 5.1CH = %08x/%08x, 7.1CH = %08x/%08x)", speakerMask, sampleCount, channels, SPEAKER_STEREO, SPEAKER_5POINT1, SPEAKER_5POINT1_SURROUND, SPEAKER_7POINT1, SPEAKER_7POINT1_SURROUND);
-            speakerMask = SPEAKER_STEREO;
         }
-        else {
-            for (int c = 0; c < channels; c++) {
-                //LOG("c: %d i: %08x o: %08x", c, channelSpeakerArray[c], this->getChannelMask(channelSpeakerArray[c]));
-                speakerMask |= channelSpeakerArray[c];
-            }
-            LOG("Speaker setup init: %08x [%dx%d] (2CH = %08x, 5.1CH = %08x/%08x, 7.1CH = %08x/%08x)", speakerMask, sampleCount, channels, SPEAKER_STEREO, SPEAKER_5POINT1, SPEAKER_5POINT1_SURROUND, SPEAKER_7POINT1, SPEAKER_7POINT1_SURROUND);
-        }
-        ((CTS3Client *)(CEngine::getInstance()->getClient()))->setIsX3DInitialized(TRUE);
-        ((CTS3Client *)(CEngine::getInstance()->getClient()))->setSpeakerMask(speakerMask);
-    }
-    else
-    {
-        speakerMask = ((CTS3Client *)(CEngine::getInstance()->getClient()))->getSpeakerMask();
+        LOG("Speaker setup init: %08x [%dx%d] (2CH = %08x, 5.1CH = %08x/%08x, 7.1CH = %08x/%08x)", reportedMask, sampleCount, channels, SPEAKER_STEREO, SPEAKER_5POINT1, SPEAKER_5POINT1_SURROUND, SPEAKER_7POINT1, SPEAKER_7POINT1_SURROUND);
+        client->setIsX3DInitialized(TRUE);
+        client->setSpeakerMask(speakerMask);
     }
     *channelFillMask = (1 << channels) - 1;
 

@@ -89,6 +89,10 @@ entries:
       url: /wiki/user/radio-signal-loss
       output: web, pdf
 
+    - title: Radio Report
+      url: /wiki/user/radio-report
+      output: web, pdf
+
     - title: TeamSpeak Channel Switching
       url: /wiki/user/ts-channel-switching
       output: web, pdf
