@@ -16,13 +16,7 @@ _This is done automatically when doing a [release build](building#create-a-relea
 
 - Open a command prompt and navigate to the folder in which you downloaded or Git cloned out the ACRE2 source.
 
-### 32-bit
-
-- Navigate to the `extensions\vcproj` directory.
-- Run `cmake .. -A Win32` (replace generator for any other 32-bit Visual Studio generator)
-- Compile projects.
-
-### 64-bit
+Only 64-bit builds are supported, like Arma 3 and TeamSpeak 3 themselves.
 
 - Navigate to the `extensions\vcproj64` directory.
 - Run `cmake .. -A x64` (replace generator for any other 64-bit Visual Studio generator)

@@ -13,7 +13,13 @@ if (!hasInterface) exitWith {};
 // Ensure the TeamSpeak plugin handler code is initialized first
 [] call EFUNC(sys_io,startServer);
 
-if (("tre" callExtension "version") == "") then { ERROR_WITH_TITLE("TRE","Plugin not found"); };
+if (("tre" callExtension "version") == "") then {
+    if ((productVersion param [7, ""]) == "x86") then {
+        ERROR_WITH_TITLE("TRE","TRE needs the 64-bit version of Arma 3. Start arma3_x64.exe.");
+    } else {
+        ERROR_WITH_TITLE("TRE","Plugin not found");
+    };
+};
 
 ["handleGetClientID", FUNC(handleGetClientID)] call EFUNC(sys_rpc,addProcedure);
 ["handleGetPluginVersion", FUNC(handleGetPluginVersion)] call EFUNC(sys_rpc,addProcedure);

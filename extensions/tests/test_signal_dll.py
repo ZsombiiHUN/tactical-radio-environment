@@ -1,4 +1,4 @@
-"""Malformed calls to the signal extension (tre_x64.dll / tre.dll, the "acre" target) must not crash the game.
+"""Malformed calls to the signal extension (tre_x64.dll, the "acre" target) must not crash the game.
 
 Every call runs in a child process, so a crash shows up as that child's exit code instead of ending the test.
 

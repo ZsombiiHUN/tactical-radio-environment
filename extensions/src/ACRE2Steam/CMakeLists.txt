@@ -12,11 +12,7 @@ set_target_properties(${ACRE_NAME} PROPERTIES FOLDER ACRE2)
 
 
 # Copy and rename
-if(USE_64BIT_BUILD)
-    set(FINAL_DLL_NAME tre_steam_x64.dll)
-else()
-    set(FINAL_DLL_NAME tre_steam.dll)
-endif()
+set(FINAL_DLL_NAME tre_steam_x64.dll)
 
 if(NOT TRE_TEST_BUILD)
     add_custom_command(TARGET ${ACRE_NAME} POST_BUILD

@@ -72,12 +72,11 @@ dssignfile = ""
 prefix = "acre"
 pbo_name_prefix = "acre_"
 signature_blacklist = []
-importantFiles = ["acre_logo_medium_ca.paa", "meta.cpp", "mod.cpp", "LICENSE", "README.md", "acre.dll", "acre_x64.dll", "ACRE2Arma.dll", "ACRE2Arma_x64.dll", "ACRE2Steam.dll", "ACRE2Steam_x64.dll"]
+importantFiles = ["acre_logo_medium_ca.paa", "meta.cpp", "mod.cpp", "LICENSE", "README.md", "acre_x64.dll", "ACRE2Arma_x64.dll", "ACRE2Steam_x64.dll"]
 extrasFiles = ["examples", "Wav2B64.exe"]
-pluginFiles = ["acre2_win32.dll", "acre2_win64.dll"]
+pluginFiles = ["acre2_win64.dll"]
 versionFiles = ["README.md", "extensions\\src\\ACRE2Shared\\version.h", "docs\\_data\\sidebar.yml"]
-extensions32 = ["ACRE2Arma\\acre", "ACRE2Arma\\arma2ts", "ACRE2\\ACRE2Steam", "ACRE2\\ACRE2TS", "Extras\\Wav2B64"]
-extensions64 = ["ACRE2Arma\\acre", "ACRE2Arma\\arma2ts", "ACRE2\\ACRE2Steam", "ACRE2\\ACRE2TS"]
+extensions64 = ["ACRE2Arma\\acre", "ACRE2Arma\\arma2ts", "ACRE2\\ACRE2Steam", "ACRE2\\ACRE2TS", "Extras\\Wav2B64"]
 # be_cred_file expected to be in folder defined by enviorment variable CBA_PUBLISH_CREDENTIALS_PATH
 be_cred_filename = "acre_battleye_creds.json"
 
@@ -334,21 +333,6 @@ def compile_extensions(extensions_root, force_build):
         return
 
     try:
-        # 32-bit
-        if extensions32:
-            # Prepare build dirs
-            vcproj32 = os.path.join(extensions_root,"vcproj")
-            if not os.path.exists(vcproj32):
-                os.mkdir(vcproj32)
-            # Build
-            os.chdir(vcproj32)
-            subprocess.call(["cmake", "..", "-A", "Win32"])
-            print()
-            extensions32_cmd = ";".join([ext + ":rebuild" if force_build else ext for ext in extensions32])
-            subprocess.call(["msbuild", "ACRE.sln", "/m", "/t:{}".format(extensions32_cmd), "/p:Configuration=RelWithDebInfo"])
-        else:
-            print("No 32-bit extensions found.")
-
         # 64-bit
         if extensions64:
             # Prepare build dirs
