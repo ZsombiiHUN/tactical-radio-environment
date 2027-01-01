@@ -38,8 +38,10 @@ acre::Result CFilterPosition::process(short* samples, int sampleCount, int chann
         return acre::Result::error;
     }
 
-    if (!this->p_IsInitialized) {
+    // Again when the output changes, e.g. from a surround headset to a stereo one
+    if (!this->p_IsInitialized || this->p_SpeakerMask != speakerMask) {
         X3DAudioInitialize(speakerMask, X3DAUDIO_SPEED_OF_SOUND, this->p_X3DInstance);
+        this->p_SpeakerMask = speakerMask;
         this->p_IsInitialized = TRUE;
     }
 

@@ -15,6 +15,17 @@ MINOR version when we add new features or large amount of bug fixes.
 PATCH version when a release contains only bug fixes.
 ```
 
+## In-game test before a release
+
+Every release commit has to pass the in-game test. It needs Arma 3, the Arma 3 Server, CBA and ACE, so CI cannot run it. In a Visual Studio x64 command prompt, on the commit that will be released:
+
+```
+cmake -S extensions -B <folder> -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DTRE_TEST_BUILD=ON -DUSE_64BIT_BUILD=ON
+python tests/arma/release_check.py <folder>
+```
+
+It builds the commit, runs `tests/arma/run_regression.py` on it (all checks and the stress test with saved loadouts) and remembers the result. `python tests/arma/release_check.py --verify <commit>` ends with exit code 0 only if that exact commit has passed, so release scripts call it before they push anything.
+
 ## Branching and Releases
 
 When an ACRE2 release is being prepared, the current `master` branch will be merged into the `development-build` branch which will automatically start a development build process. Once the development build is confirmed to be stable, `development-build` (or `master`) branch is merged into `release-build` branch which will automatically start a build and publish process.

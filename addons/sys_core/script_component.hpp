@@ -20,6 +20,10 @@
 // tre::dsp::RadioModel::vehicleSpeaker (RadioVoice.h): loudspeaker of a vehicle radio rack
 #define TRE_SOUND_VEHICLE_SPEAKER 10
 
+// Seconds between two signal samples of a talker on one receiving radio (fnc_processRadioSpeaker): four passes of the
+// speaking loop, which runs every 0.06 s
+#define SIGNAL_SAMPLE_PERIOD 0.24
+
 // PTT key index of receiver 0 of the active multi-channel radio; receiver n is PTT_KEY_RECEIVER - n
 // (fnc_handleMultiPttKeyPress)
 #define PTT_KEY_RECEIVER -3

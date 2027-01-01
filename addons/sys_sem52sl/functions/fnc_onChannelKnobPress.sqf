@@ -143,7 +143,8 @@ if (_knobPosition != _newKnobPosition) then {
                         private _radioId = _this;
                         GVAR(booting) = false;
 
-                        private _knobPosition = ["getState", "channelKnobPosition"] call GUI_DATA_EVENT;
+                        // Not the radio of the open window, which may be closed by now
+                        private _knobPosition = [_radioId, "getState", "channelKnobPosition"] call EFUNC(sys_data,dataEvent);
                         private _currentChannel = ([_radioId, "getState", "currentChannel"] call EFUNC(sys_data,dataEvent));
                         private _channels = ([_radioId, "getState", "channels"] call EFUNC(sys_data,dataEvent));
                         private _channel = _channels select _currentChannel;

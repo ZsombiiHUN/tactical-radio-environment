@@ -5,7 +5,7 @@ class CfgVehicles {
             class ACE_MainActions {
                 class ACRE_InfantryPhone {
                     displayName = CSTRING(infantryPhone);
-                    condition = QUOTE(_player call FUNC(checkInfantryPhoneAvailability));
+                    condition = QUOTE(isPlayer _target && {_player call FUNC(checkInfantryPhoneAvailability)});
                     exceptions[] = {"isNotInside", "isNotSitting"};
                     statement = "true";
                     insertChildren = QUOTE(_this call FUNC(infantryPhoneChildrenActions));

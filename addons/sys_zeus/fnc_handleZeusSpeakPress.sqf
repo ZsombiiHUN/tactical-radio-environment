@@ -26,6 +26,13 @@ if (ACRE_IS_SPECTATOR) exitWith {
 if (([acre_player] call EFUNC(sys_core,getAlive)) != 1) exitWith { false };
 
 if (call EFUNC(sys_core,inZeus) && {GVAR(zeusCommunicateViaCamera)}) then {
+    // Pressed again before the release was sent: keep speaking
+    if (!isNil QGVAR(releaseHandle)) then {
+        [GVAR(releaseHandle)] call CBA_fnc_removePerFrameHandler;
+        GVAR(releaseHandle) = nil;
+    };
+    if (!isNil QGVAR(speakFromZeusHandle)) exitWith {};
+
     GVAR(keyDownWait) = true;
     player setVariable [QGVAR(inZeus), true, true];
 

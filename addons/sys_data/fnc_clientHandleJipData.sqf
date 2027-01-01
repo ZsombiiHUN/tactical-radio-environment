@@ -22,11 +22,11 @@
 
 private _data = _this;
 if (ACRE_DEBUG_DATA_SYNC > 0) then {
-    INFO_2("Data Sync Received: %1KB (%2s).",(count (toArray (str GVAR(radioData))))/1024,diag_tickTime-GVAR(dataSyncStart));
+    INFO_2("Data Sync Received: %1KB (%2s).",(count (toArray (str _data)))/1024,diag_tickTime-GVAR(dataSyncStart));
 } else {
     INFO_1("Data Sync Received (%1s).",diag_tickTime-GVAR(dataSyncStart));
 };
-GVAR(radioData) = (_data select 0) call FUNC(deserialize);
+GVAR(radioData) = (_data select 0) call FUNC(unpackRadioData);
 [] call EFUNC(sys_rack,indexMountedRadios);
 EGVAR(sys_server,objectIdRelationTable) = (_data select 1) call FUNC(deserialize);
 ACRE_DATA_SYNCED = true;

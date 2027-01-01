@@ -30,4 +30,4 @@ params ["_radioId", "_endFunction", "_time"];
         [_radioId, _funcArgs] call _function;
         [_this select 1] call CBA_fnc_removePerFrameHandler;
     };
-}, 0, [diag_tickTime + _time, EGVAR(sys_radio,currentRadioDialog), _endFunction]] call CBA_fnc_addPerFrameHandler;
+}, 0, [diag_tickTime + _time, _radioId, _endFunction]] call CBA_fnc_addPerFrameHandler;

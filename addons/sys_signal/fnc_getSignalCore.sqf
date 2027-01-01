@@ -19,6 +19,14 @@
  * Public: No
  */
 
+// Results must not arrive while a round is still being sent
+if (canSuspend) exitWith {
+    private _arguments = _this;
+    private "_return";
+    isNil { _return = _arguments call FUNC(getSignalCore) };
+    _return
+};
+
 params ["_f", "_mW", "_receiverClass", "_transmitterClass"];
 
 // Cached per transmitter/receiver pair: two local radios hearing the same transmitter have their own antennas and sensitivity
@@ -57,7 +65,7 @@ if (_count == 0) then {
                 ] + _txEnvironment + _rxEnvironment + [_txAntenna select 4, _rxAntenna select 4],
                 2,
                 FUNC(handleSignalReturn),
-                [_transmitterClass, _receiverClass]
+                [_transmitterClass, _receiverClass, _entry]
             ] call EFUNC(sys_core,callExt);
         } forEach _rxAntennas;
     } forEach _txAntennas;

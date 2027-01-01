@@ -266,6 +266,9 @@ acre::Result CTS3Client::localStartSpeaking(const acre::Speaking speakingType_, 
             this->setOnRadio(true);
         }
 
+        m_keyedSpeaking = speakingType_;
+        if (speakingType_ == acre::Speaking::radio) m_keyedRadioId = radioId_;
+
         if (!this->getVAD()) {
             if (!this->getDirectFirst()) {
                 this->microphoneOpen(true);
@@ -284,22 +287,33 @@ acre::Result CTS3Client::localStartSpeaking(const acre::Speaking speakingType_, 
     return acre::Result::ok;
 }
 
+acre::Speaking CTS3Client::heldSpeakingKey() {
+    if (this->getRadioPTTDown()) return acre::Speaking::radio;
+    if (this->getGodPTTDown()) return acre::Speaking::god;
+    if (this->getZeusPTTDown()) return acre::Speaking::zeus;
+    if (this->getIntercomPTTDown()) return acre::Speaking::intercom;
+    return acre::Speaking::unknown;
+}
+
 acre::Result CTS3Client::localStopSpeaking(const acre::Speaking speakingType_) {
     std::lock_guard<std::recursive_mutex> lock(m_inputMutex);
-    bool resendDirectSpeaking = false;
+
+    // A key that is not held has nothing to stop: whatever is being said belongs to another key or to direct speech
     switch (speakingType_) {
-        case acre::Speaking::direct:
-            break;
         case acre::Speaking::god:
+            if (!this->getGodPTTDown()) return acre::Result::ok;
             this->setGodPTTDown(false);
             break;
         case acre::Speaking::zeus:
+            if (!this->getZeusPTTDown()) return acre::Result::ok;
             this->setZeusPTTDown(false);
             break;
         case acre::Speaking::radio:
+            if (!this->getRadioPTTDown()) return acre::Result::ok;
             this->setRadioPTTDown(false);
             break;
         case acre::Speaking::intercom:
+            if (!this->getIntercomPTTDown()) return acre::Result::ok;
             this->setIntercomPTTDown(false);
             break;
         case acre::Speaking::unknown:
@@ -309,39 +323,37 @@ acre::Result CTS3Client::localStopSpeaking(const acre::Speaking speakingType_) {
             this->setZeusPTTDown(false);
             break;
         default:
-            break;
+            // Direct speech ended
+            CEngine::getInstance()->localStopSpeaking();
+            return acre::Result::ok;
     }
 
-    if (this->getOnRadio()) {
-        if (!this->getVAD()) {
-            if (((speakingType_ == acre::Speaking::radio) || (speakingType_ == acre::Speaking::god) || (speakingType_ == acre::Speaking::zeus)) && this->getDirectFirst()) {
-                this->setOnRadio(false);
-                resendDirectSpeaking = true;
-            } else {
-                if ((!((CTS3Client *) (CEngine::getInstance()->getClient()))->getMainPTTDown())
-                      && (!((CTS3Client*)(CEngine::getInstance()->getClient()))->getGodPTTDown())
-                      && (!((CTS3Client*)(CEngine::getInstance()->getClient()))->getZeusPTTDown())) {
-                    this->microphoneOpen(false);
-                } else {
-                    resendDirectSpeaking = true;
-                }
-            }
-        } else {
-            this->setOnRadio(false);
-            if (this->getTsSpeakingState() == STATUS_TALKING) {
-                resendDirectSpeaking = true;
-            }
+    // Another key is still held: the microphone stays open. Go back to that key if the released one was pressed last.
+    const acre::Speaking held = this->heldSpeakingKey();
+    if (held != acre::Speaking::unknown) {
+        this->setOnRadio(held != acre::Speaking::intercom);
+        if (m_keyedSpeaking == speakingType_) {
+            m_keyedSpeaking = held;
+            CEngine::getInstance()->localStopSpeaking();
+            CEngine::getInstance()->localStartSpeaking(held, held == acre::Speaking::radio ? m_keyedRadioId : "");
         }
-    } else if (speakingType_ == acre::Speaking::intercom) {
-        if (!this->getVAD()) {
-            if (!((CTS3Client *) (CEngine::getInstance()->getClient()))->getIntercomPTTDown()) {
-                this->microphoneOpen(false);
-            } else {
-                resendDirectSpeaking = true;
-            }
-        } else if (this->getTsSpeakingState() == STATUS_TALKING) {
-             resendDirectSpeaking = true;
-        }
+        return acre::Result::ok;
+    }
+    m_keyedSpeaking = acre::Speaking::unknown;
+
+    bool resendDirectSpeaking = false;
+    if (this->getVAD()) {
+        this->setOnRadio(false);
+        resendDirectSpeaking = this->getTsSpeakingState() == STATUS_TALKING;
+    } else if (!this->getInputActive() && this->getDirectFirst()) {
+        // TeamSpeak's own push-to-talk was held before the key and still is
+        this->setOnRadio(false);
+        resendDirectSpeaking = speakingType_ != acre::Speaking::unknown;
+    } else {
+        this->microphoneOpen(false);
+        this->setDirectFirst(false);
+        // While talking, TeamSpeak still reports the end. With a muted microphone it never reported a start.
+        if (this->getTsSpeakingState() != STATUS_TALKING) this->setOnRadio(false);
     }
 
     CEngine::getInstance()->localStopSpeaking();
@@ -384,6 +396,7 @@ void CTS3Client::releaseGameInput() {
     setIntercomPTTDown(false);
     setGodPTTDown(false);
     setZeusPTTDown(false);
+    m_keyedSpeaking = acre::Speaking::unknown;
     setMainPTTDown(false);
     setDirectFirst(false);
     setOnRadio(false);

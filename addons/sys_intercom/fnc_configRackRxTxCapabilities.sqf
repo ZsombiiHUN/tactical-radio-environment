@@ -30,11 +30,15 @@ private _intercomStations = _vehicle getVariable [QGVAR(intercomStations), []];
         private _intercomInfo = _intercomStatus select _forEachIndex;
         private _rackRxTxConfig = [_intercomInfo, INTERCOM_STATIONSTATUS_WIREDRACKS] call CBA_fnc_hashGet;
         private _intercomId = _x select 0;
+        private _oldConfig = +_rackRxTxConfig;
         {
+            private _rackId = _x;
             // RackID, MONITOR STATUS, Has access to rack. By default if seat has intercom access, the unit sitting in it can use the rack. This can be
             // changed using a master control station (MCS)
             private _seatHasRackAccess = _seatHasIntercomAccess && (_intercomId in ([_x] call EFUNC(sys_rack,getWiredIntercoms)));
-            _rackRxTxConfig set [_forEachIndex, [_x, RACK_NO_MONITOR, _seatHasRackAccess]];
+            // A rack that is wired already keeps what the crew selected for it
+            private _oldEntry = _oldConfig select {(_x select 0) == _rackId} param [0, ["", RACK_NO_MONITOR]];
+            _rackRxTxConfig set [_forEachIndex, [_rackId, _oldEntry select 1, _seatHasRackAccess]];
         } forEach _racks;
 
         [_intercomInfo, INTERCOM_STATIONSTATUS_WIREDRACKS, _rackRxTxConfig] call CBA_fnc_hashSet;

@@ -19,18 +19,18 @@
 params ["_class","_player"];
 _class = toLower _class;
 
+GVAR(pendingSetups) deleteAt _class;
+
 private _index = GVAR(unacknowledgedIds) find _class;
 if (_index != -1) then {
     if (hasInterface && {isServer && {acre_player == _player}}) then {
         private _fnc = {
             private _class = _this;
             GVAR(unacknowledgedIds) deleteAt (GVAR(unacknowledgedIds) find _class);
-            HASH_REM(GVAR(unacknowledgedTable),_class);
         };
         [_fnc, _class] call CBA_fnc_execNextFrame;
     } else {
         GVAR(unacknowledgedIds) deleteAt _index;
-        HASH_REM(GVAR(unacknowledgedTable),_class);
     };
 } else {
     WARNING_2("%1 attempted to acknowledge ID %2 which was not awaiting acknowledgement",_player,_class);

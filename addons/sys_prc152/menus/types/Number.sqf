@@ -146,6 +146,10 @@ DFUNC(onButtonPress_Number) = {
             // swap to the parent
             TRACE_1("onButtonPress_Number: ENT hit",_value);
 
+            // Outside the limits: stay here until it is corrected, or left with CLR
+            (MENU_SELECTION_DISPLAYSET(_menu)) params ["_min", "_max"];
+            if (_value < _min || {_value > _max}) exitWith {};
+
             private _saveName = MENU_SELECTION_VARIABLE(_menu);
             SET_STATE(_saveName,_value);
 

@@ -35,11 +35,13 @@ if (_connectedGsa select 0 || {_gsa getVariable [QGVAR(connectedRadio), ""] != "
 [_radioId, 0, _componentName, HASH_CREATE, true] call EFUNC(sys_components,attachSimpleComponent);
 
 _gsa setVariable [QGVAR(connectedRadio), _radioId, true];
+// Has the cable. The radio can belong to somebody or something else, e.g. to a vehicle if it is in a rack
+_gsa setVariable [QGVAR(connectedUnit), _player, true];
 [_radioId, "setState", ["externalAntennaConnected", [true, _gsa]]] call EFUNC(sys_data,dataEvent);
 
 [QGVAR(notifyPlayer), [localize LSTRING(connected)], _player] call CBA_fnc_targetEvent;
 [QEGVAR(sys_core,handleConnectorRopeEvent), [true, 1, _gsa, _player], _player] call CBA_fnc_targetEvent;
 
 // Support for having several radios connected to GSA
-private _pfh = [DFUNC(externalAntennaPFH), 1.0, [_gsa, _radioId]] call CBA_fnc_addPerFrameHandler;
+private _pfh = [DFUNC(externalAntennaPFH), 1.0, [_gsa, _radioId, 0, _player]] call CBA_fnc_addPerFrameHandler;
 [GVAR(gsaPFH), _radioId, _pfh] call CBA_fnc_hashSet;

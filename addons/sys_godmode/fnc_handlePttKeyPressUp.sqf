@@ -15,10 +15,9 @@
  * Public: No
  */
 
-params ["_group"];
-
-// Whoever is speaking can always stop, also when the access was taken away in between (e.g. left Zeus)
-if (!GVAR(speaking) && {!([_group] call FUNC(accessAllowed))}) exitWith { false };
+// Whoever is speaking can always stop, also when the access was taken away in between (e.g. left Zeus). Otherwise a stop
+// would end whatever else is being said.
+if (!GVAR(speaking)) exitWith { false };
 
 private _targetUnits = GVAR(targetUnits);
 [QGVAR(stopSpeaking), [EGVAR(sys_core,ts3id)], _targetUnits] call CBA_fnc_targetEvent;

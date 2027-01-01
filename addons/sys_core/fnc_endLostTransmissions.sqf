@@ -18,8 +18,7 @@
 
 if (isNull acre_player) exitWith {};
 
-// Forced release: a radio key held all the time has to be pressed again. Before the own transmission ends below, which
-// clears the radio this releases.
+// Forced release: a radio key held all the time has to be pressed again.
 if (GVAR(pttKeyDown)) then {
     [] call FUNC(handleMultiPttKeyPressUp);
 };

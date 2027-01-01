@@ -76,7 +76,7 @@ Press **7 OPT**. Move with 6 / 9, press ENT to open an item, choose with + / ? a
 Press **8 PGM**, enter a preset number and press ENT. Presets are shared by both receivers. Each field saves separately with ENT. The left softkey cancels the edit. After an error, press ENT or CLR to retry.
 
 - **NAME** accepts up to ten characters. Tap repeatedly to cycle through the printed letters and digit. Pause for 0.8 seconds between characters on the same key.
-- **RX FREQ / TX FREQ** accept 30?88, 118?174 or 225?512 MHz, subject to the focused receiver's band limits. For 230.5 MHz enter 230+5. Choosing USE RX copies the current RX frequency.
+- **RX FREQ / TX FREQ** accept 30?512 MHz. With the band limits setting on, only the bands of the focused receiver. For 230.5 MHz enter 230+5. Choosing USE RX copies the current RX frequency.
 - **MODULATION** selects FM, NB or AM. **ENCRYPTION** selects PT or CT. **KEY** accepts TEK 1?99.
 - **CTCSS TX / RX** accept 67?254.1 Hz or zero for none. **SQUELCH** accepts 0?116 dB above the base level.
 - **RX ONLY** disables transmission on that preset. **TX POWER** has the same choices as OPT.

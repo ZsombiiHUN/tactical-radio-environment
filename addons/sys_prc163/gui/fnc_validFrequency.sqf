@@ -1,8 +1,8 @@
 #include "..\script_component.hpp"
 /*
  * Author: TRE contributors
- * Check a frequency entered in PGM: it must be in one of the radio's bands (tre_receiverBands of every channel, so the
- * gaps between them are refused even when the band limits setting is off) and allowed for this channel (fnc_isInBand).
+ * Check a frequency entered in PGM: the channel must work on it (fnc_isInBand). With the band limits setting off that is
+ * the radio's whole range, which the default4 preset needs (96.875 to 109.125 MHz).
  *
  * Arguments:
  * 0: Receiver <NUMBER>
@@ -19,7 +19,4 @@
 
 params ["_index", "_frequency"];
 
-private _bands = [];
-{_bands append _x} forEach GVAR(receiverBands);
-(_bands findIf {_frequency >= (_x select 0) && {_frequency <= (_x select 1)}}) != -1
-    && {[_index, _frequency] call FUNC(isInBand)}
+[_index, _frequency] call FUNC(isInBand)
