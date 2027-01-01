@@ -83,3 +83,48 @@
     ["p1", { tre_sys_core_pttKeyDown }, "==", false, "the release still works", 3] call skd_fnc_expectOn;
     ["p1", { ["tre_AltPTTKey1", true] call skd_native; private _down = tre_sys_core_pttKeyDown; tre_sys_core_arsenalOpen = false; closeDialog 0; _down }, "==", false, "no transmission in the arsenal", 1] call skd_fnc_expectOn;
 }] call skd_fnc_step;
+
+["a text field on the closed map", {
+    ["p1", { openMap true }] call skd_fnc_on;
+    ["p1", { visibleMap }, "the map is open", 5] call skd_fnc_waitUntil;
+    ["p1", {
+        private _edit = findDisplay 12 ctrlCreate ["RscEdit", 9002];
+        _edit ctrlSetPosition [0.3, 0.3, 0.3, 0.05];
+        _edit ctrlCommit 0;
+        ctrlSetFocus _edit;
+        true
+    }] call skd_fnc_on;
+    ["p1", { ctrlType focusedCtrl findDisplay 12 }, "==", 2, "the text field has the focus", 3] call skd_fnc_expectOn;
+    ["p1", { ["tre_AltPTTKey1", true] call skd_native; private _down = tre_sys_core_pttKeyDown; ["tre_AltPTTKey1", false] call skd_native; _down }, "==", false, "no transmission while typing on the map", 1] call skd_fnc_expectOn;
+    ["p1", { openMap false }] call skd_fnc_on;
+    ["p1", { !visibleMap }, "the map is closed", 5] call skd_fnc_waitUntil;
+    // The map display stays, and so does the focus of its text field
+    ["p1", { ctrlType focusedCtrl findDisplay 12 }, "==", 2, "the hidden text field still has the focus", 3] call skd_fnc_expectOn;
+    ["p1", { ["tre_AltPTTKey1", true] call skd_native; true }] call skd_fnc_on;
+    ["p1", { tre_sys_core_pttKeyDown }, "==", true, "transmits with the map closed", 3] call skd_fnc_expectOn;
+    ["p1", { ["tre_AltPTTKey1", false] call skd_native; ctrlDelete (findDisplay 12 displayCtrl 9002); true }] call skd_fnc_on;
+}] call skd_fnc_step;
+
+["a dialog of another mod", {
+    ["p1", { createDialog "RscDisplayEmpty" }] call skd_fnc_on;
+    ["p1", { dialog }, "the dialog is open", 5] call skd_fnc_waitUntil;
+    ["p1", { ["tre_OpenRadio", true] call skd_native; ["tre_OpenRadio", false] call skd_native; tre_sys_radio_currentRadioDialog }, "==", "", "no radio panel over the dialog", 1] call skd_fnc_expectOn;
+    ["p1", {
+        private _radio = ACRE_ACTIVE_RADIO;
+        ACRE_ACTIVE_RADIO = "";
+        ["tre_OpenRadio", true] call skd_native;
+        ["tre_OpenRadio", false] call skd_native;
+        ACRE_ACTIVE_RADIO = _radio;
+        true
+    }] call skd_fnc_on;
+    ["p1", { !dialog }, "the dialog closes", 1] call skd_fnc_tryWaitUntil; // closing takes a moment
+    ["p1", { dialog }, "==", true, "the dialog stays open without a radio", 1] call skd_fnc_expectOn;
+    ["p1", { ["tre_AltPTTKey1", true] call skd_native; private _down = tre_sys_core_pttKeyDown; ["tre_AltPTTKey1", false] call skd_native; _down }, "==", true, "push-to-talk works over the dialog", 1] call skd_fnc_expectOn;
+    ["p1", { closeDialog 0; true }] call skd_fnc_on;
+    ["p1", { !dialog }, "the dialog is closed", 5] call skd_fnc_waitUntil;
+
+    ["p1", { ["tre_OpenRadio", true] call skd_native; ["tre_OpenRadio", false] call skd_native; true }] call skd_fnc_on;
+    ["p1", { tre_sys_radio_currentRadioDialog != "" && {dialog} }, "the radio panel opens", 5] call skd_fnc_waitUntil;
+    ["p1", { ["tre_OpenRadio", true] call skd_native; ["tre_OpenRadio", false] call skd_native; true }] call skd_fnc_on;
+    ["p1", { !dialog }, "the same button closes the radio panel", 5] call skd_fnc_waitUntil;
+}] call skd_fnc_step;
