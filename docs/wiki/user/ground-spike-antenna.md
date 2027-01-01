@@ -4,7 +4,7 @@ title: Ground Spike Antenna
 
 {% include important.html content="Requires ACE3 Interaction Menu!" %}
 
-The GSA is a radio antenna which can be deployed in the field which allows for some radios to be connected. Doing so will increase the transmit power to 20 W and improves the quality of the transmission due to the increased height of the antenna, generally resulting in an improved quality over range.
+The GSA is a radio antenna which can be deployed in the field which allows for some radios to be connected. Its better and higher antenna improves range and quality in both directions, most of all with the mast. The transmit power stays the one set on the radio.
 
 The ground spike antenna supports the following radios:
 - AN/PRC-77

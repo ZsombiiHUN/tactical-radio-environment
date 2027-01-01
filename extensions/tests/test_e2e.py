@@ -263,5 +263,6 @@ check("plugin host exited cleanly", host.returncode == 0, out[-500:])
 shutdown = re.search(r"shutdown took (\d+) ms", out)
 check("plugin shutdown is quick", shutdown is not None and int(shutdown.group(1)) < 5000, out[-300:])
 
-print(f"\n{'all checks passed' if not failures else str(len(failures)) + ' check(s) failed'}")
-sys.exit(1 if failures else 0)
+result = "all checks passed" if supported else "passed, the radio background cancel check was SKIPPED"
+print(f"\n{result if not failures else str(len(failures)) + ' check(s) failed'}")
+sys.exit(1 if failures else 0 if supported else 77)  # 77: see SKIPPED in run_tests.py

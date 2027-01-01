@@ -321,5 +321,6 @@ if supported:
 else:
     print("SKIP reason checks: this machine cannot capture process audio")
 
-print(f"\n{'all checks passed' if not failures else f'{len(failures)} check(s) failed'}")
-sys.exit(1 if failures else 0)
+result = "all checks passed" if supported else "passed, the sound capture checks were SKIPPED"
+print(f"\n{result if not failures else f'{len(failures)} check(s) failed'}")
+sys.exit(1 if failures else 0 if supported else 77)  # 77: see SKIPPED in run_tests.py

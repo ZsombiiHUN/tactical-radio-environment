@@ -72,34 +72,11 @@ ACRE has always supported assigning different radios and frequencies to differen
 
 ## Creator DLC Compatibility
 
-ACRE2 provides contributed compatibility components for several Creator DLCs. This includes accurate terrain data for signal calculations as it cannot be automatically generated on map load due to encrypted publishing. Compatibility is automatically loaded for any loaded Creator DLC.
+TRE has compatibility components for these Creator DLCs. They load by themselves with the DLC:
 
-<div class="row flex-row">
-    <div class="col-sm-4">
-{% include image.html file="compats/acre2_gm_compat_small-logo.png" url="https://store.steampowered.com/app/1294440/Arma_3_Creator_DLC_CSLA_Iron_Curtain/" alt="Global Mobilization Compatibility Logo" caption="Global Mobilization" %}
+- **S.O.G. Prairie Fire:** the AN/PRC-77 in the co-op campaign.
+- **Spearhead 1944:** the AN/PRC-77 in radio backpacks, radio racks for the vehicles, and command tanks with an additional radio.
 
-Accurate terrain data for signal calculations.
-    </div>
-    <div class="col-sm-4">
-{% include image.html file="compats/acre2_sog_compat_small-logo.png" url="https://www.sogpf.com/" alt="S.O.G. Prairie Fire Compatibility Logo" caption="S.O.G. Prairie Fire" %}
+The terrains of Creator DLCs are encrypted, and TRE does not include separate height data for them as ACRE2 does (see [NOTICE.md](https://github.com/ZsombiiHUN/tactical-radio-environment/blob/main/NOTICE.md)). On those maps the ground is taken as running straight between two radios: distance, woods and buildings count, hills do not.
 
-Accurate terrain data for signal calculations. Use of AN/PRC-77 in the co-op campaign.
-    </div>
-    <div class="col-sm-4">
-{% include image.html file="compats/acre2_ws_compat_small-logo.png" url="https://store.steampowered.com/app/1681170/Arma_3_Creator_DLC_Western_Sahara/" alt="Western Sahara Compatibility Logo" caption="Western Sahara" %}
-
-Accurate terrain data for signal calculations.
-    </div>
-    <div class="col-sm-4">
-{% include image.html file="compats/acre2_csla_compat_small-logo.png" url="https://www.global-mobilization.com/" alt="CSLA Iron Curtain Compatibility Logo" caption="CSLA Iron Curtain" %}
-
-Accurate terrain data for signal calculations.
-    </div>
-    <div class="col-sm-4">
-{% include image.html file="compats/acre2_spe_compat_small-logo.png" url="https://spearhead-1944.com/" alt="Spearhead 1944 Logo" caption="Spearhead 1944" %}
-
-Accurate terrain data for signal calculations. AN/PRC-77 equipped automatically in radio backpacks. Customized radio racks, including special command vehicles with additional radios.
-    </div>
-</div>
-
-{% include note.html content="Creator DLC compatibilities are contributed by their authors or other contributors. IDI-Systems only serves as a publisher to facilitate easier distribution and collaboration." %}
+{% include note.html content="The Creator DLC components were contributed to ACRE2 by the authors of the DLCs and other contributors." %}
