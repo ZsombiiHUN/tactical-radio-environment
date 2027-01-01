@@ -15,6 +15,9 @@ PREP(inventoryListMouseDown);
 PREP(inventoryListMouseUp);
 PREP(openRadio);
 
+// Devices with knobs (RB-2, RJ-1)
+PREP(createDevicePanel);
+
 // Vehicle Info
 PREP(antennaElevationDisplay);
 PREP(showVehicleInfo);

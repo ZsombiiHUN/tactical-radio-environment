@@ -115,6 +115,30 @@
         <Key ID="STR_TRE_sys_jamming_sides_owner">
             <English>Its crew's or carrier's side</English>
         </Key>
+        <Key ID="STR_TRE_sys_jamming_soldier_description">
+            <English>Jams radios on the band of its preset with 10 W while you carry it. OFF, STBY and JAM on the switch, five presets set by the mission.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_soldier_displayName">
+            <English>TRE RJ-1 Soldier-Worn Jammer</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_soldier_noBand">
+            <English>not set up in this mission</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_soldier_open">
+            <English>Open RJ-1 jammer</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_soldier_preset">
+            <English>RJ-1 preset %1 (MHz)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_soldier_presetHint">
+            <English>Band the soldier-worn jammer RJ-1 jams in this preset, such as 30-88. Its antennas cover 30 to 512 MHz. The 10 W are spread over the band, so a narrow band jams further.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_soldier_presetTooltip">
+            <English>Preset %1: %2 | Left click: next, right click: back</English>
+        </Key>
+        <Key ID="STR_TRE_sys_jamming_soldier_switchHint">
+            <English>OFF, STBY, JAM | Left click: next, right click: back</English>
+        </Key>
         <Key ID="STR_TRE_sys_jamming_strength_description">
             <English>Multiplies the power of every jammer. Twice the power shortens the range a jammed radio keeps by about 16 %.</English>
         </Key>

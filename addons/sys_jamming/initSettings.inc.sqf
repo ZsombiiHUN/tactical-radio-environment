@@ -75,3 +75,15 @@
     [[CLIENT_JAMMERS_ANYONE, CLIENT_JAMMERS_ZEUS_ADMIN, CLIENT_JAMMERS_NOBODY], [LSTRING(clientJammers_anyone), LSTRING(clientJammers_zeusAdmin), LSTRING(clientJammers_nobody)], 0],
     true
 ] call CBA_fnc_addSetting;
+
+// Bands of the RJ-1's five presets, "lowest-highest" in MHz (fnc_soldierBand)
+{
+    [
+        format ["%1%2", QGVAR(soldierPreset), _forEachIndex + 1],
+        "EDITBOX",
+        [format [localize LSTRING(soldier_preset), _forEachIndex + 1], localize LSTRING(soldier_presetHint)],
+        ["TRE", localize LSTRING(category)],
+        _x,
+        true
+    ] call CBA_fnc_addSetting;
+} forEach ["30-88", "118-174", "225-400", "400-512", "30-512"];
