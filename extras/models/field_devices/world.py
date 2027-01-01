@@ -104,7 +104,10 @@ def weigh(o):
         A=sum(f.calc_area() for f in isl);d=sum((f.normal*f.calc_area() for f in isl),V((0,0,0)))/max(A,1e-12);c=sum((f.calc_center_median()*f.calc_area() for f in isl),V((0,0,0)))/max(A,1e-12)
         k=1
         if NAME=='df2':                                                       # the display is right in front of the eye
-            k=1.9 if d.y<-.8 and c.y<-.04 and c.z>.035 else 1.25 if abs(d.x)>.8 and c.y<.115 and A>6e-5 else .62 if c.y>.115 else .75 if d.z<-.7 else 1
+            h_=M.HCL.inverted()@c*1000;big=A*1e6                                # place on the display head: x, depth, height in mm
+            key=d.y<-.4 and h_.y<-14 and abs(h_.x)<56 and h_.z<-18 and h_.z>-38 and 120<big<700
+            k=4.2 if key else .35 if d.y<-.8 and h_.y>-14.6 and abs(h_.x)<56 and abs(h_.z)<36 and big>1200 else 3.6 if d.y<-.8 and c.y<.02 and c.z>.035 else 1.25 if abs(d.x)>.8 and c.y<.115 and A>6e-5 else .62 if c.y>.115 else .75 if d.z<-.7 else 1
+            if key:say('key',[round(v) for v in h_],round(big))
         elif d.y<-.8 and c.z<M.T*.001 and A>6e-5:k=1.8
         elif c.z>(M.T+22)*.001:k=.65
         elif abs(d.z)>.8 and c.z<.004:k=.5
@@ -116,7 +119,15 @@ def cull(o):
     """Faces nobody can see from outside, such as the ends of parts stuck into others."""
     q=bmesh.new();q.from_mesh(o.data);t_=BVHTree.FromBMesh(q);D=[]
     for k in range(64):z=1-(2*k+1)/64;r_=math.sqrt(1-z*z);a=2*pi*k*.6180340;D.append(V((r_*cos(a),r_*sin(a),z)))
-    dead=[f for f in q.faces if not any(t_.ray_cast(p+f.normal*2e-5,d)[0] is None for c in(f.calc_center_median(),) for p in[c]+[c.lerp(v.co,.85) for v in f.verts] for d in D if d.dot(f.normal)>.05)]
+    def spots(f):
+        """The middle and the corners, and along the edges: a narrow strip of a large face can show beside the part that covers it."""
+        c=f.calc_center_median();yield c
+        for v in f.verts:yield c.lerp(v.co,.85)
+        for l in f.loops:
+            a,e=l.vert.co,l.link_loop_next.vert.co;n=int((e-a).length/.002);side=f.normal.cross(e-a).normalized()
+            for k in range(n):
+                for w in(.0002,.0006):yield a.lerp(e,(k+.5)/n)+side*w
+    dead=[f for f in q.faces if not any(t_.ray_cast(p+f.normal*2e-5,d)[0] is None for p in spots(f) for d in D if d.dot(f.normal)>.05)]
     say('hidden faces',len(dead));bmesh.ops.delete(q,geom=dead,context='FACES');q.to_mesh(o.data);q.free()
 def label(ang):
     """Smart projection, and the number of the piece each face got."""
