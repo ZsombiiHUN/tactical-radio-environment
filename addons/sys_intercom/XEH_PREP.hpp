@@ -20,6 +20,7 @@ PREP(noApiFunction);
 PREP(seatSwitched);
 PREP(handleAccent);
 PREP(handleBroadcasting);
+PREP(handleDisconnect);
 PREP(handleLimitedConnection);
 PREP(handleIntercomActivation);
 PREP(saveStationConfiguration);

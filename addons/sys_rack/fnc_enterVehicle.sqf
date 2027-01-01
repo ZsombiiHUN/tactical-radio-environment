@@ -32,26 +32,8 @@ if (!_initialized) then {
         };
     } forEach _crew;
 
-    if (!isNull _firstPlayer) then {
-        if (_unit == _firstPlayer) then {
-            [_vehicle] call FUNC(initVehicle);
-
-            // Give some time for the racks to initialise properly
-            [{
-                [_this select 0] call FUNC(configureRackIntercom);
-                // Update the display
-                [_this select 0, _this select 1] call EFUNC(sys_intercom,updateVehicleInfoText);
-            }, [_vehicle, _unit], 0.5] call CBA_fnc_waitAndExecute;
-        };
-    } else { // No other players.
+    if (isNull _firstPlayer || {_unit == _firstPlayer}) then {
         [_vehicle] call FUNC(initVehicle);
-
-        // Give some time for the racks to initialise properly
-        [{
-            [_this select 0] call FUNC(configureRackIntercom);
-            // Update the display
-            [_this select 0, _this select 1] call EFUNC(sys_intercom,updateVehicleInfoText);
-        }, [_vehicle, _unit], 0.5] call CBA_fnc_waitAndExecute;
     };
 };
 
@@ -64,7 +46,12 @@ if (GVAR(rackPFH) == -1) then {
 // Re-Use stored radios for the current position
 private _varName = [_vehicle, _unit, QGVAR(usedRacks_%1)] call EFUNC(sys_intercom,getStationVariableName);
 if (_varName isNotEqualTo "") then {
-    private _usedRacks = _vehicle getVariable [_varName, []];
+    // Somebody may have taken a radio out of its rack in the meantime
+    private _usedRacks = (_vehicle getVariable [_varName, []]) select {
+        private _rackId = [_x] call FUNC(getRackFromRadio);
+        _rackId != "" && {([_rackId] call FUNC(getVehicleFromRack)) isEqualTo _vehicle}
+    };
+    _vehicle setVariable [_varName, _usedRacks];
     {
         [_vehicle, _unit, _x] call FUNC(startUsingMountedRadio);
     } forEach _usedRacks;

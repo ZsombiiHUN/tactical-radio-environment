@@ -40,6 +40,16 @@ if (_mountedRadio != "" && {getNumber (configFile >> "CfgWeapons" >> _mountedRad
     ["acre_getRadioId", [_rack, _mountedRadio, QGVAR(returnRadioId), "", clientOwner]] call CALLSTACK(CBA_fnc_serverEvent);
 };
 
-if (_racksToInitialize > 0 && {count _vehicleRacks >= _racksToInitialize}) then {
+private _allRacksAdded = count _vehicleRacks >= _racksToInitialize; // 0 to initialize: a single rack added by the API
+if (_racksToInitialize > 0 && {_allRacksAdded}) then {
     _vehicle setVariable [QGVAR(initialized), true, true];
+};
+
+// Whoever sets up the racks connects them to the intercom, also when nobody is in the vehicle
+if (_allRacksAdded) then {
+    [_vehicle] call FUNC(configureRackIntercom);
+
+    if (hasInterface && {vehicle acre_player == _vehicle}) then {
+        [_vehicle, acre_player] call EFUNC(sys_intercom,updateVehicleInfoText);
+    };
 };

@@ -14,6 +14,7 @@ if (hasInterface) then {
 
     // Todo: Change to key down/up
     GVAR(broadcastKey) = false;
+    GVAR(broadcastVehicle) = objNull; // the vehicle the broadcast was started in
     GVAR(intercomPttKey) = false;
     GVAR(intercomUse) = [];
 

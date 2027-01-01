@@ -17,20 +17,17 @@
 
 params ["_action"];
 
-// UM may enter spectator mode before the mute monitor releases a held key.
-if (ACRE_IS_SPECTATOR && {
-    !([acre_player getVariable [QGVAR(intercomPTT), false], GVAR(broadcastKey)] select _action)
-}) exitWith { true };
-
-private _vehicle = vehicle acre_player;
-
-if (_vehicle == acre_player) exitWith { true };
+// Only what was started is stopped, also when the player is out of the vehicle or a spectator by now
+if !([GVAR(intercomPttKey) || {acre_player getVariable [QGVAR(intercomPTT), false]}, GVAR(broadcastKey)] select _action) exitWith { true };
 
 switch (_action) do {
     case ACTION_INTERCOM_PTT: {[acre_player, false] call FUNC(handleIntercomActivation);};
-    case ACTION_BROADCAST: {[_vehicle, acre_player, ALL_INTERCOMS, false] call FUNC(handleBroadcasting);};
+    case ACTION_BROADCAST: {[GVAR(broadcastVehicle), acre_player, ALL_INTERCOMS, false] call FUNC(handleBroadcasting);};
 };
 
-[_vehicle, acre_player] call FUNC(updateVehicleInfoText);
+private _vehicle = vehicle acre_player;
+if (_vehicle != acre_player) then {
+    [_vehicle, acre_player] call FUNC(updateVehicleInfoText);
+};
 
 true

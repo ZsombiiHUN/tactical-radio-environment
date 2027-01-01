@@ -28,8 +28,8 @@ private _intercomNames = _target getVariable [QGVAR(intercomNames), []];
 private _phoneIntercoms = _target getVariable [QGVAR(infantryPhoneIntercom), []]; // those the phone reaches
 
 if (_target isKindOf "CAManBase") then {
-    // Pointing at an infantry unit. Check if the infantry telephone can be given
-    if (!isNull _vehicleInfantryPhone) then {
+    // Pointing at an infantry unit. Check if the infantry telephone can be given: an AI would never give it back
+    if (!isNull _vehicleInfantryPhone && {isPlayer _target}) then {
         // Generate the action to give the intercom
         private _action = [
             QGVAR(giveInfantryPhone),

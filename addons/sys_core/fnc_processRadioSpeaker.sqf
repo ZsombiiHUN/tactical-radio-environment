@@ -109,7 +109,6 @@ if (_okRadios isNotEqualTo []) then {
 
 
             private _radioVolume = [_receivingRadioid, "getVolume"] call EFUNC(sys_data,dataEvent);
-            _radioVolume = [_x, _radioVolume] call EFUNC(sys_intercom,modifyRadioVolume);
 
             private _isLoudspeaker = [_receivingRadioid, "isExternalAudio"] call EFUNC(sys_data,dataEvent);
 

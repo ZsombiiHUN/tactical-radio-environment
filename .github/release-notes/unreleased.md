@@ -13,6 +13,12 @@
 - Ground spike antennas and the antenna mast: the cable is removed for the player who connected it, also when the radio is in a vehicle rack or was lost. The host of a game no longer loses their own cable or infantry phone wire when another player's antenna disconnects (#170).
 - No more "No entry ... CfgModels/default.sections" messages when radios are loaded together with maps or mods that bring an incomplete model config, such as Yulakia (#166).
 - A signal result that arrives after a transmission has ended no longer ends up in the next one.
+- Intercom: a broadcast ends when the broadcaster gets out of the vehicle or leaves the server. The crew could no longer hear each other (#187).
+- A radio you lent to another player is yours again when they leave the server (#188).
+- Vehicle racks: a radio somebody took out of its rack no longer becomes your active radio when you get back into the seat (#189).
+- Mission makers: racks set up with `tre_api_fnc_initVehicleRacks` before anybody gets in are connected to the intercom (#190). Adding a rack to a vehicle no longer resets which radios the crew monitors.
+- Intercom station: the volume knob and the accent feature work for rack radios. They scale the radio's own volume (#196).
+- The infantry phone can only be given to players. An AI soldier kept it for good (#206).
 - Calls to the extension from scheduled scripts of missions and other mods can no longer lose their answer.
 - A radio from a saved loadout no longer ends up dead, with a white screen and no push-to-talk, when the server hands out the same radio ID again.
 - Vehicle racks no longer stay without a working radio when a mission adds a rack or mounts a radio while another player is in the vehicle, or when the player who got in gets out again or leaves the server right away.
