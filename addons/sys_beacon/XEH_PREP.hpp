@@ -1,0 +1,14 @@
+PREP(requestToggle);
+PREP(toggleBeacon);
+PREP(toggleReceiver);
+PREP(receivers);
+PREP(scan);
+PREP(dropBeacon);
+PREP(deploy);
+PREP(equip);
+PREP(openPanel);
+PREP(drawPanel);
+PREP(button);
+PREP(lights);
+PREP(showMeter);
+PREP(directionalLevel);

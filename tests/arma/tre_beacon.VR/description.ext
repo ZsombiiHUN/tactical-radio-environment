@@ -1,0 +1,7 @@
+onLoadName = "TRE - Beacon Hunt";
+onLoadMission = "Find a distress beacon by turning toward the strongest signal.";
+overviewText = "Track a hidden 243 MHz transmitter. Test a signal outage or switch on a jammer using the action menu.";
+author = "TRE";
+briefing = 0;
+enableDebugConsole = 1;
+disabledAI = 1;

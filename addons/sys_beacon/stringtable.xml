@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project name="TRE">
+    <Package name="sys_beacon">
+        <Key ID="STR_TRE_sys_beacon_beacon">
+            <English>TRE RB-2 Rescue Beacon</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_beaconDescription">
+            <English>121.5 / 243 MHz | 500 mW. Press ARM then SOS. Drop on the ground while active to mark a position.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_category">
+            <English>Emergency beacons</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_deploy">
+            <English>Deploy active RB-2 on the ground</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_deployed">
+            <English>TRE | RB-2 deployed on %1 MHz. Pick it up to stop transmission.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_loading">
+            <English>LOADING</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_off">
+            <English>TRE | Distress beacon off</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_on">
+            <English>TRE | Distress beacon transmitting on %1 MHz</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_radioVolume">
+            <English>Radio beacon tone</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_radioVolumeHint">
+            <English>Only affects beacon tones on conventional TRE radios. Set to zero for silence. The DF-2 has its own VOL key.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_receiver">
+            <English>TRE DF-2 Homing Receiver</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_receiverDescription">
+            <English>Turn toward the peak signal. ATT reduces sensitivity at close range. VOL enables the optional tone.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_searching">
+            <English>SEARCH</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_toggleBeacon">
+            <English>Open RB-2 rescue beacon</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_toggleReceiver">
+            <English>Open DF-2 homing receiver</English>
+        </Key>
+    </Package>
+</Project>
