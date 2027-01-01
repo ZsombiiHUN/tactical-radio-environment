@@ -62,7 +62,7 @@ def body(X,Y,Z_):
     for k in range(6):d=add(d,ext(rr(X-(k-2.5)*5.3,Y-66,1.05,31.5,1),Z_-39.4,2.8,.6),.5)
     d=add(d,ext(np.hypot(X,Y-15)-11,Z_-42.2,1.9,.7),1.4)                                                   # seat of the cable plug
     for k in range(5):d=sub(d,ext(rr(rx(Y+9,Z_-15,0,0,0)[0]-(k-2)*4.6-(Z_-15)*.3,Z_-15,1.15,9.6,1.1),X-23,5,.3),.45)   # speaker slots, right side
-    g_,h_=rx(Y,Z_,-14,-14,-10);d=add(d,ext(rr(X,g_+1,14.8,20,9),h_+.5,8,3),5)                                # shoulder of the grip
+    g_,h_=rx(Y,Z_,14,-14,-10);d=add(d,ext(rr(X,g_+1,14.8,20,9),h_+.5,8,3),5)                                # shoulder of the grip
     c=np.clip(((Y+47)*13+(Z_-36)*-8)/(13*13+8*8),0,1);d=add(d,ext(np.hypot(Y+47-13*c,Z_-36+8*c)-7.6,np.abs(X)-17.6,2.7,.9),1.2)   # hinge lugs
     d=sub(d,ext(rr(X,Z_-10,16.5,11,2),Y+40,.8,.3),.5)                                                     # rear label seat
     return d
@@ -110,7 +110,7 @@ for s in(-1,1):hexs((s*19.6,-40,0),F,1.8)
 # ---------------------------------------------------------------- grip, trigger, battery
 group('02   /   Grip')
 def grip(X,Y,Z_):
-    u,t_=rx(Y,Z_,-14,-14,-10);t_=-t_;en=ss(20,30,t_)*ss(97,88,t_);fr=17+1.4*np.cos((t_-34)/19*2*pi)*en;bk=17.5-2.6*np.sin(np.clip((t_-8)/60,0,1)*pi)+2.2*ss(80,102,t_)+6*ss(12,-4,t_)**2
+    u,t_=rx(Y,Z_,14,-14,-10);t_=-t_;en=ss(20,30,t_)*ss(97,88,t_);fr=17+1.4*np.cos((t_-34)/19*2*pi)*en;bk=17.5-2.6*np.sin(np.clip((t_-8)/60,0,1)*pi)+2.2*ss(80,102,t_)+6*ss(12,-4,t_)**2
     hx_=14.2+1.5*np.sin(np.clip((t_-10)/90,0,1)*pi);d=ext(rr(X,u-(fr-bk)/2,hx_,(fr+bk)/2,10.5),t_-50,52,2)
     P_=2.9;a=(u+t_*.62)/P_;c=(u-t_*.62)/P_;w=np.maximum(np.abs(a-np.round(a)),0);q=np.maximum(np.abs(c-np.round(c)),0);pn=rr(u+1,t_-55,11,30,5)
     m=ss(.2,-.5,pn)*ss(8,10,np.abs(X));d=d+m*(.1+.75*(1-2*np.minimum(w,q))**2.2)                            # cut checkering on both panels
@@ -118,7 +118,7 @@ def grip(X,Y,Z_):
     d=d+.38*(.5+.5*np.cos(t_*2*pi/3))*ss(-9,-13,u-(fr-bk)/2+1)*ss(16,24,t_)*ss(94,86,t_)                       # ribs down the back
     return sub(d,np.maximum(np.maximum(np.abs(np.abs(X)-.0)-.25,-d-.5),t_-90),.3)
 volume('Grip',(-18,-66,-119),(18,22,0),.27,grip,grp)
-GM=Matrix.Translation(tr((0,-14,-10)))@Matrix.Rotation(rad(14),4,'X')                                     # local frame of the grip: z up along it
+GM=Matrix.Translation(tr((0,-14,-10)))@Matrix.Rotation(rad(-14),4,'X')                                    # local frame of the grip: z up along it
 def gripfit():
     volume('Grip plate',(-17,-24,-6),(17,24,3),.25,lambda X,Y,Z_:sub(ext(rr(X,Y+1.2,15.9,19.3,10),Z_+1.2,3.1,1.2),ext(rr(X,Y+1.2,20,1,.9),Z_+4.3,.9,.3),.4),blk_,(0,0,-102.5))
     cyl('Lanyard post',(0,-15,-107.3),2.6,3,blk_,.4,Z,24);ring('Lanyard ring',(0,-15,-111.6),4.6,.85,steel_,(90,0,20),36);hexs((0,8,-106.7),(180,0,0),2.2)
@@ -270,4 +270,4 @@ volume('Cable plug',(-10,-10,-.5),(10,10,28.6),.22,plugf,blk_,(0,15,44));cyl('Pl
 e=HCL@tr((30,27.5,-22));e=tuple(v*1000 for v in e);e2=HCL@tr((30,36,-22));e2=tuple(v*1000 for v in e2)
 tube('Display cable',[(0,15,70),(1,15.5,80),(13,14,88),(26,8,78),e2,e],2.7,coat,smooth=True)
 txt('J1',(-14,24,42.1),2.2,whitep,Z,'arialbd')
-T=130;HB=20;SEAM=0;BLADES=[];GRIP=[]
+T=130;PANEL=(0,-6,140)                                                         # panel picture: middle of the head (x, z) and width in mm

@@ -10,9 +10,9 @@ def img(k,d):
 t.links.new(img('co',0),p.inputs['Base Color']);nm=t.nodes.new('ShaderNodeNormalMap');t.links.new(img('nohq',1),nm.inputs['Color']);t.links.new(nm.outputs[0],p.inputs['Normal'])
 sp=t.nodes.new('ShaderNodeSeparateColor');t.links.new(img('smdi',1),sp.inputs[0]);iv=t.nodes.new('ShaderNodeMath');iv.operation='SUBTRACT';iv.inputs[0].default_value=1;t.links.new(sp.outputs[2],iv.inputs[1]);t.links.new(iv.outputs[0],p.inputs['Roughness']);t.links.new(sp.outputs[1],p.inputs['Specular IOR Level'])
 for o in L.values():o.hide_render=True
-for k,a,x,z in (('LOD 1',-30,0,0),('LOD 1',150,.42,0),('LOD 1 folded',0,.86,.17),('LOD 1 folded',160,.86,-.02),('LOD 2',-30,1.3,.17),('LOD 3',-30,1.3,-.02),('LOD 4 folded',-30,.86,-.2),('LOD 4',-30,1.3,-.23)):
+for k,a,x,z in (('LOD 1',-35,0,0),('LOD 1',60,.5,0),('LOD 1',145,.95,0),('LOD 2',-35,1.35,.16),('LOD 3',-35,1.35,-.06),('LOD 4',-35,1.35,-.25)):
     c=b.data.objects.new('copy',L[k].data.copy());S.collection.objects.link(c);c.location=(x,0,z);c.rotation_euler=(0,0,math.radians(a));c.data.materials.clear();c.data.materials.append(m)
-    if x==1.3:c.scale=(.62,)*3
+    if x==1.35:c.scale=(.62,)*3
 S.render.engine='CYCLES';S.cycles.samples=24;S.cycles.use_denoising=True;q=b.context.preferences.addons['cycles'].preferences;q.compute_device_type='HIP';q.get_devices();S.cycles.device='GPU'
 S.world=b.data.worlds.new('w');S.world.use_nodes=True;g=S.world.node_tree.nodes['Background'];g.inputs[0].default_value=(.45,.48,.52,1);g.inputs[1].default_value=.55
 for e,r in ((3.2,(50,0,-35)),(1.2,(60,0,70)),(1.5,(55,0,170))):

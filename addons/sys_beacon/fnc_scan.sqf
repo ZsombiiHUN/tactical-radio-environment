@@ -16,7 +16,7 @@
  * Public: No
  */
 
-if (GVAR(sources) isEqualTo [] && {!GVAR(transmitting)} && {count GVAR(samples) == 0}) exitWith {};
+if (GVAR(sources) isEqualTo [] && {!GVAR(transmitting)} && {count GVAR(samples) == 0} && {!GVAR(receiverActive)}) exitWith {};
 private _index = GVAR(sources) findIf {(_x select 0) isEqualTo player && {_x select 3} && {_x select 4}};
 private _on = _index >= 0;
 private _mode = if (_on) then { GVAR(sources) select _index select 6 } else { MODE_OFF };
@@ -33,13 +33,21 @@ if (_mode != GVAR(sentMode)) then {
     };
 };
 
-GVAR(links) = [];
 private _sources = GVAR(sources) select {(_x select 3) && {alive (_x select 0)} && {(_x select 0) != player}};
-if (_sources isEqualTo [] || {!ACRE_MAP_LOADED} || {!alive player} || {ACRE_IS_SPECTATOR} || {IS_MUTED(player)}) exitWith {
+if ((_sources isEqualTo [] && {!GVAR(receiverActive)}) || {!ACRE_MAP_LOADED} || {!alive player} || {ACRE_IS_SPECTATOR} || {IS_MUTED(player)}) exitWith {
     GVAR(samples) = createHashMap;
+    GVAR(finderLinks) = [];
 };
 
 private _current = createHashMap;
+// What the DF-2 hears: [[position ASL, level (dBm), reflections, jammer], ...]
+private _links = [];
+private _eye = eyePos player;
+private _walls = if (GVAR(receiverActive) && {GVAR(reflections)}) then { [_eye] call FUNC(walls) } else { [] };
+private _hear = {
+    params ["_position", "_level", "_jammer"];
+    _links pushBack [_position, _level, [_position, _eye, _walls] call FUNC(reflections), _jammer];
+};
 private _jobs = [];
 private _playRadio = diag_tickTime >= GVAR(nextRadioPulse);
 // Keep slow rounds audible even with more than 16 matching links.
@@ -47,6 +55,10 @@ private _maxAge = 5 max (2 + ceil (count GVAR(samples) / 4));
 {
     _x params ["_key", "_frequency", "_antenna", "_squelch", "_jam", "_radio", "_gain", "_ear"];
     private _best = -1000;
+    private _finder = _radio == "";
+    if (_finder && {_jam > -1000}) then {
+        { [_x select 0, _x select 1, true] call _hear } forEach ([_jam, _frequency, _eye] call FUNC(jammerShares));
+    };
     {
         _x params ["_source", "_frequencies", "_power", "", "", "_id"];
         private _match = _frequencies findIf {abs (_frequency - _x) < 0.0005};
@@ -58,21 +70,19 @@ private _maxAge = 5 max (2 + ceil (count GVAR(samples) / 4));
             _jobs pushBack [_source, _mhz, _power, _antenna, _sample];
             if (diag_tickTime - (_sample select 0) < _maxAge) then {
                 private _level = _sample select 1;
+                if (_finder) exitWith {
+                    // The jammers are heard from their own direction instead
+                    if (_level > -1000) then { [[_source, 0.1] call EFUNC(sys_jamming,jammerAntennaPosition), _level, false] call _hear };
+                };
                 if (_jam > -1000) then {
-                    _level = ([[0, _level], _jam, [DF_MIN, DF_MAX]] call EFUNC(sys_jamming,jammedSignal)) select 1;
+                    _level = ([[0, _level], _jam, [RADIO_MIN, RADIO_MAX]] call EFUNC(sys_jamming,jammedSignal)) select 1;
                 };
-                if (_level > _squelch) then {
-                    if (_radio == "") then {
-                        GVAR(links) pushBack [_source, _level];
-                    } else {
-                        _best = _best max _level;
-                    };
-                };
+                if (_level > _squelch) then { _best = _best max _level };
             };
         };
     } forEach _sources;
 
-    if (_playRadio && {_radio != ""} && {_best > _squelch}) then {
+    if (_playRadio && {!_finder} && {_best > _squelch}) then {
         if !("TRE_BeaconPulse" in EGVAR(sys_sounds,loadedSounds)) then {
             LOAD_SOUND(TRE_BeaconPulse);
         } else {
@@ -83,6 +93,7 @@ private _maxAge = 5 max (2 + ceil (count GVAR(samples) / 4));
     };
 } forEach ([_sources] call FUNC(receivers));
 GVAR(samples) = _current;
+GVAR(finderLinks) = _links;
 
 // The extension queue is shared with live voice. Rotate through the links and
 // discard late replies naturally: each callback holds its own sample array.

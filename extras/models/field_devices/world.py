@@ -2,35 +2,33 @@
 
   blender -b --factory-startup -P world.py -- rb2|df2|rj1 blank [size=1024] [mesh] [check]
 
-The DF-2 gets two files on the same textures: df2.p3d folded, as it lies on the ground, and df2_open.p3d ready to use.
+The DF-2 is a weapon in the pistol slot: its own axes (WX, WY, WZ), points for the aiming camera, and a screen that shows the
+display TRE draws (fnc_screen). Its texture is written into the P3D, so no model.cfg is needed.
 
 Everything goes to work/<name>/. Nothing is written to the addon here. Bake, texture and P3D steps follow
 extras/models/prc117f/build_world_model.py of TRE.
 """
-import sys,time,struct,zlib,subprocess,math,bmesh
+import sys,time,struct,zlib,subprocess,math,bmesh,heapq
+from mathutils.bvhtree import BVHTree
 from pathlib import Path
 sys.path[:0]=[str(Path(__file__).resolve().parent),str(Path(__file__).resolve().parent.parent/'prc163')];t0=time.time()
 from sculpt import *
 HERE=Path(__file__).resolve().parent                                          # sculpt brings its own
 args=sys.argv[sys.argv.index('--')+1:];NAME=next(a for a in args if a in('rb2','df2','rj1'))
-assert 'fold' not in sys.argv,'the folded model is made from the open one'
 assert BLANK,'the game model needs an empty screen: pass blank'
 SIZE=int(next((a[5:] for a in args if a.startswith('size=')),'1024'));M=__import__(NAME)
 WORK=HERE/'work'/NAME;WORK.mkdir(parents=True,exist_ok=True)
-GAME='z\\tre\\addons\\'+('sys_jamming\\data\\' if NAME=='rj1' else 'sys_beacon\\')+NAME;LIE={'rb2':.020,'df2':.0056,'rj1':.023}[NAME];MASS={'rb2':.45,'df2':.82,'rj1':2.6}[NAME]
-LODS=((1.,1.),(2.,.45),(3.,.2),(4.,.12 if NAME=='df2' else .08))
+GAME='z\\tre\\addons\\'+('sys_jamming\\data\\' if NAME=='rj1' else 'sys_beacon\\')+NAME;LIE={'rb2':.020,'df2':0,'rj1':.023}[NAME];MASS={'rb2':.45,'df2':1.9,'rj1':2.6}[NAME]
+LODS=((1.,1.),(2.,.45),(3.,.2),(4.,.1 if NAME=='df2' else .08))
 source=[o for o in S.objects if o.type in('MESH','CURVE','FONT')]
 say=lambda *a:print('CHECK',*a,f'{time.time()-t0:.0f} s',flush=True)
 deps=b.context.evaluated_depsgraph_get
 group('95   /   Game mesh')
 # ---------------------------------------------------------------- light mesh
-TAG={o:f'blade {k}' for k,(q,_,_) in enumerate(M.BLADES) for o in q}|{o:'grip' for o in M.GRIP} if NAME=='df2' else {}   # parts that fold
-def tag(o,g):
-    if g:o.vertex_groups.new(name=g).add(range(len(o.data.vertices)),1,'REPLACE')
 def take(o,tris):
     me=b.data.meshes.new_from_object(o.evaluated_get(deps()));me.transform(o.matrix_world);n=b.data.objects.new('low '+o.name,me);parts.C.objects.link(n)
     q=n.modifiers.new('Light','DECIMATE');q.ratio=min(1,tris/max(1,sum(len(p.vertices)-2 for p in me.polygons)));q.use_collapse_triangulate=True
-    d=b.data.meshes.new_from_object(n.evaluated_get(deps()));n.modifiers.clear();n.data=d;low.append(n);tag(n,TAG.get(o));return n
+    d=b.data.meshes.new_from_object(n.evaluated_get(deps()));n.modifiers.clear();n.data=d;low.append(n);return n
 def raw(name,rings,caps=True):
     n=len(rings[0]);v=[p for r in rings for p in r];f=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(rings)-1) for i in range(n)]
     if caps:f+=[tuple(range(n))[::-1],tuple(range((len(rings)-1)*n,len(rings)*n))]
@@ -38,30 +36,36 @@ def raw(name,rings,caps=True):
 def lathe(name,x,y,prof,n=14):return raw('low '+name,[[(x+r*cos(2*pi*k/n),y+r*sin(2*pi*k/n),z) for k in range(n)] for r,z in prof])
 low=[]
 named=lambda s:[o for o in source if o.name.split('.')[0]==s]
-take(named('Case')[0],{'rj1':6200,'df2':3400}.get(NAME,5200))
+if NAME!='df2':take(named('Case')[0],6200 if NAME=='rj1' else 5200)
 if NAME=='rj1':take(named('Battery')[0],1500)
-for s,t in (('Rubber cap',420),('Knob',620),('Antenna',520),('End cap',520),('End cap battery',640),('Front knob',480),('Dust cap',240),('Battery cap',420),('Blade root',130),('Blade tip',60),('Blade clip',110),('Yoke',340),('Grip',820),('Hinge plate',44),('Lanyard plate',44),('Lamp',150),('Side key',90),('Test button',160),
+for s,t in (('Rubber cap',420),('Knob',620),('Antenna',520),('End cap',520),('End cap battery',640),('Front knob',480),('Dust cap',240),('Battery cap',420),('Lamp',150),('Side key',90),('Test button',160),
             ('Battery catch',160),('Mode switch',560),('Preset knob',420),('Remote socket',420),('Antenna sleeve',300),('Low band blade',420),('Mid band tube',200),('High band stub',420)):
-    for o in named(s):take(o,t)
-for o in named('Key'):                                                        # chamfered pads on the keypad floor
+    for o in named(s) if NAME!='df2' else():take(o,t)
+GUN=(('Case',2900),('Left cover',210),('Connector plate',170),('Phones cap',230),('Antenna cap',230),('Socket flange',60),('Vent body',40),('Vent nut',24),('Grip',1300),('Grip plate',170),('Grip medallion',44),('Trigger guard',380),('Trigger',150),
+ ('Battery',820),('Battery latch',120),('Boom flange',110),('Seal',60),('Lock collar',460),('Lock ring',90),('Boom',1150),('Nose bumper',300),('Loop boot',110),('Ferrule',40),('Loop sleeve',40),('Loop joint',300),('Tuning sleeve',60),
+ ('Display case',1500),('Corner bumpers',1150),('Sun hood',420),('Keypad plate',60),('Window glass',30),('Knob',560),('Knob seat',50),('Battery lamp ring',40),('Battery lamp',30),('Cable gland',120),('Hinge bolt',50),('Hinge nut',24),('Tilt knob',230),('Cable plug',330),('Plug flange',60))
+def cord_(name,sides,keep=lambda k:True,res=4):
+    """Round bars and cables with few sides."""
+    for o in named(name):
+        d=o.data.copy();d.bevel_resolution=sides;d.resolution_u=res;sp=d.splines[0]
+        if sp.type=='POLY':
+            p_=[tuple(q.co) for k,q in enumerate(sp.points) if keep(k)];cy_=sp.use_cyclic_u;d.splines.clear();sp=d.splines.new('POLY');sp.points.add(len(p_)-1);sp.use_cyclic_u=cy_
+            for q,c_ in zip(sp.points,p_):q.co=c_
+        q=b.data.objects.new('low cord',d);parts.C.objects.link(q);me=b.data.meshes.new_from_object(q.evaluated_get(deps()));me.transform(o.matrix_world);b.data.objects.remove(q);n=b.data.objects.new('low '+name,me);parts.C.objects.link(n);low.append(n)
+if NAME=='df2':
+    for s,t in GUN:
+        q=named(s);assert q,s
+        for o in q:take(o,t)
+    for s in('Loop A','Loop B'):cord_(s,2,lambda k:k%9%2==0)
+    cord_('Display cable',2,res=5);cord_('Cap lanyard',0,res=3);cord_('Lanyard ring',1,lambda k:k%3==0)
+    for o in named('Key'):                                                    # chamfered pads, the head is tilted and scaled
+        q=mesh('k',*(lambda r_:([p for s in r_ for p in s],[(j*n_+i,j*n_+(i+1)%n_,(j+1)*n_+(i+1)%n_,(j+1)*n_+i) for j in range(len(r_)-1) for i in range(n_)]+[tuple(range(n_))]))([[(x,y_,z) for x,z in outline(19.4-2*e,11.8-2*e,1.9,1)] for y_,e in((-1.55,.7),(-.9,0),(.4,0))]) if (n_:=8) else (),(0,0,0),case);q.data.transform(o.matrix_world);low.append(q)
+for o in named('Key') if NAME!='df2' else():                                   # chamfered pads on the keypad floor
     c=o.location*1000;w,_,h=[d*1000 for d in o.dimensions];r=[]
     for z_,e in ((.2,0),(-1.7,0),(-2.3,.7)):r.append([(c.x+x,c.y+z_,c.z+y) for x,y in outline(w-2*e,h-2*e,2.1-e,2)])
     raw('low key',r)
-T=M.T;cx,cy,tx,ty=dict(rb2=(18,-5.5,-18.5,0),df2=(-104,2,104,2),rj1=(0,0,-22,10))[NAME]
-if NAME=='df2':
-    for _,p,a in M.BLADES:                                                    # a flat bar, the baked normals curve it
-        v=1 if p[2]>0 else -1;tag(raw('low blade',[[(p[0]+x,p[1]+y,p[2]+v*z) for x,y in((-5.6,-.8),(5.6,-.8),(5.6,1.3),(-5.6,1.3))] for z in(12,M.BL-3)]),f'blade {[q[1] for q in M.BLADES].index(p)}')
-        ya=lambda y0,y1,r_,n:raw('low post',[[(p[0]+r_*cos(2*pi*k/n),y,p[2]+r_*sin(2*pi*k/n)) for k in range(n)] for y in(y0,y1)]);ya(23.8,p[1]-1.5,5,8);ya(p[1]+2,p[1]+4.2,4.2,6)
-    for y0,y1 in((-17.5,-15.2),(17,19.4)):raw('low pivot',[[(5.2*cos(2*pi*k/12),y,M.GP[2]+5.2*sin(2*pi*k/12)) for k in range(12)] for y in(y0,y1)])
-    for o in named('Lanyard ring')+named('Dust cap cord'):
-        d=o.data.copy();d.bevel_resolution=0;d.resolution_u=3;q=b.data.objects.new('low cord',d);parts.C.objects.link(q)
-        if d.splines[0].type=='POLY':                                         # every fourth point of the ring is enough
-            p_=[tuple(k.co) for k in d.splines[0].points][::4];d.splines.clear();sp=d.splines.new('POLY');sp.points.add(len(p_)-1)
-            for k,c_ in zip(sp.points,p_):k.co=c_
-            sp.use_cyclic_u=True
-        me=b.data.meshes.new_from_object(q.evaluated_get(deps()));b.data.objects.remove(q);n=b.data.objects.new('low cord',me);parts.C.objects.link(n);low.append(n)
-    lathe('connector',cx,cy,[(9.3,T-.5),(9.3,T+1.2),(8.3,T+1.6),(8.3,T+6.4)],18)
-if NAME!='rj1':lathe('tnc',tx,ty,[(7.6,T-.5),(7.6,T+1.4),(6.5,T+1.6),(6.5,T+3),(4.9,T+3.2),(4.9,T+9)],14)
+T=M.T;cx,cy,tx,ty=dict(rb2=(18,-5.5,-18.5,0),df2=(0,0,0,0),rj1=(0,0,-22,10))[NAME]
+if NAME=='rb2':lathe('tnc',tx,ty,[(7.6,T-.5),(7.6,T+1.4),(6.5,T+1.6),(6.5,T+3),(4.9,T+3.2),(4.9,T+9)],14)
 if NAME=='rb2':lathe('lamp seat',-1,0,[(6.2,T-.5),(6.2,T+1.4),(5.6,T+1.8)],14);lathe('knob seat',cx,cy,[(9.7,T-.5),(9.7,T+1.1)],16)
 if NAME=='rj1':
     K_=M.DK;lathe('switch seat',-M.SX,M.SY,[(9.6,K_-.3),(9.6,K_+.9)],18);lathe('preset seat',0,M.PY,[(7,K_-.3),(7,K_+.9)],14);lathe('socket seat',M.SX,M.SY,[(9,K_-.3),(9,K_+1.2)],8)
@@ -71,7 +75,7 @@ for s in ('Belt clip foot','Belt clip','Clip root'):
         v=[o.matrix_world@v.co*1000 for v in o.data.vertices];lo=[min(p[i] for p in v) for i in range(3)];hi=[max(p[i] for p in v) for i in range(3)]
         raw('low '+s,[[(lo[0],y,lo[2]),(hi[0],y,lo[2]),(hi[0],y,hi[2]),(lo[0],y,hi[2])] for y in (lo[1],hi[1])])
 for s in ('Cap tether','Tether loop'):
-    for o in named(s):
+    for o in named(s) if NAME!='df2' else():
         d=o.data.copy();d.bevel_resolution=0;d.resolution_u=3;q=b.data.objects.new('low '+s,d);parts.C.objects.link(q);me=b.data.meshes.new_from_object(q.evaluated_get(deps()));b.data.objects.remove(q);n=b.data.objects.new('low '+s,me);parts.C.objects.link(n);low.append(n)
 for o in low:
     o.modifiers.clear();o.data.materials.clear()
@@ -99,18 +103,65 @@ def weigh(o):
                     if m_.face in todo and (l[u].uv-m_.link_loop_next[u].uv).length<1e-6 and (l.link_loop_next[u].uv-m_[u].uv).length<1e-6:todo.pop(m_.face);st.append(m_.face)
         A=sum(f.calc_area() for f in isl);d=sum((f.normal*f.calc_area() for f in isl),V((0,0,0)))/max(A,1e-12);c=sum((f.calc_center_median()*f.calc_area() for f in isl),V((0,0,0)))/max(A,1e-12)
         k=1
-        if d.y<-.8 and c.z<M.T*.001 and A>6e-5 and not(NAME=='df2' and c.z<-.03):k=1.8
-        elif NAME=='df2' and abs(c.z)>.06 or c.z>(M.T+22)*.001:k=.5 if NAME=='df2' else .65
+        if NAME=='df2':                                                       # the display is right in front of the eye
+            k=1.9 if d.y<-.8 and c.y<-.04 and c.z>.035 else 1.25 if abs(d.x)>.8 and c.y<.115 and A>6e-5 else .62 if c.y>.115 else .75 if d.z<-.7 else 1
+        elif d.y<-.8 and c.z<M.T*.001 and A>6e-5:k=1.8
+        elif c.z>(M.T+22)*.001:k=.65
         elif abs(d.z)>.8 and c.z<.004:k=.5
         if k==1:continue
         n+=k>1;ls=[l for f in isl for l in f.loops];m_=sum((l[u].uv for l in ls),b.app.driver_namespace.get('z') or type(ls[0][u].uv)((0,0)))/len(ls)
         for l in ls:l[u].uv=m_+(l[u].uv-m_)*k
     bmesh.update_edit_mesh(o.data);say('lettered islands',n)
+def cull(o):
+    """Faces nobody can see from outside, such as the ends of parts stuck into others."""
+    q=bmesh.new();q.from_mesh(o.data);t_=BVHTree.FromBMesh(q);D=[]
+    for k in range(64):z=1-(2*k+1)/64;r_=math.sqrt(1-z*z);a=2*pi*k*.6180340;D.append(V((r_*cos(a),r_*sin(a),z)))
+    dead=[f for f in q.faces if not any(t_.ray_cast(p+f.normal*2e-5,d)[0] is None for c in(f.calc_center_median(),) for p in[c]+[c.lerp(v.co,.85) for v in f.verts] for d in D if d.dot(f.normal)>.05)]
+    say('hidden faces',len(dead));bmesh.ops.delete(q,geom=dead,context='FACES');q.to_mesh(o.data);q.free()
+def label(ang):
+    """Smart projection, and the number of the piece each face got."""
+    o=L1;b.ops.object.mode_set(mode='EDIT');b.ops.mesh.select_all(action='SELECT');b.ops.uv.smart_project(angle_limit=math.radians(ang),island_margin=0,area_weight=.2,correct_aspect=True,scale_to_bounds=False);b.ops.object.mode_set(mode='OBJECT')
+    q=bmesh.new();q.from_mesh(o.data);u=q.loops.layers.uv.active;q.faces.ensure_lookup_table();lab={};k=0;todo=dict.fromkeys(q.faces)
+    while todo:
+        f=todo.popitem()[0];lab[f.index]=k;st=[f]
+        while st:
+            f=st.pop()
+            for l in f.loops:
+                for m in l.edge.link_loops:
+                    if m.face in todo and (l[u].uv-m.link_loop_next[u].uv).length<1e-6 and (l.link_loop_next[u].uv-m[u].uv).length<1e-6:todo.pop(m.face);lab[m.face.index]=k;st.append(m.face)
+        k+=1
+    return q,[lab[i] for i in range(len(q.faces))]
+def merge(q,lab,small):
+    """Small pieces join the neighbour they share the most and flattest edges with."""
+    q.faces.ensure_lookup_table();area={};near={};mem={}
+    for f in q.faces:area[lab[f.index]]=area.get(lab[f.index],0)+f.calc_area()*1e6;mem.setdefault(lab[f.index],[]).append(f.index)
+    for e in q.edges:
+        if len(e.link_faces)==2:
+            i,j=(lab[f.index] for f in e.link_faces)
+            if i!=j:
+                w=e.calc_length()*1e3*(.15+max(0,e.link_faces[0].normal.dot(e.link_faces[1].normal)))
+                for x,y in((i,j),(j,i)):near.setdefault(x,{});near[x][y]=near[x].get(y,0)+w
+    h=[(a,k) for k,a in area.items()];heapq.heapify(h)
+    while h:
+        a,k=heapq.heappop(h)
+        if a>=small:break
+        if k not in area or area[k]!=a or not near.get(k):continue
+        t=max(near[k],key=near[k].get)
+        for y,w in near.pop(k).items():
+            near[y].pop(k,None)
+            if y!=t:near[t][y]=near[t].get(y,0)+w;near[y][t]=near[y].get(t,0)+w
+        for i in mem[k]:lab[i]=t
+        mem[t]+=mem.pop(k);area[t]+=area.pop(k);heapq.heappush(h,(area[t],t))
+    return lab
 atlas=b.data.materials.new('atlas '+NAME);atlas.use_nodes=True;L1.data.materials.append(atlas)
 for p in L1.data.polygons:p.use_smooth=True;p.material_index=0
 b.ops.object.select_all(action='DESELECT');L1.select_set(True);b.context.view_layer.objects.active=L1
-b.ops.object.mode_set(mode='EDIT');b.ops.mesh.select_all(action='SELECT');b.ops.uv.smart_project(angle_limit=rad(62),island_margin=.0025,area_weight=.2,correct_aspect=True,scale_to_bounds=False)
-b.ops.uv.select_all(action='SELECT');b.ops.uv.average_islands_scale();weigh(L1);b.ops.uv.select_all(action='SELECT');b.ops.uv.pack_islands(rotate=True,margin=.0025,shape_method='CONCAVE');b.ops.object.mode_set(mode='OBJECT')
+if NAME=='df2':                                                               # many small parts: few large pieces of texture instead of thousands
+    cull(L1);q,lab=label(50);lab=merge(q,lab,150)
+    for e in q.edges:e.seam=len(e.link_faces)!=2 or lab[e.link_faces[0].index]!=lab[e.link_faces[1].index]
+    q.to_mesh(L1.data);q.free();b.ops.object.mode_set(mode='EDIT');b.ops.mesh.select_all(action='SELECT');b.ops.uv.unwrap(method='ANGLE_BASED',margin=0)
+else:b.ops.object.mode_set(mode='EDIT');b.ops.mesh.select_all(action='SELECT');b.ops.uv.smart_project(angle_limit=rad(62),island_margin=.0025,area_weight=.2,correct_aspect=True,scale_to_bounds=False)
+b.ops.uv.select_all(action='SELECT');b.ops.uv.average_islands_scale();weigh(L1);b.ops.uv.select_all(action='SELECT');b.ops.uv.pack_islands(rotate=True,margin=.0015 if NAME=='df2' else .0025,shape_method='CONCAVE',**({'margin_method':'FRACTION'} if NAME=='df2' else {}));b.ops.object.mode_set(mode='OBJECT')
 flat(L1)
 uv=L1.data.uv_layers.active.data;au=at=0
 for p in L1.data.polygons:
@@ -121,16 +172,6 @@ for k,(res,ratio) in enumerate(LODS[1:]):
     n=b.data.objects.new(f'LOD {res:g}',L1.data.copy());parts.C.objects.link(n);q=n.modifiers.new('Light','DECIMATE');q.ratio=ratio;q.use_collapse_triangulate=True
     d=b.data.meshes.new_from_object(n.evaluated_get(deps()));n.modifiers.clear();n.data=d;flat(n);lods.append(n);n.hide_render=True
 say('detail levels',[len(o.data.polygons) for o in lods])
-def folded(o):
-    """The same mesh with the blades and the grip turned on their pivots."""
-    n=b.data.objects.new(o.name+' folded',o.data.copy());parts.C.objects.link(n);n.hide_render=True;names=[g.name for g in o.vertex_groups]
-    turn={f'blade {k}':(p,a) for k,(_,p,a) in enumerate(M.BLADES)}|{'grip':((0,1,M.GP[2]),90)}
-    at={g:Matrix.Translation(tr(p))@Matrix.Rotation(rad(a),4,'Y')@Matrix.Translation(-tr(p)) for g,(p,a) in turn.items()}
-    for v in n.data.vertices:
-        g=max(v.groups,key=lambda q:q.weight,default=None)
-        if g and g.weight>.5:v.co=at[names[g.group]]@v.co
-    n.data.update();return n
-flats=[folded(o) for o in lods] if NAME=='df2' else []
 # ---------------------------------------------------------------- bake
 def join_source():
     dg=deps();cp=[]
@@ -171,7 +212,7 @@ def bake(src):
     for kind,smp in (('colour',16),('surface',16),('normal',12),('ao',48)):
         im=b.data.images.new(kind,SIZE,SIZE,float_buffer=True);im.colorspace_settings.name='Non-Color';N=atlas.node_tree.nodes;n=N.get('Bake') or N.new('ShaderNodeTexImage');n.name='Bake';n.image=im;N.active=n
         back=emission(kind) if kind in('colour','surface') else None;c.samples=smp
-        b.ops.object.bake(type={'normal':'NORMAL','ao':'AO'}.get(kind,'EMIT'),use_selected_to_active=True,use_cage=False,cage_extrusion=.0012,max_ray_distance=.0045,margin=12,margin_type='EXTEND',use_clear=True,**({'normal_space':'TANGENT','normal_g':'POS_Y'} if kind=='normal' else {}))
+        b.ops.object.bake(type={'normal':'NORMAL','ao':'AO'}.get(kind,'EMIT'),use_selected_to_active=True,use_cage=False,cage_extrusion=.0019 if NAME=='df2' else .0012,max_ray_distance=.006 if NAME=='df2' else .0045,margin=12,margin_type='EXTEND',use_clear=True,**({'normal_space':'TANGENT','normal_g':'POS_Y'} if kind=='normal' else {}))
         if back:back()
         px=np.empty(SIZE*SIZE*4,'f4');im.pixels.foreach_get(px);r[kind]=px.reshape(SIZE,SIZE,4)[::-1,:,:3].copy();b.data.images.remove(im);say('baked',kind,c.device)
     return r
@@ -196,10 +237,13 @@ def save_textures(r):
 # ---------------------------------------------------------------- P3D. Arma: y up, the front of the handset faces +z, so a dropped one lies screen up.
 # The origin is at the base, so a placed one stands on the ground, and LIE behind the middle: the game draws the origin of
 # a dropped item 43 mm above the ground, and that puts its back on the ground
+# A pistol points along -x with its middle plane at z -21.5 mm and the barrel 20.6 mm up, as the game's own do; its grip fits
+# the hand of the game's pistol poses. WX puts the DF-2's grip into the same place.
+WX,WY,WZ=.041,.0006,-.0215
 class Lod:
-    def __init__(s,res):s.res=res;s.points,s.normals,s.faces,s.sharp,s.groups,s.mass=[],[],[],[],{},0
+    def __init__(s,res):s.res=res;s.points,s.normals,s.faces,s.sharp,s.groups,s.mass,s.props=[],[],[],[],{},0,{}
     @staticmethod
-    def place(c):return (-c[0],c[2],-c[1]-LIE)
+    def place(c):return (WX-c[1],WY+c[2],WZ+c[0]) if NAME=='df2' else (-c[0],c[2],-c[1]-LIE)
     def write(s,o):
         put=lambda f,*v:o.extend(struct.pack('<'+f,*v));put('4s6I',b'P3DM',28,256,len(s.points),len(s.normals),len(s.faces),0)
         for p in s.points:put('3fI',*p,0)
@@ -212,6 +256,7 @@ class Lod:
         def tag(n,y):o.extend(b'\1'+n.encode()+b'\0');put('I',len(y));o.extend(y)
         if s.sharp:tag('#SharpEdges#',b''.join(struct.pack('<2I',*e) for e in s.sharp))
         for n,ch in s.groups.items():tag(n,bytes(int(i in ch) for i in range(len(s.points)))+bytes(int(all(c[0] in ch for c in f[0])) for f in s.faces))
+        for k,v in s.props.items():tag('#Property#',k.encode().ljust(64,b'\0')+v.encode().ljust(64,b'\0'))
         if s.mass:tag('#Mass#',struct.pack(f'<{len(s.points)}f',*[s.mass/len(s.points)]*len(s.points)))
         tag('#EndOfFile#',b'');put('f',s.res)
 def visual(o,res,tex=True):
@@ -219,18 +264,30 @@ def visual(o,res,tex=True):
     for p in me.polygons:
         cs=[]
         for li in p.loop_indices:
-            n=me.corner_normals[li].vector;k=(round(n.x,5),round(-n.z,5),round(n.y,5));i=seen.setdefault(k,len(seen));a,c=u[li].uv if tex else (0,0);cs.append((me.loops[li].vertex_index,i,a,1-c))
+            n=me.corner_normals[li].vector;k=(round(n.y,5),round(-n.z,5),round(-n.x,5)) if NAME=='df2' else (round(n.x,5),round(-n.z,5),round(n.y,5));i=seen.setdefault(k,len(seen));a,c=u[li].uv if tex else (0,0);cs.append((me.loops[li].vertex_index,i,a,1-c))
         l.faces.append((cs,GAME+'_co.paa' if tex else '',GAME+'.rvmat' if tex else ''))
+    if NAME=='df2' and tex:lcd_face(l,seen)
     l.normals=list(seen);sh=me.attributes.get('sharp_edge');l.sharp=[tuple(e.vertices) for e,x in zip(me.edges,sh.data) if x.value] if sh else [];return l
-def boxes(fold):
-    """DF-2 in plain boxes: case, blades, grip."""
-    B_=[((-151,-19,-36),(151,22,36))]
-    if fold:return B_+[((-136,23,-28),(136,36,28)),((-4,-15,-68),(112,20,-40))]
-    return B_+[(((s*143)-6,25,-278),((s*143)+6,y,278)) for s,y in((-1,31),(1,36))]+[((-14,-17,-64),(14,20,-37.5)),((-14,-22,-166),(14,16,-65.5))]
-def shadow(fold=False):
+UI_V=29.2/60                                                                  # the game takes the picture as square for its letters, so the screen shows only this part of its height
+UI="#(rgb,1024,1024,1)ui('TRE_sys_beacon_screen','TRE_sys_beacon_screen','co')"
+def lcd_face(l,seen):
+    """The screen: a flat face on the glass with the display drawn by the game as its texture."""
+    w_,h_=60,29.2;c=(M.CX,-15.75,M.WZ+1.5);p=[M.HCL@tr((c[0]+x*w_/2,c[1],c[2]+z*h_/2)) for x,z in((-1,-1),(1,-1),(1,1),(-1,1))];n=(M.HCL.to_3x3()@V((0,-1,0))).normalized()
+    i=seen.setdefault((round(n.y,5),round(-n.z,5),round(-n.x,5)),len(seen));f=len(l.points);l.points+=[l.place(q) for q in p];l.faces.append(([(f+k,i,u_,v_) for k,(u_,v_) in enumerate(((0,UI_V),(1,UI_V),(1,0),(0,0)))],UI,GAME+'_screen.rvmat'))
+    # Tops of the two knobs: the game puts the knob pictures of the panel into the free part of the same texture (fnc_drawScreen)
+    for k,z in enumerate((M.D1,M.D2)):
+        f=len(l.points);ring_=[(cos(pi/8+j*pi/4),sin(pi/8+j*pi/4)) for j in range(8)];l.points+=[l.place(M.HCL@tr((M.DX+6.5*x,-28.6,z+6.5*y))) for x,y in ring_];uv_=[(.125+.25*k+.25*6.5*x*.9/22.4,.625-.25*6.5*y*.9/22.4) for x,y in ring_]
+        for q in((0,1,2,3),(0,3,4,7),(4,5,6,7)):l.faces.append(([(f+j,i,*uv_[j]) for j in q],UI,GAME+'_knob.rvmat'))
+HEAD,GRIP_,FLAT=M.HCL,M.GM,Matrix.Identity(4)                                  # frames of the tilted parts of the DF-2
+BODY_=[(FLAT,(-25,-40,-12),(25,112,41)),(GRIP_,(-14,-17,-106),(14,17,8)),(FLAT,(-19,53,-46),(19,111,-9)),(HEAD,(-60,-17,-38),(60,17,38)),(HEAD,(-14,-2,-52),(14,10,-36))]
+BARS_=[(FLAT,(-11,112,8),(11,346,32))]+[(FLAT,(-2.5,y-2.5,TZ_-78),(2.5,y+2.5,TZ_+78)) for TZ_ in(M.TZ,) for y in(M.YC-76,M.YC+76)]+[(FLAT,(x-2.5,M.YC-2.5,M.TZ-78),(x+2.5,M.YC+2.5,M.TZ+78)) for x in(-M.HX,M.HX)] \
+ +[(FLAT,(-2.5,M.YC-76,M.TZ+z-2.5),(2.5,M.YC+76,M.TZ+z+2.5)) for z in(-M.HL,M.HL)]+[(FLAT,(-M.HX,M.YC-3,M.TZ+z-3),(M.HX,M.YC+3,M.TZ+z+3)) for z in(-M.HL,M.HL)]
+def corners(m,lo,hi):return [(m@tr((x,y,z)))*1000 for z in(lo[2],hi[2]) for x,y in((lo[0],lo[1]),(hi[0],lo[1]),(hi[0],hi[1]),(lo[0],hi[1]))]
+def shadow():
     global low;low=[];R_=[]
     if NAME=='df2':
-        for (x0,y0,z0),(x1,y1,z1) in boxes(fold):raw('s',[[(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z)] for z in(z0,z1)])
+        for q in BODY_+BARS_:
+            p=corners(*q);raw('s',[p[:4],p[4:]])
         return closed()
     for z in (1,M.SEAM,*(() if NAME=='rj1' else (M.KZ-12,M.KZ+14)),M.LZ,M.T-1):
         w=float(M.hw(np.float64(z)))-1;f=float(M.hf(np.float64(z)))-1;R_.append([(x,y+(M.HB-1-f)/2,z) for x,y in outline(2*w,f+M.HB-1,6,1)])
@@ -250,34 +307,47 @@ def closed():
         i=[c[0] for c in f[0]]
         for e in zip(i,i[1:]+i[:1]):n[e]=n.get(e,0)+1
     assert all(k==1 and n.get((d,a))==1 for (a,d),k in n.items()),'shadow volume is not closed';return l
-def geometry(fold=False):
-    l=Lod(1e13);w=float(M.hw(np.float64(M.LZ)));B_=[((-w,-M.hf(np.float64(M.LZ)),0),(w,M.HB,T))]
-    if NAME=='rj1':B_+=[((-30,M.SY-8,T),(30,M.AY+8,T+44)),((M.AX[0]-5,M.AY-5,T+44),(M.AX[0]+5,M.AY+5,T+168)),((M.AX[1]-7,M.AY-7,T+44),(M.AX[2]+8,M.AY+8,T+88))]
-    elif NAME=='df2':B_=boxes(fold)
-    else:B_.append(((tx-6,ty-6,T),(tx+6,ty+6,T+98)))
-    l.normals=[(1,0,0),(-1,0,0),(0,0,1),(0,0,-1),(0,-1,0),(0,1,0)]
+def geometry():
+    l=Lod(1e13)
+    if NAME=='df2':
+        B_=[corners(*q) for q in BODY_+[(FLAT,(-11,112,8),(11,346,32)),(FLAT,(-4,M.YC-78,M.TZ-82),(4,M.YC+78,M.TZ+82)),(FLAT,(-77,M.YC-4,M.TZ-82),(77,M.YC+4,M.TZ+82))]]
+        l.props={'autocenter':'0','class':'weapon'}
+    else:
+        w=float(M.hw(np.float64(M.LZ)));B_=[((-w,-M.hf(np.float64(M.LZ)),0),(w,M.HB,T))]
+        if NAME=='rj1':B_+=[((-30,M.SY-8,T),(30,M.AY+8,T+44)),((M.AX[0]-5,M.AY-5,T+44),(M.AX[0]+5,M.AY+5,T+168)),((M.AX[1]-7,M.AY-7,T+44),(M.AX[2]+8,M.AY+8,T+88))]
+        else:B_.append(((tx-6,ty-6,T),(tx+6,ty+6,T+98)))
+        B_=[corners(Matrix.Identity(4),[float(v) for v in lo],[float(v) for v in hi]) for lo,hi in B_]
     for i,bx in enumerate(B_):
-        f0=len(l.points)
-        for z in (0,1):
-            for x,y in ((0,0),(1,0),(1,1),(0,1)):l.points.append(Lod.place([float(bx[p][a])*.001 for a,p in enumerate((x,y,z))]))
+        f0=len(l.points);l.points+=[Lod.place(V(p)*.001) for p in bx];mid=sum((V(p) for p in l.points[f0:]),V((0,0,0)))/8
         # outward counter-clockwise here, the axis swap mirrors them; normals point inwards
-        for ids,n in (((3,2,1,0),5),((4,5,6,7),4),((0,1,5,4),3),((2,3,7,6),2),((1,2,6,5),0),((3,0,4,7),1)):l.faces.append(([(f0+j,n,0.,0.) for j in ids],'',''))
+        for ids in ((3,2,1,0),(4,5,6,7),(0,1,5,4),(2,3,7,6),(1,2,6,5),(3,0,4,7)):
+            a,c,d=[V(l.points[f0+k]) for k in ids[:3]];n=(c-a).cross(d-a).normalized();n=n if n.dot(mid-a)>0 else -n;l.normals.append(tuple(n));l.faces.append(([(f0+j,len(l.normals)-1,0.,0.) for j in ids],'',''))
         l.groups[f'Component{i+1:02d}']=set(range(f0,f0+8))
     l.mass=MASS;return l
 def contact():
-    """Corners of the base. The DF-2 lies on its back."""
+    """Corners of the base. The DF-2 lies on its left side."""
     l=Lod(2e15)
-    if NAME=='df2':l.points=[l.place((x*.001,.037,z*.001)) for x in(-150,150) for z in(-34,34)];l.groups['landcontact']=set(range(4));return l
-    w=float(M.hw(np.float64(M.LZ)));f=float(M.hf(np.float64(M.LZ)));l.points=[l.place((x*.001,y*.001,z*.001)) for x in(-w,w) for y in(-f,M.HB) for z in(0,)];l.groups['landcontact']=set(range(4));return l
-def p3d(name,shapes,*fold):
-    out=[visual(o,r) for o,(r,_) in zip(shapes,LODS)]+[shadow(*fold),geometry(*fold),contact()];d=bytearray(struct.pack('<4s2I',b'MLOD',257,len(out)))
+    if NAME=='df2':l.points=[l.place(tr(p)) for p in((-27,-40,0),(-27,110,0),(-76,M.YC,M.TZ-60),(-76,M.YC,M.TZ+60),(-56,-60,80))]
+    else:
+        w=float(M.hw(np.float64(M.LZ)));f=float(M.hf(np.float64(M.LZ)));l.points=[l.place((x*.001,y*.001,z*.001)) for x in(-w,w) for y in(-f,M.HB) for z in(0,)]
+    l.groups['landcontact']=set(range(len(l.points)));return l
+def memory():
+    """Points of the weapon: aiming line along the boom, and the camera when aiming, which looks over the top of the display."""
+    l=Lod(1e15)
+    for k,p in {'usti hlavne':(0,350,M.TZ),'konec hlavne':(0,112,M.TZ),'eye':(0,-260,EYE),'nabojnicestart':(20,20,20),'nabojniceend':(30,20,20)}.items():l.groups[k]={len(l.points)};l.points.append(l.place(tr(p)))
+    return l
+EYE=next((float(a[4:]) for a in args if a.startswith('eye=')),118)
+def p3d(name,shapes):
+    out=[visual(o,r) for o,(r,_) in zip(shapes,LODS)]+[shadow(),geometry()]+([memory()] if NAME=='df2' else [])+[contact()];d=bytearray(struct.pack('<4s2I',b'MLOD',257,len(out)))
     for l in out:l.write(d)
     (WORK/f'{name}.p3d').write_bytes(d);say('p3d',name,len(d)//1024,'KB')
-if NAME=='df2':p3d('df2_open',lods,False);p3d('df2',flats,True)
-else:p3d(NAME,lods)
+p3d(NAME,lods)
+if NAME=='df2':
+    q=(HERE/'screen.rvmat').read_text();(WORK/'df2_screen.rvmat').write_text(q,newline='\n')
+    (WORK/'df2_knob.rvmat').write_text('// Knob tops of the DF-2: the same drawing, without the glow\n'+q[q.index('ambient'):].replace('12,12,12,1','0,0,0,1'),newline='\n')
 rv=(HERE/'template.rvmat').read_text();(WORK/f'{NAME}.rvmat').write_text(rv.replace('@NAME@',GAME),newline='\n')
 if 'mesh' not in args:save_textures(bake(join_source()));say('textures')
 b.context.preferences.filepaths.save_version=0
 for o in list(S.objects):
-    if o not in lods+flats:b.data.objects.remove(o,do_unlink=True)
+    if o not in lods:b.data.objects.remove(o,do_unlink=True)
 b.ops.outliner.orphans_purge(do_recursive=True);b.ops.wm.save_as_mainfile(filepath=str(WORK/f'{NAME}_game.blend'),compress=True);say('done')

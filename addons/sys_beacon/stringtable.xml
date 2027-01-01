@@ -4,6 +4,9 @@
         <Key ID="STR_TRE_sys_beacon_alert">
             <English>TRE | 406 MHz distress message from %1, grid %2. It is on your map.</English>
         </Key>
+        <Key ID="STR_TRE_sys_beacon_attHint">
+            <English>Less sensitive by 0, 20, 40 or 60 dB | Left click: up, right click: down</English>
+        </Key>
         <Key ID="STR_TRE_sys_beacon_beacon">
             <English>TRE RB-2 Rescue Beacon</English>
         </Key>
@@ -19,8 +22,41 @@
         <Key ID="STR_TRE_sys_beacon_deployed">
             <English>TRE | RB-2 left on the ground, still sending. Pick it up to stop it.</English>
         </Key>
+        <Key ID="STR_TRE_sys_beacon_keyAttDown">
+            <English>DF-2: attenuator down</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_keyAttUp">
+            <English>DF-2: attenuator up</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_keyHint">
+            <English>Works while the DF-2 is in your hands.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_keyLamp">
+            <English>DF-2: backlight</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_keyMhz">
+            <English>DF-2: 121.5 / 243 MHz</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_keyMode">
+            <English>DF-2: PEAK / NULL</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_keyVolumeDown">
+            <English>DF-2: volume down</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_keyVolumeUp">
+            <English>DF-2: volume up</English>
+        </Key>
         <Key ID="STR_TRE_sys_beacon_knobHint">
             <English>Mode | Left click: next, right click: back. Hold for a second to leave OFF</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_lampHint">
+            <English>Display backlight</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_mhzHint">
+            <English>121.5 or 243 MHz</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_modeHint">
+            <English>Peak loop, or null loop without holding the trigger</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_off">
             <English>TRE | RB-2 off</English>
@@ -32,13 +68,19 @@
             <English>Radio beacon tone</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_radioVolumeHint">
-            <English>Only affects beacon tones on conventional TRE radios. Set to zero for silence. The DF-2 has its own VOL key.</English>
+            <English>Only affects beacon tones on conventional TRE radios. Set to zero for silence. The DF-2 has its own volume knob.</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_receiver">
             <English>TRE DF-2 Homing Receiver</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_receiverDescription">
-            <English>Turn toward the peak signal. ATT reduces sensitivity at close range. VOL enables the optional tone.</English>
+            <English>Finds transmitters on 121.5 and 243 MHz. Aim it like a pistol and turn for the highest number. Hold the trigger and turn to the lowest number for the exact direction. ATT makes it less sensitive close to the transmitter.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_reflections">
+            <English>Reflections</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_reflectionsHint">
+            <English>Buildings near the DF-2 throw signals back: close to walls the strongest direction moves and the null gets less clear. Off: the direction is always true.</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_satellite">
             <English>Satellite alert (406 MHz)</English>
@@ -59,7 +101,13 @@
             <English>Open RB-2 rescue beacon</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_toggleReceiver">
-            <English>Open DF-2 homing receiver</English>
+            <English>DF-2: panel</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_toggleReceiverHint">
+            <English>Takes the DF-2 out of the holster, or opens its panel when it is in your hands.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_volumeHint">
+            <English>Off, and volume 1 to 3 | Left click: up, right click: down</English>
         </Key>
     </Package>
 </Project>

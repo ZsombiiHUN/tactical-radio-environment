@@ -4,8 +4,10 @@ waitUntil {time > 0 && {!isNull player}};
 if (isNil "tre_api_fnc_addBeacon") exitWith {hint "Load the TRE beacon test build."};
 
 if (backpack player == "") then {player addBackpack "B_AssaultPack_rgr"};
-{if !(_x in items player) then {player addItem _x}} forEach ["TRE_DirectionFinder", "TRE_EmergencyBeacon"];
-if !(("TRE_DirectionFinder" in items player) && {"TRE_EmergencyBeacon" in items player}) exitWith {
+if !("TRE_EmergencyBeacon" in items player) then {player addItem "TRE_EmergencyBeacon"};
+player addWeapon "TRE_DirectionFinder";
+player selectWeapon "TRE_DirectionFinder";
+if !((handgunWeapon player == "TRE_DirectionFinder") && {"TRE_EmergencyBeacon" in items player}) exitWith {
     diag_log "TRE Beacon Hunt | Equipment missing";
     hint "Insufficient inventory space for the two instruments.";
 };
@@ -21,14 +23,14 @@ TRE_demo_fnc_place = {
     TRE_demo_case setDir (player getDir TRE_demo_case);
     TRE_demo_found = _bench;
     TRE_demo_start = time;
-    tre_sys_beacon_links = [];
+    tre_sys_beacon_finderLinks = [];
     tre_sys_beacon_samples = createHashMap;
-    tre_sys_beacon_peak = 0;
+    [] call tre_sys_beacon_fnc_resetMarks;
     TRE_demo_on = true;
     [TRE_demo_case, true] call tre_api_fnc_setBeaconState;
 };
 
-// Check the mission API and antenna pattern before starting.
+// Check the mission API and the two loops before starting.
 if !(
     [TRE_demo_case, 243, 500] call tre_api_fnc_addBeacon
     && {!([TRE_demo_case] call tre_api_fnc_addBeacon)}
@@ -38,9 +40,10 @@ if !(
     && {!([TRE_demo_case, []] call tre_api_fnc_addBeacon)}
     && {!([TRE_demo_case, [243, "121.5"]] call tre_api_fnc_addBeacon)}
     && {[TRE_demo_case] call tre_api_fnc_addBeacon}
-    && {abs (([-70, 0] call tre_sys_beacon_fnc_directionalLevel) + 70) < 0.1}
-    && {abs (([-70, 90] call tre_sys_beacon_fnc_directionalLevel) + 90) < 0.1}
-    && {abs (([-70, 180] call tre_sys_beacon_fnc_directionalLevel) + 110) < 0.1}
+    && {abs (([[0, 99, 0], [0, 0, 0], [0, 1, 0], false, 1.2] call tre_sys_beacon_fnc_loopSignal) - 1) < 0.01}
+    && {([[0, -99, 0], [0, 0, 0], [0, 1, 0], false, 1.2] call tre_sys_beacon_fnc_loopSignal) < 0.01}
+    && {([[0, 99, 0], [0, 0, 0], [0, 1, 0], true, 1.2] call tre_sys_beacon_fnc_loopSignal) < 0.01}
+    && {abs (([[99, 0, 0], [0, 0, 0], [0, 1, 0], true, 1.2] call tre_sys_beacon_fnc_loopSignal) - 1) < 0.01}
 ) exitWith {diag_log "TRE Beacon Hunt | API test failed"; hint "Beacon self-test failed."};
 
 [] call TRE_demo_fnc_place;
@@ -53,7 +56,7 @@ player addAction ["Training | New search", {
 }, nil, 1.5, false, true];
 player addAction ["Training | Place target at my feet", {
     [true] call TRE_demo_fnc_place;
-    hintSilent "Look down at the RB-2. Try ATT on the receiver if the meter is full.";
+    hintSilent "Look down at the RB-2. Turn up ATT DB on the DF-2 if the reading is full.";
 }, nil, 1.4, false, true];
 player addAction ["Training | Toggle target power", {
     TRE_demo_on = !TRE_demo_on;
@@ -66,9 +69,9 @@ player addAction ["Training | Toggle 243 MHz jammer", {
     systemChat (["Jammer off", "243 MHz jammer on. Press MHZ on the DF-2 for 121.5"] select TRE_demo_jamming);
 }, nil, 1.1, false, true];
 
-if !([] call tre_sys_beacon_fnc_toggleReceiver) exitWith {hint "Could not start the DF-2."};
+if !([243] call tre_sys_beacon_fnc_tuneReceiver) exitWith {hint "Could not start the DF-2."};
 diag_log format ["TRE Beacon Hunt | Ready. Instruments issued. Target %1, dimensions %2", typeOf TRE_demo_case, boundingBoxReal TRE_demo_case];
-hintSilent "DF-2   /   243 MHZ\n\nTurn toward the longest bar. Walk that heading and sweep again.\n\nUse the scroll menu to open either instrument. VOL enables sound. ATT reduces a full reading.";
+hintSilent "DF-2   /   243 MHZ\n\nTurn for the highest number. Then hold the fire button and turn slowly for the lowest one: now you point at the beacon.\n\nThe scroll menu opens the panel of both instruments.";
 while {alive player} do {
     if (!TRE_demo_found && {player distance2D TRE_demo_case < 4}) then {
         TRE_demo_found = true;

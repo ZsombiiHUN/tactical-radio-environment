@@ -1,0 +1,9 @@
+// Screen of the DF-2: shows what TRE draws (fnc_screen). It glows a little, the drawing itself gets darker without the backlight
+ambient[] = {1,1,1,1};
+diffuse[] = {1,1,1,1};
+forcedDiffuse[] = {0,0,0,0};
+emmisive[] = {12,12,12,1};
+specular[] = {0.05,0.05,0.05,1};
+specularPower = 60;
+PixelShaderID = "Normal";
+VertexShaderID = "Basic";

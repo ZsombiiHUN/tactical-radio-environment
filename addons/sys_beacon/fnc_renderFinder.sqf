@@ -1,112 +1,80 @@
 #include "script_component.hpp"
 /*
  * Author: TRE
- * Ten times a second: reading, bar and compass strip on the screen of the DF-2, its lamp and its tone.
+ * Reading, marks and bar on the screen of the DF-2, on the weapon and on the open panel.
  *
  * Arguments:
- * 0: Display <DISPLAY>
+ * 0: Reading, 0 to 999 <NUMBER>
+ * 1: Switched on and in the hands <BOOL>
  *
  * Return Value:
  * None
  *
  * Example:
- * [_display] call tre_sys_beacon_fnc_renderFinder
+ * [612, true] call tre_sys_beacon_fnc_renderFinder
  *
  * Public: No
  */
 
 disableSerialization;
-params ["_display"];
-private _on = GVAR(receiverActive);
-private _paper = LCD_PAPER select (_on && GVAR(lamp));
-private _glass = [QPATHTOF(data\df2_glass_off_co.paa), QPATHTOF(data\df2_glass_on_co.paa)] select (_on && GVAR(lamp));
-private _glassCtrl = _display displayCtrl 101;
-if (ctrlText _glassCtrl != _glass) then { _glassCtrl ctrlSetText _glass };
-if (_on isNotEqualTo (_display getVariable [QGVAR(shown), true])) then {
-    _display setVariable [QGVAR(shown), _on];
-    _display setVariable [QGVAR(azimuth), -1]; // the compass hides some of its marks again
-    { _x ctrlShow _on } forEach (_display getVariable QGVAR(ink));
-};
-if (!_on) exitWith { (_display displayCtrl 105) ctrlSetTextColor [0, 0, 0, 0] };
-{
-    // Bars have a background, letters do not
-    if (ctrlText _x == "" && {ctrlIDC _x < 0}) then { _x ctrlSetBackgroundColor _paper } else { _x ctrlSetTextColor _paper };
-} forEach (_display getVariable QGVAR(paper));
+params ["_reading", "_on"];
+private _texture = uiNamespace getVariable [QGVAR(screenDisplay), displayNull];
+private _panel = findDisplay PANEL_ID;
+if (isNull _panel || {_panel getVariable [QGVAR(tx), false]}) then { _panel = displayNull };
 
-private _now = diag_tickTime;
-private _heading = getDir player;
-private _best = -1000;
-{
-    _x params ["_source", "_level"];
-    if (alive _source) then {
-        _best = _best max ([_level, (player getDir _source) - _heading] call FUNC(directionalLevel));
-    };
-} forEach GVAR(links);
-_best = _best - GVAR(attenuation);
-private _strength = linearConversion [DF_MIN, DF_MAX, _best, 0, 1, true];
-
-private _header = format ["%1 MHZ", GVAR(frequency) toFixed 3];
-if (_strength >= 1 && {GVAR(attenuation) < 40} && {(_now mod 2) < 1}) then { _header = "USE ATT" };
-private _message = ["", "SEARCH"] select (_strength <= 0);
-if (!ACRE_MAP_LOADED) then { _message = "LOADING" };
-private _count = ceil (_strength * DF_STEPS);
-private _mark = -1;
-if (GVAR(peakHold) && {_count > 0}) then {
-    if (_count >= GVAR(peak) || {_now > GVAR(peakUntil)}) then {
-        GVAR(peak) = _count;
-        GVAR(peakUntil) = _now + 4;
-    };
-    _mark = GVAR(peak) - 1;
-};
-private _azimuth = (round _heading) mod 360;
-{
-    _x params ["_idc", "_text"];
-    [_display displayCtrl _idc, _text] call FUNC(writeScreen);
-} forEach [
-    [102, _header],
-    [103, format ["%1A%2", ["", "P "] select GVAR(peakHold), GVAR(attenuation)]],
-    [104, ["", str round _best] select (_message == "")],
-    [106, ["", "DBM"] select (_message == "")],
-    [107, _message],
-    [108, ["MUTE", "LOW", "HIGH"] select GVAR(volume)],
-    [109, (str (1000 + _azimuth)) select [1, 3]]
+private _lit = _on && GVAR(lamp);
+private _glass = [QPATHTOF(data\df2_glass_off_co.paa), QPATHTOF(data\df2_glass_on_co.paa)] select _lit;
+// The weapon's screen glows by itself, so without the backlight the picture has to get dark with the daylight
+private _shade = [0.01 max (0.7 * sunOrMoon * (1 - 0.35 * overcast)), 1 - 0.2 * sunOrMoon] select _lit;
+private _flash = _reading >= 995 && {GVAR(attenuation) < 60} && {(diag_tickTime mod 1) < 0.5};
+private _null = GVAR(nullNow);
+private _count = ceil (_reading / 999 * DF_STEPS);
+private _mark = ceil ((([GVAR(maximum), GVAR(minimum)] select _null) select 0) / 999 * DF_STEPS) - 1;
+private _texts = [
+    [102, GVAR(frequency) toFixed 3],
+    [103, [format ["ATT %1", GVAR(attenuation)], "FULL"] select _flash],
+    [104, ["PEAK", "NULL"] select _null],
+    [105, str _reading],
+    [106, format ["MAX %1", (str (1000 + (GVAR(maximum) select 0))) select [1, 3]]],
+    [107, format ["MIN %1", (str (1000 + (GVAR(minimum) select 0))) select [1, 3]]]
 ];
-for "_i" from 0 to (DF_STEPS - 1) do {
-    (_display displayCtrl (110 + _i)) ctrlShow (_i < _count || {_i == _mark});
-};
+private _knobs = [
+    [IDC_VOLUME, format [QPATHTOF(data\df2_volume_%1_ca.paa), GVAR(volume)]],
+    [IDC_ATT, format [QPATHTOF(data\df2_att_%1_ca.paa), GVAR(attenuation) / 20]]
+];
+if (!ACRE_MAP_LOADED) then { _texts set [3, [105, "WAIT"]] };
 
-// Compass strip: two pixels a degree, a tick every ten degrees and a number every thirty
-if (_azimuth != (_display getVariable [QGVAR(azimuth), -1])) then {
-    _display setVariable [QGVAR(azimuth), _azimuth];
-    (_display getVariable QGVAR(screen)) params ["_screenX", "", "_dot", "_dotH"];
-    private _first = 10 * ceil ((_azimuth - 31) / 10);
-    private _label = 0;
-    for "_i" from 0 to 6 do {
-        private _angle = _first + 10 * _i;
-        private _x = 64 + 2 * (_angle - _azimuth);
-        private _tick = _display displayCtrl (150 + _i);
-        private _shown = _x > 1 && {_x < 126};
-        _tick ctrlShow _shown;
-        if (_shown) then {
-            _angle = (_angle + 360) mod 360;
-            (ctrlPosition _tick) params ["", "_y", "_w"];
-            _tick ctrlSetPosition [_screenX + _x * _dot, _y, _w, ([2, 4] select (_angle mod 30 == 0)) * _dotH];
-            _tick ctrlCommit 0;
-            // Next to the box with the heading, not under it
-            if (_angle mod 30 == 0 && {_x > 9} && {_x < 119} && {abs (_x - 64) > 21} && {_label < 3}) then {
-                private _ctrl = _display displayCtrl (160 + _label);
-                _label = _label + 1;
-                private _name = (str (1000 + _angle)) select [1, 3];
-                if (_angle mod 90 == 0) then { _name = ["N", "E", "S", "W"] select (_angle / 90) };
-                [_ctrl, _name, _x] call FUNC(writeScreen);
+{
+    private _display = _x;
+    if (!isNull _display) then {
+        if (isNull (_display displayCtrl 100) && {_display == _texture}) then { [_display, 0, 0, 1, SCREEN_PART, true] call FUNC(drawScreen) };
+        private _dim = [1, _shade] select (_display == _texture);
+        private _picture = _display displayCtrl 101;
+        if (ctrlText _picture != _glass) then { _picture ctrlSetText _glass };
+        _picture ctrlSetTextColor [_dim, _dim, _dim, 1];
+        (LCD_PAPER select _lit) params ["_r", "_g", "_b"];
+        (_display displayCtrl 100) ctrlSetBackgroundColor [_r * _dim, _g * _dim, _b * _dim, 1];
+        if (_on isNotEqualTo (_display getVariable [QGVAR(shown), true])) then {
+            _display setVariable [QGVAR(shown), _on];
+            { _x ctrlShow _on } forEach (_display getVariable [QGVAR(ink), []]);
+        };
+        if (_on) then {
+            {
+                _x params ["_idc", "_text"];
+                [_display displayCtrl _idc, _text] call FUNC(writeScreen);
+            } forEach _texts;
+            for "_i" from 0 to (DF_STEPS - 1) do {
+                (_display displayCtrl (110 + _i)) ctrlShow (_i < _count || {_i == _mark});
             };
         };
+        {
+            _x params ["_idc", "_picture"];
+            private _ctrl = _display displayCtrl _idc;
+            if (ctrlText _ctrl != _picture) then { _ctrl ctrlSetText _picture };
+        } forEach _knobs;
+        if (_display == _texture) then { displayUpdate _display };
     };
-    for "_i" from _label to 2 do { [_display displayCtrl (160 + _i), ""] call FUNC(writeScreen) };
-};
+} forEach [_texture, _panel];
 
-(_display displayCtrl 105) ctrlSetTextColor ([[0, 0, 0, 0], [0.45, 1, 0.15, 0.85]] select (_strength > 0));
-if (_strength > 0 && {GVAR(volume) > 0} && {_now >= GVAR(nextPulse)}) then {
-    playSoundUI ["TRE_BeaconPulse", ([0, 0.12, 0.28] select GVAR(volume)) * (0.45 + 0.55 * _strength)];
-    GVAR(nextPulse) = _now + 3.2 - 1.7 * _strength;
-};
+if (isNull _panel) exitWith {};
+(_panel displayCtrl IDC_BATTERY) ctrlSetTextColor ([[0, 0, 0, 0], [0.35, 1, 0.25, 1]] select _on);

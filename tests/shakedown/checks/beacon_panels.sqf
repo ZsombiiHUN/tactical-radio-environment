@@ -1,25 +1,18 @@
-// @check BEACON-01 RB-2 and DF-2: a placed beacon stands on the ground, the knob, lamp and every button work and lie on the picture
+// @check BEACON-01 RB-2: a placed beacon stands on the ground, knob, lamp and TEST work and lie on the picture
 // @setups sp
 // @tags beacon
 // @timeout 60
 private _r = ["p1", {
     private _r = [];
     if (backpack player == "") then { player addBackpack "B_AssaultPack_rgr" };
-    { if !(_x in items player) then { player addItem _x } } forEach ["TRE_EmergencyBeacon", "TRE_DirectionFinder"];
-    _r pushBack ("TRE_EmergencyBeacon" in items player && {"TRE_DirectionFinder" in items player});
+    if !("TRE_EmergencyBeacon" in items player) then { player addItem "TRE_EmergencyBeacon" };
+    _r pushBack ("TRE_EmergencyBeacon" in items player);
 
     private _station = createVehicle ["TRE_BeaconStation", player getPos [2, getDir player], [], 0, "CAN_COLLIDE"];
     (0 boundingBoxReal _station) params ["_min", "_max"];
     _r pushBack [(_max select 2) - (_min select 2), (_station modelToWorld [0, 0, _min select 2]) select 2];
     deleteVehicle _station;
 
-    private _press = {
-        private _panel = findDisplay 843027;
-        private _ctrl = (allControls _panel) select { ctrlIDC _x >= 200 && {ctrlIDC _x < 210} && {(format ["['%1']", _this]) in (buttonAction _x)} };
-        if (_ctrl isEqualTo []) exitWith { false };
-        call compile buttonAction (_ctrl select 0);
-        true
-    };
     // every button inside the picture, none overlapping
     private _placed = {
         private _panel = findDisplay 843027;
@@ -74,38 +67,10 @@ private _r = ["p1", {
     };
     _r pushBack ([[0, true], [1, true], [2, true], [2, false], [3, true]] apply { _x call _blinks });
 
-    // DF-2
-    if (tre_sys_beacon_receiverActive) then { [] call tre_sys_beacon_fnc_toggleReceiver };
-    [false] call tre_sys_beacon_fnc_openPanel;
-    sleep 0.3;
-    _r pushBack (call _placed);
-    private _rx = [];
-    "power" call _press; _rx pushBack tre_sys_beacon_receiverActive;
-    {
-        _x params ["_key", "_variable"];
-        private _old = missionNamespace getVariable _variable;
-        _key call _press;
-        _rx pushBack (_old isNotEqualTo (missionNamespace getVariable _variable));
-    } forEach [["mhz", "tre_sys_beacon_frequency"], ["volume", "tre_sys_beacon_volume"], ["attenuate", "tre_sys_beacon_attenuation"],
-        ["peak", "tre_sys_beacon_peakHold"], ["lamp", "tre_sys_beacon_lamp"]];
-    // Letters and bars lie on the glass
-    sleep 0.3;
-    private _panel = findDisplay 843027;
-    (ctrlPosition (_panel displayCtrl 101)) params ["_gx", "_gy", "_gw", "_gh"];
-    private _screen = (_panel getVariable "tre_sys_beacon_ink") select { ctrlShown _x && {ctrlIDC _x < 0 || {ctrlIDC _x >= 110 && {ctrlIDC _x < 160}}} && {ctrlText _x == ""} };
-    private _off = _screen select {
-        (ctrlPosition _x) params ["_x1", "_y1", "_w1", "_h1"];
-        _x1 < _gx - 0.001 || {_y1 < _gy - 0.001} || {_x1 + _w1 > _gx + _gw + 0.001} || {_y1 + _h1 > _gy + _gh + 0.001}
-    };
-    private _screenTexts = [102, 107, 108, 109] apply { ctrlText (_panel displayCtrl _x) };
-    "power" call _press; _rx pushBack tre_sys_beacon_receiverActive;
-    _r pushBack _rx;
-    _r pushBack [count _screen > 20, count _off, _screenTexts select [0, 3], count (_screenTexts select 3)];
-    closeDialog 0;
     _r
 }, [], 40] call skd_fnc_on;
-["items, height, RB-2 layout, modes, pictures, test, lamp, DF-2 layout, buttons, screen", _r] call skd_fnc_evidence;
-[_r select 0, "==", true, "both items carried"] call skd_fnc_expect;
+["item, height, layout, modes, pictures, test, lamp", _r] call skd_fnc_evidence;
+[_r select 0, "==", true, "item carried"] call skd_fnc_expect;
 [_r select 1 select 0, "~=", [0.25, 0.04], "height of the RB-2 model in metres"] call skd_fnc_expect;
 [_r select 1 select 1, "~=", [0, 0.01], "height of its base above the ground"] call skd_fnc_expect;
 [_r select 2, "==", [2, 0], "RB-2: places to click, and how many are misplaced"] call skd_fnc_expect;
@@ -113,8 +78,3 @@ private _r = ["p1", {
 [_r select 4, "==", [4, 0], "knob pictures seen, and how many of them are missing"] call skd_fnc_expect;
 [_r select 5, "==", [true, [0, []]], "TEST lights the lamp and sends nothing"] call skd_fnc_expect;
 [_r select 6, "==", [[], [1], [1, 1, 1, 1], [2, 2, 2, 2], [1, 1, 1, 1, 1]], "lamp: OFF, 2-BCN, 406, 406 without sky, 3-BCN"] call skd_fnc_expect;
-[_r select 7, "==", [6, 0], "DF-2 buttons, and how many are misplaced"] call skd_fnc_expect;
-[_r select 8, "==", [true, true, true, true, true, true, false], "DF-2: PWR, MHZ, VOL, ATT, PEAK, LT, PWR"] call skd_fnc_expect;
-[_r select 9 select 0, "==", true, "DF-2: bars and ticks are drawn"] call skd_fnc_expect;
-[_r select 9 select 1, "==", 0, "DF-2: bars and ticks beside the glass"] call skd_fnc_expect;
-[_r select 9 select 3, "==", 3, "DF-2: heading has three digits"] call skd_fnc_expect;

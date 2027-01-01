@@ -9,7 +9,7 @@ private _p1 = ["p1"] call skd_fnc_player;
 private _p2 = ["p2"] call skd_fnc_player;
 ["p2", AGLToASL [4150, 4000, 0], 0] call skd_fnc_place;
 ["p1", { player addBackpack "B_AssaultPack_rgr"; { player addItem _x } forEach ["TRE_EmergencyBeacon"]; true }] call skd_fnc_on;
-["p2", { player addBackpack "B_AssaultPack_rgr"; player addItem "TRE_DirectionFinder"; true }] call skd_fnc_on;
+["p2", { player addBackpack "B_AssaultPack_rgr"; player addWeapon "TRE_DirectionFinder"; player selectWeapon "TRE_DirectionFinder"; true }] call skd_fnc_on;
 private _mode = {
     private _i = tre_sys_beacon_sources findIf { (_x select 0) == (_this select 0) };
     if (_i < 0) then { [0, []] } else { [tre_sys_beacon_sources select _i select 6, tre_sys_beacon_sources select _i select 1] }
@@ -37,12 +37,12 @@ private _before = ["p1", "p2"] apply { [_x, _markers] call skd_fnc_on };
 
 // ... but can track it on both frequencies
 {
-    ["p2", { if (tre_sys_beacon_receiverActive) then { [] call tre_sys_beacon_fnc_toggleReceiver }; _this call tre_sys_beacon_fnc_toggleReceiver }, [_x]] call skd_fnc_on;
-    ["p2", { count tre_sys_beacon_links }, "==", 1, format ["p2's tracker finds it on %1 MHz", _x], 15] call skd_fnc_expectOn;
+    ["p2", { _this call tre_sys_beacon_fnc_tuneReceiver }, [_x]] call skd_fnc_on;
+    ["p2", { count tre_sys_beacon_finderLinks }, "==", 1, format ["p2's tracker finds it on %1 MHz", _x], 15] call skd_fnc_expectOn;
 } forEach [121.5, 243];
 // 406 only again: nothing to track
 ["p1", { [2] call tre_sys_beacon_fnc_syncMode; true }] call skd_fnc_on;
-["p2", { count tre_sys_beacon_links }, "==", 0, "p2's tracker finds nothing in mode 406", 10] call skd_fnc_expectOn;
+["p2", { count tre_sys_beacon_finderLinks }, "==", 0, "p2's tracker finds nothing in mode 406", 10] call skd_fnc_expectOn;
 
 // Nobody turns the knob of somebody else
 ["p2", { [_this select 0, 0] remoteExecCall ["tre_sys_beacon_fnc_requestMode", 2]; true }, [_p1]] call skd_fnc_on;

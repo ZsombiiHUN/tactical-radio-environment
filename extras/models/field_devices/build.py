@@ -21,13 +21,15 @@ def camera(k,pt,tg,w,h,lens_=0,ortho=0,f=None,stop=14):
     if ortho:d.type='ORTHO';d.ortho_scale=ortho*.001
     else:d.lens=lens_;d.dof.use_dof=True;d.dof.aperture_fstop=stop;d.dof.focus_distance=(tr(f)-o.location).length
     return o
-A=dict(rb2=dict(h=250,c=105,P=(97,150,70)),df2=dict(h=560,c=0,P=(0,340,0)),rj1=dict(h=372,c=118,P=(121,150,95)))[NAME];PLATE=A['P'];m=A['c'];h=A['h']
+A=dict(rb2=dict(h=250,c=105,P=(97,150,70)),df2=dict(h=560,c=0,P=None),rj1=dict(h=372,c=118,P=(121,150,95)))[NAME];PLATE=A['P'];m=A['c'];h=A['h']
 cams={'Hero':camera('Hero',(330,-800,h/2+190),(4,0,h/2-2),640,1100,80 if h>300 else 100,0,(0,-24,m)),'Close':camera('Close',(70,-330,m+84),(2,-15,m+6),800,1000,62,0,(2,-20,m),16),
  'Back':camera('Back',(-420,760,h/2+180),(0,0,h/2),640,1100,80 if h>300 else 100,0,(0,20,m)),'Top':camera('Top',(-60,-250,m+200),(0,-4,m+50),900,700,80,0,(0,-8,m+56),16),
  'Icon':camera('Icon',(330,-900,h/2+170),(2,0,h/2-1),512,512,0,h*1.07)}
 if NAME=='df2':                                                                                         # stands on the grip: from behind, from the side, from the front and by the operator
     bench.location.z=-.1215;cams={'Hero':camera('Hero',(-470,-560,330),(4,112,6),1100,850,78,0,(-20,-20,50),16),'Side':camera('Side',(-1000,138,70),(0,138,4),1300,760,72,0,(-20,100,10),18),
      'Front':camera('Front',(560,800,300),(0,128,6),1100,850,84,0,(20,170,20),16),'Eye':camera('Eye',(0,-430,210),(0,10,50),900,850,66,0,(0,-55,70),12),'Close':camera('Close',(-300,-250,150),(-8,8,44),1100,850,74,0,(-25,-10,40),16),'Icon':camera('Icon',(-900,-40,160),(0,125,-4),512,512,0,480)}
+if NAME=='df2':                                                                                         # straight at the display
+    at=lambda y:tuple(v*1000 for v in HCL@tr((PANEL[0],y,PANEL[1])));cams['Plate']=camera('Plate',at(-700),at(0),2048,2048,0,PANEL[2])
 if PLATE:cams['Plate']=camera('Plate',(0,-700,PLATE[0]+PLATE[2]),(0,0,PLATE[0]),2048,2048,0,PLATE[1])
 q=b.context.preferences.addons['cycles'].preferences;q.compute_device_type='HIP';q.get_devices()
 for d in q.devices:d.use=d.type=='HIP'
