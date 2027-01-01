@@ -18,6 +18,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Raised on purpose, so that a new HEMTT does not change a signed build by itself
+  HEMTT_VERSION: v1.25.0
+
 jobs:
   validate:
     name: Validate addons
@@ -27,6 +31,13 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
+    - name: Check the version
+      # For a release also the tag, before anything is built
+      run: |
+        case "$GITHUB_REF" in
+          refs/tags/v*) python3 tools/version_checker.py "$GITHUB_REF_NAME" ;;
+          *) python3 tools/version_checker.py ;;
+        esac
     - name: Validate config style
       run: python3 tools/config_style_checker.py
     - name: Validate radio arsenal stats
@@ -59,6 +70,7 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       with:
+        version: ${{ env.HEMTT_VERSION }}
         annotate: true
     - name: HEMTT check
       run: hemtt check
@@ -126,6 +138,8 @@ jobs:
       uses: arma-actions/hemtt@a0570ddd80d2b7be9c0f052494c0f700b42668dd # v1
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        version: ${{ env.HEMTT_VERSION }}
     - name: HEMTT release (signed)
       run: hemtt release --no-archive
     - name: Check signatures

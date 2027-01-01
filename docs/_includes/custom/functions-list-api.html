@@ -1,5 +1,5 @@
 
-### acre_api_fnc_addDisplayPassthroughKeys
+### tre_api_fnc_addDisplayPassthroughKeys
 __Description__
 
 Adds key handling compatibility to a custom display, which otherwise does not pass through CBA keybinds.
@@ -20,13 +20,60 @@ Successfully added passthrough key handling  | BOOL
 __Example__
 
 ```sqf
-[display] call acre_api_fnc_addDisplayPassthroughKeys
+[display] call tre_api_fnc_addDisplayPassthroughKeys
 ```
 
 
 ---
 
-### acre_api_fnc_addNotificationDisplay
+### tre_api_fnc_addJammer
+__Description__
+
+Adds a radio jammer. Receivers near it pick up its signal through the same propagation model as radio signals
+(distance, terrain, buildings and trees count): it raises their noise floor, so analog channels fill with hiss
+until voices are lost (an analog radio near a strong jammer hisses even with nobody talking), and digital
+(encrypted) channels stay clean, then drop out. Radios tuned outside the jammer's band are not affected.
+
+A barrage jammer spreads its power over its band: a wider band jams each channel less. The default, a 2 kW tower
+jammer over 30-88 MHz, leaves a handheld a link only while the other station is closer than about 0.2 times the
+listener's distance to the jammer (0.35 for a manpack, 0.6 for a vehicle radio), up to the cut-off distance
+(server setting, 5 km).
+
+Jamming acts on the listener. Sides in the unaffected list are not jammed (unless the server setting makes jamming
+affect everyone). With -1 as sides the jammer follows its owner: a captured jammer spares its captors, an abandoned one
+the last side seen with it (none for an object nobody has been in). A destroyed jammer is off; a deleted one is
+forgotten.
+
+__Parameters__
+
+Index | Description | Datatype(s) | Default Value
+--- | --- | --- | ---
+0 | Object the jammer is on: a vehicle, a unit carrying it, a radio tower or any object  | OBJECT | 
+1 | Transmit power (W), 1 to 100000  | NUMBER | 2000
+2 | Band [lowest, highest] (MHz), within 1 to 10000  | ARRAY | [30, 88]
+3 | Sides it does not affect, or -1 for the side of whoever is in the object or carries it  | ARRAY, NUMBER | -1
+4 | Global: on every machine, joining players included (true), or only on this machine (false)  | BOOL | true
+5 | Antenna height above the top of the object (m), 0 to 200, -1 for 1 m  | NUMBER | -1
+6 | On  | BOOL | true
+
+__Return Value__
+
+Description | Datatype(s)
+--- | ---
+Jammer ID, "" on bad arguments (logged)  | STRING
+
+__Example__
+
+```sqf
+[tower1] call tre_api_fnc_addJammer
+[ewTruck, 500, [30, 512], [west]] call tre_api_fnc_addJammer
+[nearestTower, 2000, [30, 88], [resistance], false] call tre_api_fnc_addJammer
+```
+
+
+---
+
+### tre_api_fnc_addNotificationDisplay
 __Description__
 
 Adds notification system support to given display ID (IDD).
@@ -46,17 +93,17 @@ Display priority index  | NUMBER
 __Example__
 
 ```sqf
-[3333] call acre_api_fnc_addNotificationDisplay
+[3333] call tre_api_fnc_addNotificationDisplay
 ```
 
 
 ---
 
-### acre_api_fnc_addRackToVehicle
+### tre_api_fnc_addRackToVehicle
 __Description__
 
 Initialises all racks in the vehicle. Must be executed in the server. If no condition is specified,
-the radio will be configured to match the vehicle preset defined using acre_api_fnc_setVehicleRacksPreset
+the radio will be configured to match the vehicle preset defined using tre_api_fnc_setVehicleRacksPreset
 or the preset of the first player that matches the given condition if the vehicle preset is not defined.
 
 __Parameters__
@@ -68,7 +115,7 @@ Index | Description | Datatype(s) | Default Value
 0 | Base classname of the rack (Without ID)  | STRING | ""
 1 | Rackname - this is diplayed to the user. Ideally short  | STRING | ""
 2 | Rack short name - displayed in GUI information. Max 4 characters  | STRING | ""
-3 | Is mounted radio removable  | BOOLEAN | false
+3 | Is mounted radio removable  | BOOL | false
 4 | Access - Determines who can use the rack  | ARRAY | ["inside"]
 5 | Disabled positions - Blacklist rack use positions  | ARRAY | []
 6 | Base classname of the mounted radio (Without ID). Empty string for no radio  | STRING | ""
@@ -86,13 +133,13 @@ Rack added successfully  | BOOL
 __Example__
 
 ```sqf
-[cursorTarget, ["ACRE_VRC103", "Upper Dash", "Dash", false, ["external"], [], "ACRE_PRC117F", [], ["intercom_1"]], false] call acre_api_fnc_addRackToVehicle
+[cursorTarget, ["ACRE_VRC103", "Upper Dash", "Dash", false, ["external"], [], "ACRE_PRC117F", [], ["intercom_1"]], false] call tre_api_fnc_addRackToVehicle
 ```
 
 
 ---
 
-### acre_api_fnc_addSpectatorRadio
+### tre_api_fnc_addSpectatorRadio
 __Description__
 
 Adds a radio to the unit's spectator radio list. Unit must be local.
@@ -113,13 +160,13 @@ Radio successfully added  | BOOL
 __Example__
 
 ```sqf
-[player, "acre_prc343_id_1"] call acre_api_fnc_addSpectatorRadio
+[player, "acre_prc343_id_1"] call tre_api_fnc_addSpectatorRadio
 ```
 
 
 ---
 
-### acre_api_fnc_areVehicleRacksInitialized
+### tre_api_fnc_areVehicleRacksInitialized
 __Description__
 
 Checks whether the vehicle racks have been initialized for the given vehicle.
@@ -139,13 +186,13 @@ Vehicle racks initialized  | BOOL
 __Example__
 
 ```sqf
-[cursorTarget] call acre_api_fnc_areVehicleRacksInitialized
+[cursorTarget] call tre_api_fnc_areVehicleRacksInitialized
 ```
 
 
 ---
 
-### acre_api_fnc_babelAddLanguageType
+### tre_api_fnc_babelAddLanguageType
 __Description__
 
 Creates a new language to be used by the babel system.
@@ -166,13 +213,13 @@ Setup successful  | BOOL
 __Example__
 
 ```sqf
-["en", "English"] call acre_api_fnc_babelAddLanguageType;
+["en", "English"] call tre_api_fnc_babelAddLanguageType;
 ```
 
 
 ---
 
-### acre_api_fnc_babelGetLanguageId
+### tre_api_fnc_babelGetLanguageId
 __Description__
 
 Gets the babel language key from the display name.
@@ -187,18 +234,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Language ID  | STRING
+Language ID (or false on bad input)  | STRING or BOOL
 
 __Example__
 
 ```sqf
-["English"] call acre_api_fnc_babelGetLanguageId;
+["English"] call tre_api_fnc_babelGetLanguageId;
 ```
 
 
 ---
 
-### acre_api_fnc_babelGetLanguageName
+### tre_api_fnc_babelGetLanguageName
 __Description__
 
 Gets the babel language display name from the language ID.
@@ -218,13 +265,13 @@ Language display name  | STRING
 __Example__
 
 ```sqf
-["en"] call acre_api_fnc_babelGetLanguageName;
+["en"] call tre_api_fnc_babelGetLanguageName;
 ```
 
 
 ---
 
-### acre_api_fnc_babelGetSpeakingLanguageId
+### tre_api_fnc_babelGetSpeakingLanguageId
 __Description__
 
 Gets the ID of the language which is actively being spoken (set with babelSetSpeakingLanguage).
@@ -242,13 +289,13 @@ Language ID  | STRING
 __Example__
 
 ```sqf
-[] call acre_api_fnc_babelGetSpeakingLanguageId;
+[] call tre_api_fnc_babelGetSpeakingLanguageId;
 ```
 
 
 ---
 
-### acre_api_fnc_babelSetSpeakingLanguage
+### tre_api_fnc_babelSetSpeakingLanguage
 __Description__
 
 Sets the language the player will speak in.
@@ -268,13 +315,13 @@ Setup successful  | BOOL
 __Example__
 
 ```sqf
-["en"] call acre_api_fnc_babelSetSpeakingLanguage;
+["en"] call tre_api_fnc_babelSetSpeakingLanguage;
 ```
 
 
 ---
 
-### acre_api_fnc_babelSetSpokenLanguages
+### tre_api_fnc_babelSetSpokenLanguages
 __Description__
 
 Sets the languages that the local player can speak.
@@ -283,7 +330,7 @@ __Parameters__
 
 Index | Description | Datatype(s) | Default Value
 --- | --- | --- | ---
-None | Language IDs  | ARRAY | 
+0 | Language ID  | STRING | 
 
 __Return Value__
 
@@ -294,13 +341,13 @@ Setup successful  | BOOL
 __Example__
 
 ```sqf
-["en"] call acre_api_fnc_babelSetSpokenLanguages;
+["en"] call tre_api_fnc_babelSetSpokenLanguages;
 ```
 
 
 ---
 
-### acre_api_fnc_babelSetupMission
+### tre_api_fnc_babelSetupMission
 __Description__
 
 Provides functionality to allow for easy setup of side-specific languages.
@@ -310,27 +357,64 @@ __Parameters__
 
 Index | Description | Datatype(s) | Default Value
 --- | --- | --- | ---
-None | Array of sides and languages  | ARRAY | 
+0 | Side and languages  | ARRAY | 
 0 | Side  | SIDE | 
 1 | Language display name  | STRING | 
 
 __Return Value__
 
-Description | Datatype(s)
---- | ---
-Setup successful  | BOOL
+None
 
 __Example__
 
 ```sqf
-[ [west, "English", "French"], [east, "Russian"], [civilian, "French"] ] call acre_api_fnc_babelSetupMission;
-[ [west, "English", "French"], [east, "Russian", "French" ] ] call acre_api_fnc_babelSetupMission;
+[ [west, "English", "French"], [east, "Russian"], [civilian, "French"] ] call tre_api_fnc_babelSetupMission;
+[ [west, "English", "French"], [east, "Russian", "French" ] ] call tre_api_fnc_babelSetupMission;
 ```
 
 
 ---
 
-### acre_api_fnc_copyPreset
+### tre_api_fnc_calculateSignal
+__Description__
+
+Calculates the signal between two antennas at any position, without radios, with the same propagation model as radio
+traffic: terrain, buildings, woodland and noise around both antennas count. The extension calculates in the
+background and the callback gets the result.
+
+All calculations, also those of ongoing transmissions, share one queue: spread large numbers of requests out.
+Jamming and a custom signal function (tre_api_fnc_setCustomSignalFunc) are not applied.
+Needs a machine with TRE's extension, after the terrain has been loaded. Works from scheduled and unscheduled scripts.
+Takes the same first six arguments as ACRE2's acre_api_fnc_calculateSignal. ACRE2's seventh, the signal model, is
+ignored: TRE has one model.
+
+__Parameters__
+
+Index | Description | Datatype(s) | Default Value
+--- | --- | --- | ---
+0 | Frequency (MHz)  | NUMBER | 
+1 | Transmitter power (mW)  | NUMBER | 
+2 | Transmitting antenna: [antenna class, position ASL, direction, up direction (default: upright), object the antenna is on (default: objNull)]  | ARRAY | 
+3 | Receiving antenna, as above  | ARRAY | 
+4 | Callback, runs unscheduled with [signal (dBm, -1000 for none), callback arguments]  | CODE | 
+5 | Callback arguments  | ANY | []
+
+__Return Value__
+
+Description | Datatype(s)
+--- | ---
+Calculation started, the callback will run  | BOOL
+
+__Example__
+
+```sqf
+[60, 5000, ["ACRE_123CM_VHF_TNC", eyePos player, vectorDir player], ["ACRE_123CM_VHF_TNC", getPosASL hq, vectorDir hq], {params ["_signal"]; systemChat str _signal}] call tre_api_fnc_calculateSignal
+```
+
+
+---
+
+### tre_api_fnc_copyPreset
 __Description__
 
 Copies all parameters of the source preset to a new destination preset name.
@@ -347,21 +431,21 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Copy preset successful  | BOOLEAN
+Copy preset successful  | BOOL
 
 __Example__
 
 ```sqf
-["ACRE_PRC152", "default2", "balls"] call acre_api_fnc_copyPreset
+["ACRE_PRC152", "default2", "balls"] call tre_api_fnc_copyPreset
 ```
 
 
 ---
 
-### acre_api_fnc_filterUnitLoadout
+### tre_api_fnc_filterUnitLoadout
 __Description__
 
-Filters unitLoadout for ACRE ID classes and replacing them for base classes.
+Filters unitLoadout for TRE ID classes and replacing them for base classes.
 
 __Parameters__
 
@@ -378,15 +462,15 @@ Loadout  | ARRAY
 __Example__
 
 ```sqf
-_loadout = [_loadout] call acre_api_fnc_filterUnitLoadout;
-_loadout = [getUnitLoadout _unit] call acre_api_fnc_filterUnitLoadout;
-_loadout = [player] call acre_api_fnc_filterUnitLoadout;
+_loadout = [_loadout] call tre_api_fnc_filterUnitLoadout;
+_loadout = [getUnitLoadout _unit] call tre_api_fnc_filterUnitLoadout;
+_loadout = [player] call tre_api_fnc_filterUnitLoadout;
 ```
 
 
 ---
 
-### acre_api_fnc_getAllRadios
+### tre_api_fnc_getAllRadios
 __Description__
 
 Returns all radios defined in CfgAcreRadios. Caches result for future calls.
@@ -404,13 +488,13 @@ Description | Datatype(s)
 __Example__
 
 ```sqf
-[] call acre_api_fnc_getAllRadios;
+[] call tre_api_fnc_getAllRadios;
 ```
 
 
 ---
 
-### acre_api_fnc_getAllRadiosByType
+### tre_api_fnc_getAllRadiosByType
 __Description__
 
 Returns a list of unique radio IDs of local player or unit possesses of a given type.
@@ -432,14 +516,14 @@ Array of Radio IDs  | ARRAY
 __Example__
 
 ```sqf
-_radioIds = ["ACRE_PRC152"] call acre_api_fnc_getAllRadiosByType
-_radioIds = ["ACRE_PRC152", _unit] call acre_api_fnc_getAllRadiosByType
+_radioIds = ["ACRE_PRC152"] call tre_api_fnc_getAllRadiosByType
+_radioIds = ["ACRE_PRC152", _unit] call tre_api_fnc_getAllRadiosByType
 ```
 
 
 ---
 
-### acre_api_fnc_getBaseRadio
+### tre_api_fnc_getBaseRadio
 __Description__
 
 Takes an actual unique radio ID, and returns its actual base radio type
@@ -459,13 +543,13 @@ The base radio class  | STRING
 __Example__
 
 ```sqf
-["ACRE_PRC148_ID_15"] call acre_api_fnc_getBaseRadio;
+["ACRE_PRC148_ID_15"] call tre_api_fnc_getBaseRadio;
 ```
 
 
 ---
 
-### acre_api_fnc_getCurrentRadio
+### tre_api_fnc_getCurrentRadio
 __Description__
 
 Returns the unique radio ID of the currently active radio for the local player object.
@@ -483,13 +567,13 @@ Radio ID  | STRING
 __Example__
 
 ```sqf
-[] call acre_api_fnc_getCurrentRadio;
+[] call tre_api_fnc_getCurrentRadio;
 ```
 
 
 ---
 
-### acre_api_fnc_getCurrentRadioChannelNumber
+### tre_api_fnc_getCurrentRadioChannelNumber
 __Description__
 
 Returns the channel number that the currently active radio is on.
@@ -502,18 +586,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Channel number. Returns -1 if no active radio or the channel can't be found.  | NUMBER
+Channel number (or array for PRC77). Returns -1 if no active radio or the channel can't be found.  | NUMBER or ARRAY
 
 __Example__
 
 ```sqf
-[] call acre_api_fnc_getCurrentRadioChannelNumber;
+[] call tre_api_fnc_getCurrentRadioChannelNumber;
 ```
 
 
 ---
 
-### acre_api_fnc_getCurrentRadioList
+### tre_api_fnc_getCurrentRadioList
 __Description__
 
 Retrieves the array of current unique radio IDs that are on the local player.
@@ -531,13 +615,13 @@ Array of radio IDs which are strings  | ARRAY
 __Example__
 
 ```sqf
-[] call acre_api_fnc_getCurrentRadioList;
+[] call tre_api_fnc_getCurrentRadioList;
 ```
 
 
 ---
 
-### acre_api_fnc_getDisplayName
+### tre_api_fnc_getDisplayName
 __Description__
 
 Gets the display name for a radio ID.
@@ -557,16 +641,16 @@ Radio display name  | STRING
 __Example__
 
 ```sqf
-["ACRE_PRC343_ID_1"] call acre_api_fnc_getDisplayName
+["ACRE_PRC343_ID_1"] call tre_api_fnc_getDisplayName
 ```
 
 
 ---
 
-### acre_api_fnc_getGlobalVolume
+### tre_api_fnc_getGlobalVolume
 __Description__
 
-Gets the current global output volume for all ACRE voices and radios.
+Gets the current global output volume for all TRE voices and radios.
 
 __Parameters__
 
@@ -576,18 +660,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-The current ACRE global volume (between 0 and 1)  | NUMBER
+The current TRE global volume (between 0 and 1)  | NUMBER
 
 __Example__
 
 ```sqf
-[] call acre_api_fnc_getGlobalVolume;
+[] call tre_api_fnc_getGlobalVolume;
 ```
 
 
 ---
 
-### acre_api_fnc_getMountedRackRadio
+### tre_api_fnc_getMountedRackRadio
 __Description__
 
 Gets the mounted rack radio.
@@ -607,13 +691,13 @@ Mounted radio unique ID, "" if no radio is mounted  | STRING
 __Example__
 
 ```sqf
-["ACRE_VRC103_ID_1"] call acre_api_fnc_getMountedRackRadio
+["ACRE_VRC103_ID_1"] call tre_api_fnc_getMountedRackRadio
 ```
 
 
 ---
 
-### acre_api_fnc_getMultiPushToTalkAssignment
+### tre_api_fnc_getMultiPushToTalkAssignment
 __Description__
 
 Returns the current radios assigned to Multiple Push-to-Talk keys, or Alternate PTT keys.
@@ -631,37 +715,13 @@ The array of radio ID’s which are assigned to each PTT talk key. These are ret
 __Example__
 
 ```sqf
-_mpttRadioList = [] call acre_api_fnc_getMultiPushToTalkAssignment;
+_mpttRadioList = [] call tre_api_fnc_getMultiPushToTalkAssignment;
 ```
 
 
 ---
 
-### acre_api_fnc_getPTTDelay
-__Description__
-
-Gets the current delay value for releasing radio PTT events. The default value for this is 200ms, or 0.2
-
-__Parameters__
-
-None
-
-__Return Value__
-
-Description | Datatype(s)
---- | ---
-The delay time in seconds to release PTT radio events.  | NUMBER
-
-__Example__
-
-```sqf
-_delay = [] call acre_api_fnc_getPTTDelay
-```
-
-
----
-
-### acre_api_fnc_getPreset
+### tre_api_fnc_getPreset
 __Description__
 
 Gets the preset name to utilize on the provided radio class during initialization.
@@ -681,17 +741,18 @@ The string name of the current preset  | STRING
 __Example__
 
 ```sqf
-_currentPreset = ["ACRE_PRC152"] call acre_api_fnc_getPreset;
+_currentPreset = ["ACRE_PRC152"] call tre_api_fnc_getPreset;
 ```
 
 
 ---
 
-### acre_api_fnc_getPresetChannelData
+### tre_api_fnc_getPresetChannelData
 __Description__
 
-Returns the full ACRE2 channel Hash data of the specified preset name for the specified radio.
-The channel number must be a valid channel for that type of radio.
+Returns the full TRE channel Hash data of the specified preset name for the specified radio.
+The channel number must be a valid channel for that type of radio. Unlike in the preset channel field functions, it starts at 0.
+The hash is the one the preset uses. Copy the preset (tre_api_fnc_copyPreset) before changing it.
 
 __Parameters__
 
@@ -699,7 +760,7 @@ Index | Description | Datatype(s) | Default Value
 --- | --- | --- | ---
 0 | Base radio class  | STRING | 
 1 | Preset name  | STRING | 
-2 | Channel number  | NUMBER | 
+2 | Channel number, the first channel is 0  | NUMBER | 
 
 __Return Value__
 
@@ -710,13 +771,13 @@ Hash containing all the channel preset information  | HASH
 __Example__
 
 ```sqf
-_presetData = ["ACRE_PRC152", "default", 4] call acre_api_fnc_getPresetChannelData;
+_presetData = ["ACRE_PRC152", "default", 4] call tre_api_fnc_getPresetChannelData;
 ```
 
 
 ---
 
-### acre_api_fnc_getPresetChannelField
+### tre_api_fnc_getPresetChannelField
 __Description__
 
 Returns the value of the channel field for the given radio preset.
@@ -739,13 +800,13 @@ Value of the given field  | ANY
 __Example__
 
 ```sqf
-["ACRE_PRC148", "default", 2, "label"] call acre_api_fnc_getPresetChannelField;
+["ACRE_PRC148", "default", 2, "label"] call tre_api_fnc_getPresetChannelField;
 ```
 
 
 ---
 
-### acre_api_fnc_getPresetData
+### tre_api_fnc_getPresetData
 __Description__
 
 Returns the full preset data of the specified preset name for the specified radio.
@@ -766,13 +827,37 @@ Preset data  | HASH
 __Example__
 
 ```sqf
-_presetData = ["ACRE_PRC152", "default"] call acre_api_fnc_getPresetData;
+_presetData = ["ACRE_PRC152", "default"] call tre_api_fnc_getPresetData;
 ```
 
 
 ---
 
-### acre_api_fnc_getRadioAudioSource
+### tre_api_fnc_getPTTDelay
+__Description__
+
+Gets the current delay value for releasing radio PTT events. The default value for this is 200ms, or 0.2
+
+__Parameters__
+
+None
+
+__Return Value__
+
+Description | Datatype(s)
+--- | ---
+The delay time in seconds to release PTT radio events.  | NUMBER
+
+__Example__
+
+```sqf
+_delay = [] call tre_api_fnc_getPTTDelay
+```
+
+
+---
+
+### tre_api_fnc_getRadioAudioSource
 __Description__
 
 Gets the audio source currently selected on the provided radio ID.
@@ -792,13 +877,13 @@ Audio Source  | STRING
 __Example__
 
 ```sqf
-_audioSource = ["ACRE_PRC148_ID_123"] call acre_api_fnc_getRadioAudioSource
+_audioSource = ["ACRE_PRC148_ID_123"] call tre_api_fnc_getRadioAudioSource
 ```
 
 
 ---
 
-### acre_api_fnc_getRadioByType
+### tre_api_fnc_getRadioByType
 __Description__
 
 Returns the unique radio ID of the first radio the local player or unit possesses of a given type. This function does not compensate for units with multiple radios of the same type. There is no guarantee of which radio it will return.
@@ -815,19 +900,19 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Radio ID  | STRING
+Radio ID (or nil if not found)  | STRING or NIL
 
 __Example__
 
 ```sqf
-_radioId = ["ACRE_PRC152"] call acre_api_fnc_getRadioByType
-_radioId = ["ACRE_PRC152", _unit] call acre_api_fnc_getRadioByType
+_radioId = ["ACRE_PRC152"] call tre_api_fnc_getRadioByType
+_radioId = ["ACRE_PRC152", _unit] call tre_api_fnc_getRadioByType
 ```
 
 
 ---
 
-### acre_api_fnc_getRadioChannel
+### tre_api_fnc_getRadioChannel
 __Description__
 
 Returns the channel number of the currently active channel on the provided radio ID.
@@ -842,18 +927,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Channel number, 1-N depending on the radio  | NUMBER
+Channel number, 1-N depending on the radio (or array for PRC77)  | NUMBER or ARRAY
 
 __Example__
 
 ```sqf
-_currentChannel = ["ACRE_PRC152_ID_123"] call acre_api_fnc_getRadioChannel;
+_currentChannel = ["ACRE_PRC152_ID_123"] call tre_api_fnc_getRadioChannel;
 ```
 
 
 ---
 
-### acre_api_fnc_getRadioOnOffState
+### tre_api_fnc_getRadioOnOffState
 __Description__
 
 Gets the status (ON/OFF) for the given radio.
@@ -868,18 +953,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-TRUE if radio is ON, False if the radio is OFF  | BOOLEAN
+TRUE if radio is ON, False if the radio is OFF (or -1 if not valid)  | BOOL or NUMBER
 
 __Example__
 
 ```sqf
-["ACRE_PR77_ID_1"] call acre_api_fnc_getRadioOnOffState
+["ACRE_PR77_ID_1"] call tre_api_fnc_getRadioOnOffState
 ```
 
 
 ---
 
-### acre_api_fnc_getRadioSpatial
+### tre_api_fnc_getRadioSpatial
 __Description__
 
 Gets what spatialization zone the specified radio ID is currently in. “LEFT”, “RIGHT” or “CENTER”
@@ -899,13 +984,13 @@ Description | Datatype(s)
 __Example__
 
 ```sqf
-["ACRE_PRC148_ID_1"] call acre_api_fnc_getRadioSpatial;
+["ACRE_PRC148_ID_1"] call tre_api_fnc_getRadioSpatial;
 ```
 
 
 ---
 
-### acre_api_fnc_getRadioVolume
+### tre_api_fnc_getRadioVolume
 __Description__
 
 Gets the volume for the given radio.
@@ -925,13 +1010,13 @@ Volume value between 0 and 1, -1 if error  | NUMBER
 __Example__
 
 ```sqf
-["ACRE_PRC148_ID_1"] call acre_api_fnc_getRadioVolume
+["ACRE_PRC148_ID_1"] call tre_api_fnc_getRadioVolume
 ```
 
 
 ---
 
-### acre_api_fnc_getRevealToAI
+### tre_api_fnc_getRevealToAI
 __Description__
 
 Returns whether the player reveal to AI direct speech system is enabled. Return value is only valid on a player client.
@@ -944,18 +1029,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-AI enabled  | NUMBER
+AI enabled (or false if setting not ready)  | NUMBER or BOOL
 
 __Example__
 
 ```sqf
-[] call acre_api_fnc_getRevealToAI;
+[] call tre_api_fnc_getRevealToAI;
 ```
 
 
 ---
 
-### acre_api_fnc_getSelectableVoiceCurve
+### tre_api_fnc_getSelectableVoiceCurve
 __Description__
 
 Retrieves the scale of how far the local player's voice will be heard from.
@@ -973,109 +1058,13 @@ Voice curve scale  | NUMBER
 __Example__
 
 ```sqf
-_ret = [] call acre_api_fnc_getSelectableVoiceCurve;
+_ret = [] call tre_api_fnc_getSelectableVoiceCurve;
 ```
 
 
 ---
 
-### acre_api_fnc_getVOIPChannelName
-__Description__
-
-Get the VOIP channel name.
-
-__Parameters__
-
-None
-
-__Return Value__
-
-Description | Datatype(s)
---- | ---
-VOIP Channel Name  | STRING
-
-__Example__
-
-```sqf
-[] call acre_api_fnc_getVOIPChannelName
-```
-
-
----
-
-### acre_api_fnc_getVOIPChannelUID
-__Description__
-
-Get the VOIP channel UID.
-
-__Parameters__
-
-None
-
-__Return Value__
-
-Description | Datatype(s)
---- | ---
-VOIP Channel UID  | STRING
-
-__Example__
-
-```sqf
-[] call acre_api_fnc_getVOIPChannelUID
-```
-
-
----
-
-### acre_api_fnc_getVOIPServerName
-__Description__
-
-Get the VOIP server name.
-
-__Parameters__
-
-None
-
-__Return Value__
-
-Description | Datatype(s)
---- | ---
-VOIP Server Name  | STRING
-
-__Example__
-
-```sqf
-[] call acre_api_fnc_getVOIPServerName
-```
-
-
----
-
-### acre_api_fnc_getVOIPServerUID
-__Description__
-
-Get the VOIP server UID.
-
-__Parameters__
-
-None
-
-__Return Value__
-
-Description | Datatype(s)
---- | ---
-VOIP Server UID  | STRING
-
-__Example__
-
-```sqf
-[] call acre_api_fnc_getVOIPServerUID
-```
-
-
----
-
-### acre_api_fnc_getVehicleRacks
+### tre_api_fnc_getVehicleRacks
 __Description__
 
 Gets all racks in a vehicle.
@@ -1095,13 +1084,13 @@ List of vehicle racks  | ARRAY
 __Example__
 
 ```sqf
-[cursorTarget] call acre_api_fnc_getVehicleRacks
+[cursorTarget] call tre_api_fnc_getVehicleRacks
 ```
 
 
 ---
 
-### acre_api_fnc_getVehicleRacksPreset
+### tre_api_fnc_getVehicleRacksPreset
 __Description__
 
 Gets the preset name used for initialising the vehicle racks.
@@ -1121,13 +1110,109 @@ Preset name ("" if undefined)  | STRING
 __Example__
 
 ```sqf
-[cursorTarget] call acre_api_fnc_getVehicleRacksPreset
+[cursorTarget] call tre_api_fnc_getVehicleRacksPreset
 ```
 
 
 ---
 
-### acre_api_fnc_godModeConfigureAccess
+### tre_api_fnc_getVOIPChannelName
+__Description__
+
+Get the VOIP channel name.
+
+__Parameters__
+
+None
+
+__Return Value__
+
+Description | Datatype(s)
+--- | ---
+VOIP Channel Name  | STRING
+
+__Example__
+
+```sqf
+[] call tre_api_fnc_getVOIPChannelName
+```
+
+
+---
+
+### tre_api_fnc_getVOIPChannelUID
+__Description__
+
+Get the VOIP channel UID.
+
+__Parameters__
+
+None
+
+__Return Value__
+
+Description | Datatype(s)
+--- | ---
+VOIP Channel UID  | STRING
+
+__Example__
+
+```sqf
+[] call tre_api_fnc_getVOIPChannelUID
+```
+
+
+---
+
+### tre_api_fnc_getVOIPServerName
+__Description__
+
+Get the VOIP server name.
+
+__Parameters__
+
+None
+
+__Return Value__
+
+Description | Datatype(s)
+--- | ---
+VOIP Server Name  | STRING
+
+__Example__
+
+```sqf
+[] call tre_api_fnc_getVOIPServerName
+```
+
+
+---
+
+### tre_api_fnc_getVOIPServerUID
+__Description__
+
+Get the VOIP server UID.
+
+__Parameters__
+
+None
+
+__Return Value__
+
+Description | Datatype(s)
+--- | ---
+VOIP Server UID  | STRING
+
+__Example__
+
+```sqf
+[] call tre_api_fnc_getVOIPServerUID
+```
+
+
+---
+
+### tre_api_fnc_godModeConfigureAccess
 __Description__
 
 Configures the access to God Mode.
@@ -1148,13 +1233,13 @@ Handled  | BOOL
 __Example__
 
 ```sqf
-[true, false] call acre_api_fnc_godModeConfigureAccess
+[true, false] call tre_api_fnc_godModeConfigureAccess
 ```
 
 
 ---
 
-### acre_api_fnc_godModeGetGroupTargets
+### tre_api_fnc_godModeGetGroupTargets
 __Description__
 
 Returns given group's current targets.
@@ -1174,13 +1259,13 @@ Group targets  | ARRAY
 __Example__
 
 ```sqf
-[0] call acre_api_fnc_godModeGetGroupTargets
+[0] call tre_api_fnc_godModeGetGroupTargets
 ```
 
 
 ---
 
-### acre_api_fnc_godModeModifyGroup
+### tre_api_fnc_godModeModifyGroup
 __Description__
 
 Modifies who can hear a message from God Mode.
@@ -1202,15 +1287,15 @@ Group modified successfully  | BOOL
 __Example__
 
 ```sqf
-[[unit1, unit2], 0, 1] call acre_api_fnc_godModeModifyGroup
-[["76561198040512062", "76561198046921073"], 0, 1] call acre_api_fnc_godModeModifyGroup
-[{allUnits select {alive _x}}, 0, 1] call acre_api_fnc_godModeModifyGroup
+[[unit1, unit2], 0, 1] call tre_api_fnc_godModeModifyGroup
+[["76561198040512062", "76561198046921073"], 0, 1] call tre_api_fnc_godModeModifyGroup
+[{allUnits select {alive _x}}, 0, 1] call tre_api_fnc_godModeModifyGroup
 ```
 
 
 ---
 
-### acre_api_fnc_godModeNameGroup
+### tre_api_fnc_godModeNameGroup
 __Description__
 
 Sets a visible name for the given God Mode group.
@@ -1231,13 +1316,13 @@ Group name set successfully  | BOOL
 __Example__
 
 ```sqf
-["Admin", 0] call acre_api_fnc_godModeNameGroup
+["Admin", 0] call tre_api_fnc_godModeNameGroup
 ```
 
 
 ---
 
-### acre_api_fnc_godModeSendText
+### tre_api_fnc_godModeSendText
 __Description__
 
 Sends a text message to the specified God Mode group.
@@ -1258,13 +1343,13 @@ Text message sent successfully  | BOOL
 __Example__
 
 ```sqf
-["sample text", 2] call acre_api_fnc_godModeSendText
+["sample text", 2] call tre_api_fnc_godModeSendText
 ```
 
 
 ---
 
-### acre_api_fnc_hasBaseRadio
+### tre_api_fnc_hasBaseRadio
 __Description__
 
 Checks whether the given unit has a base radio.
@@ -1279,18 +1364,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Has base radio  | BOOLEAN
+Has base radio  | BOOL
 
 __Example__
 
 ```sqf
-_result = [player] call acre_api_fnc_hasBaseRadio;
+_result = [player] call tre_api_fnc_hasBaseRadio;
 ```
 
 
 ---
 
-### acre_api_fnc_hasKindOfRadio
+### tre_api_fnc_hasKindOfRadio
 __Description__
 
 Checks whether the provided unit has a radio of the specified radio type in their inventory.
@@ -1306,21 +1391,21 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Has kind of radio  | BOOLEAN
+Has kind of radio  | BOOL
 
 __Example__
 
 ```sqf
-_hasRadio = [player, "ACRE_PRC148"] call acre_api_fnc_hasKindOfRadio
+_hasRadio = [player, "ACRE_PRC148"] call tre_api_fnc_hasKindOfRadio
 ```
 
 
 ---
 
-### acre_api_fnc_hasRadio
+### tre_api_fnc_hasRadio
 __Description__
 
-Checks whether the provided unit has an ACRE radio in their inventory.
+Checks whether the provided unit has an TRE radio in their inventory.
 
 __Parameters__
 
@@ -1332,22 +1417,22 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Whether the unit or player has a radio  | BOOLEAN
+Whether the unit or player has a radio  | BOOL
 
 __Example__
 
 ```sqf
-_hasRadio = [player] call acre_api_fnc_hasRadio;
+_hasRadio = [player] call tre_api_fnc_hasRadio;
 ```
 
 
 ---
 
-### acre_api_fnc_initVehicleRacks
+### tre_api_fnc_initVehicleRacks
 __Description__
 
 Initialises all racks in the vehicle. Must be executed in the server. If no condition is specified,
-the radio will be configured to match the vehicle preset defined using acre_api_fnc_setVehicleRacksPreset
+the radio will be configured to match the vehicle preset defined using tre_api_fnc_setVehicleRacksPreset
 or the preset of the first player that matches the given condition if the vehicle preset is not defined.
 
 __Parameters__
@@ -1366,16 +1451,16 @@ Setup successful  | BOOL
 __Example__
 
 ```sqf
-[cursorTarget, {}] call acre_api_fnc_initVehicleRacks
+[cursorTarget, {}] call tre_api_fnc_initVehicleRacks
 ```
 
 
 ---
 
-### acre_api_fnc_isBaseRadio
+### tre_api_fnc_isBaseRadio
 __Description__
 
-Checks if a class name is a base radio or not. Base radios are ACRE radios without IDs. e.g. “ACRE_PRC148” would return true, “ACRE_PRC148_ID_1” would return false
+Checks if a class name is a base radio or not. Base radios are TRE radios without IDs. e.g. “ACRE_PRC148” would return true, “ACRE_PRC148_ID_1” would return false
 
 __Parameters__
 
@@ -1387,18 +1472,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Is base radio  | BOOLEAN
+Is base radio  | BOOL
 
 __Example__
 
 ```sqf
-_result = ["ACRE_PRC343"] call acre_api_fnc_isBaseRadio;
+_result = ["ACRE_PRC343"] call tre_api_fnc_isBaseRadio;
 ```
 
 
 ---
 
-### acre_api_fnc_isBroadcasting
+### tre_api_fnc_isBroadcasting
 __Description__
 
 Checks whether the provided unit is currently broadcasting on a radio.
@@ -1413,21 +1498,21 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Broadcasting  | BOOLEAN
+Broadcasting  | BOOL
 
 __Example__
 
 ```sqf
-_isBroadcasting = [player] call acre_api_fnc_isBroadcasting;
+_isBroadcasting = [player] call tre_api_fnc_isBroadcasting;
 ```
 
 
 ---
 
-### acre_api_fnc_isInitialized
+### tre_api_fnc_isInitialized
 __Description__
 
-Checks whether the ACRE radios have initialized. This means that they have been replaced with ID specified radios.
+Checks whether the TRE radios have initialized. This means that they have been replaced with ID specified radios.
 
 __Parameters__
 
@@ -1437,21 +1522,21 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-All radios on unit are initialized  | BOOLEAN
+All radios on unit are initialized  | BOOL
 
 __Example__
 
 ```sqf
-_status = [] call acre_api_fnc_isInitialized;
+_status = [] call tre_api_fnc_isInitialized;
 ```
 
 
 ---
 
-### acre_api_fnc_isKindOf
+### tre_api_fnc_isKindOf
 __Description__
 
-Checks whether the provided weapon/item is the specified ACRE radio type.
+Checks whether the provided weapon/item is the specified TRE radio type.
 
 __Parameters__
 
@@ -1464,18 +1549,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Whether the provided item is of the radio base type  | BOOLEAN
+Whether the provided item is of the radio base type  | BOOL
 
 __Example__
 
 ```sqf
-_ret = ["ACRE_PRC117F_ID_123", "ACRE_PRC117F"] call acre_api_fnc_isKindOf;
+_ret = ["ACRE_PRC117F_ID_123", "ACRE_PRC117F"] call tre_api_fnc_isKindOf;
 ```
 
 
 ---
 
-### acre_api_fnc_isRackRadioRemovable
+### tre_api_fnc_isRackRadioRemovable
 __Description__
 
 Checks wether a rack can have its radios unmounted.
@@ -1495,16 +1580,16 @@ Racked radio can be unmounted  | BOOL
 __Example__
 
 ```sqf
-["ACRE_VRC103_ID_1"] call acre_api_fnc_isRackRadioRemovable
+["ACRE_VRC103_ID_1"] call tre_api_fnc_isRackRadioRemovable
 ```
 
 
 ---
 
-### acre_api_fnc_isRadio
+### tre_api_fnc_isRadio
 __Description__
 
-Returns true or false whether the provided classname is a ACRE radio or not.
+Returns true or false whether the provided classname is a TRE radio or not.
 This function returns false on Radio Base Classes.
 
 __Parameters__
@@ -1517,21 +1602,22 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Whether the provided object class name is a radio or not  | BOOLEAN
+Whether the provided object class name is a radio or not  | BOOL
 
 __Example__
 
 ```sqf
-_isRadio = ["NVGoggles"] call acre_api_fnc_isRadio;
+_isRadio = ["NVGoggles"] call tre_api_fnc_isRadio;
 ```
 
 
 ---
 
-### acre_api_fnc_isRadioSpeaker
+### tre_api_fnc_isRadioSpeaker
 __Description__
 
-Returns true or false whether the provided radio ID has audio source set to speaker or not.
+Returns true or false whether the provided radio ID has audio source set to speaker or not. Radios with a
+loudspeaker name its audio source in CfgWeapons tre_speakerAudioPath.
 
 __Parameters__
 
@@ -1548,13 +1634,13 @@ Is Audio Source Speaker  | BOOL
 __Example__
 
 ```sqf
-_isSpeaker = ["ACRE_PRC148_ID_123"] call acre_api_fnc_isRadioSpeaker
+_isSpeaker = ["ACRE_PRC148_ID_123"] call tre_api_fnc_isRadioSpeaker
 ```
 
 
 ---
 
-### acre_api_fnc_isSpeaking
+### tre_api_fnc_isSpeaking
 __Description__
 
 Checks whether the provided unit is currently speaking, either on radio or direct.
@@ -1569,18 +1655,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Is unit speaking  | BOOLEAN
+Is unit speaking  | BOOL
 
 __Example__
 
 ```sqf
-_isSpeaking = [player] call acre_api_fnc_isSpeaking;
+_isSpeaking = [player] call tre_api_fnc_isSpeaking;
 ```
 
 
 ---
 
-### acre_api_fnc_isSpectator
+### tre_api_fnc_isSpectator
 __Description__
 
 Checks whether the provided unit (or by default local player) is spectating.
@@ -1600,14 +1686,14 @@ Spectating  | BOOL
 __Example__
 
 ```sqf
-_isSpectator = [] call acre_api_fnc_isSpectator;
-_isSpectator = [player] call acre_api_fnc_isSpectator;
+_isSpectator = [] call tre_api_fnc_isSpectator;
+_isSpectator = [player] call tre_api_fnc_isSpectator;
 ```
 
 
 ---
 
-### acre_api_fnc_isVOIPConnected
+### tre_api_fnc_isVOIPConnected
 __Description__
 
 Check if the VOIP plugin is connected.
@@ -1625,13 +1711,13 @@ Is VOIP Plugin Connected  | BOOL
 __Example__
 
 ```sqf
-[] call acre_api_fnc_isVOIPConnected
+[] call tre_api_fnc_isVOIPConnected
 ```
 
 
 ---
 
-### acre_api_fnc_mountRackRadio
+### tre_api_fnc_mountRackRadio
 __Description__
 
 Sets the given radio as mounted. Must be executed on the server.
@@ -1652,13 +1738,13 @@ Setup successful  | BOOL
 __Example__
 
 ```sqf
-["ACRE_VRC103_ID_1", "ACRE_PRC117F"] call acre_api_fnc_mountRackRadio
+["ACRE_VRC103_ID_1", "ACRE_PRC117F"] call tre_api_fnc_mountRackRadio
 ```
 
 
 ---
 
-### acre_api_fnc_removeAllRacksFromVehicle
+### tre_api_fnc_removeAllRacksFromVehicle
 __Description__
 
 Removes all Racks from a vehicle. Must be executed on the server.
@@ -1678,13 +1764,13 @@ Racks removed successfully  | BOOL
 __Example__
 
 ```sqf
-[cursorTarget] call acre_api_fnc_removeAllRacksFromVehicle
+[cursorTarget] call tre_api_fnc_removeAllRacksFromVehicle
 ```
 
 
 ---
 
-### acre_api_fnc_removeAllSpectatorRadios
+### tre_api_fnc_removeAllSpectatorRadios
 __Description__
 
 Removes all spectator radios. Unit must be local.
@@ -1704,13 +1790,41 @@ Radios successfully removed  | BOOL
 __Example__
 
 ```sqf
-[player] call acre_api_fnc_removeAllSpectatorRadios
+[player] call tre_api_fnc_removeAllSpectatorRadios
 ```
 
 
 ---
 
-### acre_api_fnc_removeRackFromVehicle
+### tre_api_fnc_removeJammer
+__Description__
+
+Removes a radio jammer added with tre_api_fnc_addJammer (a global one from every machine). On a client, true for a
+global jammer means the removal was sent to the server, which removes it only for the client that added it, a
+logged-in admin or a Zeus.
+
+__Parameters__
+
+Index | Description | Datatype(s) | Default Value
+--- | --- | --- | ---
+0 | Jammer ID  | STRING | 
+
+__Return Value__
+
+Description | Datatype(s)
+--- | ---
+Removed or removal requested (false: no such jammer)  | BOOL
+
+__Example__
+
+```sqf
+[_jammerId] call tre_api_fnc_removeJammer
+```
+
+
+---
+
+### tre_api_fnc_removeRackFromVehicle
 __Description__
 
 Removes a specific Rack from a vehicle. Must be executed on the server.
@@ -1731,13 +1845,13 @@ Rack removed successfully  | BOOL
 __Example__
 
 ```sqf
-[cursorTarget, "ACRE_VRC103_ID_1"] call acre_api_fnc_removeRackFromVehicle
+[cursorTarget, "ACRE_VRC103_ID_1"] call tre_api_fnc_removeRackFromVehicle
 ```
 
 
 ---
 
-### acre_api_fnc_removeSpectatorRadio
+### tre_api_fnc_removeSpectatorRadio
 __Description__
 
 Removes a radio from the unit's spectator radio list. Unit must be local.
@@ -1758,13 +1872,13 @@ Radio successfully removed  | BOOL
 __Example__
 
 ```sqf
-[player, "acre_prc343_id_1"] call acre_api_fnc_removeSpectatorRadio
+[player, "acre_prc343_id_1"] call tre_api_fnc_removeSpectatorRadio
 ```
 
 
 ---
 
-### acre_api_fnc_replaceRacksOnVehicle
+### tre_api_fnc_replaceRacksOnVehicle
 __Description__
 
 Replaces all config-defined Racks on a vehicle with a different class of Rack, while keeping the same name, allowedPositions, etc.
@@ -1788,13 +1902,13 @@ Racks replaced successfully  | BOOL
 __Example__
 
 ```sqf
-[cursorTarget, "ACRE_VRC103", "ACRE_VRC64", {}] call acre_api_fnc_replaceRacksOnVehicle
+[cursorTarget, "ACRE_VRC103", "ACRE_VRC64", {}] call tre_api_fnc_replaceRacksOnVehicle
 ```
 
 
 ---
 
-### acre_api_fnc_setCurrentRadio
+### tre_api_fnc_setCurrentRadio
 __Description__
 
 Sets the currently active radio by radio ID.
@@ -1809,18 +1923,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Successful  | BOOLEAN
+Successful  | BOOL
 
 __Example__
 
 ```sqf
-_success = ["ACRE_PRC148_ID_7"] call acre_api_fnc_setCurrentRadio;
+_success = ["ACRE_PRC148_ID_7"] call tre_api_fnc_setCurrentRadio;
 ```
 
 
 ---
 
-### acre_api_fnc_setCurrentRadioChannelNumber
+### tre_api_fnc_setCurrentRadioChannelNumber
 __Description__
 
 Set the channel number that the currently active radio is on.
@@ -1835,23 +1949,23 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Successful  | BOOLEAN
+Successful  | BOOL
 
 __Example__
 
 ```sqf
-_success = [5] call acre_api_fnc_setCurrentRadioChannelNumber;
+_success = [5] call tre_api_fnc_setCurrentRadioChannelNumber;
 ```
 
 
 ---
 
-### acre_api_fnc_setCurveModel
+### tre_api_fnc_setCurveModel
 __Description__
 
 Sets the curve model for all clients. This model affects the dropoff for direct speech.
 ACRE_CURVE_MODEL_ORIGINAL > The volume range is static and based off a custom curve.
-ACRE_CURVE_MODEL_SELECTABLE_A > This method allows you to use the acre_api_fnc_setSelectableVoiceCurve to change how far the voice curve goes. The curve that the it modifies in mode A is the default X3DAudio curve based off the inverse square law.
+ACRE_CURVE_MODEL_SELECTABLE_A > This method allows you to use the tre_api_fnc_setSelectableVoiceCurve to change how far the voice curve goes. The curve that the it modifies in mode A is the default X3DAudio curve based off the inverse square law.
 ACRE_CURVE_MODEL_SELECTABLE_B > Same as above but it modifies the distance of the custom curve available when using the ACRE_CURVE_MODEL_ORIGINAL mode.
 
 __Parameters__
@@ -1867,13 +1981,13 @@ None
 __Example__
 
 ```sqf
-["ACRE_CURVE_MODEL_ORIGINAL"] call acre_api_fnc_setCurveModel;
+["ACRE_CURVE_MODEL_ORIGINAL"] call tre_api_fnc_setCurveModel;
 ```
 
 
 ---
 
-### acre_api_fnc_setCurveModelScale
+### tre_api_fnc_setCurveModelScale
 __Description__
 
 Sets the curve scale for all clients. This can be used as a modifier for all voice curves.
@@ -1891,16 +2005,16 @@ None
 __Example__
 
 ```sqf
-[1.0] call acre_api_fnc_setCurveModelScale;
+[1.0] call tre_api_fnc_setCurveModelScale;
 ```
 
 
 ---
 
-### acre_api_fnc_setCustomSignalFunc
+### tre_api_fnc_setCustomSignalFunc
 __Description__
 
-This overrides the signal calculation function in ACRE2 with a defined function.
+This overrides the signal calculation function in TRE with a defined function.
 It is recommended to read this documentation page for further details and some examples: https://acre2.idi-systems.com/wiki/frameworks/custom-signal-processing
 The arguments passed to the function are the frequency (MHz), power of transmitter (mA), classname of recieving radio, classname of broadcasting radio. Example - [30, 5000, "ACRE_PRC343_ID_1", "ACRE_PRC343_ID_2"]
 The expected return of the function is [_signalStrengthPercent,_signalStrengthDBm] - where signal strength is a value between 0 and 1, and DBm strength of the radiosignal for the receiving radio.
@@ -1919,17 +2033,17 @@ None
 __Example__
 
 ```sqf
-[mySignalFunc] call acre_api_fnc_setCustomSignalFunc
-[{}] call acre_api_fnc_setCustomSignalFunc
+[mySignalFunc] call tre_api_fnc_setCustomSignalFunc
+[{}] call tre_api_fnc_setCustomSignalFunc
 ```
 
 
 ---
 
-### acre_api_fnc_setGlobalVolume
+### tre_api_fnc_setGlobalVolume
 __Description__
 
-Sets the global volume of the output from ACRE. 1 is normal, 0 is silent
+Sets the global volume of the output from TRE. 1 is normal, 0 is silent
 
 __Parameters__
 
@@ -1946,13 +2060,13 @@ Volume  | NUMBER
 __Example__
 
 ```sqf
-[0.05] call acre_api_fnc_setGlobalVolume;
+[0.05] call tre_api_fnc_setGlobalVolume;
 ```
 
 
 ---
 
-### acre_api_fnc_setItemRadioReplacement
+### tre_api_fnc_setItemRadioReplacement
 __Description__
 
 DEPRECATED! Replaced by CBA Setting.
@@ -1968,21 +2082,50 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Success  | BOOLEAN
+Success  | BOOL
 
 __Example__
 
 ```sqf
-["ACRE_PRC148"] call acre_api_fnc_setItemRadioReplacement;
+["ACRE_PRC148"] call tre_api_fnc_setItemRadioReplacement;
 ```
 
 
 ---
 
-### acre_api_fnc_setMultiPushToTalkAssignment
+### tre_api_fnc_setJammerState
 __Description__
 
-Sets the assignment order for the Multi-Push-To-Talk keys, also known as Alternate Push-to-Talk keys. These assign the keys 1-3, in order, to the ID’s provided in the array. All radios must be valid assigned ACRE radio id’s and must be present on the local player.
+Switches a radio jammer added with tre_api_fnc_addJammer on or off. On a client, true for a global jammer means the
+change was sent to the server, which allows it only for the client that added the jammer, a logged-in admin or a
+Zeus.
+
+__Parameters__
+
+Index | Description | Datatype(s) | Default Value
+--- | --- | --- | ---
+0 | Jammer ID  | STRING | 
+1 | On  | BOOL | 
+
+__Return Value__
+
+Description | Datatype(s)
+--- | ---
+Done or change requested (false: no such jammer)  | BOOL
+
+__Example__
+
+```sqf
+[_jammerId, false] call tre_api_fnc_setJammerState
+```
+
+
+---
+
+### tre_api_fnc_setMultiPushToTalkAssignment
+__Description__
+
+Sets the assignment order for the Multi-Push-To-Talk keys, also known as Alternate Push-to-Talk keys. These assign the keys 1-3, in order, to the ID’s provided in the array. All radios must be valid assigned TRE radio id’s and must be present on the local player.
 
 __Parameters__
 
@@ -1994,47 +2137,21 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Successful  | BOOLEAN
+Successful  | BOOL
 
 __Example__
 
 ```sqf
-_personalRadio = [“ACRE_PRC343”] call acre_api_fnc_getRadioByType;
-_handheldRadio = [“ACRE_PRC152”] call acre_api_fnc_getRadioByType;
-_manpackRadio = [“ACRE_PRC117F”] call acre_api_fnc_getRadioByType;
-_success = [ [ _personalRadio, _handheldRadio, _manpackRadio ] ] call acre_api_fnc_setMultiPushToTalkAssignment;
+_personalRadio = [“ACRE_PRC343”] call tre_api_fnc_getRadioByType;
+_handheldRadio = [“ACRE_PRC152”] call tre_api_fnc_getRadioByType;
+_manpackRadio = [“ACRE_PRC117F”] call tre_api_fnc_getRadioByType;
+_success = [ [ _personalRadio, _handheldRadio, _manpackRadio ] ] call tre_api_fnc_setMultiPushToTalkAssignment;
 ```
 
 
 ---
 
-### acre_api_fnc_setPTTDelay
-__Description__
-
-The amount of time in seconds to delay releasing the radio PTT key.
-
-__Parameters__
-
-Index | Description | Datatype(s) | Default Value
---- | --- | --- | ---
-0 | Delay in seconds between 0 and 1.  | NUMBER | 
-
-__Return Value__
-
-Description | Datatype(s)
---- | ---
-Successful  | BOOLEAN
-
-__Example__
-
-```sqf
-_delay = [0.2] call acre_api_fnc_setPTTDelay;
-```
-
-
----
-
-### acre_api_fnc_setPreset
+### tre_api_fnc_setPreset
 __Description__
 
 Sets the preset name to utilize on the provided radio class during initialization.
@@ -2050,22 +2167,22 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Successful  | BOOLEAN
+Successful  | BOOL
 
 __Example__
 
 ```sqf
-_success = ["ACRE_PRC152", "default2"] call acre_api_fnc_setPreset;
+_success = ["ACRE_PRC152", "default2"] call tre_api_fnc_setPreset;
 ```
 
 
 ---
 
-### acre_api_fnc_setPresetChannelData
+### tre_api_fnc_setPresetChannelData
 __Description__
 
-Sets the full data set to be utilized for the specified preset name. You should use the return value from getPresetChannelData to provide new data to this function. Improper data will most likely break ACRE on all clients.
-The channel number must be a valid channel for that type of radio.
+Sets the full data set to be utilized for the specified preset name. You should use the return value from getPresetChannelData to provide new data to this function. Improper data will most likely break TRE on all clients.
+The channel number must be a valid channel for that type of radio. Unlike in the preset channel field functions, it starts at 0.
 This function must be called on all clients and the server to work properly.
 
 __Parameters__
@@ -2074,25 +2191,25 @@ Index | Description | Datatype(s) | Default Value
 --- | --- | --- | ---
 0 | Radio base type  | STRING | 
 1 | Preset name  | STRING | 
-2 | Channel number  | NUMBER | 
-3 | Preset data  | HASH | 
+2 | Channel number, the first channel is 0  | NUMBER | 
+3 | Channel data  | HASH | 
 
 __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Successful  | BOOLEAN
+Successful  | BOOL
 
 __Example__
 
 ```sqf
-_success = ["ACRE_PRC152", "new_preset", 4, _presetData] call acre_api_fnc_setPresetChannelData;
+_success = ["ACRE_PRC152", "new_preset", 4, _channelData] call tre_api_fnc_setPresetChannelData;
 ```
 
 
 ---
 
-### acre_api_fnc_setPresetChannelField
+### tre_api_fnc_setPresetChannelField
 __Description__
 
 Sets the value of a given channel field for the given radio preset.
@@ -2104,7 +2221,7 @@ Index | Description | Datatype(s) | Default Value
 --- | --- | --- | ---
 0 | Radio Base class  | STRING | 
 1 | Preset name  | STRING | 
-2 | Channel number  | NUMBER | 
+2 | Channel number  | NUMBER or STRING | 
 3 | Field name  | STRING | 
 4 | value  | ANY | 
 
@@ -2112,21 +2229,22 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Success on setting the channel field data  | BOOLEAN
+Success on setting the channel field data  | BOOL
 
 __Example__
 
 ```sqf
-["ACRE_PRC148", "default", 5, "label", "COY"] call acre_api_fnc_setPresetChannelField;
+["ACRE_PRC148", "default", 5, "label", "COY"] call tre_api_fnc_setPresetChannelField;
 ```
 
 
 ---
 
-### acre_api_fnc_setPresetData
+### tre_api_fnc_setPresetData
 __Description__
 
-Sets the full data set to be utilized for the specified preset name. Improper data will most likely break ACRE on all clients. This function must be called on all clients and the server to work properly.
+Sets the full data set to be utilized for the specified preset name. Improper data will most likely break TRE on all clients. This function must be called on all clients and the server to work properly.
+The data is copied. A preset that does not exist yet is created, an existing one is replaced.
 
 __Parameters__
 
@@ -2140,18 +2258,45 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Successful  | BOOLEAN
+Successful  | BOOL
 
 __Example__
 
 ```sqf
-_success = ["ACRE_PRC152", "new_preset", _presetData] call acre_api_fnc_setPresetData;
+_presetData = ["ACRE_PRC152", "default"] call tre_api_fnc_getPresetData;
+_success = ["ACRE_PRC152", "new_preset", _presetData] call tre_api_fnc_setPresetData;
 ```
 
 
 ---
 
-### acre_api_fnc_setRadioAudioSource
+### tre_api_fnc_setPTTDelay
+__Description__
+
+The amount of time in seconds to delay releasing the radio PTT key.
+
+__Parameters__
+
+Index | Description | Datatype(s) | Default Value
+--- | --- | --- | ---
+0 | Delay in seconds between 0 and 1.  | NUMBER | 
+
+__Return Value__
+
+Description | Datatype(s)
+--- | ---
+Successful  | BOOL
+
+__Example__
+
+```sqf
+_delay = [0.2] call tre_api_fnc_setPTTDelay;
+```
+
+
+---
+
+### tre_api_fnc_setRadioAudioSource
 __Description__
 
 Sets the audio source on the provided radio ID.
@@ -2159,6 +2304,8 @@ Possible Values for ACRE_PRC148: ["INTAUDIO", "TOPAUDIO", "TOPSIDETON", "SIDEAUD
 Possible Values for ACRE_PRC152: ["INTAUDIO", "TOPAUDIO"]
 Possible Values for ACRE_SEM52SL: ["INTSPEAKER", "HEADSET"]
 Possible Values for ACRE_SEM70: ["INTSPEAKER", "HEADSET"]
+Possible Values for ACRE_PRC163: ["INTAUDIO", "TOPAUDIO"]
+(a radio's values are its CfgWeapons tre_audioPaths[])
 
 __Parameters__
 
@@ -2171,18 +2318,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Success  | BOOLEAN
+Success  | BOOL
 
 __Example__
 
 ```sqf
-_success = ["ACRE_PRC148_ID_123", "INTAUDIO"] call acre_api_fnc_setRadioAudioSource
+_success = ["ACRE_PRC148_ID_123", "INTAUDIO"] call tre_api_fnc_setRadioAudioSource
 ```
 
 
 ---
 
-### acre_api_fnc_setRadioChannel
+### tre_api_fnc_setRadioChannel
 __Description__
 
 Sets the channel number of the currently active channel on the provided radio ID.
@@ -2198,18 +2345,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Successful  | BOOLEAN
+Successful  | BOOL
 
 __Example__
 
 ```sqf
-_success = ["ACRE_PRC152_ID_123", 5] call acre_api_fnc_setRadioChannel;
+_success = ["ACRE_PRC152_ID_123", 5] call tre_api_fnc_setRadioChannel;
 ```
 
 
 ---
 
-### acre_api_fnc_setRadioSpatial
+### tre_api_fnc_setRadioSpatial
 __Description__
 
 Sets what spatialization zone the specified radio ID should be in. “LEFT”, “RIGHT” or “CENTER”.
@@ -2225,18 +2372,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Successful  | BOOLEAN
+Successful  | BOOL
 
 __Example__
 
 ```sqf
-_success = ["ACRE_PRC148_ID_3", "LEFT" ] call acre_api_fnc_setRadioSpatial;
+_success = ["ACRE_PRC148_ID_3", "LEFT" ] call tre_api_fnc_setRadioSpatial;
 ```
 
 
 ---
 
-### acre_api_fnc_setRadioSpeaker
+### tre_api_fnc_setRadioSpeaker
 __Description__
 
 Sets the audio source to speaker or back to default on the provided radio ID.
@@ -2252,19 +2399,19 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Success  | BOOLEAN
+Success  | BOOL
 
 __Example__
 
 ```sqf
-_success = ["ACRE_PRC148_ID_123", true] call acre_api_fnc_setRadioSpeaker
-_success = ["ACRE_PRC148_ID_123", false] call acre_api_fnc_setRadioSpeaker
+_success = ["ACRE_PRC148_ID_123", true] call tre_api_fnc_setRadioSpeaker
+_success = ["ACRE_PRC148_ID_123", false] call tre_api_fnc_setRadioSpeaker
 ```
 
 
 ---
 
-### acre_api_fnc_setRadioVolume
+### tre_api_fnc_setRadioVolume
 __Description__
 
 Set the radio volume for the specified radio.
@@ -2280,18 +2427,18 @@ __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Successful  | BOOLEAN
+Successful  | BOOL
 
 __Example__
 
 ```sqf
-["ACRE_PRC343_ID_1",0.5] call acre_api_fnc_setRadioVolume;
+["ACRE_PRC343_ID_1",0.5] call tre_api_fnc_setRadioVolume;
 ```
 
 
 ---
 
-### acre_api_fnc_setSelectableVoiceCurve
+### tre_api_fnc_setSelectableVoiceCurve
 __Description__
 
 Sets the selectable voice curve scale. This can be used to make the local player's voice travel further or lesser. Typically 0.1 is used for whispering and 1.3 is used for shouting.
@@ -2309,13 +2456,13 @@ None
 __Example__
 
 ```sqf
-[0.7] call acre_api_fnc_setSelectableVoiceCurve
+[0.7] call tre_api_fnc_setSelectableVoiceCurve
 ```
 
 
 ---
 
-### acre_api_fnc_setSpectator
+### tre_api_fnc_setSpectator
 __Description__
 
 Pass true or false to set the unit as a “spectator” or not. This will override current alive status, and join the player to dead channel regardless.
@@ -2324,24 +2471,88 @@ __Parameters__
 
 Index | Description | Datatype(s) | Default Value
 --- | --- | --- | ---
-0 | true or false on whether the unit should locally be considered a spectator  | BOOLEAN | 
+0 | true or false on whether the unit should locally be considered a spectator  | BOOL | 
 
 __Return Value__
 
 Description | Datatype(s)
 --- | ---
-Successful  | BOOLEAN
+Successful  | BOOL
 
 __Example__
 
 ```sqf
-_ret = [true] call acre_api_fnc_setSpectator;
+_ret = [true] call tre_api_fnc_setSpectator;
 ```
 
 
 ---
 
-### acre_api_fnc_setVehicleRacksPreset
+### tre_api_fnc_setupMission
+__Description__
+
+This function generically sets up a mission so that each side will have their own radios as well as
+speak their own separate languages. Further API calls will be needed to allow them to speak to each
+other, or configure specific intermingling channels.
+This function should allow for the most basic and common TVT and gameplay setups; allowing for different
+radios that do not interfere, as well as different languages. Call this on all clients.
+
+__Parameters__
+
+Index | Description | Datatype(s) | Default Value
+--- | --- | --- | ---
+0 | Babel - true to set up a unique babel language for each side.  | BOOL | 
+1 | Radio - true to set up different frequencies for each side by using different presets.  | BOOL | 
+
+__Return Value__
+
+None
+
+__Example__
+
+```sqf
+[true, true] call tre_api_fnc_setupMission;
+```
+
+
+---
+
+### tre_api_fnc_setupRadios
+__Description__
+
+When run locally, it will set the currently carried radios to the selected channels.
+
+__Parameters__
+
+Index | Description | Datatype(s) | Default Value
+--- | --- | --- | ---
+0 | Radio setting  | ARRAY | 
+0 | Radio Type (Base Class)  | STRING | 
+1 | Radio Channel or [Channel, Block] or Frequency (MHz or [MHz, KHz])  | NUMBER or ARRAY | 
+
+__Return Value__
+
+Description | Datatype(s)
+--- | ---
+Successful  | BOOL
+
+__Example__
+
+```sqf
+_success = [ ["ACRE_PRC343", [2,3]], ["ACRE_PRC152", 3], ["ACRE_PRC77", [31,15]] ] call tre_api_fnc_setupRadios;
+// Will set PRC343 to Ch2 Blk3, PRC152 to Ch3 and PRC77 to 31.15 MHz
+
+_success = [ ["ACRE_PRC343", 6], ["ACRE_PRC152", 2], ["ACRE_PRC152", 3] ] call tre_api_fnc_setupRadios;
+// Will set PRC343 to Ch6 Blk1, the first PRC152 to Ch2 and the second PRC152 to Ch3
+
+_success = [ ["ACRE_SEM52SL", 8], ["ACRE_SEM70", [34,075]] ] call tre_api_fnc_setupRadios;
+// Will set SEM52SL to Ch8 and SEM70 to 34.075 MHz
+```
+
+
+---
+
+### tre_api_fnc_setVehicleRacksPreset
 __Description__
 
 Sets the preset name used for initialising the vehicle racks.
@@ -2362,77 +2573,13 @@ Successfully set the vehicle preset  | BOOL
 __Example__
 
 ```sqf
-[cursorTarget, "default4"] call acre_api_fnc_setVehicleRacksPreset
+[cursorTarget, "default4"] call tre_api_fnc_setVehicleRacksPreset
 ```
 
 
 ---
 
-### acre_api_fnc_setupMission
-__Description__
-
-This function generically sets up a mission so that each side will have their own radios as well as
-speak their own separate languages. Further API calls will be needed to allow them to speak to each
-other, or configure specific intermingling channels.
-This function should allow for the most basic and common TVT and gameplay setups; allowing for different
-radios that do not interfere, as well as different languages. Call this on all clients.
-
-__Parameters__
-
-Index | Description | Datatype(s) | Default Value
---- | --- | --- | ---
-0 | Babel - true to set up a unique babel language for each side.  | BOOLEAN | 
-1 | Radio - true to set up different frequencies for each side by using different presets.  | BOOLEAN | 
-
-__Return Value__
-
-None
-
-__Example__
-
-```sqf
-[true, true] call acre_api_fnc_setupMission;
-```
-
-
----
-
-### acre_api_fnc_setupRadios
-__Description__
-
-When run locally, it will set the currently carried radios to the selected channels.
-
-__Parameters__
-
-Index | Description | Datatype(s) | Default Value
---- | --- | --- | ---
-None | [RadioSetting1, RadioSetting2, ...]  | ARRAY | 
-0 | Radio Type (Base Class)  | STRING | 
-1 | Radio Channel or [Channel, Block] or Frequency (MHz or [MHz, KHz]) <INTEGER> or  | ARRAY | 
-
-__Return Value__
-
-Description | Datatype(s)
---- | ---
-Successful  | BOOLEAN
-
-__Example__
-
-```sqf
-_success = [ ["ACRE_PRC343", [2,3]], ["ACRE_PRC152", 3], ["ACRE_PRC77", [31,15]] ] call acre_api_fnc_setupRadios;
-// Will set PRC343 to Ch2 Blk3, PRC152 to Ch3 and PRC77 to 31.15 MHz
-
-_success = [ ["ACRE_PRC343", 6], ["ACRE_PRC152", 2], ["ACRE_PRC152", 3] ] call acre_api_fnc_setupRadios;
-// Will set PRC343 to Ch6 Blk1, the first PRC152 to Ch2 and the second PRC152 to Ch3
-
-_success = [ ["ACRE_SEM52SL", 8], ["ACRE_SEM70", [34,075]] ] call acre_api_fnc_setupRadios;
-// Will set SEM52SL to Ch8 and SEM70 to 34.075 MHz
-```
-
-
----
-
-### acre_api_fnc_unmountRackRadio
+### tre_api_fnc_unmountRackRadio
 __Description__
 
 Removes a mounted radio. Must be executed on the server.
@@ -2453,7 +2600,7 @@ Setup successful  | BOOL
 __Example__
 
 ```sqf
-["ACRE_VRC103_ID_1", "ACRE_PRC117F_ID_1"] call acre_api_fnc_unmountRackRadio
+["ACRE_VRC103_ID_1", "ACRE_PRC117F_ID_1"] call tre_api_fnc_unmountRackRadio
 ```
 
 

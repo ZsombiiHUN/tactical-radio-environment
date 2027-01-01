@@ -6,6 +6,7 @@ Usage: python release_check.py <x64 test build of the extensions>   (from a Visu
 The extension build must come from this checkout: cmake -S extensions -B <folder> -DTRE_TEST_BUILD=ON -DUSE_64BIT_BUILD=ON.
 The result is kept in the .git folder, shared by all worktrees. Any later commit needs a new run.
 """
+import glob
 import json
 import os
 import re
@@ -75,6 +76,9 @@ def check(build):
     try:
         mod = os.path.join(work, "@tre")
         shutil.copytree(os.path.join(ROOT, ".hemttout", "build"), mod)
+        # Left over from a release build of the extensions: would install the test plugin into the real TeamSpeak
+        for installer in glob.glob(os.path.join(mod, "tre_steam*.dll")):
+            os.remove(installer)
         os.makedirs(os.path.join(mod, "plugin"), exist_ok=True)
         for built, name in DLLS.items():
             shutil.copy(find(build, built), os.path.join(mod, name))
