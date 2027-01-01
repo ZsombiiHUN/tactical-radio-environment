@@ -1,4 +1,20 @@
 #include "script_component.hpp"
+/*
+ * Author: TRE
+ * Adds both devices to the scroll menu of the player's unit, and keeps a dropped beacon going.
+ *
+ * Arguments:
+ * 0: Unit <OBJECT>
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * [player] call tre_sys_beacon_fnc_equip
+ *
+ * Public: No
+ */
+
 params ["_unit"];
 if (isNull _unit || {_unit getVariable [QGVAR(equipped), false]}) exitWith {};
 _unit setVariable [QGVAR(equipped), true];

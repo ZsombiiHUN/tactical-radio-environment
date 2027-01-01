@@ -1,6 +1,20 @@
 #include "script_component.hpp"
-// With no argument, toggle the carried receiver on guard.
-// Mission scripts can choose another frequency, e.g. [121.5] call tre_sys_beacon_fnc_toggleReceiver.
+/*
+ * Author: TRE
+ * Switches the carried DF-2 on or off.
+ *
+ * Arguments:
+ * 0: Frequency to switch it on with, 30 to 512 MHz <NUMBER> (default: 243)
+ *
+ * Return Value:
+ * Done <BOOL>
+ *
+ * Example:
+ * [121.5] call tre_sys_beacon_fnc_toggleReceiver
+ *
+ * Public: No
+ */
+
 if (!hasInterface) exitWith {false};
 if (GVAR(receiverActive)) exitWith {
     GVAR(receiverActive) = false;

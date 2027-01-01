@@ -1,5 +1,22 @@
 #include "script_component.hpp"
-// Server only. Example: [wreck, false] call tre_api_fnc_setBeaconState
+/*
+ * Author: TRE
+ * Missions call it as tre_api_fnc_setBeaconState.
+ * Server: switches a mission beacon on or off.
+ *
+ * Arguments:
+ * 0: Object <OBJECT>
+ * 1: On <BOOL>
+ *
+ * Return Value:
+ * Done <BOOL>
+ *
+ * Example:
+ * [wreck, false] call tre_sys_beacon_fnc_setBeaconState
+ *
+ * Public: Yes
+ */
+
 if (!isServer || {isRemoteExecuted && {remoteExecutedOwner != 2}}) exitWith {false};
 if !(_this isEqualTypeArray [objNull, true]) exitWith {false};
 params ["_source", "_enabled"];

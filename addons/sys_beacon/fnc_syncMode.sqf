@@ -1,7 +1,22 @@
 #include "script_component.hpp"
-// Ten times a second: keeps the knob and the server together. With a position as argument the knob turns to it, and the
-// server hears of it once the knob rests. Without a change on its way the knob follows the server, which
-// switches a beacon off when it was dropped, lost or its carrier died.
+/*
+ * Author: TRE
+ * Ten times a second: keeps the knob and the server together. With a position as argument the knob turns to it, and the
+ * server hears of it once the knob rests. Without a change on its way the knob follows the server, which
+ * switches a beacon off when it was dropped, lost or its carrier died.
+ *
+ * Arguments:
+ * 0: Position to turn the knob to, 0 to 3, or -1 for none <NUMBER> (default: -1)
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * [1] call tre_sys_beacon_fnc_syncMode
+ *
+ * Public: No
+ */
+
 params [["_turnTo", -1]];
 private _now = diag_tickTime;
 // Called by CBA with its own arguments, a position comes as a number

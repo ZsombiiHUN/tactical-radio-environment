@@ -1,6 +1,21 @@
 #include "script_component.hpp"
-// The status lamp of a beacon on the ground, visible at short range. Local lights
-// cost nothing for distant transmitters and disappear when a unit is recovered.
+/*
+ * Author: TRE
+ * The status lamp of a beacon on the ground, visible at short range. Local lights
+ * cost nothing for distant transmitters and disappear when a unit is recovered.
+ *
+ * Arguments:
+ * None
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * [] call tre_sys_beacon_fnc_lights
+ *
+ * Public: No
+ */
+
 if (GVAR(sources) isEqualTo [] && {GVAR(lights) isEqualTo []}) exitWith {};
 private _near = [];
 private _modes = [];

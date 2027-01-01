@@ -1,6 +1,22 @@
 #include "script_component.hpp"
-// Transfer an operating transmitter to its actual ground holder. Inventory
-// stays entirely in the engine's hands. Taking it again puts it in standby.
+/*
+ * Author: TRE
+ * Server: hands an operating beacon over from its carrier to the holder on the ground it now lies in. Inventory stays
+ * entirely in the engine's hands. Taking it again switches it off.
+ *
+ * Arguments:
+ * 0: Unit that dropped it <OBJECT>
+ * 1: Holder on the ground <OBJECT>
+ *
+ * Return Value:
+ * Done <BOOL>
+ *
+ * Example:
+ * [player, _holder] call tre_sys_beacon_fnc_dropBeacon
+ *
+ * Public: No
+ */
+
 if (!isServer || {!(_this isEqualTypeArray [objNull, objNull])}) exitWith {false};
 params ["_unit", "_holder"];
 if (!isPlayer _unit || {!alive _unit} || {isRemoteExecuted && {remoteExecutedOwner != owner _unit}}

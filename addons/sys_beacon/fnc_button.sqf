@@ -1,5 +1,20 @@
 #include "script_component.hpp"
-// Keys: TEST of the rescue beacon, and those of the homing receiver.
+/*
+ * Author: TRE
+ * Keys: TEST of the rescue beacon, and those of the homing receiver.
+ *
+ * Arguments:
+ * 0: Key: "test", "power", "volume", "lamp", "peak", "attenuate" or "mhz" <STRING>
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * ["test"] call tre_sys_beacon_fnc_button
+ *
+ * Public: No
+ */
+
 params ["_key"];
 if (_key == "test") exitWith {
     // Lamp only, nothing is sent

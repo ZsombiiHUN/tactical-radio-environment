@@ -1,6 +1,22 @@
 #include "script_component.hpp"
-// The DF-2: the full panel with keys, or the small readout while walking. Positions on the 128 x 256 picture, 1 unit
-// is 1 mm. fnc_renderFinder fills in the screen.
+/*
+ * Author: TRE
+ * The DF-2: the full panel with keys, or the small readout while walking. Positions on the 128 x 256 picture, 1 unit
+ * is 1 mm. fnc_renderFinder fills in the screen.
+ *
+ * Arguments:
+ * 0: Display <DISPLAY>
+ * 1: Full panel with keys (true) or small readout (false) <BOOL>
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * [_display, true] call tre_sys_beacon_fnc_drawPanel
+ *
+ * Public: No
+ */
+
 disableSerialization;
 params ["_display", "_interactive"];
 private _sy = safeZoneH * ([0.55, 0.94] select _interactive) / 256;

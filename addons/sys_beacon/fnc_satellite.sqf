@@ -1,6 +1,21 @@
 #include "script_component.hpp"
-// Server, once a second: 406 MHz messages. Those of the side that switched the beacon on get its position, nobody else
-// hears of it. Without a view of the sky the message waits until there is one.
+/*
+ * Author: TRE
+ * Server, once a second: 406 MHz messages. Those of the side that switched the beacon on get its position, nobody else
+ * hears of it. Without a view of the sky the message waits until there is one.
+ *
+ * Arguments:
+ * None
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * [] call tre_sys_beacon_fnc_satellite
+ *
+ * Public: No
+ */
+
 if (count GVAR(alerts) == 0) exitWith {};
 private _now = diag_tickTime;
 {

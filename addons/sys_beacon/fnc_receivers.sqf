@@ -1,5 +1,20 @@
 #include "script_component.hpp"
-// [receiver key, MHz, antenna, squelch, jamming, radio ID (empty for DF), gain, ear]
+/*
+ * Author: TRE
+ * What can hear a beacon on this machine now: the DF-2 and the idle analog radios of the player.
+ *
+ * Arguments:
+ * 0: Beacons that are on (see XEH_preInit) <ARRAY>
+ *
+ * Return Value:
+ * [[key, MHz, antenna, squelch, jamming, radio ID (empty for the DF-2), gain, ear], ...] <ARRAY>
+ *
+ * Example:
+ * [tre_sys_beacon_sources] call tre_sys_beacon_fnc_receivers
+ *
+ * Public: No
+ */
+
 params ["_sources"];
 private _receivers = [];
 

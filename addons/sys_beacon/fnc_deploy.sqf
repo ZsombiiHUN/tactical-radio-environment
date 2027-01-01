@@ -1,6 +1,21 @@
 #include "script_component.hpp"
-// Use a dedicated, lootable holder so a second item cannot be accidentally
-// activated by putting it in the same pile. Never replace the player's gear.
+/*
+ * Author: TRE
+ * Leaves the active RB-2 of the player on the ground in front of them, in a holder of its own, so that a second beacon put
+ * on the same pile is not switched on with it. Never replaces the player's gear.
+ *
+ * Arguments:
+ * None
+ *
+ * Return Value:
+ * The holder, objNull when there is no room <OBJECT>
+ *
+ * Example:
+ * [] call tre_sys_beacon_fnc_deploy
+ *
+ * Public: No
+ */
+
 if (!hasInterface || {!alive player} || {!isNull objectParent player} || {IS_MUTED(player)}
     || {ACRE_IS_SPECTATOR} || {!(BEACON_ITEM in items player)}
     || {GVAR(sources) findIf {(_x select 0) == player && {_x select 3} && {_x select 4}} < 0}) exitWith {objNull};

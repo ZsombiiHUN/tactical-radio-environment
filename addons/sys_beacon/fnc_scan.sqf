@@ -1,5 +1,21 @@
 #include "script_component.hpp"
-// Once per second. No propagation work without a matching receiver and live source.
+/*
+ * Author: TRE
+ * Once a second: signal levels of the beacons this machine can hear, and the player's message when their own one changed. No
+ * signal is worked out without a beacon and a receiver on its frequency.
+ *
+ * Arguments:
+ * None
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * [] call tre_sys_beacon_fnc_scan
+ *
+ * Public: No
+ */
+
 if (GVAR(sources) isEqualTo [] && {!GVAR(transmitting)} && {count GVAR(samples) == 0}) exitWith {};
 private _index = GVAR(sources) findIf {(_x select 0) isEqualTo player && {_x select 3} && {_x select 4}};
 private _on = _index >= 0;

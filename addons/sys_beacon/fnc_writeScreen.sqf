@@ -1,6 +1,23 @@
 #include "script_component.hpp"
-// Text on the screen of the DF-2. Centred in a control wider and higher than itself, because the game cuts letters at the
-// edge, and moved so that every letter sits on the pixels of the display.
+/*
+ * Author: TRE
+ * Text on the screen of the DF-2. Centred in a control wider and higher than itself, because the game cuts letters at the
+ * edge, and moved so that every letter sits on the pixels of the display.
+ *
+ * Arguments:
+ * 0: Text control made by fnc_drawPanel <CONTROL>
+ * 1: Text <STRING>
+ * 2: Other place than its own, in pixels of the display, -1 for none <NUMBER> (default: -1)
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * [_ctrl, "SEARCH"] call tre_sys_beacon_fnc_writeScreen
+ *
+ * Public: No
+ */
+
 params ["_ctrl", "_text", ["_x", -1]];
 (_ctrl getVariable QGVAR(place)) params ["_place", "_y", "_align", "_scale"];
 if (_x < 0) then { _x = _place };

@@ -1,6 +1,22 @@
 #include "script_component.hpp"
-// Server: the mode knob of a personal beacon. Only the owner of a living player with the item can turn their own.
-// Mission-placed beacons stay under mission control.
+/*
+ * Author: TRE
+ * Server: the mode knob of a personal beacon. Only the owner of a living player with the item can turn their own.
+ * Mission-placed beacons stay under mission control.
+ *
+ * Arguments:
+ * 0: Unit that carries it <OBJECT>
+ * 1: Position of the mode knob, 0 to 3 <NUMBER>
+ *
+ * Return Value:
+ * Done <BOOL>
+ *
+ * Example:
+ * [player, 1] call tre_sys_beacon_fnc_requestMode
+ *
+ * Public: No
+ */
+
 if (!isServer || {!(_this isEqualTypeArray [objNull, 0])}) exitWith {false};
 params ["_unit", "_mode"];
 if !(_mode in [MODE_OFF, MODE_2BCN, MODE_406, MODE_3BCN]) exitWith {false};

@@ -1,5 +1,20 @@
 #include "script_component.hpp"
-// true for the rescue beacon, false for the homing receiver.
+/*
+ * Author: TRE
+ * Opens the panel of a carried device.
+ *
+ * Arguments:
+ * 0: RB-2 rescue beacon (true) or DF-2 homing receiver (false) <BOOL>
+ *
+ * Return Value:
+ * Opened <BOOL>
+ *
+ * Example:
+ * [true] call tre_sys_beacon_fnc_openPanel
+ *
+ * Public: No
+ */
+
 params ["_tx"];
 if (!hasInterface || {!alive player} || {ACRE_IS_SPECTATOR} || {IS_MUTED(player)}
     || {!(([RECEIVER_ITEM, BEACON_ITEM] select _tx) in items player)}

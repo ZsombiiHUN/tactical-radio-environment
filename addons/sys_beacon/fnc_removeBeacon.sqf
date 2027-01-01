@@ -1,5 +1,21 @@
 #include "script_component.hpp"
-// Server only. Example: [wreck] call tre_api_fnc_removeBeacon
+/*
+ * Author: TRE
+ * Missions call it as tre_api_fnc_removeBeacon.
+ * Server: the object is no longer a beacon.
+ *
+ * Arguments:
+ * 0: Object <OBJECT>
+ *
+ * Return Value:
+ * Done <BOOL>
+ *
+ * Example:
+ * [wreck] call tre_sys_beacon_fnc_removeBeacon
+ *
+ * Public: Yes
+ */
+
 if (!isServer || {isRemoteExecuted && {remoteExecutedOwner != 2}}) exitWith {false};
 params [["_source", objNull, [objNull]]];
 if (isNull _source) exitWith {false};

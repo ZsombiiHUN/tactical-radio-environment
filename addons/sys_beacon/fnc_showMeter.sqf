@@ -1,4 +1,20 @@
 #include "script_component.hpp"
+/*
+ * Author: TRE
+ * Ten times a second: draws the open panel or the small readout of the DF-2, and closes them when the device is gone.
+ *
+ * Arguments:
+ * None
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * [] call tre_sys_beacon_fnc_showMeter
+ *
+ * Public: No
+ */
+
 disableSerialization;
 private _display = findDisplay PANEL_ID;
 private _dialog = !isNull _display;

@@ -1,8 +1,24 @@
 #include "script_component.hpp"
 /*
- * Register one mission beacon per object on the server: object, frequency or frequencies (MHz), power (mW), on. Returns
- * false on invalid input or duplicate registration. Example: [wreck, [121.5, 243], 500] call tre_api_fnc_addBeacon
+ * Author: TRE
+ * Missions call it as tre_api_fnc_addBeacon.
+ * Server: makes an object a beacon that sends a homing signal. One beacon per living object.
+ *
+ * Arguments:
+ * 0: Object <OBJECT>
+ * 1: Frequency, or one to four frequencies, 30 to 512 MHz <NUMBER, ARRAY> (default: [121.5, 243])
+ * 2: Power, 1 to 5000 mW <NUMBER> (default: 500)
+ * 3: On <BOOL> (default: true)
+ *
+ * Return Value:
+ * Done, false on bad arguments or when the object is a beacon already <BOOL>
+ *
+ * Example:
+ * [wreck, [121.5, 243], 500] call tre_sys_beacon_fnc_addBeacon
+ *
+ * Public: Yes
  */
+
 if (!isServer || {isRemoteExecuted && {remoteExecutedOwner != 2}}) exitWith {false};
 if !(_this isEqualType []) exitWith {false};
 // A wrong type would silently become the default

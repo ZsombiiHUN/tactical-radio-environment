@@ -1,5 +1,20 @@
 #include "script_component.hpp"
-// Ten times a second: reading, bar and compass strip on the screen of the DF-2, its lamp and its tone.
+/*
+ * Author: TRE
+ * Ten times a second: reading, bar and compass strip on the screen of the DF-2, its lamp and its tone.
+ *
+ * Arguments:
+ * 0: Display <DISPLAY>
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * [_display] call tre_sys_beacon_fnc_renderFinder
+ *
+ * Public: No
+ */
+
 disableSerialization;
 params ["_display"];
 private _on = GVAR(receiverActive);

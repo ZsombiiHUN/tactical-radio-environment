@@ -1,5 +1,22 @@
 #include "script_component.hpp"
-// A 406 MHz message of an own beacon: its position, whose it is and the time go on this player's map.
+/*
+ * Author: TRE
+ * A 406 MHz message of an own beacon: its position, whose it is and the time go on this player's map.
+ *
+ * Arguments:
+ * 0: Registration number of the beacon <NUMBER>
+ * 1: Name of its owner <STRING>
+ * 2: Position ASL <ARRAY>
+ *
+ * Return Value:
+ * None
+ *
+ * Example:
+ * [1, "Miller", getPosASL player] call tre_sys_beacon_fnc_satelliteAlert
+ *
+ * Public: No
+ */
+
 params ["_serial", "_name", "_position"];
 if (!hasInterface) exitWith {};
 private _marker = format ["%1_%2", QGVAR(alert), _serial];
