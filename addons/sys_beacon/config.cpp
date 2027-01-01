@@ -6,7 +6,7 @@ class CfgPatches {
         units[] = {"TRE_BeaconStation"};
         weapons[] = {BEACON_ITEM, RECEIVER_ITEM};
         requiredVersion = REQUIRED_VERSION;
-        requiredAddons[] = {"tre_main", "tre_api", "tre_sys_antenna", "tre_sys_fonts", "tre_sys_jamming", "tre_sys_sounds"};
+        requiredAddons[] = {"tre_main", "tre_api", "tre_sys_antenna", "tre_sys_fonts", "tre_sys_gui", "tre_sys_jamming", "tre_sys_sounds"};
         author = ECSTRING(main,Author);
         url = ECSTRING(main,URL);
         VERSION_CONFIG;
@@ -89,7 +89,7 @@ class CfgRemoteExec {
             allowedTargets = 2;
             jip = 0;
         };
-        class DFUNC(requestToggle) {
+        class DFUNC(requestMode) {
             allowedTargets = 2;
             jip = 0;
         };

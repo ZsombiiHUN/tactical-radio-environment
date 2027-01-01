@@ -1,13 +1,16 @@
 class RscText;
 class RscButton;
 
-class GVAR(readout): RscText {
-    shadow = 0;
-    style = 2;
-    font = "PixelSplitterBold";
+// Screen of the DF-2
+class GVAR(bar): RscText {
     text = "";
-    colorText[] = {0.05,0.10,0.075,1};
-    colorBackground[] = {0,0,0,0};
+    shadow = 0;
+};
+class GVAR(text): RscText {
+    style = 2;
+    shadow = 0;
+    font = "TRE_LCD";
+    text = "";
 };
 
 class GVAR(key): RscButton {
@@ -29,7 +32,7 @@ class GVAR(key): RscButton {
 class GVAR(panel) {
     idd = PANEL_ID;
     movingEnable = 0;
-    onUnload = QUOTE(GVAR(armedUntil) = -1);
+    onUnload = QUOTE(GVAR(holdUntil) = -1);
     class controls {};
 };
 

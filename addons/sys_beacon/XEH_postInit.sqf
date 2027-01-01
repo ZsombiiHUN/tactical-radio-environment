@@ -2,7 +2,7 @@
 
 if (isServer) then {
     [{
-        if (GVAR(sources) isEqualTo []) exitWith {};
+        if (GVAR(sources) isEqualTo [] && {count GVAR(alerts) == 0}) exitWith {};
         private _remaining = GVAR(sources) select {
             _x params ["_source", "", "", "", "_personal"];
             alive _source && {
@@ -17,11 +17,13 @@ if (isServer) then {
             GVAR(sources) = _remaining;
             publicVariable QGVAR(sources);
         };
+        [] call FUNC(satellite);
     }, 1] call CBA_fnc_addPerFrameHandler;
 };
 
 if (!hasInterface || {is3DEN}) exitWith {};
 ["unit", LINKFUNC(equip), true] call CBA_fnc_addPlayerEventHandler;
+[QGVAR(satelliteAlert), LINKFUNC(satelliteAlert)] call CBA_fnc_addEventHandler;
 ["TRE", QGVAR(toggleBeacon), [localize LSTRING(toggleBeacon), localize LSTRING(beaconDescription)], {
     [true] call FUNC(openPanel)
 }, "", [0, [false, false, false]]] call CBA_fnc_addKeybind;
@@ -51,4 +53,5 @@ if (isClass (configFile >> "CfgPatches" >> "ace_interact_menu")) then {
 
 [FUNC(scan), 1] call CBA_fnc_addPerFrameHandler;
 [FUNC(showMeter), 0.1] call CBA_fnc_addPerFrameHandler;
-[FUNC(lights), 0.2] call CBA_fnc_addPerFrameHandler;
+[FUNC(syncMode), 0.1] call CBA_fnc_addPerFrameHandler;
+[FUNC(lights), 0.1] call CBA_fnc_addPerFrameHandler;

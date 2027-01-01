@@ -30,6 +30,19 @@ Jamming acts on the **listener**: it is computed on each player's machine for th
 
 **Counter-play:** change to a frequency outside the jammed band, move behind terrain, move away, or find and destroy the jammer (a destroyed jammer is off).
 
+## RJ-1 soldier-worn jammer
+
+`TRE_SoldierJammer` is a 10 W jammer one soldier carries in the vest or backpack. Like the real ones it has no screen, only knobs and lamps. Open it from the scroll menu, the inventory (right-click), ACE self-interaction or a key under **Configure Addons → TRE**.
+
+- **OFF / STBY / JAM** switch and a preset knob, 1 to 5: left-click for the next position, right-click for the one before. The tooltip of the preset knob shows its band.
+- Lamps: **PWR** is on, **TX** blinks while it jams, **FAULT** means the mission has no usable band in this preset, or jamming is off on the server.
+- It spares the side of its carrier, like other carried jammers, unless the server lets jammers affect every side.
+- It stops when the carrier drops it, dies or leaves, and goes on while they are unconscious.
+
+The mission sets the five bands under **Addon Options → TRE → Jamming** (**RJ-1 preset 1** to **5**), as `30-88`. Default: 30-88, 118-174, 225-400, 400-512 and 30-512 MHz. Its antennas cover 30 to 512 MHz, so it cannot reach the AN/PRC-343 (2.4 GHz). The 10 W are spread over the band: give a preset a narrow band when it shall reach further.
+
+The setting for who may add jammers does not apply to it, because a player can only choose between the mission's presets and has to carry the item. Missions that whitelist remote execution have to allow `tre_sys_jamming_fnc_soldierRequest` with `allowedTargets = 2`.
+
 ## Eden module
 
 **Systems → TRE → Radio Jammer.** Synchronise it to objects to put a jammer on each of them, or leave it unsynchronised to make the module itself the jammer. Settings: power (W), band (MHz), the side it does not affect, antenna height, and whether it starts on.

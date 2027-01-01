@@ -3,15 +3,16 @@
 if (GVAR(sources) isEqualTo [] && {!GVAR(transmitting)} && {count GVAR(samples) == 0}) exitWith {};
 private _index = GVAR(sources) findIf {(_x select 0) isEqualTo player && {_x select 3} && {_x select 4}};
 private _on = _index >= 0;
-if (_on isNotEqualTo GVAR(transmitting)) then {
-    GVAR(transmitting) = _on;
+private _mode = if (_on) then { GVAR(sources) select _index select 6 } else { MODE_OFF };
+GVAR(transmitting) = _on;
+if (_mode != GVAR(sentMode)) then {
+    GVAR(sentMode) = _mode;
     if (_on) then {
         GVAR(personalSerial) = GVAR(sources) select _index select 5;
-        GVAR(txFrequency) = GVAR(sources) select _index select 1;
-        systemChat format [localize LSTRING(on), GVAR(txFrequency)];
+        systemChat format [localize LSTRING(on), MODE_NAMES select _mode];
     } else {
         private _deployed = GVAR(sources) findIf {(_x select 5) == GVAR(personalSerial) && {!(_x select 4)}} >= 0;
-        systemChat ([localize LSTRING(off), format [localize LSTRING(deployed), GVAR(txFrequency)]] select _deployed);
+        systemChat localize ([LSTRING(off), LSTRING(deployed)] select _deployed);
         GVAR(personalSerial) = -1;
     };
 };
@@ -31,9 +32,11 @@ private _maxAge = 5 max (2 + ceil (count GVAR(samples) / 4));
     _x params ["_key", "_frequency", "_antenna", "_squelch", "_jam", "_radio", "_gain", "_ear"];
     private _best = -1000;
     {
-        _x params ["_source", "_mhz", "_power", "", "", "_id"];
-        if (abs (_frequency - _mhz) < 0.0005) then {
-            private _path = format ["%1/%2", _key, _id];
+        _x params ["_source", "_frequencies", "_power", "", "", "_id"];
+        private _match = _frequencies findIf {abs (_frequency - _x) < 0.0005};
+        if (_match >= 0) then {
+            private _mhz = _frequencies select _match;
+            private _path = format ["%1/%2/%3", _key, _id, _mhz];
             private _sample = GVAR(samples) getOrDefault [_path, [-1e9, -1000, -1e9]];
             _current set [_path, _sample];
             _jobs pushBack [_source, _mhz, _power, _antenna, _sample];

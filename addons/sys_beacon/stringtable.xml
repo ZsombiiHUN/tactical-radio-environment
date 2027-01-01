@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project name="TRE">
     <Package name="sys_beacon">
+        <Key ID="STR_TRE_sys_beacon_alert">
+            <English>TRE | 406 MHz distress message from %1, grid %2. It is on your map.</English>
+        </Key>
         <Key ID="STR_TRE_sys_beacon_beacon">
             <English>TRE RB-2 Rescue Beacon</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_beaconDescription">
-            <English>121.5 / 243 MHz | 500 mW. Press ARM then SOS. Drop on the ground while active to mark a position.</English>
+            <English>Rescue beacon, 500 mW. 2-BCN sends on 121.5 and 243 MHz for direction finders, 406 reports the position to your side by satellite, 3-BCN does both.</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_category">
             <English>Emergency beacons</English>
@@ -14,16 +17,16 @@
             <English>Deploy active RB-2 on the ground</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_deployed">
-            <English>TRE | RB-2 deployed on %1 MHz. Pick it up to stop transmission.</English>
+            <English>TRE | RB-2 left on the ground, still sending. Pick it up to stop it.</English>
         </Key>
-        <Key ID="STR_TRE_sys_beacon_loading">
-            <English>LOADING</English>
+        <Key ID="STR_TRE_sys_beacon_knobHint">
+            <English>Mode | Left click: next, right click: back. Hold for a second to leave OFF</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_off">
-            <English>TRE | Distress beacon off</English>
+            <English>TRE | RB-2 off</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_on">
-            <English>TRE | Distress beacon transmitting on %1 MHz</English>
+            <English>TRE | RB-2 set to %1</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_radioVolume">
             <English>Radio beacon tone</English>
@@ -37,8 +40,20 @@
         <Key ID="STR_TRE_sys_beacon_receiverDescription">
             <English>Turn toward the peak signal. ATT reduces sensitivity at close range. VOL enables the optional tone.</English>
         </Key>
-        <Key ID="STR_TRE_sys_beacon_searching">
-            <English>SEARCH</English>
+        <Key ID="STR_TRE_sys_beacon_satellite">
+            <English>Satellite alert (406 MHz)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_satelliteDelay">
+            <English>Satellite alert delay (s)</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_satelliteDelayHint">
+            <English>Time from switching the RB-2 to 406 or 3-BCN until its side sees it on the map. After that the position is updated every 50 seconds.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_satelliteHint">
+            <English>The RB-2 can report its position to its own side over 406 MHz. Off: those messages are never delivered, and the lamp shows red in the 406 and 3-BCN modes.</English>
+        </Key>
+        <Key ID="STR_TRE_sys_beacon_testHint">
+            <English>Lamp test. Nothing is sent</English>
         </Key>
         <Key ID="STR_TRE_sys_beacon_toggleBeacon">
             <English>Open RB-2 rescue beacon</English>

@@ -21,7 +21,7 @@ if (GVAR(radioVolume) <= 0 || {isNull acre_player} || {EGVAR(sys_core,ts3id) == 
         && {([_radio, "getOnOffState"] call EFUNC(sys_data,dataEvent)) == 1}) then {
         {
             _x params ["_key", "_frequency", "_squelch", "_gain", "_ear"];
-            if (_gain > 0 && {_sources findIf {abs ((_x select 1) - _frequency) < 0.0005} >= 0}) then {
+            if (_gain > 0 && {_sources findIf {(_x select 1) findIf {abs (_x - _frequency) < 0.0005} >= 0} >= 0}) then {
                 private _antennas = [_radio] call EFUNC(sys_components,findAntenna);
                 if (_antennas isNotEqualTo []) then {
                     private _jam = [_radio, _frequency] call EFUNC(sys_jamming,getJamming);
