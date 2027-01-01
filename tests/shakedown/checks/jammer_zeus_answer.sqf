@@ -34,8 +34,8 @@ private _steps = [
     _x params ["_name", "_setting", "_text", "_count"];
     ["server", { tre_sys_jamming_clientJammers = _this select 0; true }, [_setting]] call skd_fnc_on;
     ["p1", { call T_place }] call skd_fnc_on;
-    ["p1", { _this call T_shown }, "==", true, _name + ": message", 5, [_text]] call skd_fnc_expectOn;
     ["p1", { call T_onBox }, "==", _count, _name + ": jammers on the object", 5] call skd_fnc_expectOn;
+    ["p1", { _this call T_shown }, "==", true, _name + ": message", 5, [_text]] call skd_fnc_expectOn;
 } forEach _steps;
 
 ["placed twice before the server answers", {
