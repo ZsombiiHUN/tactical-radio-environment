@@ -22,8 +22,8 @@ private _isTalking = ACRE_LOCAL_SPEAKING;
 [] call EFUNC(sys_core,localStopSpeaking);
 
 acre_player = if (_usePlayer) then { player } else { acre_current_player };
-// save the last used value for this unit
-acre_player setVariable [QGVAR(usePlayer), _usePlayer];
+// Save the last used value for the remote controlled unit, read again when it is controlled the next time
+acre_current_player setVariable [QGVAR(usePlayer), _usePlayer];
 
 if (_isTalking) then {
     [] call EFUNC(sys_core,localStartSpeaking);

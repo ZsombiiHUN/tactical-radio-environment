@@ -59,6 +59,8 @@ if ([_vehicle] call FUNC(areVehicleRacksInitialized)) then {
     }, {
         params ["_vehicle", "_condition"];
 
+        if (isNull _vehicle) exitWith {}; // Deleted in the meantime
+
         _vehicle setVariable [QEGVAR(sys_rack,initialized), false, true];
 
         private _success = true;

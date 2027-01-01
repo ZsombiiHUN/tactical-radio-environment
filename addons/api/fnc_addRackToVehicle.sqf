@@ -113,12 +113,15 @@ private _selectPlayer = {
 [{
     params ["_selectPlayer", "_condition", "_vehicle"];
 
+    if (isNull _vehicle) exitWith {true}; // Deleted in the meantime
     if !([_vehicle] call FUNC(areVehicleRacksInitialized)) exitWith {false};
 
     // On a server without players this waits for the first one
     !isNull ([_condition, _vehicle] call _selectPlayer)
 }, {
     params ["_selectPlayer", "_condition", "_vehicle", "_rackClassname", "_rackName", "_rackShortName", "_isRadioRemovable", "_allowed", "_disabled", "_mountedRadio", "_defaultComponents","_intercoms"];
+
+    if (isNull _vehicle) exitWith {};
 
     // A player must do the action of adding a rack
     private _player = [_condition, _vehicle] call _selectPlayer;

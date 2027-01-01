@@ -36,12 +36,14 @@
 #define JAMMER_HEIGHT_MAX 200
 #define JAMMER_SIDES_MAX 8
 
-// Server: requests of one client (fnc_serverRequest) per REQUEST_WINDOW s, and global jammers one client may own
+// Server: requests of one client (fnc_changeJammers) per REQUEST_WINDOW s, and global jammers one client may own
 #define REQUEST_WINDOW 10
 #define REQUEST_MAX 30
 #define OWNED_MAX 32
 // Owner ID of the server (remoteExecutedOwner, clientOwner)
 #define SERVER_OWNER 2
+// Zeus module: seconds to wait for the server's answer
+#define ZEUS_ANSWER_TIMEOUT 10
 // Who may add global jammers from a client (setting tre_sys_jamming_clientJammers)
 #define CLIENT_JAMMERS_ANYONE 0
 #define CLIENT_JAMMERS_ZEUS_ADMIN 1

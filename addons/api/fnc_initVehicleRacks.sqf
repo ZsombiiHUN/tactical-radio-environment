@@ -41,10 +41,12 @@ if ([_vehicle] call FUNC(areVehicleRacksInitialized)) exitWith {
 // Not in this frame, to prevent issues if the function is called in a 3DEN init box. A player must do the action of
 // initialising a rack: on a server without players this waits for the first one.
 [{
-    params ["", "_condition"];
-    !isNull ([_condition] call FUNC(getRackPlayer))
+    params ["_vehicle", "_condition"];
+    isNull _vehicle || {!isNull ([_condition] call FUNC(getRackPlayer))}
 }, {
     params ["_vehicle", "_condition"];
+
+    if (isNull _vehicle) exitWith {}; // Deleted in the meantime
 
     // Somebody got in while this was waiting, which initialises the racks as well
     if ([_vehicle] call FUNC(areVehicleRacksInitialized)) exitWith {};

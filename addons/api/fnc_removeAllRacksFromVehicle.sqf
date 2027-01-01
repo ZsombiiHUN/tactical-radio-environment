@@ -43,9 +43,12 @@ if (!_success) exitWith {
 
 [{
     params ["_vehicle"];
-    [_vehicle] call FUNC(areVehicleRacksInitialized) && {!isNull ([] call FUNC(getRackPlayer))}
+    isNull _vehicle // Deleted in the meantime
+    || {[_vehicle] call FUNC(areVehicleRacksInitialized) && {!isNull ([] call FUNC(getRackPlayer))}}
 }, {
     params ["_vehicle"];
+
+    if (isNull _vehicle) exitWith {};
 
     // A player must do the action of removing a rack
     private _player = [] call FUNC(getRackPlayer);

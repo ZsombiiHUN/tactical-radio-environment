@@ -5,6 +5,9 @@ base_port = 2862
 [mods.cba]
 patch = "cba_main"
 
+[mods.ace]
+patch = "ace_main"
+
 [mods.tre]
 patch = "tre_main"
 
@@ -21,3 +24,21 @@ mode = "singleplayer"
 mods = ["cba", "tre"]
 world = "VR"
 spawn = [4000, 4000]
+
+# The ACE interaction menu and items
+[setups.ace]
+mode = "singleplayer"
+mods = ["cba", "ace", "tre"]
+world = "VR"
+spawn = [4000, 4000]
+start_timeout = 300
+
+# One game window, and a second machine without one
+[setups.server-one]
+mode = "dedicated"
+clients = 1
+headless = 1
+mods = ["cba", "tre"]
+world = "VR"
+spawn = [4000, 4000]
+start_timeout = 300

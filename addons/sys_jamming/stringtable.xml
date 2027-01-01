@@ -127,6 +127,9 @@
         <Key ID="STR_TRE_sys_jamming_zeus_added">
             <English>Radio jammer added</English>
         </Key>
+        <Key ID="STR_TRE_sys_jamming_zeus_notAdded">
+            <English>The radio jammer was not added, see the log (RPT) for the reason</English>
+        </Key>
         <Key ID="STR_TRE_sys_jamming_zeus_placeOnObject">
             <English>Place the radio jammer on an object</English>
         </Key>

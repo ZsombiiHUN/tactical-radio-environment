@@ -25,7 +25,8 @@
  * Public: Yes
  */
 
-private _settings = _this;
+// A copy: applied settings are deleted from it below
+private _settings = +_this;
 
 // Abort if argument is empty or not an array
 if ((_settings isEqualTo []) || {!((_settings select 0) isEqualType [])}) exitWith {

@@ -18,8 +18,11 @@ if (isServer) then {
     [QGVAR(disconnectGsa), LINKFUNC(disconnectServer)] call CBA_fnc_addEventHandler;
     [QGVAR(connectGsa), LINKFUNC(connectServer)] call CBA_fnc_addEventHandler;
     [QGVAR(packMast), LINKFUNC(packMastServer)] call CBA_fnc_addEventHandler;
+    [QGVAR(pickUpGsa), LINKFUNC(pickUpServer)] call CBA_fnc_addEventHandler;
+    [QGVAR(changeMast), LINKFUNC(handleMastServer)] call CBA_fnc_addEventHandler;
 };
 
+[QGVAR(receiveItem), LINKFUNC(receiveItem)] call CBA_fnc_addEventHandler;
 [QGVAR(receiveMast), LINKFUNC(receiveMast)] call CBA_fnc_addEventHandler;
 
 ADDON = true;

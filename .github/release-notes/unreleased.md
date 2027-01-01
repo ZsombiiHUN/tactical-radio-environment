@@ -41,3 +41,10 @@
 - Rack and shared radios: pressing push-to-talk again quickly after a transmission works (#195).
 - Voices no longer go silent when your sound output changes from surround to stereo while TeamSpeak runs (#192).
 - Direct speech is heard the first time after you keyed a radio with a muted microphone (#208).
+- Ground spike antennas: two players can no longer pick up the same antenna or take the same mast and get it twice (#214), and using the mast of a complete antenna from the inventory leaves its spike instead of giving a free mast (#213).
+- Dead players are no longer heard for up to 5 seconds after they leave the spectator (#211).
+- Zeus: the voice source chosen for a remote-controlled unit is remembered (#210).
+- The Zeus module for jammers says so when the server refused a jammer. It used to report it as added (#215).
+- On-screen hints stay their full time when the same hint is shown again (#221).
+- Spearhead 1944: every command tank with an extra radio is listed for Zeus (#222).
+- Mission makers: functions the server runs for a client, for example with `remoteExec`, can add and change jammers (#199), `tre_api_fnc_setupRadios` no longer empties the array it is given (#198), and deleting a vehicle while its racks are being set up no longer fills the log with warnings (#212).

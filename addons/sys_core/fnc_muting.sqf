@@ -26,8 +26,10 @@ GVAR(fullListTime) = true;
 GVAR(oldPlayerIdList) = [];
 
 DFUNC(mutingPFHLoop) = {
-    if (diag_tickTime > GVAR(waitFullSend)) then {
+    // Who is muted changes for everybody in the spectator list when the player becomes a spectator or stops being one
+    if (diag_tickTime > GVAR(waitFullSend) || {ACRE_IS_SPECTATOR isNotEqualTo GVAR(lastSpectate)}) then {
         GVAR(fullListTime) = true;
+        GVAR(lastSpectate) = ACRE_IS_SPECTATOR;
     };
     private _mutingParams = "";
     private _muting = [];
@@ -75,41 +77,17 @@ DFUNC(mutingPFHLoop) = {
         };
     } forEach GVAR(playerList);
 
-    if (!ACRE_IS_SPECTATOR || {GVAR(fullListTime)}) then {
-        private _newSpectators = ACRE_SPECTATORS_LIST - GVAR(oldSpectators);
-        if (GVAR(fullListTime)) then {
-            _newSpectators = ACRE_SPECTATORS_LIST;
-        };
-        if (_newSpectators isNotEqualTo []) then {
-            {
-                if (_x != GVAR(ts3id)) then {
-                    _mutingParams = _mutingParams + format ["%1,1,", _x];
-                };
-            } forEach _newSpectators;
-            if (!GVAR(fullListTime)) then {
-                GVAR(oldSpectators) = +ACRE_SPECTATORS_LIST;
-            };
-        };
-    } else {
-        if ((str ACRE_IS_SPECTATOR) != (str GVAR(lastSpectate))) then {
-            if (ACRE_IS_SPECTATOR) then {
-                {
-                    if (_x != GVAR(ts3id)) then {
-                        _mutingParams = _mutingParams + format ["%1,0,", _x];
-                    };
-                } forEach ACRE_SPECTATORS_LIST;
-            };
-            GVAR(lastSpectate) = ACRE_IS_SPECTATOR;
-        };
+    // Only spectators hear the people in the spectator list
+    private _spectators = ACRE_SPECTATORS_LIST;
+    if (!GVAR(fullListTime)) then {
+        _spectators = _spectators - GVAR(oldSpectators);
     };
-
-    if (ACRE_IS_SPECTATOR && {GVAR(fullListTime)}) then {
-        {
-            if (_x != GVAR(ts3id)) then {
-                _mutingParams = _mutingParams + format ["%1,0,", _x];
-            };
-        } forEach ACRE_SPECTATORS_LIST;
-    };
+    {
+        if (_x != GVAR(ts3id)) then {
+            _mutingParams = _mutingParams + format ["%1,%2,", _x, [1, 0] select ACRE_IS_SPECTATOR];
+        };
+    } forEach _spectators;
+    GVAR(oldSpectators) = +ACRE_SPECTATORS_LIST;
 
     GVAR(muting) = _muting;
     if (GVAR(fullListTime)) then {
