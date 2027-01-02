@@ -2,7 +2,8 @@
 /*
  * Author: TRE
  * Client: the server refused one of this machine's requests to add, switch or remove a global jammer
- * (fnc_serverRequest). Logged here too, since fnc_addJammer has already returned the jammer ID.
+ * (fnc_changeJammers). Logged here too, since fnc_addJammer has already returned the jammer ID. The Zeus module waits for
+ * this answer (fnc_zeusAddJammer).
  *
  * Arguments:
  * 0: Request: "add", "state" or "remove" <STRING>
@@ -23,3 +24,7 @@ params [["_request", "", [""]], ["_id", "", [""]], ["_reason", "", [""]]];
 if (isRemoteExecuted && {remoteExecutedOwner != SERVER_OWNER}) exitWith {};
 
 WARNING_3("the server refused jammer request %1 %2: %3",_request,_id,_reason);
+
+if (_request == "add" && {_id in GVAR(zeusRequests)}) then {
+    GVAR(zeusRequests) set [_id, true];
+};

@@ -1,5 +1,6 @@
 PREP(addJammer);
 PREP(applyJamming);
+PREP(changeJammers);
 PREP(cleanup);
 PREP(getActiveJammers);
 PREP(getIdleReceivers);
@@ -21,4 +22,5 @@ PREP(serverMayChange);
 PREP(serverRequest);
 PREP(setJammerState);
 PREP(validateJammer);
+PREP(zeusAddJammer);
 PREP(zeusModuleJammer);

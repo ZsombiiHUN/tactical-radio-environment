@@ -41,11 +41,18 @@ if (_bufferPointer == -1) then {
     _bufferPointer = (GVAR(hintBuffer) findIf {_x isEqualTo []}) max 0;
 };
 
-GVAR(hintBuffer) set [_bufferPointer, [_id, _displayId]];
+// Tells this hint from an earlier one with the same ID
+GVAR(hintCount) = GVAR(hintCount) + 1;
+GVAR(hintBuffer) set [_bufferPointer, [_id, _displayId, GVAR(hintCount)]];
 TRACE_2("display buffer",_bufferPointer,GVAR(hintBuffer));
 
 [_display, _bufferPointer, [_title, _line1, _line2, _color]] call FUNC(showHintBox);
 
 if (_duration > 0) then {
-    [FUNC(hideHint), _id, _duration] call CBA_fnc_waitAndExecute;
+    [{
+        params ["_id", "_count"];
+        // Shown again in the meantime: the newer hint has its own time
+        if (GVAR(hintBuffer) findIf {_x isNotEqualTo [] && {_x select 2 == _count}} == -1) exitWith {};
+        [_id] call FUNC(hideHint);
+    }, [_id, GVAR(hintCount)], _duration] call CBA_fnc_waitAndExecute;
 };

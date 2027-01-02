@@ -28,9 +28,12 @@ GVAR(noisyRadios) = createHashMap;
 // Jammer ID -> sides last seen with a jammer that follows its owner (fnc_getActiveJammers)
 GVAR(lastOwnerSides) = createHashMap;
 
+// Jammers the Zeus module of this machine has asked for: ID -> refused (fnc_zeusAddJammer)
+GVAR(zeusRequests) = createHashMap;
+
 if (isServer) then {
     // Global jammer ID -> owner ID of the machine that added it; -> Eden module that added it; client owner ID ->
-    // [window start, requests] (fnc_serverRequest)
+    // [window start, requests] (fnc_changeJammers)
     GVAR(owners) = createHashMap;
     GVAR(modules) = createHashMap;
     GVAR(requests) = createHashMap;

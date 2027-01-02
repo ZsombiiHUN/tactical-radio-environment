@@ -26,7 +26,7 @@ if (_id in GVAR(localJammers)) exitWith {
 if !(_id in GVAR(globalJammers)) exitWith { false };
 
 if (isServer) exitWith {
-    ["remove", _id] call FUNC(serverRequest)
+    [SERVER_OWNER, "remove", _id] call FUNC(changeJammers)
 };
 ["remove", _id] remoteExecCall [QFUNC(serverRequest), SERVER_OWNER];
 true

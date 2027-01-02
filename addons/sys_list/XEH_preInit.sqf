@@ -11,6 +11,7 @@ PREP_RECOMPILE_END;
 
 if (hasInterface) then {
     GVAR(hintBuffer) = [[], [], [], [], []];
+    GVAR(hintCount) = 0;
     GVAR(hintDisplays) = [];
 };
 

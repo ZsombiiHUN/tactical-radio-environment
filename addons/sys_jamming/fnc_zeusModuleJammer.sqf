@@ -34,23 +34,15 @@ if (isNull _object) exitWith {
 };
 
 private _existing = _object getVariable [QGVAR(jammerId), ""];
-if (_existing != "") exitWith {
+if (_existing in GVAR(zeusRequests)) exitWith {}; // The server has not answered yet
+if (_existing in GVAR(globalJammers)) exitWith {
     [_existing] call FUNC(removeJammer);
     _object setVariable [QGVAR(jammerId), nil, true];
     [objNull, localize LSTRING(zeus_removed)] call BIS_fnc_showCuratorFeedbackMessage;
 };
 
-private _add = {
-    params ["_object", "_power", "_band", "_sides"];
-    private _id = [_object, _power, _band, _sides, true] call FUNC(addJammer);
-    if (_id != "") then {
-        _object setVariable [QGVAR(jammerId), _id, true];
-        [objNull, localize LSTRING(zeus_added)] call BIS_fnc_showCuratorFeedbackMessage;
-    };
-};
-
 if (isNil "zen_dialog_fnc_create") exitWith {
-    [_object, JAMMER_DEFAULT_POWER, JAMMER_DEFAULT_BAND, -1] call _add;
+    [_object, JAMMER_DEFAULT_POWER, JAMMER_DEFAULT_BAND, -1] call FUNC(zeusAddJammer);
 };
 
 [
@@ -71,9 +63,9 @@ if (isNil "zen_dialog_fnc_create") exitWith {
     {
         params ["_values", "_args"];
         _values params ["_power", "_band", "_sides"];
-        _args params ["_object", "_add"];
-        [_object, _power, _band, _sides] call _add;
+        _args params ["_object"];
+        [_object, _power, _band, _sides] call FUNC(zeusAddJammer);
     },
     {},
-    [_object, _add]
+    [_object]
 ] call zen_dialog_fnc_create;

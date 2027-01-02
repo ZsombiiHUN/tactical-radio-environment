@@ -36,7 +36,7 @@ Jamming acts on the **listener**: it is computed on each player's machine for th
 
 ## Zeus module
 
-**Modules → TRE → Radio Jammer**, placed on an object, adds a jammer to it; placed on an object that already has one, removes it. With [Zeus Enhanced](https://steamcommunity.com/sharedfiles/filedetails/?id=1779063631) loaded, a dialog asks for power, band and the side that is not affected; without it the default tower jammer is used.
+**Modules → TRE → Radio Jammer**, placed on an object, adds a jammer to it; placed on an object that already has one, removes it. With [Zeus Enhanced](https://steamcommunity.com/sharedfiles/filedetails/?id=1779063631) loaded, a dialog asks for power, band and the side that is not affected; without it the default tower jammer is used. If the server refuses the jammer, Zeus gets a message.
 
 ## Scripting
 
@@ -72,7 +72,7 @@ Bad arguments give `""` and an error in the RPT.
 
 ### Multiplayer
 
-Global jammers live on the server. A client's new jammer is checked again there, and only the client that added it, the server (its scripts and the Eden module), a logged-in admin or a Zeus can switch it off or remove it. On a client, `tre_api_fnc_removeJammer` and `tre_api_fnc_setJammerState` return `true` once the request is sent; the change shows up when the server publishes the list. `tre_api_fnc_addJammer` on a client returns the new ID straight away too; if the server refuses the jammer (a bad value, the server setting below, 32 jammers owned already, too many requests), the reason is logged in the client's RPT as well as the server's. A client can own up to 32 global jammers.
+Global jammers live on the server. A client's new jammer is checked again there. A function that the server runs because a client asked for it, for example with `remoteExec`, counts as the server. Only the client that added it, the server (its scripts and the Eden module), a logged-in admin or a Zeus can switch it off or remove it. On a client, `tre_api_fnc_removeJammer` and `tre_api_fnc_setJammerState` return `true` once the request is sent; the change shows up when the server publishes the list. `tre_api_fnc_addJammer` on a client returns the new ID straight away too; if the server refuses the jammer (a bad value, the server setting below, 32 jammers owned already, too many requests), the reason is logged in the client's RPT as well as the server's. A client can own up to 32 global jammers.
 
 Clients reach the server through `remoteExecCall` of `tre_sys_jamming_fnc_serverRequest`. A mission that whitelists remote execution in its `description.ext` (`CfgRemoteExec`) has to allow that function with `allowedTargets = 2`, or clients cannot add global jammers (server scripts, the Eden module and local jammers are not affected). To see refusals on the client it also needs `tre_sys_jamming_fnc_requestRefused` with `allowedTargets = 1`.
 

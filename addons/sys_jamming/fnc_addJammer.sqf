@@ -54,7 +54,7 @@ private _id = format ["tre_jammer_%1_%2_%3%4", clientOwner, GVAR(nextId), floor 
 
 if (_global) then {
     if (isServer) then {
-        if !(["add", _id, _entry] call FUNC(serverRequest)) then {
+        if !([SERVER_OWNER, "add", _id, _entry] call FUNC(changeJammers)) then {
             _id = "";
         };
     } else {
