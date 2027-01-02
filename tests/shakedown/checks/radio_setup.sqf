@@ -92,3 +92,17 @@ private _car = ["C_Offroad_01_F", AGLToASL [4030, 4000, 0], 0] call skd_fnc_crea
 ["server", { ([_this select 0] call tre_api_fnc_getVehicleRacks) apply { "prc117f_id" in toLower ([_x] call tre_sys_rack_fnc_getMountedRadio) } }, "==", [true], "the car has a radio", 20, [_car]] call skd_fnc_expectOn;
 ["p1", { private _logic = (createGroup sideLogic) createUnit ["Logic", [0, 0, 0], [], 0, "NONE"]; bis_fnc_curatorObjectPlaced_mouseOver = ["OBJECT", player]; [_logic] call tre_sys_radiosetup_fnc_moduleRadioCheck; true }] call skd_fnc_on;
 ["p1", { private _answer = tre_sys_radiosetup_checks getOrDefault [netId player, []]; [count _answer, count (_answer param [0, []])] }, "==", [2, 1], "the radio check is answered", 8] call skd_fnc_expectOn;
+// The answer has a window of its own, its text fits, and the time limit does not open it again once it is closed
+["p1", {
+    private _display = uiNamespace getVariable ["tre_sys_radiosetup_checkDisplay", displayNull];
+    private _text = ctrlPosition (_display displayCtrl 143);
+    private _back = ctrlPosition (_display displayCtrl 140);
+    private _close = ctrlPosition (_display displayCtrl 144);
+    [!isNull _display, (_text select 3) > 0, (_back select 1) > safeZoneY && {(_back select 1) + (_back select 3) < safeZoneY + safeZoneH}, (_close select 1) + (_close select 3) < (_back select 1) + (_back select 3)]
+}, "==", [true, true, true, true], "the radio check window is on the screen", 3] call skd_fnc_expectOn;
+["p1", {
+    (uiNamespace getVariable "tre_sys_radiosetup_checkDisplay") closeDisplay 2;
+    uiSleep 0.3;
+    [true] call tre_sys_radiosetup_fnc_showCheck;
+    isNull (uiNamespace getVariable ["tre_sys_radiosetup_checkDisplay", displayNull])
+}, "==", true, "the closed window stays closed", 3] call skd_fnc_expectOn;

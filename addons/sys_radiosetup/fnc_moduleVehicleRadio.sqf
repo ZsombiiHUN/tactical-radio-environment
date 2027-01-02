@@ -30,24 +30,26 @@ if (isNull _vehicle || {!alive _vehicle} || {!(_vehicle isKindOf "LandVehicle" |
     if (isNull _display) exitWith {};
     _display setVariable [QGVAR(vehicle), _vehicle];
 
-    private _unit = safeZoneH / 50;
+    private _unit = (safeZoneH / 48) min (safeZoneW / 0.75 / 87);
     private _wide = 0.75 * _unit;
     private _classes = (([] call EFUNC(sys_core,getAllRadios)) select 0) select {getArray (configFile >> "CfgWeapons" >> _x >> "tre_racks") isNotEqualTo []};
-    private _left = safeZoneX + (safeZoneW - 24 * _wide) / 2;
-    private _top = safeZoneY + (safeZoneH - (3 + 2 * count _classes) * _unit) / 2;
+    private _height = 3 + 2.2 * count _classes;
+    private _left = safeZoneX + (safeZoneW - 32 * _wide) / 2;
+    private _top = safeZoneY + (safeZoneH - _height * _unit) / 2;
     private _fnc_add = {
-        params ["_type", "_x", "_y", "_w", "_h", "_text"];
+        params ["_type", "_x", "_y", "_w", "_h", "_color", ["_text", ""]];
         private _control = _display ctrlCreate [_type, -1];
         _control ctrlSetPosition [_left + _x * _wide, _top + _y * _unit, _w * _wide, _h * _unit];
-        _control ctrlSetText _text;
+        _control ctrlSetBackgroundColor _color;
         _control ctrlSetFontHeight (1.1 * _unit);
+        _control ctrlSetText _text;
         _control ctrlCommit 0;
         _control
     };
-    (["RscText", 0, 0, 24, 3 + 2 * count _classes, ""] call _fnc_add) ctrlSetBackgroundColor [0.08, 0.08, 0.08, 0.95];
-    ["RscText", 0.5, 0.3, 23, 1.6, format [LLSTRING(vehicle_title), getText (configOf _vehicle >> "displayName")]] call _fnc_add;
+    ["RscText", 0, 0, 32, _height, COLOR_WINDOW] call _fnc_add;
+    ["RscText", 0, 0, 32, 1.9, COLOR_ACCENT, format [LLSTRING(vehicle_title), getText (configOf _vehicle >> "displayName")]] call _fnc_add;
     {
-        private _button = ["RscButton", 1, 2.2 + 2 * _forEachIndex, 22, 1.7, getText (configFile >> "CfgWeapons" >> _x >> "displayName")] call _fnc_add;
+        private _button = ["RscButton", 1, 2.6 + 2.2 * _forEachIndex, 30, 1.9, COLOR_BUTTON, getText (configFile >> "CfgWeapons" >> _x >> "displayName")] call _fnc_add;
         _button setVariable [QGVAR(class), _x];
         _button ctrlAddEventHandler ["ButtonClick", {
             params ["_button"];

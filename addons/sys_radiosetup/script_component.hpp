@@ -60,6 +60,12 @@
 #define IDC_APPLY 131
 #define IDC_CANCEL 132
 #define IDC_SUMMARY 133
+// The window of the radio check
+#define IDC_CHECK_BACK 140
+#define IDC_CHECK_TITLE 141
+#define IDC_CHECK_GROUP 142
+#define IDC_CHECK_TEXT 143
+#define IDC_CHECK_CLOSE 144
 // Controls of a row: IDC_ROW(row) + one of these
 #define IDC_ROW(row) (200 + 20 * (row))
 #define ROW_RADIO 0
@@ -88,4 +94,5 @@
 #define COLOR_LABEL [1, 1, 1, 0.55]
 #define COLOR_ACCENT [profileNamespace getVariable ["GUI_BCG_RGB_R", 0.13], profileNamespace getVariable ["GUI_BCG_RGB_G", 0.54], profileNamespace getVariable ["GUI_BCG_RGB_B", 0.21], 0.9]
 
+#define CHECK_DISPLAY (uiNamespace getVariable [QGVAR(checkDisplay), displayNull])
 #define SETUP_DISPLAY (uiNamespace getVariable [QGVAR(setupDisplay), displayNull])
