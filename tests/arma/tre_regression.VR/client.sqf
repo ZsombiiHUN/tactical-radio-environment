@@ -25,7 +25,7 @@ private _ready = [{missionNamespace getVariable ["ACRE_CORE_INIT", false]}, 120]
 
 // ---- Extension calls
 TT_antennas = nil;
-[{["antenna_status", [], true, {TT_antennas = _this}, "argument"] call tre_sys_core_fnc_callExt}] call TT_run;
+[{["antenna_status", [], true, {TT_antennas = _this}, "argument"] call tre_sys_core_fnc_callExt}] call TT_do;
 ["#139 threaded call answers", [{!isNil "TT_antennas"}] call TT_wait, true] call TT_check;
 ["#139 callback gets its argument and the failed antennas", missionNamespace getVariable ["TT_antennas", []], ["argument", []]] call TT_check;
 ["#147 answered calls are forgotten", [{(call TT_pendingCalls) == 0}, 5] call TT_wait, true] call TT_check;
@@ -33,12 +33,12 @@ TT_antennas = nil;
 ["#139 number reply", [{["no_such_command", [1, 2]] call tre_sys_core_fnc_callExt}] call TT_run, -1] call TT_check;
 
 // #150: names over the real plugin (the stand-in for TeamSpeak has the channel "Lobby"), then letters it could contain
-[{[] call tre_sys_core_fnc_updateVOIPInfo}] call TT_run;
+[{[] call tre_sys_core_fnc_updateVOIPInfo}] call TT_do;
 ["#150 channel name from TeamSpeak", [{(call tre_api_fnc_getVOIPChannelName) == "Lobby"}, 5] call TT_wait, true] call TT_check;
 private _name = toString [65, 44, 32, 369, 1054, 55357, 56571];
-[{["65 44 32 369 1054 55357 56571"] call tre_sys_core_fnc_handleGetVOIPChannelName}] call TT_run;
+[{["65 44 32 369 1054 55357 56571"] call tre_sys_core_fnc_handleGetVOIPChannelName}] call TT_do;
 ["#150 comma and unusual letters in a channel name", toArray (call tre_api_fnc_getVOIPChannelName), toArray _name] call TT_check;
-[{["65 44 32 369 1054 55357 56571"] call tre_sys_core_fnc_handleGetVOIPServerName}] call TT_run;
+[{["65 44 32 369 1054 55357 56571"] call tre_sys_core_fnc_handleGetVOIPServerName}] call TT_do;
 ["#150 comma and unusual letters in a server name", toArray (call tre_api_fnc_getVOIPServerName), toArray _name] call TT_check;
 
 // ---- Radios in the inventory
@@ -131,8 +131,8 @@ sleep 0.5;
 private _group = createGroup [civilian, true];
 TT_other = _group createUnit ["C_man_1", player getPos [3, 0], [], 0, "NONE"];
 TT_radio = _c;
-[{[TT_radio, player] call tre_sys_external_fnc_startUsingExternalRadio}] call TT_run;
-[{[TT_radio, TT_other] call tre_sys_external_fnc_startUsingExternalRadio}] call TT_run;
+[{[TT_radio, player] call tre_sys_external_fnc_startUsingExternalRadio}] call TT_do;
+[{[TT_radio, TT_other] call tre_sys_external_fnc_startUsingExternalRadio}] call TT_do;
 ["#134 a radio that is passed on has the new user", [TT_radio] call tre_sys_external_fnc_getExternalRadioUser, TT_other] call TT_check;
 [TT_radio, "setState", ["radioUsedExternally", [false, objNull]]] call tre_sys_data_fnc_dataEvent;
 ACRE_ACTIVE_EXTERNAL_RADIOS = [];
@@ -141,7 +141,7 @@ ACRE_EXTERNALLY_USED_MANPACK_RADIOS = [];
 { player removeItem _x } forEach (([player] call tre_sys_core_fnc_getGear) select {"_id_" in _x});
 sleep 1.5;
 ACRE_ACTIVE_RADIO = "acre_prc152_id_511";
-[{["acre_prc152_id_511"] call tre_sys_radio_fnc_stopUsingRadio}] call TT_run;
+[{["acre_prc152_id_511"] call tre_sys_radio_fnc_stopUsingRadio}] call TT_do;
 ["#134 returning the only radio leaves none active", call TT_active, ""] call TT_check;
 if (isNil "ACRE_ACTIVE_RADIO") then {ACRE_ACTIVE_RADIO = ""};
 
@@ -171,7 +171,7 @@ TT_phoneVehicle setVariable ["tre_sys_intercom_intercomNames", _networks];
 TT_phoneVehicle setVariable ["tre_sys_intercom_infantryPhoneIntercom", [_networks select 1, _networks select 2]];
 // The seats need stations for all three networks as well
 {TT_phoneVehicle setVariable [_x, nil]} forEach (TT_phoneVehicle getVariable ["tre_sys_intercom_intercomStations", []]);
-[{[TT_phoneVehicle, [["driver"], ["driver"], ["driver"]], [[], [], []], [[], [], []], [0, 0, 0], [[], [], []]] call tre_sys_intercom_fnc_configIntercomStations}] call TT_run;
+[{[TT_phoneVehicle, [["driver"], ["driver"], ["driver"]], [[], [], []], [[], [], []], [0, 0, 0], [[], [], []]] call tre_sys_intercom_fnc_configIntercomStations}] call TT_do;
 TT_phoneActions = {
     ([{[TT_phoneVehicle, player, [0, 0, 0]] call tre_sys_intercom_fnc_infantryPhoneChildrenActions}] call TT_run) apply {(_x select 0) select 6}
 };
@@ -215,7 +215,7 @@ TT_channel setVariable ["description", "CHANGED"];
 
 player addItemToBackpack "ACRE_PRC343";
 sleep 3;
-[{[] call compile preprocessFileLineNumbers "\z\tre\addons\api\fnc_tests.sqf"}] call TT_run;
+[{[] call compile preprocessFileLineNumbers "\z\tre\addons\api\fnc_tests.sqf"}] call TT_do;
 ["tre_api_fnc_tests", tre_api_testResults select {!(_x select 1)}, []] call TT_check;
 
 // ---- PRC-343: a weak signal is heard breaking up, down to -105 dBm (the plugin's digital voice is gone at about -107)
@@ -227,7 +227,7 @@ TT_hear = {
 };
 ["#78 PRC-343 under -105 dBm: nothing", [{_this call TT_hear}, [_prr, -108]] call TT_run, 0] call TT_check;
 ["#78 PRC-343 at -103 dBm: opens", [{_this call TT_hear}, [_prr, -103]] call TT_run, 1] call TT_check;
-[{[_this] call tre_sys_radio_fnc_resetReception}, _prr] call TT_run;
+[{[_this] call tre_sys_radio_fnc_resetReception}, _prr] call TT_do;
 
 // ---- Ground spike antenna: message and cable go back to the player who connected it, whoever has the radio
 TT_gsaRadio = ["ACRE_PRC152"] call TT_give;
@@ -312,7 +312,7 @@ call TT_clearSaved;
 tre_sys_core_rememberChannel = false;
 private _radios = call TT_giveAll;
 private _fresh = [{_this call TT_channels}, _radios] call TT_run;
-[{[_this select 0, 6] call TT_tune}, _radios] call TT_run;
+[{[_this select 0, 6] call TT_tune}, _radios] call TT_do;
 ["remember off: nothing is saved", call TT_saved, []] call TT_check;
 
 tre_sys_core_rememberChannel = true;
@@ -340,8 +340,8 @@ private _receivers = +([_radios select 8, "receivers"] call TT_state);
 ["remember: the PRC-163 test turned both channels", _receivers apply {_x select 0}, [1, 0]] call TT_check;
 private _freq77 = [_radios select 7, "frequencyTX"] call TT_state;
 // Third radio on the first key, then the second PRC-152
-[{["", "", [_this select 2, [] call tre_api_fnc_getMultiPushToTalkAssignment, 0]] call tre_ace_interact_fnc_actionSetMTT}, _radios] call TT_run;
-[{["", "", [_this select 1, [] call tre_api_fnc_getMultiPushToTalkAssignment, 1]] call tre_ace_interact_fnc_actionSetMTT}, _radios] call TT_run;
+[{["", "", [_this select 2, [] call tre_api_fnc_getMultiPushToTalkAssignment, 0]] call tre_ace_interact_fnc_actionSetMTT}, _radios] call TT_do;
+[{["", "", [_this select 1, [] call tre_api_fnc_getMultiPushToTalkAssignment, 1]] call tre_ace_interact_fnc_actionSetMTT}, _radios] call TT_do;
 ["remember on: every radio is saved", (TT_keys - (call TT_saved)), ["tre_channel_acre_sem70_0"]] call TT_check;
 private _oldRadios = _radios;
 private _order = ([] call tre_api_fnc_getMultiPushToTalkAssignment) select [0, 3] apply {_oldRadios find _x};
@@ -355,17 +355,17 @@ _radios = call TT_giveAll;
 ["remember: push-to-talk order", (([] call tre_api_fnc_getMultiPushToTalkAssignment) select [0, 3]) apply {_radios find _x}, _order] call TT_check;
 
 // The mission goes first, for this mission only
-[{[_this select 0, 12] call tre_api_fnc_setRadioChannel}, _radios] call TT_run;
+[{[_this select 0, 12] call tre_api_fnc_setRadioChannel}, _radios] call TT_do;
 ["remember: a mission channel is not saved", profileNamespace getVariable "tre_channel_acre_prc152_0", [6]] call TT_check;
 private _mission = [_radios select 1, _radios select 0];
-[{[_this] call tre_api_fnc_setMultiPushToTalkAssignment}, _mission] call TT_run;
+[{[_this] call tre_api_fnc_setMultiPushToTalkAssignment}, _mission] call TT_do;
 player removeItem (_radios select 3);
 sleep 1.5;
 ["remember: a push-to-talk order of the mission stays", ([] call tre_api_fnc_getMultiPushToTalkAssignment) select [0, 2], _mission] call TT_check;
 _radios = call TT_giveAll;
 ["remember: the mission channel comes back after a respawn", [{(_this select [0, 2]) call TT_channels}, _radios] call TT_run, [11, 3]] call TT_check;
 ACRE_ACTIVE_RADIO = _radios select 0;
-[{[1] call tre_sys_core_fnc_switchChannelFast}] call TT_run;
+[{[1] call tre_sys_core_fnc_switchChannelFast}] call TT_do;
 ["remember: the channel keys are a choice of the player", profileNamespace getVariable "tre_channel_acre_prc152_0", [12]] call TT_check;
 
 // The radio in second place keeps it when the first is lost
@@ -442,30 +442,30 @@ private _ptt = ["ACRE_PRC152"] call TT_give;
 TT_ownState = { [ACRE_LOCAL_SPEAKING, ACRE_BROADCASTING_RADIOID, tre_sys_core_pttKeyDown] };
 TT_transmits = { [{ACRE_LOCAL_SPEAKING && {ACRE_BROADCASTING_RADIOID != ""}}, 5] call TT_wait };
 TT_loseConnection = { ["tre_arma", "disconnected", "test"] call tre_sys_io_fnc_handleExtensionCallback; true };
-[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_run;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_do;
 ["lost connection: the test transmits", call TT_transmits, true] call TT_check;
-[{tre_sys_core_speakers pushBackUnique TT_other}] call TT_run;
+[{tre_sys_core_speakers pushBackUnique TT_other}] call TT_do;
 [TT_loseConnection] call TT_run;
 ["lost connection: it comes back", [{tre_sys_io_pipeCode == "1"}, 15] call TT_wait, true] call TT_check;
 sleep 2;
 ["lost connection: the own transmission has ended", call TT_ownState, [false, "", false]] call TT_check;
 ["lost connection: so has the other talker", TT_other in tre_sys_core_speakers, false] call TT_check;
-[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_run;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_do;
 sleep 1;
-[{ACRE_BROADCASTING_RADIOID = ""; tre_sys_core_speakers = []; true}] call TT_run;
+[{ACRE_BROADCASTING_RADIOID = ""; tre_sys_core_speakers = []; true}] call TT_do;
 
-[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_run;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_do;
 ["lost connection: the next transmission starts", call TT_transmits, true] call TT_check;
-[{call TT_loseConnection; [-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_run;
+[{call TT_loseConnection; [-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_do;
 [{tre_sys_io_pipeCode == "1"}, 15] call TT_wait;
 sleep 2;
 ["lost connection: a key released meanwhile frees the radio", call TT_ownState, [false, "", false]] call TT_check;
-[{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_run;
-[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_run;
+[{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_do;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_do;
 ["lost connection: and it transmits again", call TT_transmits, true] call TT_check;
-[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_run;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_do;
 ["lost connection: and stops", [{!ACRE_LOCAL_SPEAKING && {!tre_sys_core_pttKeyDown}}, 5] call TT_wait, true] call TT_check;
-[{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_run;
+[{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_do;
 call TT_dropRadios;
 
 // ---- The voice app tells us about a talker before Arma knows their unit (still loading, just joined or respawned)
@@ -478,16 +478,16 @@ TT_nextNetId = {
     format ["%1:%2", _owner, 2 * parseNumber _last - parseNumber (_ids select 0 select 1)]
 };
 TT_lateId = [{call TT_nextNetId}] call TT_run;
-[{["4242", "0", TT_lateId, "0"] call tre_sys_core_fnc_remoteStartSpeaking}] call TT_run;
+[{["4242", "0", TT_lateId, "0"] call tre_sys_core_fnc_remoteStartSpeaking}] call TT_do;
 ["#172 talker without a unit: not heard yet", isNull objectFromNetId TT_lateId, true] call TT_check;
 TT_late = [{call TT_makeLate}] call TT_run;
 ["#172 the test guessed the network ID", netId TT_late, TT_lateId] call TT_check;
 ["#172 heard as soon as their unit exists", [{TT_late in tre_sys_core_speakers}, 5] call TT_wait, true] call TT_check;
-[{["4242", TT_lateId] call tre_sys_core_fnc_remoteStopSpeaking}] call TT_run;
+[{["4242", TT_lateId] call tre_sys_core_fnc_remoteStopSpeaking}] call TT_do;
 ["#172 and stops", TT_late in tre_sys_core_speakers, false] call TT_check;
 TT_lateId = [{call TT_nextNetId}] call TT_run;
-[{["4243", "0", TT_lateId, "0"] call tre_sys_core_fnc_remoteStartSpeaking}] call TT_run;
-[{["4243", TT_lateId] call tre_sys_core_fnc_remoteStopSpeaking}] call TT_run;
+[{["4243", "0", TT_lateId, "0"] call tre_sys_core_fnc_remoteStartSpeaking}] call TT_do;
+[{["4243", TT_lateId] call tre_sys_core_fnc_remoteStopSpeaking}] call TT_do;
 TT_late = [{call TT_makeLate}] call TT_run;
 sleep 1.5;
 ["#172 stopped before their unit exists: not started", [netId TT_late, TT_late in tre_sys_core_speakers], [TT_lateId, false]] call TT_check;
@@ -521,12 +521,12 @@ private _staleRadios = ["ACRE_PRC152"] call TT_idsOf;
 TT_staleRadio = _staleRadios param [0, ""];
 ["stale ID: it is switched on", [{[TT_staleRadio, "getOnOffState"] call tre_sys_data_fnc_dataEvent}] call TT_run, 1] call TT_check;
 ["stale ID: it can be shared", [{[TT_staleRadio] call tre_sys_external_fnc_isRadioShared}] call TT_run, false] call TT_check;
-[{[TT_staleRadio] call tre_api_fnc_setCurrentRadio}] call TT_run;
-[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_run;
+[{[TT_staleRadio] call tre_api_fnc_setCurrentRadio}] call TT_do;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_do;
 ["stale ID: it transmits", call TT_transmits, true] call TT_check;
-[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_run;
+[{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_do;
 [{!ACRE_LOCAL_SPEAKING && {!tre_sys_core_pttKeyDown}}, 5] call TT_wait;
-[{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_run;
+[{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_do;
 call TT_dropRadios;
 
 // ---- Vehicle racks: the server asked for them before anybody was connected
@@ -537,16 +537,16 @@ player moveInDriver TT_vehicle;
 sleep 2;
 TT_rackRadio = ((([TT_vehicle] call tre_api_fnc_getVehicleRacks) apply {[_x] call tre_api_fnc_getMountedRackRadio}) select {_x != ""}) param [0, ""];
 ["#137 their radio is mounted", TT_rackRadio find "acre_prc117f_id_", 0] call TT_check;
-[{[TT_vehicle, player, TT_rackRadio] call tre_sys_rack_fnc_startUsingMountedRadio}] call TT_run;
+[{[TT_vehicle, player, TT_rackRadio] call tre_sys_rack_fnc_startUsingMountedRadio}] call TT_do;
 ["#145 rack radio in use", TT_rackRadio in ACRE_ACCESSIBLE_RACK_RADIOS, true] call TT_check;
 private _extra = ["ACRE_PRC148"] call TT_give;
 ["#138 a new radio in the inventory keeps the rack radio active", call TT_active, toLower TT_rackRadio] call TT_check;
-[{[TT_rackRadio] call tre_sys_radio_fnc_openRadio}] call TT_run;
+[{[TT_rackRadio] call tre_sys_radio_fnc_openRadio}] call TT_do;
 sleep 1.5;
 ["#134 rack radio menu opens and stays open", dialog, true] call TT_check;
 closeDialog 0;
 sleep 1.5;
-[{[TT_rackRadio] call tre_sys_radio_fnc_openRadio}] call TT_run;
+[{[TT_rackRadio] call tre_sys_radio_fnc_openRadio}] call TT_do;
 sleep 1.5;
 ["#134 and opens again after closing", dialog, true] call TT_check;
 closeDialog 0;
@@ -568,7 +568,7 @@ sleep 1;
 player moveInDriver TT_vehicle;
 sleep 3;
 ["back in the vehicle", vehicle player == TT_vehicle, true] call TT_check;
-[{[TT_vehicle, player, TT_rackRadio] call tre_sys_rack_fnc_startUsingMountedRadio}] call TT_run;
+[{[TT_vehicle, player, TT_rackRadio] call tre_sys_rack_fnc_startUsingMountedRadio}] call TT_do;
 sleep 2.5;
 ["#145 rack radio works again in the vehicle", TT_rackRadio in ACRE_ACCESSIBLE_RACK_RADIOS, true] call TT_check;
 moveOut player;

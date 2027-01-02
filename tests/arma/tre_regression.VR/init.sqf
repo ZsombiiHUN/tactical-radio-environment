@@ -11,6 +11,11 @@ TT_wait = {
     waitUntil { sleep 0.1; (call _condition) || {diag_tickTime > _end} };
     call _condition
 };
+// Runs code unscheduled without storing a result. Storing that of a function which ends with an assignment is a script error
+TT_do = {
+    params ["_code", ["_args", []]];
+    isNil { _args call _code; nil };
+};
 // Runs code unscheduled, like the mod does. Gives "<error>" if it did not get to its end.
 TT_run = {
     params ["_code", ["_args", []]];
@@ -41,18 +46,18 @@ if (isServer) then {
         TT_first = _group createUnit ["C_man_1", [4100, 4100, 0], [], 0, "NONE"];
         TT_second = _group createUnit ["C_man_1", [4105, 4100, 0], [], 0, "NONE"];
         private _openBy = { tre_sys_server_radioOpenedBy getVariable ["acre_prc152_id_500", objNull] };
-        [{["acre_prc152_id_500", TT_first] call tre_sys_server_fnc_openRadioCheckRequest}] call TT_run;
-        [{["acre_prc152_id_500", TT_second] call tre_sys_server_fnc_openRadioCheckRequest}] call TT_run;
+        [{["acre_prc152_id_500", TT_first] call tre_sys_server_fnc_openRadioCheckRequest}] call TT_do;
+        [{["acre_prc152_id_500", TT_second] call tre_sys_server_fnc_openRadioCheckRequest}] call TT_do;
         ["#134 of two players at once the first gets the radio", call _openBy, TT_first] call TT_check;
-        [{["acre_prc152_id_500", true, TT_first] call tre_sys_server_fnc_openRadioUpdateState}] call TT_run;
-        [{["acre_prc152_id_500", true, TT_second] call tre_sys_server_fnc_openRadioUpdateState}] call TT_run;
-        [{["acre_prc152_id_500", false, TT_second] call tre_sys_server_fnc_openRadioUpdateState}] call TT_run;
+        [{["acre_prc152_id_500", true, TT_first] call tre_sys_server_fnc_openRadioUpdateState}] call TT_do;
+        [{["acre_prc152_id_500", true, TT_second] call tre_sys_server_fnc_openRadioUpdateState}] call TT_do;
+        [{["acre_prc152_id_500", false, TT_second] call tre_sys_server_fnc_openRadioUpdateState}] call TT_do;
         ["#134 a second player cannot take or clear the entry", call _openBy, TT_first] call TT_check;
-        [{["acre_prc152_id_500", false, TT_first] call tre_sys_server_fnc_openRadioUpdateState}] call TT_run;
+        [{["acre_prc152_id_500", false, TT_first] call tre_sys_server_fnc_openRadioUpdateState}] call TT_do;
         ["#134 closing frees the radio", call _openBy, objNull] call TT_check;
-        [{["acre_prc152_id_500", true, TT_first] call tre_sys_server_fnc_openRadioUpdateState}] call TT_run;
+        [{["acre_prc152_id_500", true, TT_first] call tre_sys_server_fnc_openRadioUpdateState}] call TT_do;
         TT_first setDamage 1;
-        [{["acre_prc152_id_500", TT_second] call tre_sys_server_fnc_openRadioCheckRequest}] call TT_run;
+        [{["acre_prc152_id_500", TT_second] call tre_sys_server_fnc_openRadioCheckRequest}] call TT_do;
         ["#134 a dead player does not keep it", call _openBy, TT_second] call TT_check;
         deleteVehicle TT_second;
 
@@ -74,7 +79,7 @@ if (isServer) then {
             TT_ids pushBack _id;
         };
         sleep 1;
-        [{tre_sys_server_doFullSearch = false; tre_sys_server_nextSearchTime = diag_tickTime + 100; [] call tre_sys_server_fnc_masterIdTracker}] call TT_run;
+        [{tre_sys_server_doFullSearch = false; tre_sys_server_nextSearchTime = diag_tickTime + 100; [] call tre_sys_server_fnc_masterIdTracker}] call TT_do;
         // A full search sets the time of the next one
         TT_searched = { tre_sys_server_nextSearchTime < diag_tickTime + 50 };
         ["#124 nothing missing, no full search", call TT_searched, false] call TT_check;
@@ -90,7 +95,7 @@ if (isServer) then {
         ["#124 short check of 300 radios takes under 10 ms", _took < 10, true] call TT_check;
         clearItemCargoGlobal (_boxes select 0);
         sleep 0.5;
-        [{tre_sys_server_nextSearchTime = diag_tickTime + 100; [] call tre_sys_server_fnc_masterIdTracker}] call TT_run;
+        [{tre_sys_server_nextSearchTime = diag_tickTime + 100; [] call tre_sys_server_fnc_masterIdTracker}] call TT_do;
         ["#124 a missing radio starts a full search", call TT_searched, true] call TT_check;
         { deleteVehicle _x } forEach _boxes;
 

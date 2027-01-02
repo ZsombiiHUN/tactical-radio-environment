@@ -81,7 +81,7 @@ TT_loadoutRound = {
             "respawned" call TT_note;
         };
         case "arsenal": {
-            [{[findDisplay 46] call tre_sys_core_fnc_arsenalOpen; true}] call TT_run;
+            [{[findDisplay 46] call tre_sys_core_fnc_arsenalOpen; true}] call TT_do;
             "arsenal open" call TT_note;
             sleep random 0.6;
         };
@@ -96,7 +96,7 @@ TT_loadoutRound = {
     };
     if (_scenario == "request") then {_loadout call TT_applyLoadout};
     if (_scenario == "arsenal") then {
-        [{[displayNull] call tre_sys_core_fnc_arsenalClose; true}] call TT_run;
+        [{[displayNull] call tre_sys_core_fnc_arsenalClose; true}] call TT_do;
         "arsenal closed" call TT_note;
     };
 
@@ -113,12 +113,12 @@ TT_loadoutRound = {
     if (_problems isEqualTo []) then {
         // One of them on the air
         TT_radioId = selectRandom (call TT_carried);
-        [{[TT_radioId] call tre_api_fnc_setCurrentRadio}] call TT_run;
-        [{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_run;
+        [{[TT_radioId] call tre_api_fnc_setCurrentRadio}] call TT_do;
+        [{[-1] call tre_sys_core_fnc_handleMultiPttKeyPress}] call TT_do;
         if !([{ACRE_LOCAL_SPEAKING && {ACRE_BROADCASTING_RADIOID == TT_radioId}}, 5] call TT_wait) then {_problems pushBack (TT_radioId + " does not transmit")};
-        [{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_run;
+        [{[-1] call tre_sys_core_fnc_handleMultiPttKeyPressUp}] call TT_do;
         [{!ACRE_LOCAL_SPEAKING && {!tre_sys_core_pttKeyDown}}, 5] call TT_wait;
-        [{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_run;
+        [{ACRE_BROADCASTING_RADIOID = ""; true}] call TT_do;
     };
     if (_problems isNotEqualTo []) then {
         (format ["INFO failed round: %1 | carried %2 | %3", _problems, call TT_carried, TT_loadoutLog]) call TT_log;
