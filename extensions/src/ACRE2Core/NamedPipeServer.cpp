@@ -418,6 +418,8 @@ acre::Result CNamedPipeServer::readLoop() {
                 CEngine::getInstance()->getClient()->moveToServerTS3Channel();
             }
 
+            CEngine::getInstance()->updateTalkers();
+
             if (processId == 0 && clock_type::now() >= nextProcessLookup) {
                 nextProcessLookup = clock_type::now() + kProcessLookupRetry;
                 processId = gameProcessId(pipe);

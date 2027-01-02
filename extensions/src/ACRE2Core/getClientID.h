@@ -17,7 +17,9 @@ RPC_FUNCTION(getClientID) {
     TRACE("enter");
 
     LOCK(CEngine::getInstance()->getSelf());
-    CEngine::getInstance()->getSelf()->setNetId(vMessage->getParameterAsString(0));
+    const std::string netId = vMessage->getParameterAsString(0);
+    const bool newUnit = netId != CEngine::getInstance()->getSelf()->getNetId();
+    CEngine::getInstance()->getSelf()->setNetId(netId);
     CEngine::getInstance()->getExternalServer()->sendMessage(
         CTextMessage::formatNewMessage("ext_handleGetClientID",
             "%d,%s,",
@@ -26,6 +28,11 @@ RPC_FUNCTION(getClientID) {
         )
     );
     vServer->sendMessage(CTextMessage::formatNewMessage("handleGetClientID", "%d,%s,bank-%s,", CEngine::getInstance()->getSelf()->getId(), CEngine::getInstance()->getSelf()->getNetId().c_str(), ACRE_VERSION));
+
+    // Speaking before the unit was known, or while changing to another one
+    if (newUnit) {
+        CEngine::getInstance()->localSpeakingChanged();
+    }
 
     UNLOCK(CEngine::getInstance()->getSelf());
 

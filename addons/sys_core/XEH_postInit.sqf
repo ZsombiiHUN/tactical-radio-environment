@@ -188,9 +188,11 @@ ACRE_PLAYER_INTERCOM = [];
 
 // Disable positional audio whilst in briefing
 if (getClientStateNumber < 10) then { // Check before game has started (in briefing state or earlier)
+    GVAR(inBriefing) = true;
     ["setSoundSystemMasterOverride", [1]] call EFUNC(sys_rpc,callRemoteProcedure);
     [{
         if (getClientStateNumber > 9 && {CBA_missionTime > 0}) then { // Briefing has been read AND Mission has started
+            GVAR(inBriefing) = false;
             ["setSoundSystemMasterOverride", [0]] call EFUNC(sys_rpc,callRemoteProcedure);
             [_this select 1] call CBA_fnc_removePerFrameHandler;
         } else {

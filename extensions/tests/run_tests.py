@@ -131,6 +131,10 @@ def main():
     # Not -I: imports test_duplex.py from its own folder
     results["test_speaker_updates"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_speaker_updates.py"), build_dir])
     print()
+    print("== Talkers whose start of speaking got lost")
+    # Not -I: imports test_duplex.py from its own folder
+    results["test_lost_start"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_lost_start.py"), build_dir])
+    print()
     print("== Several talk keys at once, changes of the speaker layout")
     # Not -I: imports test_duplex.py and test_session.py from its own folder
     results["test_talk_keys"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_talk_keys.py"), build_dir])

@@ -60,6 +60,11 @@ DGVAR(surroundingsNextUpdate) = 0;
 
 // Speakers whose start of speaking came in while they still looked unconscious (fnc_remoteStartSpeaking)
 DGVAR(pendingStartCount) = 0;
+DGVAR(pendingUnits) = createHashMap; // by speaking ID: those whose unit does not exist here yet
+
+// What the voice app has to know, for when it connects (fnc_restorePluginState)
+DGVAR(pluginSettings) = createHashMap;
+DGVAR(inBriefing) = false;
 
 DGVAR(pttKeyDown) = false;
 DGVAR(pttRadioId) = ""; // radio keyed with push-to-talk, until its release was sent

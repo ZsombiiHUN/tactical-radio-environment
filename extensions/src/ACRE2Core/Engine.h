@@ -9,6 +9,7 @@
 #include "Self.h"
 //#include "KeyHandlerEngine.h"
 #include "SoundPlayback.h"
+#include "TalkerState.h"
 
 #include "Log.h"
 
@@ -29,6 +30,15 @@ public:
     acre::Result localStartSpeaking(const acre::Speaking speakingType);
     acre::Result localStartSpeaking(const acre::Speaking speakingType, const std::string radioId);
     acre::Result localStopSpeaking( void );
+    // Tells the other players again who speaks and how, after a change during a transmission (unit, voice level).
+    // Does nothing while not speaking.
+    void localSpeakingChanged();
+    // Called regularly while the game is connected: repeats the own state to the other players, and ends the transmissions of
+    // talkers whose repeats stay away (TalkerState.h)
+    void updateTalkers();
+
+    // False for a message that is older than what is already known about its sender. Session 0: not numbered.
+    bool acceptTalkerState(const acre::id_t remoteId, const int32_t session, const int32_t number, const bool speaking);
 
     acre::Result remoteStartSpeaking(const acre::id_t remoteId, const int32_t languageId, const std::string netId, const acre::Speaking speakingType, const std::string radioId, const acre::volume_t curveScale, const bool backgroundBand = false);
     acre::Result remoteStopSpeaking(const acre::id_t remoteId);
@@ -56,8 +66,13 @@ public:
 
     DECLARE_MEMBER(IClient *, Client);
 
-    
-    
+private:
+    // The caller holds the lock of Self
+    void sendStartSpeaking();
+    void sendStopSpeaking();
+
+    tre::talker::Sender m_ownState; // guarded by the lock of Self
+    tre::talker::Table m_talkers;
 };
 
 // True when a plugin command from another TeamSpeak client (TeamSpeak ID remoteId) names our own unit (netId): only

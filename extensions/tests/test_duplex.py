@@ -166,6 +166,8 @@ def transmit(tx, rx, mic, name, radio, quality, folder, bg=None):
     unit = f"{tx.id}:{radio.split('_')[-1]}"
     tx.send("getClientID:"+unit+",", "startRadioSpeaking:"+radio+",")
     start = tx.commands.get(timeout=3)
+    while start.startswith("ext_remoteStopSpeaking:"):  # the last stop, repeated (TalkerState.h)
+        start = tx.commands.get(timeout=3)
     fields = start.split(",")
     if (fields[0] != f"ext_remoteStartSpeaking:{tx.id}" or fields[2:5] != [unit, "1", radio]
             or fields[6] != str(int(bool(bg)))):
@@ -181,7 +183,9 @@ def transmit(tx, rx, mic, name, radio, quality, folder, bg=None):
     assert wire.stat().st_size == len(mic)*2
     shutil.copyfile(wire, rx.work/"wire.raw")
     stop_command = tx.commands.get(timeout=3)
-    if stop_command != f"ext_remoteStopSpeaking:{tx.id},{unit},":
+    while stop_command == start:  # repeated while speaking (TalkerState.h)
+        stop_command = tx.commands.get(timeout=3)
+    if not stop_command.startswith(f"ext_remoteStopSpeaking:{tx.id},{unit},"):
         raise RuntimeError(stop_command)
     rx.run("command "+start, tx)
     time.sleep(.12)

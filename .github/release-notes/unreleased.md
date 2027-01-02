@@ -13,6 +13,9 @@
 
 ## Fixes
 - AN/PRC-152 and AN/PRC-117F: channel data changed with the `setChannelData` event is no longer ignored.
+- Players no longer stay silent for you when their start of speaking got lost, for example because your game connected while they were already talking. You hear them within about 2 seconds. The talking player needs this version.
+- Players who talk while your game is still loading them in are heard as soon as they appear, instead of only after they stop and start again.
+- TRE's volume and sound settings and your voice level also reach TeamSpeak when it connects late or again during a mission.
 - A player's radio gets its own ID when a crate or vehicle has a radio with the same one. Before, the two kept sharing their channel and settings.
 - AN/PRC-163: a zeroized radio no longer hears secure traffic (#186). PGM accepts every frequency the radio works on, such as those of its default4 preset (#220).
 - Changing the ear of a radio no longer jumps back and forth on servers: other players' games sent the change again (#194).
