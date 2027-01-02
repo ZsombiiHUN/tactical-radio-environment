@@ -13,6 +13,8 @@ PREP(readSetup);
 PREP(writeSetup);
 PREP(templates);
 PREP(fillTemplates);
+PREP(saveTemplate);
+PREP(deleteTemplate);
 PREP(copyPlayer);
 PREP(applyClicked);
 PREP(buildAssignments);

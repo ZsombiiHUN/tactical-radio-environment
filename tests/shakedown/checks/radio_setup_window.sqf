@@ -10,6 +10,8 @@ private _p1 = ["p1"] call skd_fnc_player;
     true
 }, [_p1]] call skd_fnc_on;
 ["server", { getAssignedCuratorLogic (_this select 0) isEqualTo skd_curator }, "the server has p1 as Zeus", 15, [_p1]] call skd_fnc_waitUntil;
+// The soldier's own first radio comes with an ID from the server: wait for it, or it turns up later
+["p1", { (items player) findIf { "acre_prc343_id_" in toLower _x } != -1 || { [player] call tre_api_fnc_isInitialized && { !("ItemRadio" in assignedItems player) } && { (items player) findIf { "acre_" in toLower _x } == -1 } } }, "the first radio is there", 20] call skd_fnc_waitUntil;
 ["p1", { { player removeItem _x } forEach ((items player) select { "acre_" in toLower _x }); [objNull] call tre_sys_radiosetup_fnc_openSetup; uiSleep 0.5; true }] call skd_fnc_on;
 // Nobody carries a PRC-152: names and frequencies of the preset the side uses
 ["p1", {
@@ -33,6 +35,31 @@ private _round = { [_this] call tre_sys_radiosetup_fnc_writeSetup; [] call tre_s
     [[["ACRE_SEM52SL", 12, 0, -2, "", false], ["ACRE_PRC152", -1, 0, -2, "", false]], 0, false, true, true],
     [[], 0, false, true, true]
 ];
+// Own templates: saved, loaded from the list, replaced under the same name, deleted. Those of the profile come back after
+["p1", {
+    skd_own = profileNamespace getVariable ["tre_zeus_radio_setups", []];
+    profileNamespace setVariable ["tre_zeus_radio_setups", nil];
+    skd_template = {
+        params ["_channel", "_function"];
+        [[[["ACRE_PRC152", _channel, 1, 1, "HIGHER", false]], 2, true, false, true]] call tre_sys_radiosetup_fnc_writeSetup;
+        ((uiNamespace getVariable "tre_sys_radiosetup_setupDisplay") displayCtrl 121) ctrlSetText " My setup ";
+        [] call _function;
+    };
+    [4, tre_sys_radiosetup_fnc_saveTemplate] call skd_template;
+    [7, tre_sys_radiosetup_fnc_saveTemplate] call skd_template;
+    [[], 0, false, true, true] call { [_this] call tre_sys_radiosetup_fnc_writeSetup };
+    private _list = (uiNamespace getVariable "tre_sys_radiosetup_setupDisplay") displayCtrl 120;
+    _list lbSetCurSel 0;
+    _list lbSetCurSel 4;
+    uiSleep 0.2;
+    private _result = [lbSize _list, _list lbText 4, [] call tre_sys_radiosetup_fnc_readSetup];
+    [] call tre_sys_radiosetup_fnc_deleteTemplate;
+    _result append [lbSize _list, profileNamespace getVariable "tre_zeus_radio_setups"];
+    profileNamespace setVariable ["tre_zeus_radio_setups", skd_own];
+    saveProfileNamespace;
+    _result
+}, "==", [5, "My setup", [[["ACRE_PRC152", 7, 1, 1, "HIGHER", false]], 2, true, false, true], 4, []], "own template", 1] call skd_fnc_expectOn;
+
 // Copying from a player gives what they really have
 ["p1", { removeBackpack player; player addBackpack "B_Carryall_mcamo"; { player addItemToBackpack _x } forEach ["ACRE_PRC343", "ACRE_PRC163", "ACRE_PRC77", "ACRE_SEM70"]; true }] call skd_fnc_on;
 ["p1", { count (player getVariable ["tre_sys_data_radioIdList", []]) }, "==", 4, "four radios with IDs", 20] call skd_fnc_expectOn;

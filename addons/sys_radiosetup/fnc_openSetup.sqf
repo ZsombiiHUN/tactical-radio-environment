@@ -170,19 +170,6 @@ _forget ctrlAddEventHandler ["ButtonClick", {
     _control ctrlSetText format [LLSTRING(setup_forget), 0];
     _control ctrlEnable false;
 }];
-(_display displayCtrl IDC_TEMPLATE_SAVE) ctrlAddEventHandler ["ButtonClick", {
-    private _name = trim ctrlText (SETUP_DISPLAY displayCtrl IDC_TEMPLATE_NAME);
-    if (_name == "") exitWith {[objNull, LLSTRING(template_noName)] call BIS_fnc_showCuratorFeedbackMessage};
-    private _own = (profileNamespace getVariable [TEMPLATES_KEY, []]) select {(_x select 0) != _name};
-    _own pushBack [_name, [] call FUNC(readSetup)];
-    profileNamespace setVariable [TEMPLATES_KEY, _own];
-    saveProfileNamespace;
-    [_name] call FUNC(fillTemplates);
-}];
-(_display displayCtrl IDC_TEMPLATE_DELETE) ctrlAddEventHandler ["ButtonClick", {
-    private _name = trim ctrlText (SETUP_DISPLAY displayCtrl IDC_TEMPLATE_NAME);
-    profileNamespace setVariable [TEMPLATES_KEY, (profileNamespace getVariable [TEMPLATES_KEY, []]) select {(_x select 0) != _name}];
-    saveProfileNamespace;
-    [] call FUNC(fillTemplates);
-}];
+(_display displayCtrl IDC_TEMPLATE_SAVE) ctrlAddEventHandler ["ButtonClick", {[] call FUNC(saveTemplate)}];
+(_display displayCtrl IDC_TEMPLATE_DELETE) ctrlAddEventHandler ["ButtonClick", {[] call FUNC(deleteTemplate)}];
 nil
