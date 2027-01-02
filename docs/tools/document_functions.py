@@ -279,7 +279,7 @@ class FunctionFile:
         str_list = []
 
         # Title
-        str_list.append("\n### acre_{}_fnc_{}\n".format(component, os.path.basename(self.path)[4:-4]))
+        str_list.append("\n### tre_{}_fnc_{}\n".format(component, os.path.basename(self.path)[4:-4]))
         # Description
         str_list.append("__Description__\n\n" + self.description)
         # Arguments

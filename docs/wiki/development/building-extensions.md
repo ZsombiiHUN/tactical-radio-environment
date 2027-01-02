@@ -2,30 +2,41 @@
 title: Building Extensions
 ---
 
-This page describes how you can setup your extensions development environment for ACRE2, allowing you to properly build extensions with Visual Studio.
+How to build TRE's Arma 3 extensions and the TeamSpeak plugin.
 
 ## Requirements
 
-- [CMake](https://cmake.org/) (>=v3.x)
-- [Visual Studio 2017](https://www.visualstudio.com/en-us/downloads/download-visual-studio-vs.aspx) (or higher)
-- [DirectX SDK](https://www.microsoft.com/en-gb/download/details.aspx?id=6812)
+- Visual Studio 2022 with the C++ desktop workload, which brings the Windows SDK and CMake
+- [Python 3](https://www.python.org/) for the tests
 
-## Build Project (Windows)
+The old DirectX SDK is not needed.
 
-_This is done automatically when doing a [release build](building#create-a-release-build) with `compile` option._
+## Build
 
-- Open a command prompt and navigate to the folder in which you downloaded or Git cloned out the ACRE2 source.
+In the project root:
 
-### 32-bit
+```
+cmake -S extensions -B build -A x64
+cmake --build build --config RelWithDebInfo
+```
 
-- Navigate to the `extensions\vcproj` directory.
-- Run `cmake .. -A Win32` (replace generator for any other 32-bit Visual Studio generator)
-- Compile projects.
+This puts the DLLs where the [mod build](building) expects them:
 
-### 64-bit
+| DLL | What it is |
+|---|---|
+| `tre_x64.dll` | Arma extension: radio signals, terrain and antennas |
+| `tre_arma_x64.dll` | Arma extension: connection to the TeamSpeak plugin |
+| `tre_steam_x64.dll` | Arma extension: installs the plugin into TeamSpeak when the game starts |
+| `plugin/tre_win64.dll` | TeamSpeak plugin: who is heard, and how |
 
-- Navigate to the `extensions\vcproj64` directory.
-- Run `cmake .. -A x64` (replace generator for any other 64-bit Visual Studio generator)
-- Compile projects.
+## Test
 
-Extensions files will also be copied to their appropriate locations automatically after compilation (ready for [test](building#create-a-test-build) and [release](building#create-a-release-build) builds).
+Tests need their own build folder. A test build uses its own pipe names, so it can run next to a real game and TeamSpeak, and it leaves the DLLs in the build folder.
+
+```
+cmake -S extensions -B build-test -A x64 -DTRE_TEST_BUILD=ON
+cmake --build build-test --config RelWithDebInfo --target <targets>
+python -I extensions/tests/run_tests.py build-test
+```
+
+The targets are listed at the top of [`run_tests.py`](https://github.com/ZsombiiHUN/tactical-radio-environment/blob/main/extensions/tests/run_tests.py). Run one test at a time: they share the pipes. Checks that need something this PC does not have, such as a sound device, are reported as skipped.

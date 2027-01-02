@@ -17,6 +17,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+SKIPPED = 77
 
 
 def find(build_dir, name):
@@ -135,9 +136,11 @@ def main():
     results["test_talk_keys"] = subprocess.call([sys.executable, "-B", os.path.join(HERE, "test_talk_keys.py"), build_dir])
     print()
     results["test_ptt_beep"] = subprocess.call([sys.executable, "-I", "-B", os.path.join(HERE, "test_ptt_beep.py"), build_dir])
+    # Exit code of a test that passed but could not run all its checks on this machine
+    texts = {0: "passed", SKIPPED: "passed, but some checks were SKIPPED (see above)"}
     for name, code in results.items():
-        print(f"{name}: {'passed' if code == 0 else 'FAILED'}")
-    return 0 if all(code == 0 for code in results.values()) else 1
+        print(f"{name}: {texts.get(code, 'FAILED')}")
+    return 0 if all(code in texts for code in results.values()) else 1
 
 
 if __name__ == "__main__":

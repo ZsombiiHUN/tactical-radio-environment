@@ -10,7 +10,7 @@ Some ACRE2 files may only be distributed as part of ACRE2. TRE does not include 
 
 | ACRE2 files | Owner | What TRE does instead |
 |---|---|---|
-| Terrain height files (`*.fakewrp`) for CSLA, Global Mobilization, S.O.G. Prairie Fire, Spearhead 1944 and Western Sahara | CSLA studio, Vertexmacht, Savage Game Design, Heavy Ordnance Works, Rotators Collective | Removed. On these encrypted terrains TRE falls back to the Arcade signal model, which ignores terrain. The S.O.G. and Spearhead vehicle and backpack configs are kept. |
+| Terrain height files (`*.fakewrp`) for CSLA, Global Mobilization, S.O.G. Prairie Fire, Spearhead 1944 and Western Sahara | CSLA studio, Vertexmacht, Savage Game Design, Heavy Ordnance Works, Rotators Collective | Removed. On these encrypted terrains TRE takes the ground as running straight between the two radios, so hills do not block signals. The S.O.G. and Spearhead vehicle and backpack configs are kept. |
 | VIC-3 intercom panel artwork (`addons/sys_intercom/vic3/data/`) | RanTa | Replaced with new artwork drawn by `tools/vic3_art.py`. |
 
 ## Third-party data

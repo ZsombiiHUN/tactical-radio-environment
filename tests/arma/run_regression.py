@@ -1,13 +1,13 @@
 """In-game regression test of TRE: a dedicated server and one windowed client on tre_regression.VR.
 
 The plugin runs in ts_host.exe, a stand-in for TeamSpeak (extensions/tests), so no TeamSpeak is needed. Its DLLs and the
-mod's must come from a test build (cmake -DACRE_TEST_PIPES=ON, see extensions/tests/run_tests.py): those use their own
+mod's must come from a test build (cmake -DTRE_TEST_BUILD=ON, see extensions/tests/run_tests.py): those use their own
 pipes and do not touch a real TeamSpeak. Prints every check, script errors of both logs and a summary.
 
 Usage: python run_regression.py <mod folder> <plugin DLL> <ts_host.exe> [--server <dir>] [--game <dir>]
                                 [--mods <CBA folder> <ACE folder>] [--logs <dir>] [--part all|checks|loadouts]
 --part loadouts only runs the stress test with saved loadouts, --part checks everything else.
-Exit code 0 if every check passed and TRE raised no script error.
+Exit code 0 if every check passed and neither TRE nor the test mission raised a script error.
 """
 import argparse
 import glob
@@ -109,7 +109,7 @@ def main():
                 if client:
                     client.kill()
                     client.wait()
-                client = subprocess.Popen([os.path.join(args.game, "arma3_x64.exe"), "-connect=127.0.0.1", f"-port={PORT}", "-skipIntro",
+                client = subprocess.Popen([os.path.join(args.game, "arma3_x64.exe"), "-connect=127.0.0.1", f"-port={PORT}", "-skipIntro", "-skipTrePluginCopy",
                                            "-noSplash", "-name=TRETEST", "-window", "-noPause", "-noPauseAudio", "-world=empty", mod_arg],
                                           cwd=args.game)
                 if wait_for("Starting mission:", client_logs, start, [server, host, client], CONNECT_TIMEOUT_S):
@@ -133,7 +133,7 @@ def main():
             failed += line.startswith("FAIL")
         for error, count in script_errors(log).items():
             print(f"  SCRIPT ERROR x{count} {error}")
-            failed += MISSION not in error and "__CUR_MP" not in error  # the test's own are only shown
+            failed += 1  # also one of the test mission itself: the checks after it did not run
         if path and args.logs:
             os.makedirs(args.logs, exist_ok=True)
             shutil.copy(path, os.path.join(args.logs, f"{name}.rpt"))
