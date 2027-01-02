@@ -127,6 +127,22 @@ Can be added using the following methods.
 
 The 99 presets use the AN/PRC-152's frequency plan. Preset *n* of the AN/PRC-163 and preset *n* of an AN/PRC-152 or AN/PRC-148 are on the same net. The side presets of `tre_api_fnc_setupMission` (`default2` to `default4`) apply to it as well.
 
+### Channel names
+
+Set the names in `init.sqf`, so they run on the server and on every player's machine:
+
+```sqf
+{
+    ["ACRE_PRC163", _x, 1, "name", "EMERGENCY"] call tre_api_fnc_setPresetChannelField;
+    ["ACRE_PRC163", _x, 2, "name", "OVERLORD"] call tre_api_fnc_setPresetChannelField;
+    ["ACRE_PRC163", _x, 3, "name", "HIGHER"] call tre_api_fnc_setPresetChannelField;
+} forEach ["default", "default2", "default3", "default4"];
+```
+
+Name all four presets when the mission gives each side its own (`tre_api_fnc_setupMission` or the Basic Mission Setup module). Names set only on `default` do not show on a side that uses another preset, and names set only on one machine are lost when the radio data comes from the server.
+
+To put M1 and M2 on different presets: `[["ACRE_PRC163", [1, 3]]] call tre_api_fnc_setupRadios;`
+
 ### Channel Preset Data Fields
 
 The same fields as the AN/PRC-152. `tre_api_fnc_setPresetChannelField` with the field `name` sets `description`.

@@ -17,4 +17,5 @@ involved. They run on a dedicated server with two game clients on one PC, with
    [mods.tre]
    path = 'C:\Program Files (x86)\Steam\steamapps\common\Arma 3\@tre_test'
    ```
-3. Run `shakedown run --setup mp` in this folder, about two minutes, and `--setup sp` for singleplayer.
+3. Run `shakedown run --setup mp` in this folder, about two minutes, `--setup sp` for singleplayer, and
+   `--setup server-one` for a server with one game window and a headless client.

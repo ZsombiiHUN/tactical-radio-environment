@@ -49,6 +49,7 @@ PREP(isManpackRadio);
 PREP(stopUsingRadio);
 PREP(rememberAudio);
 PREP(restoreAudio);
+PREP(applyChannel);
 PREP(rememberChannel);
 PREP(restoreChannel);
 PREP(rememberPTT);
