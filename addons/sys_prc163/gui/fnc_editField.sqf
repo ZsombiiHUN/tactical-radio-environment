@@ -32,8 +32,9 @@ if (_key == "CLR") exitWith {
 };
 if (_key != "ENT") exitWith {
     if (_values isNotEqualTo []) exitWith {
-        if (_key in ["+", "-"]) then {
-            GVAR(choice) = (GVAR(choice) + count _values + ([-1, 1] select (_key == "+"))) mod count _values;
+        // The choices are a list, so 6 and 9 move through it like in the menus
+        if (_key in ["+", "-", "6", "9"]) then {
+            GVAR(choice) = (GVAR(choice) + count _values + ([-1, 1] select (_key in ["+", "9"]))) mod count _values;
         };
     };
     if (_key == "-" && {_field == "frequencyTX"}) exitWith {GVAR(entry) = "="};

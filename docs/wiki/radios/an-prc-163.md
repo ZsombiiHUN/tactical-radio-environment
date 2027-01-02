@@ -33,7 +33,7 @@ On a single-channel radio, the Channel 1 key transmits as usual and the Channel 
 
 ### Panel
 
-Use the softkeys below the display to choose M1 or M2. Each receiver remembers its own FP (front panel) preset. Positions 1?15 recall fixed preset numbers. Returning to FP restores the last front panel selection.
+Use the softkeys below the display to choose M1 or M2. Each receiver remembers its own FP (front panel) preset. Positions 1?15 recall fixed preset numbers. Returning to FP restores the last front panel selection. Both knobs turn on the panel and show the setting of the channel in focus.
 
 | Control | Outside menus | In menus |
 | --- | --- | --- |
@@ -59,13 +59,13 @@ Backlight, local or UTC time, the keypad lock and ZERO are stored in the radio. 
 
 ### Display pages
 
-- **HOME** highlights the selected tab. The other receiver and the unused mission module (MM) are hatched. The volume bar and ear (B, L or R) belong to the selected receiver. The arrow and meter show transmit or received signal strength. KEY shows the TEK number in CT. XB stays off and the battery stays full.
+- **HOME** opens the tab of the selected receiver. The other receiver and the unused mission module (MM) are striped. The volume bar and ear (B, L or R) belong to the selected receiver. The arrow and meter show transmit or received signal strength. KEY shows the TEK number in CT. XB stays off and the battery stays full.
 - **FREQ** shows each preset number, RX and TX in MHz, transmit power in mW and squelch status.
 - **GPS/TIME** shows your map grid and local or UTC time. The radio takes the time from the mission clock. UTC is mission time minus the map's time zone, which is worked out from the map's longitude (15 degrees per hour).
 
 ### Options and programming
 
-Press **7 OPT**. Move with 6 / 9, press ENT to open an item, choose with + / ? and confirm with ENT.
+Press **7 OPT**. Move with 6 / 9, press ENT to open an item, choose from the list with 6 / 9 or + / ? and confirm with ENT. The right side shows the current values.
 
 - **AUDIO** sets the focused ear and the radio loudspeaker.
 - **TX POWER** changes the active preset to 250 mW, 1 W, 2 W or 5 W.
@@ -73,7 +73,7 @@ Press **7 OPT**. Move with 6 / 9, press ENT to open an item, choose with + / ? a
 - **LOCK KEYPAD** leaves the knobs, softkeys and PTT available. Press **CLR then ENT** to unlock.
 - **BAND LIMITS** shows the server setting. **SYSTEM INFO** shows the TRE version and radio ID.
 
-Press **8 PGM**, enter a preset number and press ENT. Presets are shared by both receivers. Each field saves separately with ENT. The left softkey cancels the edit. After an error, press ENT or CLR to retry.
+Press **8 PGM**, enter a preset number and press ENT. Presets are shared by both receivers. The list shows the stored values. When you edit one, NOW is the stored value and NEW what you type. Each field saves separately with ENT. The left softkey cancels the edit. After an error, press ENT or CLR to retry.
 
 - **NAME** accepts up to ten characters. Tap repeatedly to cycle through the printed letters and digit. Pause for 0.8 seconds between characters on the same key.
 - **RX FREQ / TX FREQ** accept 30?512 MHz. With the band limits setting on, only the bands of the focused receiver. For 230.5 MHz enter 230+5. Choosing USE RX copies the current RX frequency.
@@ -81,27 +81,16 @@ Press **8 PGM**, enter a preset number and press ENT. Presets are shared by both
 - **CTCSS TX / RX** accept 67?254.1 Hz or zero for none. **SQUELCH** accepts 0?116 dB above the base level.
 - **RX ONLY** disables transmission on that preset. **TX POWER** has the same choices as OPT.
 
-### Fitting the panel to a new render
+### Changing the look
 
-Edit `addons/sys_prc163/gui/panelLayout.hpp`. Set `PANEL_FACE` first. Each `PANEL_BOX` gives left, top, width and height in panel units relative to screen centre. For a face at (X, Y) with size W x H and an image of w x h pixels, convert a pixel rectangle (x, y, a, b) to (X + W * x/w, Y + H * y/h, W * a/w, H * b/h).
+The scripts that make the model, the panel picture, the display and the fonts are in `extras/models/prc163`, with a README.
 
-Use that conversion for each key, softkey and knob. Put the glass origin and size into `LCD_RECT`, keeping its 160 x 96 grid. The named line and bar macros use grid coordinates. Check the corners of the glass, both knob directions and each hit area in game at different UI scales.
+- `gui/panelLayout.hpp` has the rectangle of every key, both knobs and the glass, as parts of the panel picture. `layout.py` writes it from the measures of the model, so it fits the picture. `PANEL_SIZE` sets how large the radio is on the screen.
+- The display has 232 by 133 pixels. `gui/fnc_render.sqf` places every text, bar and arrow on those pixels, whatever the interface size.
+- Small letters are 5 by 7 pixels in a cell of 6 by 12 (font `TRE_LCD`), large ones 8 by 11 in a cell of 9 by 18 (`TRE_LCDL`). Both have one bitmap per size on the screen, so they stay sharp. A row of a list has room for 33 small letters.
+- `data\lcd_ca.paa` is the glass, tinted by the backlight setting. `lcd_home1_ca`, `lcd_home2_ca` and `lcd_page_ca` are the lines, tabs and stripes of the pages. `lcd_grid_ca` has the gaps between the pixels and lies over everything.
 
-### Display font
-
-The display uses two fonts from `sys_fonts`, both Terminus converted with FontToTGA, with one bitmap per pixel height so Arma picks a sharp size for any screen instead of scaling one. `TRE_LCD` (Terminus Bold, 6 to 32 px) is used at `LCD_SMALL` for status and labels. `TRE_LCD_Thin` (Terminus regular, 12 to 32 px) is used at `LCD_LARGE` for the preset row and the TYPE/TRF/MOD/CHAN/KEY values, which are thin on the real radio. Text is left-aligned in fixed columns; a small-size character is about 4.2 grid units wide.
-
-### Display look
-
-The glass is drawn in layers so it reads as an LCD rather than text on a picture:
-
-- `data\lcd_ca.paa`: silver-grey transflective glass with uneven backlight, darker corners, light grain and a soft glare. The frames and battery are drawn on it with a faint offset shadow. The backlight setting tints this layer.
-- Text and bars use dark grey, slightly see-through ink (`0.07, 0.08, 0.075, 0.9`) with a faint drop shadow, because on a real LCD the pixels sit above the reflector.
-- `data\lcd_grid_ca.paa`: faint gaps between the 160 by 96 pixels, drawn over everything and dimmed with the backlight.
-- `data\hatch_ca.paa`: the hatch box between VULOS and PT on the tab not in focus, and after MM.
-- `data\dir_tx_ca.paa` / `data\dir_rx_ca.paa`: the transmit/receive arrows next to the preset name.
-
-The textures are drawn by `make_lcd.py`, kept with the PRC-163 reference material outside the repository.
+After a change, run the Shakedown check `prc163_panel`. It opens every page and menu and finds texts that leave the glass or overlap, and keys outside the picture.
 
 ## Mission Editor Reference
 

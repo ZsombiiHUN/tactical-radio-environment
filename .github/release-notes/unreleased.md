@@ -10,6 +10,7 @@
 - Mission makers: `tre_api_fnc_calculateSignal` gives the signal between two antennas at any position. It takes the same arguments as ACRE2's function.
 - Radio signals of several people talking at once are updated one after the other instead of all in the same moment, which evens out the load.
 - TRE lists its extensions in the mod config (`CfgExtensions`), the entry Arma 3 2.22 added for mods with extensions.
+- The AN/PRC-163 has a new look: new 3D model, panel picture and icon after photos of the real radio, and a redrawn display that stays sharp at every interface size. The menus show the stored values, and choices are a list you can walk through with 6 and 9. The volume and preset knobs on the panel turn when you click them.
 
 ## Fixes
 - AN/PRC-152 and AN/PRC-117F: channel data changed with the `setChannelData` event is no longer ignored.

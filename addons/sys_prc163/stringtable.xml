@@ -213,10 +213,6 @@
             <English>M2</English>
             <German>M2</German>
         </Key>
-        <Key ID="STR_TRE_sys_prc163_mm">
-            <English>MM</English>
-            <German>MM</German>
-        </Key>
         <Key ID="STR_TRE_sys_prc163_modulation">
             <English>MODULATION</English>
             <German>MODULATION</German>
@@ -228,6 +224,14 @@
         <Key ID="STR_TRE_sys_prc163_nb">
             <English>NB</English>
             <German>NB</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_new">
+            <English>NEW</English>
+            <German>NEU</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_now">
+            <English>NOW</English>
+            <German>JETZT</German>
         </Key>
         <Key ID="STR_TRE_sys_prc163_off">
             <English>OFF</English>
@@ -356,6 +360,10 @@
         <Key ID="STR_TRE_sys_prc163_zero">
             <English>ZEROIZED</English>
             <German>GELOESCHT</German>
+        </Key>
+        <Key ID="STR_TRE_sys_prc163_zeroTitle">
+            <English>ZERO</English>
+            <German>LOESCHEN</German>
         </Key>
     </Package>
 </Project>

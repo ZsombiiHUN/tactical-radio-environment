@@ -1,7 +1,7 @@
 #include "..\script_component.hpp"
 /*
  * Author: TRE contributors
- * Refresh the three LCD pages and panel menus.
+ * Draw the display: the HOME, FREQ and GPS/TIME pages and the panel menus. All positions are in display pixels.
  *
  * Arguments:
  * None
@@ -22,33 +22,60 @@ if (isNull _display || {_radioId isEqualTo ""}) exitWith {};
 
 private _on = ([_radioId, "getOnOffState"] call EFUNC(sys_data,dataEvent)) == 1;
 private _glass = _display displayCtrl IDC_LCD_BACKLIGHT;
-_glass ctrlShow _on;
 private _home = _on && {GVAR(menu) == "" && {GVAR(page) == 0}};
-for "_i" from IDC_ROW_FIRST to IDC_ROW_LAST do {
-    private _show = switch (true) do {
-        case (_i in [IDC_LCD_BACKLIGHT, IDC_LCD_GRID]): {_on};
-        case (_i in [IDC_CLOCK, IDC_CROSSBAND, IDC_SOFT_LEFT, IDC_MESSAGE, IDC_SOFT_RIGHT, IDC_BANNER]): {_on};
-        case (_i >= IDC_LINE_FIRST && {_i <= IDC_LINE_LAST}): {_on && {!_home}};
-        default {_home}; // HOME page, hatches included (the one on the tab in focus is hidden again below)
-    };
-    (_display displayCtrl _i) ctrlShow _show;
+for "_i" from IDC_LCD_BACKLIGHT to IDC_ENTRY do {
+    (_display displayCtrl _i) ctrlShow (switch (true) do {
+        case (_i in [IDC_LCD_VOLUME, IDC_LCD_METER, IDC_DIRECTION]): {_home};
+        case (_i in [IDC_LCD_CURSOR, IDC_LCD_TRACK, IDC_LCD_THUMB]): {false}; // shown again below for a list
+        case (_i < IDC_TAB_CRYPTO_FIRST): {_on};
+        case (_i < IDC_TITLE): {_home};
+        default {_on && {!_home}};
+    });
 };
-if (!_on) exitWith {};
 
-private _light = [0.42, 0.7, 1] select PANEL_STATE(_radioId,"panelLight",LIGHT_DEFAULT);
-_glass ctrlSetTextColor [_light, _light, _light, 1];
-(_display displayCtrl IDC_LCD_GRID) ctrlSetTextColor [_light, _light, _light, 1]; // the grid dims with the backlight
+// The knobs turn with the channel in focus, also while the radio is off: volume 0 (off) to 10, preset FP (0) to 15
 private _receivers = [_radioId, "getState", "receivers"] call EFUNC(sys_data,dataEvent);
 private _focus = [_radioId, "getState", "focus"] call EFUNC(sys_data,dataEvent);
 private _receiver = _receivers select _focus;
+private _volume = [0, 1 max round (10 * (_receiver select RX_VOLUME)) min 10] select _on;
+(_display displayCtrl IDC_KNOB_VOLUME) ctrlSetText format [QPATHTOF(data\knobs\volume_%1_ca.paa), _volume];
+(_display displayCtrl IDC_KNOB_PRESET) ctrlSetText format [QPATHTOF(data\knobs\preset_%1_ca.paa), (_receiver select RX_SELECTOR) min 15];
+if (!_on) exitWith {};
+
+(ctrlPosition _glass) params ["_glassX", "_glassY", "_glassW", "_glassH"];
+private _dotW = _glassW / LCD_WIDTH;
+private _dotH = _glassH / LCD_HEIGHT;
+// Bar or picture over a rectangle of pixels
+private _place = {
+    params ["_idc", "_x", "_y", "_w", "_h"];
+    private _ctrl = _display displayCtrl _idc;
+    _ctrl ctrlSetPosition [_glassX + _x * _dotW, _glassY + _y * _dotH, _w * _dotW, _h * _dotH];
+    _ctrl ctrlCommit 0;
+};
+// Text whose capitals start at pixel row _y. _x is its left edge (_align 0), middle (1) or right edge (2).
+private _write = {
+    params ["_idc", "_text", "_x", "_y", ["_align", 0], ["_large", false], ["_inverted", false]];
+    private _ctrl = _display displayCtrl _idc;
+    _ctrl ctrlSetText _text;
+    if (_text == "") exitWith {};
+    private _cell = [6, 9] select _large;
+    private _width = _cell * count toArray _text;
+    private _left = _x - ([0, floor ((_width - 1) / 2), _width - 1] select _align);
+    // The control is wider and higher than its centred text, which would be cut off otherwise
+    [_idc, _left - 12, _y - ([6, 9] select _large), _width + 24, [18, 30] select _large] call _place;
+    _ctrl ctrlSetTextColor ([[LCD_INK], [LCD_PAPER]] select _inverted);
+};
+
+private _light = [0.5, 0.74, 1] select PANEL_STATE(_radioId,"panelLight",LIGHT_DEFAULT);
+_glass ctrlSetTextColor [_light, _light, _light, 1];
+(_display displayCtrl IDC_LCD_GRID) ctrlSetTextColor [_light, _light, _light, 1]; // the grid dims with the backlight
 private _channels = _receivers apply {
     [_radioId, "getChannelData", _x select RX_CHANNEL] call EFUNC(sys_data,dataEvent)
 };
 private _data = _channels select _focus;
 private _zero = PANEL_STATE(_radioId,"zeroized",false);
 private _locked = PANEL_STATE(_radioId,"panelLocked",false);
-private _zulu = PANEL_STATE(_radioId,"panelZulu",false);
-private _clock = [_zulu] call FUNC(clock);
+private _clock = [PANEL_STATE(_radioId,"panelZulu",false)] call FUNC(clock);
 private _names = [localize LSTRING(m1), localize LSTRING(m2)];
 private _inMenu = GVAR(menu) != "";
 private _message = switch (true) do {
@@ -61,54 +88,46 @@ private _message = switch (true) do {
 };
 private _banner = if (_zero) then {localize LSTRING(zero)} else {""};
 if (_locked && {!_zero}) then {_banner = localize LSTRING(unlock)};
-private _write = {
-    params ["_first", "_texts"];
-    {
-        (_display displayCtrl (_first + _forEachIndex)) ctrlSetText _x;
-    } forEach _texts;
-};
-[IDC_CLOCK, [_clock, "XB:" + localize LSTRING(off)]] call _write;
+
+(_display displayCtrl IDC_LCD_FRAME) ctrlSetText (if (_home) then {
+    [QPATHTOF(data\lcd_home1_ca.paa), QPATHTOF(data\lcd_home2_ca.paa)] select _focus
+} else {
+    QPATHTOF(data\lcd_page_ca.paa)
+});
+[IDC_CROSSBAND, "XB:" + localize LSTRING(off), 6, 4] call _write;
+[IDC_CLOCK, _clock, 116, 4, 1] call _write;
+[IDC_SOFT_LEFT, [_names select 0, localize LSTRING(back)] select _inMenu, 28, 109, 1] call _write;
+[IDC_SOFT_RIGHT, [_names select 1, localize LSTRING(select)] select _inMenu, 205, 109, 1] call _write;
 // A lone message sits in the middle of its box; with a banner below it, the two share the box.
-private _messageCtrl = _display displayCtrl IDC_MESSAGE;
-private _messageY = [LCD_MESSAGE_Y, LCD_MESSAGE_Y_BANNER] select (_banner != "");
-_messageCtrl ctrlSetPositionY ((ctrlPosition _glass select 1) + (ctrlPosition _glass select 3) * _messageY / 96);
-_messageCtrl ctrlCommit 0;
-[IDC_SOFT_LEFT, [
-    [_names select 0, localize LSTRING(back)] select _inMenu,
-    _message,
-    [_names select 1, localize LSTRING(select)] select _inMenu,
-    _banner
-]] call _write;
+[IDC_MESSAGE, _message, 116, [108, 102] select (_banner != ""), 1] call _write;
+[IDC_BANNER, _banner, 116, 114, 1] call _write;
 
-if (_inMenu) exitWith {[IDC_LINE_FIRST, [_radioId] call FUNC(menuRows)] call _write};
-if (GVAR(page) == 1) exitWith {
-    private _rows = [localize LSTRING(freq)];
-    {
-        private _preset = (_receivers select _forEachIndex) select RX_CHANNEL;
-        _rows pushBack format [localize LSTRING(freqLine), _names select _forEachIndex, [_preset + 1, 2] call CBA_fnc_formatNumber,
-            HASH_GET(_x,"power"), [localize LSTRING(off), localize LSTRING(on)] select (HASH_GET(_x,"squelch") > 0)];
-        _rows pushBack format [localize LSTRING(freqPair), HASH_GET(_x,"frequencyRX") toFixed 5, HASH_GET(_x,"frequencyTX") toFixed 5];
-    } forEach _channels;
-    [IDC_LINE_FIRST, _rows] call _write;
-};
-if (GVAR(page) == 2) exitWith {
-    [IDC_LINE_FIRST, [localize LSTRING(gps), "", format [localize LSTRING(grid), mapGridPosition acre_player], "",
-        _clock + " " + ([localize LSTRING(local), localize LSTRING(utc)] select _zulu)]] call _write;
+if (!_home) exitWith {
+    ([_radioId, _focus, _receivers, _channels] call FUNC(menuRows)) params ["_title", "_corner", "_lines", "_values", ["_cursor", -1], ["_scroll", []], ["_entry", ""]];
+    [IDC_TITLE, _title, 10, 18, 0, false, true] call _write;
+    [IDC_CORNER, _corner, 222, 18, 2, false, true] call _write;
+    for "_i" from 0 to (LCD_ROWS - 1) do {
+        private _y = 31 + _i * 13;
+        [IDC_LINE_FIRST + _i, _lines param [_i, ""], 12, _y, 0, false, _i == _cursor] call _write;
+        [IDC_LINE_VALUE_FIRST + _i, _values param [_i, ""], 213, _y, 2, false, _i == _cursor] call _write;
+    };
+    [IDC_ENTRY, _entry, 54, 55, 0, true] call _write;
+    if (_cursor >= 0) then {
+        [IDC_LCD_CURSOR, 8, 29 + _cursor * 13, 209, 11] call _place;
+        (_display displayCtrl IDC_LCD_CURSOR) ctrlShow true;
+    };
+    if (_scroll isNotEqualTo []) then {
+        _scroll params ["_first", "_total"];
+        private _height = round (64 * LCD_ROWS / _total);
+        [IDC_LCD_TRACK, 221, 29, 1, 64] call _place;
+        [IDC_LCD_THUMB, 220, 29 + round ((64 - _height) * _first / (_total - LCD_ROWS)), 3, _height] call _place;
+        (_display displayCtrl IDC_LCD_TRACK) ctrlShow true;
+        (_display displayCtrl IDC_LCD_THUMB) ctrlShow true;
+    };
 };
 
-private _ink = [0.07, 0.08, 0.075, 0.9];
 {
-    private _tab = _display displayCtrl (IDC_TAB_FIRST + _forEachIndex);
-    private _crypto = _display displayCtrl (IDC_TAB_CRYPTO_FIRST + _forEachIndex);
-    private _active = _focus == _forEachIndex;
-    private _textColor = [_ink, [0.78, 0.8, 0.74, 1]] select _active;
-    _tab ctrlSetBackgroundColor ([[0, 0, 0, 0], _ink] select _active);
-    _tab ctrlSetTextColor _textColor;
-    _tab ctrlSetText "VULOS";
-    _crypto ctrlSetTextColor _textColor;
-    _crypto ctrlSetText (["PT", "CT"] select (HASH_GET(_x,"encryption") == 1));
-    // The gap between VULOS and PT/CT holds the hatch box (HatchOne/HatchTwo) on the tab not in focus.
-    (_display displayCtrl (IDC_HATCH_FIRST + _forEachIndex)) ctrlShow !_active;
+    [IDC_TAB_CRYPTO_FIRST + _forEachIndex, ["PT", "CT"] select (HASH_GET(_x,"encryption") == 1), [83, 168] select _forEachIndex, 20, 2] call _write;
 } forEach _channels;
 
 private _tx = SCRATCH_GET_DEF(_radioId,"PTTDown",false) && {SCRATCH_GET_DEF(_radioId,"txReceiver",-1) == _focus};
@@ -119,21 +138,25 @@ private _strength = switch (true) do {
     case _rx: {SCRATCH_GET_DEF(_key,"receivingSignal",0)};
     default {0};
 };
-private _width = (ctrlPosition _glass select 2) / 160;
-{
-    private _bar = _display displayCtrl (_x select 0);
-    _bar ctrlSetPositionW (_width * (_x select 1));
-    _bar ctrlCommit 0;
-} forEach [[IDC_LCD_VOLUME, 23 * (_receiver select RX_VOLUME)], [IDC_LCD_METER, 26 * (0 max _strength min 1)]];
+[IDC_LCD_VOLUME, 45, 35, round (30 * (_receiver select RX_VOLUME)), 7] call _place;
+[IDC_LCD_METER, 179, 50, round (40 * (0 max _strength min 1)), 7] call _place;
+(_display displayCtrl IDC_DIRECTION) ctrlSetText (if (_tx) then {QPATHTOF(data\dir_tx_ca.paa)} else {["", QPATHTOF(data\dir_rx_ca.paa)] select _rx});
+[IDC_DIRECTION, 166, 49, 9, 9] call _place;
+
 private _ear = [localize LSTRING(left), localize LSTRING(both), localize LSTRING(right)] select ((_receiver select RX_EAR) + 1);
 private _tone = if (HASH_GET(_data,"squelch") == 0) then {localize LSTRING(off)} else {
     [localize LSTRING(sql), localize LSTRING(tone)] select (HASH_GET(_data,"CTCSSRx") > 0)
 };
+_tone = "VULOS " + _tone;
+if (count _tone < 18) then {_tone = _tone + " -----"}; // long translations need the whole row
 private _tek = if (_zero || {HASH_GET(_data,"encryption") == 0}) then {"--"} else {str HASH_GET(_data,"TEK")};
-[IDC_MODULE, [
-    localize LSTRING(mm), format [localize LSTRING(vol), _ear], "VULOS " + _tone + " -----",
-    format ["%1-%2", [(_receiver select RX_CHANNEL) + 1, 2] call CBA_fnc_formatNumber, HASH_GET(_data,"description") select [0, 10]],
-    if (_tx) then {QPATHTOF(data\dir_tx_ca.paa)} else {["", QPATHTOF(data\dir_rx_ca.paa)] select _rx},
-    "LOS", "VOC", HASH_GET(_data,"modulation"), "---", _tek,
-    "TYPE", "TRF", "MOD", "CHAN", "KEY"
-]] call _write;
+[IDC_EAR, format [localize LSTRING(vol), _ear], 10, 35] call _write;
+[IDC_WAVEFORM, _tone, 82, 35] call _write;
+[IDC_CHANNEL, format ["%1-%2", [(_receiver select RX_CHANNEL) + 1, 2] call CBA_fnc_formatNumber, HASH_GET(_data,"description") select [0, 10]], 10, 48, 0, true] call _write;
+private _columns = [30, 74, 118, 163, 205];
+{
+    [IDC_VALUE_FIRST + _forEachIndex, _x, _columns select _forEachIndex, 65, 1, true] call _write;
+} forEach ["LOS", "VOC", HASH_GET(_data,"modulation"), "---", _tek];
+{
+    [IDC_LABEL_FIRST + _forEachIndex, _x, _columns select _forEachIndex, 82, 1] call _write;
+} forEach ["TYPE", "TRF", "MOD", "CHAN", "KEY"];

@@ -4,19 +4,33 @@ class RscPicture;
 class RscText;
 class RscButton;
 
-class GVAR(LcdRow): RscText {
-    style = 0; // left, fixed columns (see panelLayout.hpp)
-    // Dark grey, slightly see-through pixels with a faint drop shadow: on a real LCD the pixels sit above the reflector.
-    shadow = 1;
-    colorShadow[] = {0, 0, 0, 0.22};
+// Texts are centred: render moves each one so that its letters sit on the pixels of the display, whatever the interface size.
+class GVAR(LcdText): RscText {
+    idc = -1;
+    style = 2;
+    shadow = 0;
     font = "TRE_LCD";
-    colorText[] = {0.07, 0.08, 0.075, 0.9};
+    colorText[] = {LCD_INK};
     text = "";
+    sizeEx = LCD_SMALL;
+    LCD_GLASS
+};
+
+class GVAR(LcdLarge): GVAR(LcdText) {
+    font = "TRE_LCDL";
+    sizeEx = LCD_LARGE;
+};
+
+class GVAR(LcdBar): RscText {
+    text = "";
+    colorBackground[] = {LCD_INK};
+    LCD_GLASS
 };
 
 class GVAR(LcdPicture): RscPicture {
-    colorText[] = {0.07, 0.08, 0.075, 0.9};
+    colorText[] = {LCD_INK};
     text = "";
+    LCD_GLASS
 };
 
 class GVAR(Hit): RscButton {
@@ -39,92 +53,73 @@ class GVAR(Panel) {
     class controlsBackground {
         class Face: RscPicture {
             idc = -1;
-            text = QPATHTOF(data\panel.paa);
-            colorText[] = {0.83, 0.83, 0.80, 1};
+            text = QPATHTOF(data\panel_ca.paa);
+            colorText[] = {1, 1, 1, 1};
             PANEL_FACE
         };
-        // The glass uses a 160 by 96 grid. Keep the unpowered tint under the live overlay.
-        class Glass: RscText {
-            idc = -1;
-            text = "";
-            colorBackground[] = {0.14, 0.16, 0.09, 0.72};
-            LCD_GLASS
+        class KnobVolumePicture: RscPicture {
+            idc = IDC_KNOB_VOLUME;
+            text = QPATHTOF(data\knobs\volume_0_ca.paa);
+            PANEL_KNOBVOLUME_PICTURE
+        };
+        class KnobPresetPicture: RscPicture {
+            idc = IDC_KNOB_PRESET;
+            text = QPATHTOF(data\knobs\preset_0_ca.paa);
+            PANEL_KNOBPRESET_PICTURE
         };
         class Backlight: RscPicture {
             idc = IDC_LCD_BACKLIGHT;
             text = QPATHTOF(data\lcd_ca.paa);
             LCD_GLASS
         };
-        class HatchOne: GVAR(LcdPicture) {
-            idc = IDC_HATCH_FIRST;
-            text = QPATHTOF(data\hatch_ca.paa);
-            LCD_HATCHONE
-        };
-        class HatchTwo: HatchOne {
-            idc = IDC_HATCH_FIRST + 1;
-            LCD_HATCHTWO
-        };
-        class HatchModule: HatchOne {
-            idc = IDC_HATCH_FIRST + 2;
-            LCD_HATCHMODULE
-        };
-        LCD_CLOCK
-        LCD_CROSSBAND
-        LCD_TABONE
-        LCD_TABTWO
-        LCD_TABONE_CRYPTO
-        LCD_TABTWO_CRYPTO
-        LCD_MODULE
-        LCD_EAR
-        LCD_WAVEFORM
-        LCD_CHANNEL
-        // Picture: render sets dir_tx_ca / dir_rx_ca, or no texture when the receiver is idle.
-        class Direction: GVAR(LcdPicture) {
-            idc = IDC_DIRECTION;
-            LCD_DIRECTION
-        };
-        LCD_TYPEVALUE
-        LCD_TRAFFICVALUE
-        LCD_MODVALUE
-        LCD_CHANNELVALUE
-        LCD_KEYVALUE
-        LCD_TYPELABEL
-        LCD_TRAFFICLABEL
-        LCD_MODLABEL
-        LCD_CHANNELLABEL
-        LCD_KEYLABEL
-        LCD_SOFTLEFT
-        LCD_MESSAGE
-        LCD_SOFTRIGHT
-        LCD_BANNER
-        LCD_LINE1
-        LCD_LINE2
-        LCD_LINE3
-        LCD_LINE4
-        LCD_LINE5
-        class VolumeFrame: GVAR(LcdRow) {
-            idc = IDC_VOLUME_FRAME;
-            style = 64; // ST_FRAME
-            LCD_VOLUME_FRAME
-        };
-        class MeterFrame: VolumeFrame {
-            idc = IDC_METER_FRAME;
-            LCD_METER_FRAME
-        };
-        class Volume: GVAR(LcdRow) {
-            idc = IDC_LCD_VOLUME;
-            colorBackground[] = {0.07, 0.08, 0.075, 0.9};
-            LCD_VOLUME
-        };
-        class Meter: Volume {
-            idc = IDC_LCD_METER;
-            LCD_METER
-        };
+        // Lines, tabs and stripes of the page. render sets lcd_home1_ca, lcd_home2_ca or lcd_page_ca.
+        class Frame: GVAR(LcdPicture) {idc = IDC_LCD_FRAME;};
+        class Volume: GVAR(LcdBar) {idc = IDC_LCD_VOLUME;};
+        class Meter: GVAR(LcdBar) {idc = IDC_LCD_METER;};
+        class Cursor: GVAR(LcdBar) {idc = IDC_LCD_CURSOR;};
+        class Track: GVAR(LcdBar) {idc = IDC_LCD_TRACK;};
+        class Thumb: GVAR(LcdBar) {idc = IDC_LCD_THUMB;};
+        // render sets dir_tx_ca / dir_rx_ca, or no texture when the receiver is idle.
+        class Direction: GVAR(LcdPicture) {idc = IDC_DIRECTION;};
+        class Clock: GVAR(LcdText) {idc = IDC_CLOCK;};
+        class Crossband: GVAR(LcdText) {idc = IDC_CROSSBAND;};
+        class SoftLeft: GVAR(LcdText) {idc = IDC_SOFT_LEFT;};
+        class Message: GVAR(LcdText) {idc = IDC_MESSAGE;};
+        class SoftRight: GVAR(LcdText) {idc = IDC_SOFT_RIGHT;};
+        class Banner: GVAR(LcdText) {idc = IDC_BANNER;};
+        class TabOneCrypto: GVAR(LcdText) {idc = IDC_TAB_CRYPTO_FIRST;};
+        class TabTwoCrypto: GVAR(LcdText) {idc = IDC_TAB_CRYPTO_FIRST + 1;};
+        class Ear: GVAR(LcdText) {idc = IDC_EAR;};
+        class Waveform: GVAR(LcdText) {idc = IDC_WAVEFORM;};
+        class Channel: GVAR(LcdLarge) {idc = IDC_CHANNEL;};
+        class TypeValue: GVAR(LcdLarge) {idc = IDC_VALUE_FIRST;};
+        class TrafficValue: GVAR(LcdLarge) {idc = IDC_VALUE_FIRST + 1;};
+        class ModValue: GVAR(LcdLarge) {idc = IDC_VALUE_FIRST + 2;};
+        class ChannelValue: GVAR(LcdLarge) {idc = IDC_VALUE_FIRST + 3;};
+        class KeyValue: GVAR(LcdLarge) {idc = IDC_VALUE_FIRST + 4;};
+        class TypeLabel: GVAR(LcdText) {idc = IDC_LABEL_FIRST;};
+        class TrafficLabel: GVAR(LcdText) {idc = IDC_LABEL_FIRST + 1;};
+        class ModLabel: GVAR(LcdText) {idc = IDC_LABEL_FIRST + 2;};
+        class ChannelLabel: GVAR(LcdText) {idc = IDC_LABEL_FIRST + 3;};
+        class KeyLabel: GVAR(LcdText) {idc = IDC_LABEL_FIRST + 4;};
+        class Title: GVAR(LcdText) {idc = IDC_TITLE;};
+        class Corner: GVAR(LcdText) {idc = IDC_CORNER;};
+        class Line1: GVAR(LcdText) {idc = IDC_LINE_FIRST;};
+        class Line2: GVAR(LcdText) {idc = IDC_LINE_FIRST + 1;};
+        class Line3: GVAR(LcdText) {idc = IDC_LINE_FIRST + 2;};
+        class Line4: GVAR(LcdText) {idc = IDC_LINE_FIRST + 3;};
+        class Line5: GVAR(LcdText) {idc = IDC_LINE_FIRST + 4;};
+        class LineValue1: GVAR(LcdText) {idc = IDC_LINE_VALUE_FIRST;};
+        class LineValue2: GVAR(LcdText) {idc = IDC_LINE_VALUE_FIRST + 1;};
+        class LineValue3: GVAR(LcdText) {idc = IDC_LINE_VALUE_FIRST + 2;};
+        class LineValue4: GVAR(LcdText) {idc = IDC_LINE_VALUE_FIRST + 3;};
+        class LineValue5: GVAR(LcdText) {idc = IDC_LINE_VALUE_FIRST + 4;};
+        class Entry: GVAR(LcdLarge) {idc = IDC_ENTRY;};
         // Last, so the gaps between the LCD pixels also cross the text.
         class Grid: RscPicture {
             idc = IDC_LCD_GRID;
             text = QPATHTOF(data\lcd_grid_ca.paa);
-            LCD_GRID
+            LCD_GLASS
         };
     };
 
