@@ -6,7 +6,7 @@
  * Arguments:
  * 0: Radio setting <ARRAY>
  * - 0: Radio Type (Base Class) <STRING>
- * - 1: Radio Channel or [Channel, Block] or Frequency (MHz or [MHz, KHz]) <NUMBER or ARRAY>
+ * - 1: Radio Channel or [Channel, Block] or [M1, M2] or Frequency (MHz or [MHz, KHz]) <NUMBER or ARRAY>
  * N: Further radio settings <ARRAY>
  *
  * Return Value:
@@ -21,6 +21,9 @@
  *
  * _success = [ ["ACRE_SEM52SL", 8], ["ACRE_SEM70", [34,075]] ] call tre_api_fnc_setupRadios;
  * // Will set SEM52SL to Ch8 and SEM70 to 34.075 MHz
+ *
+ * _success = [ ["ACRE_PRC163", [3,5]] ] call tre_api_fnc_setupRadios;
+ * // Will set M1 of the PRC163 to preset 3 and M2 to preset 5. A single number sets the channel in focus
  *
  * Public: Yes
  */
@@ -54,53 +57,10 @@ if ((_settings isEqualTo []) || {!((_settings select 0) isEqualType [])}) exitWi
         // iterate through arguments and set up radio if baseclass matches
         for "_i" from 0 to count(_settings)-1 do {
             (_settings select _i) params ["_radioType", "_channel"];
-            private _eventData = [];
-
             // Skip setting if its type doesn't match current radio baseclass
             if (_radioType != _radioBaseClass) then { continue };
 
-            // Turn channel argument into an array of 1 or 2 numbers
-            if (_channel isEqualType []) then {
-                { _eventData pushBack (_x) } forEach _channel;
-            } else {
-                _eventData = [_channel];
-            };
-
-            // Parse eventData to match the expected input for the respective radio's setCurrentChannel function
-            switch (_radioType) do {
-                case "ACRE_PRC343": {
-                    if (count _eventData == 2) then { // set channel and block
-                        _eventData = (((_eventData select 1) - 1) * 16) + (_eventData select 0) - 1;
-                    } else { // set channel
-                        _eventData = (_eventData select 0) - 1;
-                    };
-                };
-                case "ACRE_PRC77": {
-                    if (count _eventData < 2) then { // set only MHz, insert 0 to nullify KHz
-                        _eventData pushBack 0;
-                    } else {
-                        if (_eventData select 1 > 0) then { // parse KHz if set by user
-                            _eventData set [1, (floor ((_eventData select 1) / 5) min 19)];
-                        };
-                    };
-                    _eventData set [0, (0 max ((_eventData select 0) - 30))];
-                };
-                case "ACRE_SEM70": {
-                    if (count _eventData < 2) then { // set only MHz, insert 0 to nullify KHz
-                        _eventData pushBack 0;
-                    } else {
-                        if (_eventData select 1 > 0) then { // parse KHz if set by user
-                            _eventData set [1, (round ((_eventData select 1) / 25) min 39)];
-                        };
-                    };
-                    _eventData set [0, (0 max ((_eventData select 0) - 30))];
-                };
-                default {
-                    _eventData = (_eventData select 0) - 1;
-                };
-            };
-
-            [_radio, "setCurrentChannel", _eventData] call EFUNC(sys_data,dataEvent);
+            [_radio, _channel] call EFUNC(sys_radio,applyChannel);
             [_radio, false] call EFUNC(sys_radio,rememberChannel);
 
             INFO_2("Applied radio setup %1 onto carried radio %2",_settings select _i,_radio);

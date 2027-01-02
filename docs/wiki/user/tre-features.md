@@ -32,6 +32,7 @@ Everything TRE does on top of ACRE2, in detail. For a short overview see the [RE
 - **New radios in one command:** `tools/new_radio.py` copies a working radio as a new addon; `tools/radio_checker.py` checks that every radio is wired up. See [Creating New Radio](../frameworks/creating-new-radio.md).
 - **Radios do not work underwater** or when your hands are tied or you are surrendering (ACE captives).
 - **Radio jammers** (Eden and Zeus modules, `tre_api_fnc_addJammer`): radios near a jammer on its band lose range through the same propagation model, so terrain shields you. Analog radios hiss even with nobody talking, digital ones drop out; change frequency, get behind a hill or destroy the jammer. See [Radio Jamming](../frameworks/radio-jamming.md).
+- **Zeus radio setup:** hand out and tune radios for players, groups or sides from one window, check a player's radios, and add radios to vehicles. See [Zeus](zeus.md).
 - Earplugs, combat deafness and unconscious hearing from ACE keep working as they do with ACRE2.
 
 ## TeamSpeak

@@ -1,4 +1,7 @@
 ## Changes
+- **Zeus: Radio Setup** hands out radios and tunes them from one window: for a player, a group, a side or everybody, with channel names and frequencies, leaders only, each group on its own channel, templates, and kept for respawns and late joiners. Zeus Enhanced is not needed.
+- **Zeus: Radio Check** shows a player's radios, channels and volume, and whether their TeamSpeak is connected. **Vehicle Radio** adds a radio to a vehicle.
+- Mission makers: `tre_api_fnc_setupRadios` and the Eden radio setup take a pair for the AN/PRC-163, `["ACRE_PRC163",[3,5]]`, for M1 and M2 (#236).
 - **Radio report:** type `#trereport` in chat, or use the new key, to see why the last transmissions were heard or not, ready to copy when you ask for help. It holds no names and only your own side. `tools/compare_reports.py` compares the reports of two players.
 - Servers with many AI, vehicles and crates stutter less: looking after the radios takes much less time, most of all while somebody is in the arsenal (#124).
 - Joining a running mission is quicker: the radio data arrives in a fraction of a second instead of several, and the server stutters much less when somebody joins.
@@ -9,6 +12,7 @@
 - TRE lists its extensions in the mod config (`CfgExtensions`), the entry Arma 3 2.22 added for mods with extensions.
 
 ## Fixes
+- AN/PRC-152 and AN/PRC-117F: channel data changed with the `setChannelData` event is no longer ignored.
 - A player's radio gets its own ID when a crate or vehicle has a radio with the same one. Before, the two kept sharing their channel and settings.
 - AN/PRC-163: a zeroized radio no longer hears secure traffic (#186). PGM accepts every frequency the radio works on, such as those of its default4 preset (#220).
 - Changing the ear of a radio no longer jumps back and forth on servers: other players' games sent the change again (#194).

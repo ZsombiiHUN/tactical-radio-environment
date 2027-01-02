@@ -21,3 +21,13 @@ mode = "singleplayer"
 mods = ["cba", "tre"]
 world = "VR"
 spawn = [4000, 4000]
+
+# One game window, and a second machine without one
+[setups.server-one]
+mode = "dedicated"
+clients = 1
+headless = 1
+mods = ["cba", "tre"]
+world = "VR"
+spawn = [4000, 4000]
+start_timeout = 300
