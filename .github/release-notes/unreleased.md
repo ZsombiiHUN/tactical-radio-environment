@@ -2,6 +2,7 @@
 - **Zeus: Radio Setup** hands out radios and tunes them from one window: for a player, a group, a side or everybody, with channel names and frequencies, leaders only, each group on its own channel, templates, and kept for respawns and late joiners. Zeus Enhanced is not needed.
 - **Zeus: Radio Check** shows a player's radios, channels and volume, and whether their TeamSpeak is connected. **Vehicle Radio** adds a radio to a vehicle.
 - Mission makers: `tre_api_fnc_setupRadios` and the Eden radio setup take a pair for the AN/PRC-163, `["ACRE_PRC163",[3,5]]`, for M1 and M2 (#236).
+- **64-bit only:** TRE no longer comes with files for 32-bit Arma 3 and 32-bit TeamSpeak 3. Arma 3 dropped 32-bit after 2.20. If you still use a 32-bit TeamSpeak 3, install the 64-bit version. TRE removes its old 32-bit plugin (`tre_win32.dll`) from your TeamSpeak folder by itself.
 - **Radio report:** type `#trereport` in chat, or use the new key, to see why the last transmissions were heard or not, ready to copy when you ask for help. It holds no names and only your own side. `tools/compare_reports.py` compares the reports of two players.
 - Servers with many AI, vehicles and crates stutter less: looking after the radios takes much less time, most of all while somebody is in the arsenal (#124).
 - Joining a running mission is quicker: the radio data arrives in a fraction of a second instead of several, and the server stutters much less when somebody joins.

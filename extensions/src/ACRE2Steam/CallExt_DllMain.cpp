@@ -236,7 +236,7 @@ const std::wstring NO_TEAMSPEAK_MESSAGE =
     L"TRE was unable to find a TeamSpeak 3 installation. If you do have an installation please copy the plugins yourself or reinstall TeamSpeak 3.\n\n"
     L"Copy:\n" + std::wstring(L"%MODFOLDER%") + L"plugin\\tre_win64.dll\n"
     L"to:\n%APPDATA%\\TS3Client\\plugins\\\n\n"
-    L"If you are sure you have TeamSpeak 3 installed and wish to prevent this message from appearing again remove tre_steam.dll and tre_steam_x64.dll from your @tre folder.\n\n"
+    L"If you are sure you have TeamSpeak 3 installed and wish to prevent this message from appearing again remove tre_steam_x64.dll from your @tre folder.\n\n"
     L"Continue anyway?";
 
 // Returns false if the user chose to close Arma.
@@ -254,10 +254,9 @@ bool show_no_teamspeak(char *output, const int outputSize) {
 }
 
 void do_copy(char *output, const int outputSize, const std::string &current_version) {
-    const std::wstring path_x86 = find_mod_file(L"plugin\\tre_win32.dll");
     const std::wstring path_x64 = find_mod_file(L"plugin\\tre_win64.dll");
-    if (path_x86.empty() || path_x64.empty()) {
-        const std::wstring message = L"TRE was unable to find TeamSpeak 3 plugin file.\n\nMissing file: " + find_mod_folder() + L"plugin\\tre_win32.dll\n\nThe TRE installation is likely corrupted. Please reinstall.";
+    if (path_x64.empty()) {
+        const std::wstring message = L"TRE was unable to find TeamSpeak 3 plugin file.\n\nMissing file: " + find_mod_folder() + L"plugin\\tre_win64.dll\n\nThe TRE installation is likely corrupted. Please reinstall.";
         popup(message, POPUP_TITLE_ERROR, MB_OK | MB_ICONERROR);
         TerminateProcess(GetCurrentProcess(), 0);
         return;
@@ -281,6 +280,7 @@ void do_copy(char *output, const int outputSize, const std::string &current_vers
         ts_locations.push_back(testLocation);
     }
 #else
+    // Both registry views: an installation found only in the 32-bit one is still found, as before.
     checkTsLocations(appData, HKEY_LOCAL_MACHINE, KEY_WOW64_32KEY, ts_locations, ts_delete_locations);
     checkTsLocations(appData, HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY, ts_locations, ts_delete_locations);
     checkTsLocations(appData, HKEY_CURRENT_USER, KEY_WOW64_32KEY, ts_locations, ts_delete_locations);
@@ -321,6 +321,7 @@ void do_copy(char *output, const int outputSize, const std::string &current_vers
     }
 
     bool updateRequired = false;
+    bool removed_x86 = false;
     std::wstring found_paths;
     for (auto const &location : existing_ts_locations) {
         const std::wstring plugin_folder = location + L"\\plugins";
@@ -328,16 +329,22 @@ void do_copy(char *output, const int outputSize, const std::string &current_vers
         // If plugins folder does not exist - create it
         CreateDirectoryW(plugin_folder.c_str(), nullptr); // This will silently fail if it exists - Exactly what we want.
 
-        const std::wstring ts_path_x86 = plugin_folder + L"\\tre_win32.dll";
+        // TRE up to 1.2.0 also installed a 32-bit plugin, which would stay behind outdated. If it cannot be deleted
+        // (e.g. in use by a 32-bit TeamSpeak) the 64-bit plugin is installed all the same; the next start tries again.
+        if (DeleteFileW((plugin_folder + L"\\tre_win32.dll").c_str())) {
+            removed_x86 = true;
+            updateRequired = true;
+        }
+
         const std::wstring ts_path_x64 = plugin_folder + L"\\tre_win64.dll";
-        if (compare_file(ts_path_x86, path_x86) && compare_file(ts_path_x64, path_x64)) { // Only copy if files don't match.
+        if (compare_file(ts_path_x64, path_x64)) { // Only copy if files don't match.
             continue;
         }
 
         updateRequired = true;
         bool try_copy = true;
         do {
-            if (!CopyFileW(path_x86.c_str(), ts_path_x86.c_str(), false) || !CopyFileW(path_x64.c_str(), ts_path_x64.c_str(), false)) {
+            if (!CopyFileW(path_x64.c_str(), ts_path_x64.c_str(), false)) {
                 const DWORD last_error = GetLastError();
                 if (last_error == ERROR_SHARING_VIOLATION) {
                     const int32_t result = popup(L"TRE was unable to copy the TeamSpeak 3 plugin due to it being in use. Please close any instances of TeamSpeak 3 and click \"Try Again\".\n\nIf you would like to close Arma 3, click Cancel. Press Continue to launch Arma 3 regardless.", POPUP_TITLE_ERROR, MB_CANCELTRYCONTINUE | MB_ICONEXCLAMATION);
@@ -430,7 +437,7 @@ void do_copy(char *output, const int outputSize, const std::string &current_vers
     ss << L"A new version of TRE (" << acre::utf8ToWide(current_version) << L") has been installed!\n";
     ss << L"\n";
     if (!found_paths.empty()) {
-        ss << L"The TeamSpeak 3 plugins have been copied to the following location(s):\n" << found_paths;
+        ss << L"The TeamSpeak 3 plugin has been copied to the following location(s):\n" << found_paths;
         ss << L"\n";
     }
     if (!remove_paths.empty()) {
@@ -439,6 +446,9 @@ void do_copy(char *output, const int outputSize, const std::string &current_vers
             ss << L"An update to version is already in:\n" << existing_ts_locations.at(0) << L"\n";
             ss << L"\n";
         }
+    }
+    if (removed_x86) {
+        ss << L"The old 32-bit plugin (tre_win32.dll) has been removed. TRE needs the 64-bit version of TeamSpeak 3.\n\n";
     }
     ss << L"If this is NOT valid, please uninstall all versions of TeamSpeak 3 and reinstall both it and TRE or copy the plugins manually to your correct installation.\n";
     ss << L"\n";

@@ -3,7 +3,7 @@
 Usage: python release_check.py <x64 test build of the extensions>   (from a Visual Studio x64 command prompt, about 7 min)
        python release_check.py --verify [commit]                    (for release scripts: exit code 0 only if it passed)
 
-The extension build must come from this checkout: cmake -S extensions -B <folder> -DTRE_TEST_BUILD=ON -DUSE_64BIT_BUILD=ON.
+The extension build must come from this checkout: cmake -S extensions -B <folder> -DTRE_TEST_BUILD=ON.
 The result is kept in the .git folder, shared by all worktrees. Any later commit needs a new run.
 """
 import glob
@@ -67,8 +67,8 @@ def check(build):
         cache = dict(re.findall(r"^(\w+):\w+=(.*)$", file.read(), re.M))
     if os.path.normcase(os.path.abspath(cache["CMAKE_HOME_DIRECTORY"])) != os.path.normcase(os.path.join(ROOT, "extensions")):
         sys.exit(f"The extension build is of another checkout: {cache['CMAKE_HOME_DIRECTORY']}")
-    if cache.get("TRE_TEST_BUILD") != "ON" or cache.get("USE_64BIT_BUILD") != "ON":
-        sys.exit("The extension build is not an x64 test build (TRE_TEST_BUILD and USE_64BIT_BUILD must be ON)")
+    if cache.get("TRE_TEST_BUILD") != "ON":
+        sys.exit("The extension build is not a test build (TRE_TEST_BUILD must be ON)")
     subprocess.run(["cmake", "--build", build, "--config", "RelWithDebInfo", "--target", "acre", "Arma2TS", "ACRE2TS", "ts_host"], check=True)
     subprocess.run(["hemtt", "build", "--no-bin"], cwd=ROOT, check=True)
 

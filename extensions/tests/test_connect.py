@@ -5,7 +5,7 @@ _tretest, so a real game and TeamSpeak can keep running): ts_host.exe --events p
 tabs connecting and disconnecting), and a separate process plays Arma with Arma2TS.dll, reconnecting every second and
 pinging every 2 s like sys_io does. Each scenario prints what the game would log ("Pipe error: ...") and a verdict.
 
-  python -I test_connect.py <build dir> [scenario names...] [--elevated] [--plugin <ACRE2TS.dll>] [--win32-plugin <ACRE2TS.dll>]
+  python -I test_connect.py <build dir> [scenario names...] [--elevated] [--plugin <ACRE2TS.dll>]
 
 --elevated also runs the administrator scenarios for real: Windows asks once (UAC) to start an elevated helper.
 Without it, "run as administrator" is approximated by integrity levels (the elevated side at medium, the other at low).
@@ -207,7 +207,6 @@ class Env:
         self.plugin = find("ACRE2TS.dll")
         self.arma = find("Arma2TS.dll")
         self.steam = find("ACRE2Steam.dll")
-        self.win32_plugin = None
         # Low integrity processes may only write below LocalLow
         local_low = os.path.join(os.environ["USERPROFILE"], "AppData", "LocalLow")
         self.work = tempfile.mkdtemp(prefix="tre_connect_", dir=local_low if os.path.isdir(local_low) else None)
@@ -710,18 +709,6 @@ def s_ts_low_game_high(env):
     game.stop(); ts.stop()
 
 
-def s_wrong_architecture(env):
-    """Only the 32-bit plugin (tre_win32.dll) where 64-bit TeamSpeak needs tre_win64.dll (or the other way round)."""
-    if not env.win32_plugin:
-        note("skipped: pass --win32-plugin <Win32 ACRE2TS.dll>")
-        return
-    ts = env.ts(plugin=env.win32_plugin)
-    loaded = ts.wait_for(r"^LoadLibrary failed", 3)
-    check("64-bit TeamSpeak cannot load the 32-bit plugin (expected)", loaded is not None,
-          ts.text()[loaded] if loaded is not None else " | ".join(ts.text()))
-    ts.kill()
-
-
 def s_installer_denied(env):
     """The auto-installer cannot write the TeamSpeak plugins folder (TS in Program Files, Arma not elevated)."""
     ts_dir = env.config_dir("ts3client_readonly")
@@ -735,19 +722,17 @@ def s_installer_denied(env):
         "b=ctypes.create_string_buffer(4096);d.RVExtension(b,4096,b'2VER1.0.0');print(b.value.decode())\n")
     plugin_dir = os.path.join(os.path.dirname(env.steam), "plugin")
     os.makedirs(plugin_dir, exist_ok=True)
-    made = []
-    for name in ("tre_win32.dll", "tre_win64.dll"):
-        target = os.path.join(plugin_dir, name)
-        if not os.path.exists(target):
-            shutil.copy(env.plugin, target)
-            made.append(target)
+    target = os.path.join(plugin_dir, "tre_win64.dll")
+    made = not os.path.exists(target)
+    if made:
+        shutil.copy(env.plugin, target)
     run_env = dict(os.environ, TRE_TEST_TS_LOCATION=ts_dir, TRE_TEST_POPUP_LOG=popups)
     result = subprocess.run([sys.executable, "-I", "-c", code, env.steam], capture_output=True, text=True, env=run_env)
     text = open(popups, encoding="utf-8").read() if os.path.exists(popups) else ""
     check("installer reports the copy failure instead of failing silently", "error 5" in text,
           (result.stdout.strip() + " " + text.replace("\n", " "))[:220])
     subprocess.run(["icacls", plugins, "/remove:d", os.environ["USERNAME"]], capture_output=True)
-    for target in made:
+    if made:
         os.remove(target)
 
 
@@ -773,7 +758,6 @@ SCENARIOS = [
     ("two_teamspeaks", s_two_teamspeaks),
     ("ts_high_game_low", s_ts_high_game_low),
     ("ts_low_game_high", s_ts_low_game_high),
-    ("wrong_architecture", s_wrong_architecture),
     ("installer_denied", s_installer_denied),
 ]
 
@@ -885,9 +869,6 @@ def main():
     if "--plugin" in args:  # e.g. an older plugin build, to compare
         env.plugin = os.path.abspath(args[args.index("--plugin") + 1])
         names = [n for n in names if os.path.abspath(n) != env.plugin]
-    if "--win32-plugin" in args:
-        env.win32_plugin = os.path.abspath(args[args.index("--win32-plugin") + 1])
-        names = [n for n in names if os.path.abspath(n) != env.win32_plugin]
     chosen = [(n, f) for n, f in SCENARIOS if not names or n in names]
     if "--elevated" in args:
         chosen.append(("elevated", s_elevated))

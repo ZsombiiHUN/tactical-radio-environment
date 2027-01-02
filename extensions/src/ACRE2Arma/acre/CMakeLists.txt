@@ -36,11 +36,7 @@ endif()
 
 
 # Copy and rename
-if(USE_64BIT_BUILD)
-    set(FINAL_DLL_NAME tre_x64.dll)
-else()
-    set(FINAL_DLL_NAME tre.dll)
-endif()
+set(FINAL_DLL_NAME tre_x64.dll)
 
 if(NOT TRE_TEST_BUILD)
     add_custom_command(TARGET ${ACRE_NAME} POST_BUILD

@@ -10,6 +10,7 @@ All folders use non-ASCII names, like a Windows user called "Gergő".
 import ctypes
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -59,14 +60,12 @@ def main():
         os.makedirs(os.path.join(mod, "plugin"))
         dll = os.path.join(mod, "tre_steam_x64.dll")
         shutil.copy(source_dll, dll)
-        plugin_x86 = os.path.join(mod, "plugin", "tre_win32.dll")
         plugin_x64 = os.path.join(mod, "plugin", "tre_win64.dll")
-        for path, content in ((plugin_x86, b"plugin 32 v1"), (plugin_x64, b"plugin 64 v1")):
-            with open(path, "wb") as file:
-                file.write(content)
+        with open(plugin_x64, "wb") as file:
+            file.write(b"plugin 64 v1")
 
         ts = os.path.join(root, "Users", "Gergő", "AppData", "Roaming", "TS3Client")
-        os.makedirs(ts)
+        os.makedirs(os.path.join(ts, "plugins"))
         popup_log = os.path.join(root, "popups.txt")
         os.environ["TRE_TEST_TS_LOCATION"] = ts
         os.environ["TRE_TEST_POPUP_LOG"] = popup_log
@@ -75,14 +74,20 @@ def main():
         target_x86 = os.path.join(ts, "plugins", "tre_win32.dll")
         target_x64 = os.path.join(ts, "plugins", "tre_win64.dll")
 
+        def put_old_x86():  # TRE up to 1.2.0 installed a 32-bit plugin as well
+            with open(target_x86, "wb") as file:
+                file.write(b"plugin 32 v1")
+
         print("== Plugin installer")
+        put_old_x86()
         check("check command answers 1", installer.call("0") == "1")
 
         result = installer.call("2VER0.1.0.1")
         popups = read_popups(popup_log)
         check("first start installs the plugin", result.startswith("[1,") and "Gergő" in result, result)
         check("plugin files copied into the accented user folder",
-              os.path.exists(target_x64) and same_file(target_x64, plugin_x64) and same_file(target_x86, plugin_x86))
+              os.path.exists(target_x64) and same_file(target_x64, plugin_x64))
+        check("the old 32-bit plugin is removed and the pop-up says so", not os.path.exists(target_x86) and "tre_win32.dll" in popups, popups)
         check("success pop-up names version and folder",
               "TRE Installation Success" in popups and "(0.1.0.1)" in popups and ts in popups, popups)
 
@@ -90,11 +95,27 @@ def main():
         popups = read_popups(popup_log)
         check("second start: already installed, no pop-up", result == "[0]" and popups == "", result + popups)
 
+        put_old_x86()
+        result = installer.call("2VER0.1.0.1")
+        popups = read_popups(popup_log)
+        check("old 32-bit plugin next to an up-to-date 64-bit one is removed",
+              not os.path.exists(target_x86) and same_file(target_x64, plugin_x64) and result == '[1,""]' and "tre_win32.dll" in popups, result + popups)
+        check("and only once", installer.call("2VER0.1.0.1") == "[0]" and read_popups(popup_log) == "")
+
         with open(plugin_x64, "wb") as file:
             file.write(b"plugin 64 v2, a bit longer")
-        result = installer.call("2VER0.1.0.2")
+        put_old_x86()
+        locked = ctypes.windll.kernel32.CreateFileW(target_x86, 0x80000000, 0, None, 3, 0, None)
+        try:
+            result = installer.call("2VER0.1.0.2")
+            popups = read_popups(popup_log)
+            check("new version is copied over the old one, also while the old 32-bit plugin is in use",
+                  result.startswith("[1,") and same_file(target_x64, plugin_x64) and "tre_win32.dll" not in popups, result + popups)
+        finally:
+            ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(locked))
+        installer.call("2VER0.1.0.2")
         read_popups(popup_log)
-        check("new version is copied over the old one", result.startswith("[1,") and same_file(target_x64, plugin_x64), result)
+        check("the next start removes it", not os.path.exists(target_x86))
 
         with open(plugin_x64, "wb") as file:
             file.write(b"plugin 64 v3")
@@ -113,6 +134,16 @@ def main():
         check("missing TeamSpeak folder is reported, not skipped silently",
               result == "[-3,true]" and "unable to find a TeamSpeak 3 installation" in popups and mod in popups,
               result + popups)
+
+        # A mod folder without the plugin ends the game, so this runs in its own process
+        broken = os.path.join(root, "@broken")
+        os.makedirs(broken)
+        shutil.copy(source_dll, broken)
+        subprocess.run([sys.executable, "-I", "-c",
+                        "import ctypes, sys; ctypes.WinDLL(sys.argv[1]).RVExtension(ctypes.create_string_buffer(4096), 4096, b'2VER1')",
+                        os.path.join(broken, os.path.basename(source_dll))], timeout=30)
+        popups = read_popups(popup_log)
+        check("a mod folder without the plugin names the missing file", "Missing file" in popups and "tre_win64.dll" in popups, popups)
 
         # Unload the DLL so the temporary folder can be deleted.
         kernel32 = ctypes.WinDLL("kernel32")

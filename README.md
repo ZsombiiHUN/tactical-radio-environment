@@ -66,7 +66,7 @@ Both are off by default. In the setup parameters under **Experimental Options**,
 
 ## Installation
 
-**Requirements:** Windows 10 or newer, Arma 3, TeamSpeak 3 (3.6 or newer), [CBA_A3](https://steamcommunity.com/workshop/filedetails/?id=450814997). Do not load ACRE2 at the same time.
+**Requirements:** Windows 10 or newer, Arma 3 (64-bit), TeamSpeak 3 (64-bit, 3.6 or newer), [CBA_A3](https://steamcommunity.com/workshop/filedetails/?id=450814997). Do not load ACRE2 at the same time.
 
 1. Subscribe to TRE on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3854366586). The Launcher offers CBA_A3 along with it.
    Or download `tre-<version>.zip` from the [latest release](https://github.com/ZsombiiHUN/tactical-radio-environment/releases/latest), extract it (when updating, replace your old `@tre` folder) and in the Arma 3 Launcher open **Mods → … (More) → Add local mod** and pick the `@tre` folder.
@@ -184,12 +184,12 @@ The addons work out who can hear whom, over which radio and how well. The Arma e
   cmake -S extensions -B build -A x64
   cmake --build build --config RelWithDebInfo
   ```
-  Use `-A Win32` for the 32-bit DLLs. The old DirectX SDK is not needed; positional audio uses XAudio2 2.9 from Windows 10 and later.
+  Only 64-bit builds are supported. The old DirectX SDK is not needed; positional audio uses XAudio2 2.9 from Windows 10 and later.
 - **Extension tests:** configure a separate build folder with `-DTRE_TEST_BUILD=ON`, build the targets listed at the top of [`run_tests.py`](extensions/tests/run_tests.py), then run `python -I extensions/tests/run_tests.py <build folder>`. Test builds use their own pipe names, so they can run next to a real game and TeamSpeak.
 - **Audio lab:** `tre_audio_lab test` checks the audio processing (radio voice, walls, direction); `tre_audio_lab render <voice.wav> <folder>` renders before/after WAV files from a 48 kHz 16-bit mono recording for listening.
 - **Paths:** `python tools/check_paths.py` checks that every `\z\tre\addons\` file path in the addons exists.
 
-Every push and pull request runs addon validators, HEMTT check, 64-bit and 32-bit extension builds with tests, and a full mod build on GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)).
+Every push and pull request runs addon validators, HEMTT check, the extension build with tests, and a full mod build on GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)).
 
 </details>
 

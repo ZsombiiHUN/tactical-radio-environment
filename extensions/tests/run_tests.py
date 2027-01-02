@@ -5,7 +5,7 @@
   cmake --build <build dir> --config RelWithDebInfo --target Arma2TS ACRE2TS ACRE2Steam ts_host tre_audio_lab tre_presence_test tre_message_test tre_propagation_test tre_jamming_test tre_terrain_math_test tre_terrain_load_test tre_map_cache_test tre_log_test acre
   python -I extensions/tests/run_tests.py <build dir>
 
-Python must match the build: 64-bit for -A x64, 32-bit for -A Win32 (py -3-32).
+Needs a 64-bit Python, like the DLLs it loads.
 The test DLLs use pipe names ending in _tretest, so this can run next to a real game and TeamSpeak.
 """
 import glob
@@ -27,15 +27,15 @@ def find(build_dir, name):
     return max(matches, key=os.path.getmtime)
 
 
-def dll_bits(path):
+def check_x64(path):
     with open(path, "rb") as f:
         f.seek(0x3C)
         f.seek(struct.unpack("<I", f.read(4))[0])
         signature, machine = struct.unpack("<4sH", f.read(6))
-    bits = {0x014C: 32, 0x8664: 64}.get(machine)
-    if signature != b"PE\0\0" or bits is None:
-        sys.exit(f"{path} is not an x86 or x64 DLL")
-    return bits
+    if signature != b"PE\0\0" or machine != 0x8664:
+        sys.exit(f"{path} is not an x64 DLL")
+    if struct.calcsize("P") != 8:
+        sys.exit("This Python is 32-bit and cannot load the 64-bit DLLs. Run it with a 64-bit Python.")
 
 
 def main():
@@ -44,10 +44,7 @@ def main():
         return 2
     build_dir = os.path.abspath(sys.argv[1])
     arma_dll = find(build_dir, "Arma2TS.dll")
-    bits, python_bits = dll_bits(arma_dll), struct.calcsize("P") * 8
-    if bits != python_bits:
-        sys.exit(f"This is a {bits}-bit build, but this Python is {python_bits}-bit and cannot load its DLLs. "
-                 f"Run it with a {bits}-bit Python{' (py -3-32)' if bits == 32 else ''}.")
+    check_x64(arma_dll)
     plugin_dll = find(build_dir, "ACRE2TS.dll")
     host = find(build_dir, "ts_host.exe")
     audio_lab = find(build_dir, "tre_audio_lab.exe")

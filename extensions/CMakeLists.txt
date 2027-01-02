@@ -1,10 +1,14 @@
 cmake_minimum_required (VERSION 3.10)
 project (ACRE)
 
+# Arma 3 and TeamSpeak 3 are 64-bit only. Checked on the compiler, so that it also holds for generators without -A (Ninja).
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "TRE only supports 64-bit builds. Use -A x64, or an x64 command prompt for Ninja, in a new build folder.")
+endif()
+
 set(CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/CMakeModules)
 include(${PROJECT_SOURCE_DIR}/CMakeModules/cxx_compiler_functions.cmake)
 
-option(USE_64BIT_BUILD "USE_64BIT_BUILD" OFF)
 option(USE_STATIC_LINKING "USE_STATIC_LINKING" ON)
 # Test build: separate pipe names (never meets a real game or TeamSpeak), outputs stay in the build folder
 # instead of being copied into the mod, and the test tools in tests/ are built.
@@ -22,28 +26,13 @@ else()
     set(ACRE_LINK_TYPE "dynamic")
 endif()
 
-if(CMAKE_GENERATOR_PLATFORM MATCHES "x64")
-    set(USE_64BIT_BUILD ON)
-endif()
-
 message("GENERATOR USED: ${CMAKE_GENERATOR}")
 
-set(CMAKE_CL_64 ${USE_64BIT_BUILD})
-
-if(USE_64BIT_BUILD)
-    message("INFO: Building 64-bit projects")
-    set(ACRE_ARCH "x64")
-    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/build/win64/")
-    if(TRE_TEST_BUILD)
-        set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/")
-    endif()
-else()
-    message("INFO: Building 32-bit projects")
-    set(ACRE_ARCH "x86")
-    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/build/win32/")
-    if(TRE_TEST_BUILD)
-        set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/")
-    endif()
+set(CMAKE_CL_64 ON) # Read by FindDirectX.cmake
+set(ACRE_ARCH "x64")
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/build/win64/")
+if(TRE_TEST_BUILD)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin/")
 endif()
 
 if(TRE_TEST_BUILD)

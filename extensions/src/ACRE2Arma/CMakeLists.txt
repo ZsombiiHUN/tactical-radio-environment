@@ -15,12 +15,11 @@ option(DEVEL "DEVEL" ON)
 option(USE_BULLET "USE_BULLET" ON)
 # Direct3D debug view of the signal model (common/directx), not used by the release DLLs
 option(USE_DIRECTX "USE_DIRECTX" OFF)
-option(USE_64BIT_BUILD "USE_64BIT_BUILD" OFF)
 option(USE_STATIC_LINKING "USE_STATIC_LINKING" ON)
 
 
 if(CMAKE_COMPILER_IS_GNUCXX)
-    SET(CMAKE_CXX_FLAGS "-std=c++17 -march=i686 -m32 -O2 -s -fPIC -fpermissive")
+    SET(CMAKE_CXX_FLAGS "-std=c++17 -O2 -s -fPIC -fpermissive")
     set(CMAKE_FIND_LIBRARY_SUFFIXES ".a")
     set(CMAKE_SHARED_LINKER_FLAGS "-static-libgcc -static-libstdc++")
 else()
