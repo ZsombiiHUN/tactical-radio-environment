@@ -4,6 +4,8 @@
 #include "TsFunctions.h"
 #include <thread>
 #include <mutex>
+#include <chrono>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -33,7 +35,8 @@ public:
     acre::Result enableMicrophone(const bool status_);
 
     void releaseGameInput() override;
-    void forgetClient(anyID id);
+    // TeamSpeak's answer to a request made with a return code. False if the request was not one of ours.
+    bool onServerReply(const std::string &returnCode_, const unsigned int error_);
 
     /*!
     * \brief Handles local player starting speaking.
@@ -121,7 +124,20 @@ protected:
     bool m_mutedInput = false;
     uint64 m_mutedInputTab = 0; // server tab m_mutedInput belongs to
     std::mutex m_muteMutex;
-    std::set<anyID> m_gameMutes;
+    static std::string uniqueIdOf(const uint64 tab_, const anyID id_);
+    // Unique IDs of the clients muted for the game. Not client IDs: TeamSpeak keeps a mute when either side reconnects,
+    // and the client then has another ID.
+    std::set<std::string> m_gameMutes;
+    // Unmutes the server refused: TeamSpeak shows these clients as unmuted, but still does not let us hear them
+    std::set<std::string> m_refusedUnmutes;
+    // Return code -> unique IDs we asked to unmute, until the server answers
+    std::map<std::string, std::vector<std::string>> m_pendingUnmutes;
+    // Unique ID -> when we asked to unmute it. Only those of the last second before the connection ends count (see start).
+    std::map<std::string, std::chrono::steady_clock::time_point> m_recentUnmutes;
+    // These need m_muteMutex
+    void forgetOldUnmutes();
+    bool isGameMute(const std::string &uniqueId_) const { return m_gameMutes.count(uniqueId_) != 0 || m_refusedUnmutes.count(uniqueId_) != 0; }
+    acre::Result requestUnmute(const uint64 tab_, const std::vector<anyID> &clients_);
     std::thread m_versionThreadHandle;
     char *m_vadLevel;
 

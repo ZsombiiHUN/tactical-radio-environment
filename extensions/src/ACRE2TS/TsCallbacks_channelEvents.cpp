@@ -29,9 +29,6 @@ namespace {
     // A client changed channel or left the server (newChannelID 0). TRE's commands only reach the talker's own channel,
     // so whoever is no longer in ours cannot tell us that they stopped.
     void clientMoved(const uint64 tab, const anyID clientID, const uint64 oldChannelID, const uint64 newChannelID) {
-        if (newChannelID == 0) {
-            static_cast<CTS3Client *>(CEngine::getInstance()->getClient())->forgetClient(clientID);
-        }
         anyID ownID = 0;
         if (ts3Functions.getClientID(tab, &ownID) == ERROR_ok && clientID == ownID) {
             // We moved: everyone in the channel we left. Leaving the server ends all transmissions on its own.
