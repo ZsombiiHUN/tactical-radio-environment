@@ -10,6 +10,8 @@ The server accepts them only from a Zeus or a logged-in admin.
 
 Hands out radios and tunes them. Place the module on a player, a vehicle with players, or the ground (everybody).
 
+![The Radio Setup window](../../images/zeus/radio-setup.jpg)
+
 **Who:** choose a player, their group, the players you selected in Zeus, a side or everybody. The list shows who that is and which radios they carry; hover over a name to see the channels. Click, `Ctrl`+click or `Shift`+click in the list to choose players yourself.
 
 **Radios:** up to four, each with:
@@ -39,9 +41,13 @@ If a radio does not fit in somebody's inventory, you and the player get a messag
 
 Place it on a player or a vehicle with players to see why they cannot hear or be heard: whether TeamSpeak is connected, each radio with its channel, volume and talk key, and whether their headset is lowered, they are in spectator voice, or a radio is still waiting for its ID. For single transmissions, use the [radio report](radio-report.md).
 
+![The Radio Check window](../../images/zeus/radio-check.jpg)
+
 ## Vehicle Radio
 
 Place it on a vehicle and choose a radio: the vehicle gets a rack with it that everybody inside can use.
+
+![The Vehicle Radio window](../../images/zeus/vehicle-radio.jpg)
 
 ## Mission makers
 

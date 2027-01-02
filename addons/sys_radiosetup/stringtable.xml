@@ -46,6 +46,9 @@
         <Key ID="STR_TRE_sys_radiosetup_check_spectator">
             <English>In spectator voice</English>
         </Key>
+        <Key ID="STR_TRE_sys_radiosetup_check_title">
+            <English>TRE Radio Check</English>
+        </Key>
         <Key ID="STR_TRE_sys_radiosetup_check_volume">
             <English>volume %1%%</English>
         </Key>
@@ -248,7 +251,7 @@
             <English>Place it on a vehicle</English>
         </Key>
         <Key ID="STR_TRE_sys_radiosetup_vehicle_title">
-            <English>Add a radio: %1</English>
+            <English>TRE Vehicle Radio: %1</English>
         </Key>
         <Key ID="STR_TRE_sys_radiosetup_who_all">
             <English>Everybody</English>
