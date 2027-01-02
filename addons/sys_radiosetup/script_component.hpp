@@ -59,8 +59,9 @@
 #define IDC_FORGET 130
 #define IDC_APPLY 131
 #define IDC_CANCEL 132
+#define IDC_SUMMARY 133
 // Controls of a row: IDC_ROW(row) + one of these
-#define IDC_ROW(row) (200 + 10 * (row))
+#define IDC_ROW(row) (200 + 20 * (row))
 #define ROW_RADIO 0
 #define ROW_CHANNEL 1
 #define ROW_SECOND 2
@@ -68,5 +69,23 @@
 #define ROW_EAR 4
 #define ROW_GROUP 5
 #define ROW_NAME 6
+#define ROW_CARD 7
+#define ROW_NUMBER 8
+#define ROW_PICTURE 9
+#define ROW_LABEL_CHANNEL 10
+#define ROW_LABEL_SECOND 11
+#define ROW_LABEL_WHO 12
+#define ROW_LABEL_EAR 13
+#define ROW_LABEL_GROUP 14
+#define ROW_LABEL_NAME 15
+
+// Colours of the window. The accent is the menu colour each player chose in the game options
+#define COLOR_WINDOW [0.07, 0.07, 0.07, 0.96]
+#define COLOR_PANEL [1, 1, 1, 0.05]
+#define COLOR_PANEL_EMPTY [1, 1, 1, 0.02]
+#define COLOR_FIELD [0, 0, 0, 0.45]
+#define COLOR_BUTTON [1, 1, 1, 0.1]
+#define COLOR_LABEL [1, 1, 1, 0.55]
+#define COLOR_ACCENT [profileNamespace getVariable ["GUI_BCG_RGB_R", 0.13], profileNamespace getVariable ["GUI_BCG_RGB_G", 0.54], profileNamespace getVariable ["GUI_BCG_RGB_B", 0.21], 0.9]
 
 #define SETUP_DISPLAY (uiNamespace getVariable [QGVAR(setupDisplay), displayNull])

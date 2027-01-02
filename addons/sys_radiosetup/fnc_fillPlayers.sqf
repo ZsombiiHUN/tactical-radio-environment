@@ -43,7 +43,6 @@ private _units = _display getVariable [QGVAR(units), []];
 private _chosen = (lbSelection _list) apply {_units select _x};
 _display setVariable [QGVAR(chosen), _chosen];
 (_display displayCtrl IDC_COUNT) ctrlSetText format [LLSTRING(setup_count), count _chosen];
-(_display displayCtrl IDC_APPLY) ctrlEnable (_chosen isNotEqualTo []);
 (_display displayCtrl IDC_COPY) ctrlEnable (_chosen isNotEqualTo []);
 
 // Names and frequencies come from the presets of the side, asked once (the answer fills the rows again)

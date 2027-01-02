@@ -39,4 +39,5 @@ for "_row" from 0 to MAX_ROWS - 1 do {
 (_display displayCtrl IDC_KEEP) cbSetChecked _keep;
 (_display displayCtrl IDC_KEYS) cbSetChecked _keys;
 (_display displayCtrl IDC_NOTIFY) cbSetChecked _notify;
+[] call FUNC(fillSummary);
 nil

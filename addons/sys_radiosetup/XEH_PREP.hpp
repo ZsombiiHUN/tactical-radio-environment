@@ -12,6 +12,7 @@ PREP(fillRow);
 PREP(readSetup);
 PREP(writeSetup);
 PREP(templates);
+PREP(fillSummary);
 PREP(fillTemplates);
 PREP(saveTemplate);
 PREP(deleteTemplate);

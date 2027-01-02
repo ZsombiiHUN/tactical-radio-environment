@@ -67,6 +67,39 @@
         <Key ID="STR_TRE_sys_radiosetup_ear_split">
             <English>M1 left, M2 right</English>
         </Key>
+        <Key ID="STR_TRE_sys_radiosetup_label_block">
+            <English>Block</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_label_channel">
+            <English>Channel</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_label_ear">
+            <English>Ear</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_label_frequency">
+            <English>Frequency</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_label_kHz">
+            <English>kHz</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_label_m1">
+            <English>M1 channel</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_label_m2">
+            <English>M2 channel</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_label_name">
+            <English>Channel name</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_label_radio">
+            <English>Radio</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_label_templateName">
+            <English>Name for your own template</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_label_who">
+            <English>Who gets it</English>
+        </Key>
         <Key ID="STR_TRE_sys_radiosetup_mode_give">
             <English>Give missing radios and tune them</English>
         </Key>
@@ -94,11 +127,11 @@
         <Key ID="STR_TRE_sys_radiosetup_rackName">
             <English>Radio</English>
         </Key>
-        <Key ID="STR_TRE_sys_radiosetup_result_nobody">
-            <English>Nobody fits this radio setup</English>
-        </Key>
         <Key ID="STR_TRE_sys_radiosetup_result_noRoom">
             <English>%1 has no room for: %2</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_result_nobody">
+            <English>Nobody fits this radio setup</English>
         </Key>
         <Key ID="STR_TRE_sys_radiosetup_result_refused">
             <English>The server refused: only a Zeus or an admin can do this, on something that exists</English>
@@ -111,9 +144,6 @@
         </Key>
         <Key ID="STR_TRE_sys_radiosetup_setup_apply">
             <English>Apply</English>
-        </Key>
-        <Key ID="STR_TRE_sys_radiosetup_setup_channel">
-            <English>Channel, ear and channel name</English>
         </Key>
         <Key ID="STR_TRE_sys_radiosetup_setup_copy">
             <English>Copy radios of the chosen player</English>
@@ -146,7 +176,10 @@
             <English>Applied again a few seconds after a respawn, and to players who join. With a group or side chosen, it is also for new players in it</English>
         </Key>
         <Key ID="STR_TRE_sys_radiosetup_setup_keys">
-            <English>Talk keys in this order: first radio on key 1, second on key 2</English>
+            <English>Talk keys in this order</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_setup_keys_tooltip">
+            <English>The first radio gets talk key 1, the second talk key 2, and so on</English>
         </Key>
         <Key ID="STR_TRE_sys_radiosetup_setup_mode">
             <English>How</English>
@@ -175,9 +208,6 @@
         <Key ID="STR_TRE_sys_radiosetup_setup_players_tooltip">
             <English>Click to choose one player, Ctrl or Shift to choose several. Hover over a name to see the channels.</English>
         </Key>
-        <Key ID="STR_TRE_sys_radiosetup_setup_radio">
-            <English>Radio and who gets it</English>
-        </Key>
         <Key ID="STR_TRE_sys_radiosetup_setup_rowWho_tooltip">
             <English>Leaders are the leaders of their group</English>
         </Key>
@@ -195,6 +225,12 @@
         </Key>
         <Key ID="STR_TRE_sys_radiosetup_setup_who">
             <English>Who</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_summary">
+            <English>Players: %2   |   %1</English>
+        </Key>
+        <Key ID="STR_TRE_sys_radiosetup_summary_kept">
+            <English>Players: %2   |   %1   |   Kept</English>
         </Key>
         <Key ID="STR_TRE_sys_radiosetup_template_command">
             <English>Squad radio, leaders also on a command net</English>

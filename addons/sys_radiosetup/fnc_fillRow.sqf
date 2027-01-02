@@ -47,8 +47,16 @@ if (isNil "_newEar") then {_newEar = [EAR_KEEP, _ear lbValue lbCurSel _ear] sele
 
 private _used = _class != "";
 {(_x call _fnc_control) ctrlEnable _used} forEach [ROW_CHANNEL, ROW_SECOND, ROW_WHO, ROW_EAR, ROW_GROUP, ROW_NAME];
+// An empty card shows only the choice of a radio
+{(_x call _fnc_control) ctrlShow _used} forEach [
+    ROW_CHANNEL, ROW_SECOND, ROW_WHO, ROW_EAR, ROW_GROUP, ROW_NAME, ROW_NUMBER, ROW_PICTURE,
+    ROW_LABEL_CHANNEL, ROW_LABEL_SECOND, ROW_LABEL_WHO, ROW_LABEL_EAR, ROW_LABEL_GROUP, ROW_LABEL_NAME
+];
+(ROW_CARD call _fnc_control) ctrlSetBackgroundColor ([COLOR_PANEL_EMPTY, COLOR_PANEL] select _used);
 {lbClear _x} forEach [_channel, _second, _ear];
+[] call FUNC(fillSummary);
 if (!_used) exitWith {};
+(ROW_PICTURE call _fnc_control) ctrlSetText getText (configFile >> "CfgWeapons" >> _class >> "picture");
 
 // Channel names and frequencies: of the presets the side uses, or else of a radio somebody of that side carries
 private _chosen = _display getVariable [QGVAR(chosen), []];
@@ -95,22 +103,31 @@ private _fnc_numbers = {
 
 private _choices = [];
 private _secondChoices = [];
+private _label = LLSTRING(label_channel);
+private _secondLabel = "";
 switch (_class) do {
     case "ACRE_PRC343": {
         _choices = [1, 16, 1, LLSTRING(channel_number), 1] call _fnc_numbers;
         _secondChoices = [1, ceil (_count / 16), 1, LLSTRING(channel_block), 1] call _fnc_numbers;
+        _secondLabel = LLSTRING(label_block);
     };
     case "ACRE_PRC163": {
         _choices = "M1  %1" call _fnc_presets;
         _secondChoices = [[LLSTRING(channel_keep2), NO_CHANGE]] + ("M2  %1" call _fnc_presets);
+        _label = LLSTRING(label_m1);
+        _secondLabel = LLSTRING(label_m2);
     };
     case "ACRE_PRC77": {
         _choices = [30, 75, 1, "%1 MHz", 2] call _fnc_numbers;
         _secondChoices = [0, 95, 5, ".%1", 2] call _fnc_numbers;
+        _label = LLSTRING(label_frequency);
+        _secondLabel = LLSTRING(label_kHz);
     };
     case "ACRE_SEM70": {
         _choices = [30, 79, 1, "%1 MHz", 2] call _fnc_numbers;
         _secondChoices = [0, 975, 25, ".%1", 3] call _fnc_numbers;
+        _label = LLSTRING(label_frequency);
+        _secondLabel = LLSTRING(label_kHz);
     };
     default {_choices = "%1" call _fnc_presets};
 };
@@ -131,6 +148,11 @@ if (_class == "ACRE_PRC163") then {_ears pushBack [LLSTRING(ear_split), EAR_SPLI
     if (_choices isNotEqualTo []) then {_control lbSetCurSel _select};
 } forEach [[_channel, _choices, _newChannel select 0], [_second, _secondChoices, _newChannel select 1], [_ear, _ears, _newEar]];
 
-(ROW_GROUP call _fnc_control) ctrlEnable !(_class in ["ACRE_PRC77", "ACRE_SEM70"]);
-(ROW_NAME call _fnc_control) ctrlEnable (_field != "");
+(ROW_LABEL_CHANNEL call _fnc_control) ctrlSetText _label;
+(ROW_LABEL_SECOND call _fnc_control) ctrlSetText _secondLabel;
+
+// What this radio does not have
+private _canCount = !(_class in ["ACRE_PRC77", "ACRE_SEM70"]);
+{(_x call _fnc_control) ctrlEnable _canCount; (_x call _fnc_control) ctrlShow _canCount} forEach [ROW_GROUP, ROW_LABEL_GROUP];
+{(_x call _fnc_control) ctrlEnable (_field != ""); (_x call _fnc_control) ctrlShow (_field != "")} forEach [ROW_NAME, ROW_LABEL_NAME];
 nil
